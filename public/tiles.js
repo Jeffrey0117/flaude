@@ -8,7 +8,7 @@
  * streaming into it and what is typed in its line stays there.
  */
 (function (root) {
-  const { arrange, firstFor, tileAt, pointerTakes, restsIn, firstsFrom, neighbour, swapped, placeOf } = root.FlaudeLayout;
+  const { arrange, firstFor, stepAlong, tileAt, pointerTakes, restsIn, firstsFrom, neighbour, swapped, placeOf } = root.FlaudeLayout;
   const { at, allTiles, step, bar: barOf, modeOf, withMode, nextLayout, nextCols } = root.FlaudeSpaces;
   // Wide enough that the wallpaper is seen between the tiles.
   const GAP = 12;
@@ -176,7 +176,13 @@
     function move(dir) {
       if (!focus) return;
       const from = order.indexOf(focus);
-      setFocus(order[neighbour(rects(), from, dir)]);
+      const placed = rects();
+      const along = mode().layout === 'scroll' && (dir === 'left' || dir === 'right') && !placed.some((rect) => rect.hidden);
+      if (!along) { setFocus(order[neighbour(placed, from, dir)]); return; }
+      const next = stepAlong(firsts[space] || 0, from, order.length, mode().cols, dir);
+      if (next.focus !== from) { setFocus(order[next.focus]); return; }
+      slideTo(next.first);
+      draw();
     }
 
     function swap(dir) {

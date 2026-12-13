@@ -56,6 +56,22 @@
   }
 
   /**
+   * A key along the row. The next tile is in view: focus goes to it and nothing slides. It is out of view: the row
+   * slides one column and focus stays where it is, so the tile that was at the edge is now at the other side with
+   * the next one beside it; the press after that moves focus onto it. At the end of the row nothing happens.
+   * @param {number} first the column at the left edge  @param {'left'|'right'} dir
+   * @returns {{first:number, focus:number}}
+   */
+  function stepAlong(first, focus, count, cols, dir) {
+    const shown = Math.max(1, Math.min(count, cols));
+    const stood = clamp(first, 0, Math.max(0, count - shown));
+    const to = focus + (dir === 'right' ? 1 : -1);
+    if (to < 0 || to >= count) return { first: stood, focus };
+    if (to >= stood && to < stood + shown) return { first: stood, focus: to };
+    return { first: stood + (dir === 'right' ? 1 : -1), focus };
+  }
+
+  /**
    * @param {{focus?:number, full?:boolean, layout?:'tiling'|'scroll', cols?:number, first?:number}} how
    * @returns {Array<{x,y,w,h,hidden,off?}>} one per tile; on a narrow page or a filled tile only the focused one shows
    */
@@ -149,5 +165,5 @@
     return at === -1 ? '' : `${at + 1}/${order.length}`;
   }
 
-  return { dwindle, columns, firstFor, pointerMoved, tileAt, pointerTakes, restsIn, firstsFrom, arrange, neighbour, swapped, placeOf, isSingle, NARROW };
+  return { dwindle, columns, firstFor, stepAlong, pointerMoved, tileAt, pointerTakes, restsIn, firstsFrom, arrange, neighbour, swapped, placeOf, isSingle, NARROW };
 });

@@ -238,3 +238,17 @@ test('a pointer that follows the keys into the focused tile rests there: going b
   assert.equal(restsIn({ home: 0, over: 0, focus: 1 }), 0, 'still in the tile the keys left');
   assert.equal(restsIn({ home: 0, over: -1, focus: 1 }), 0, 'between or beside the tiles');
 });
+
+test('a key along the row: focus moves while the next tile is in view, else the row slides one column and focus stays', () => {
+  const { stepAlong } = require('../public/layout.js');
+  const walk = (start, dir, presses) => {
+    let at = start;
+    const seen = [];
+    for (let i = 0; i < presses; i += 1) { at = stepAlong(at.first, at.focus, 4, 2, dir); seen.push(`${at.first}:${at.focus}`); }
+    return seen.join(' ');
+  };
+  // [1* 2] -> [1 2*] -> [2* 3] -> [2 3*] -> [3* 4] -> [3 4*] -> stays
+  assert.equal(walk({ first: 0, focus: 0 }, 'right', 6), '0:1 1:1 1:2 2:2 2:3 2:3');
+  // [3 4*] -> [3* 4] -> [2 3*] -> [2* 3] -> [1 2*] -> [1* 2] -> stays
+  assert.equal(walk({ first: 2, focus: 3 }, 'left', 6), '2:2 1:2 1:1 0:1 0:0 0:0');
+});

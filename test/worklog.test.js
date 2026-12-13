@@ -29,6 +29,8 @@ test('a transcript is read as turns: from a sentence the person typed to the las
     user(at(9, 5), '<system-reminder>不是他打的</system-reminder>'),
     user(at(9, 6), 'x', { isMeta: true }),
     user(at(9, 7), 'y', { isSidechain: true }),
+    user(at(9, 7), 'This session is being continued from a previous conversation', { isCompactSummary: true }),
+    user(at(9, 7), '<bash-input>ls</bash-input>'),
     reply(at(9, 8)),
     user(at(9, 30), [{ type: 'text', text: '再確認一次' }]),
     'not json at all',
@@ -198,4 +200,22 @@ test('app: the time record is asked for read-only; without transcripts to read t
     // The day's hours are the record's.
     assert.equal((await some.get('/api/day')).body.ms, 10 * MIN);
   } finally { some.stop(); }
+});
+
+test('worklog: a folder git could not place is asked about again by the next server, not remembered as no project', async () => {
+  const t = setup();
+  t.write('11111111-aaaa', [user(at(9, 0), '在別處', { cwd: 'C:\\code\\elsewhere' }), reply(at(9, 20))]);
+  await t.make().scan();
+  const kept = JSON.parse(fs.readFileSync(path.join(t.dataDir, 'worklog', 'index.json'), 'utf8'));
+  assert.deepEqual(Object.keys(kept.places), []);
+  t.write('22222222-bbbb', [user(at(10, 0), '在專案裡'), reply(at(10, 20))]);
+  await t.make().scan();
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(t.dataDir, 'worklog', 'index.json'), 'utf8')).places), ['C:\\code\\webshop']);
+  // A scan that finds nothing new writes nothing.
+  const log = t.make();
+  await log.scan();
+  const before = fs.statSync(path.join(t.dataDir, 'worklog', 'index.json')).mtimeMs;
+  fs.utimesSync(path.join(t.dataDir, 'worklog', 'index.json'), 1000, 1000);
+  await log.scan();
+  assert.equal(fs.statSync(path.join(t.dataDir, 'worklog', 'index.json')).mtimeMs, 1000000, `was ${before}`);
 });

@@ -37,7 +37,8 @@
       badge.innerHTML = names.map((name) => {
         const { status } = column(name);
         const sign = status === 'running' || status === 'waiting' ? '<span class="spin"></span>' : status === 'done' ? '●' : status === 'none' || status === 'resting' ? '–' : '';
-        return `<span class="mb ${escapeHtml(status)}">${escapeHtml(name)} ${sign}</span>`;
+        // The sign has its place whether or not there is one: a model that starts answering does not push the bar's items along.
+        return `<span class="mb ${escapeHtml(status)}">${escapeHtml(name)}<i class="ms">${sign}</i></span>`;
       }).join('');
     }
 

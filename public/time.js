@@ -90,7 +90,8 @@
     function onKey(event) {
       if (!isOpen()) return false;
       if (event.altKey && event.code === 'KeyH') { close(); return true; }
-      if (event.ctrlKey || event.metaKey || event.altKey) return true;
+      // The browser's own keys (reload, copy, the tools) stay the browser's.
+      if (event.ctrlKey || event.metaKey || event.altKey) return false;
       const key = event.key;
       if (key === 'Escape') { if (mode === 'card') close(); else if (mode === 'days') card(); else list(); return true; }
       if (mode === 'card' && (key === 'd' || key === 'D' || key === 'Enter')) { at = 0; list(); return true; }
@@ -105,7 +106,7 @@
       if (mode === 'days' && key === 'Enter') { if (chosen()) open(chosen().date); return true; }
       if (mode === 'day' && (key === 'ArrowLeft' || key === 'ArrowRight')) { stepDay(key === 'ArrowLeft' ? -1 : 1); return true; }
       if (mode === 'day' && (key === 'ArrowDown' || key === 'ArrowUp')) { body.scrollBy({ top: key === 'ArrowDown' ? 80 : -80 }); return true; }
-      return true;
+      return key.length === 1 || key === 'Enter' || key === 'Tab';
     }
 
     body.addEventListener('click', (event) => {

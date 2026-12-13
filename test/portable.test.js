@@ -181,3 +181,13 @@ test('http: session ids must be uuids; ~ means the home folder', () => {
   assert.equal(checkSessionId({}).ok, false);
   assert.deepEqual(checkCwd({ cwd: '~' }), { ok: true, value: os.homedir() });
 });
+
+test('agy is started with its own background updater off: that updater opens a console window of its own on Windows', () => {
+  const { agyEnv } = require('../lib/models');
+  const env = agyEnv({ PATH: 'x', HOME: 'y' });
+  assert.equal(env.AGY_CLI_DISABLE_AUTO_UPDATE, 'true');
+  assert.equal(env.PATH, 'x', 'everything else is as it was');
+  const mine = { PATH: 'x' };
+  agyEnv(mine);
+  assert.deepEqual(mine, { PATH: 'x' }, 'the caller\'s environment is not changed');
+});

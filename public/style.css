@@ -260,6 +260,8 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .mb:first-child { padding-left: 0; }
 .mb:last-child { padding-right: 0; }
 .mb + .mb { border-left: 1px solid var(--faint); }
+.mb .ms { display: inline-block; width: 1em; margin-left: .5ch; font-style: normal; text-align: center; }
+.mb .ms .spin { width: auto; }
 .mb.done { color: var(--green); }
 .mb.running, .mb.waiting { color: var(--yellow); }
 #theme { color: var(--dim); }

@@ -48,6 +48,11 @@
 
 /* Tool calls: one quiet line that opens. */
 .msg.toolrow { margin: 0; }
+/* A `!` command the person ran themselves: their mark in the prompt column, as a sentence of theirs has `>`. */
+.msg.toolrow.own { margin-top: 1.2em; }
+.msg.toolrow.own::before { content: "!"; position: absolute; left: -1.7em; top: 0; font-weight: 700; color: var(--tc, var(--accent)); font-size: calc(12.5px * var(--z)); line-height: 1.85; }
+.msg.toolrow.own .tn { color: var(--tc, var(--accent)); }
+.tool .hk.run { color: var(--yellow); }
 .tool { color: var(--dim); font-size: calc(12.5px * var(--z)); line-height: 1.85; }
 .tool summary { display: flex; gap: .8em; align-items: baseline; cursor: pointer; list-style: none; }
 .tool summary::-webkit-details-marker { display: none; }

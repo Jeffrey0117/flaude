@@ -34,7 +34,8 @@
   const leftBehind = self.FlaudeReload.readHeld(tabKept(HELD_KEY));
   let heldCount = 0;
   async function post(url, body) {
-    const says = SAYS.test(url) && typeof body.text === 'string' && body.text.trim();
+    // A `!` command is not held to be said again after a reload: it runs only when typed and sent.
+    const says = SAYS.test(url) && typeof body.text === 'string' && body.text.trim() && body.typed !== true;
     heldCount += 1;
     if (FOCUSES.test(url)) tiles.expect();
     const key = `${Date.now().toString(36)}-${heldCount}`;

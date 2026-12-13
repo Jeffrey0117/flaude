@@ -131,6 +131,9 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 .line { display: flex; gap: .7em; align-items: flex-start; }
 .prompt { flex: none; width: 1em; color: var(--faint); font-weight: 700; user-select: none; }
 .tile.focused .prompt, .sheet .prompt { color: var(--tc); }
+/* The line holds a `!` command (public/bang.js): it says so before Enter. */
+.line.cmd .prompt { color: var(--yellow); }
+.line.cmd textarea { font-family: var(--mono, inherit); }
 .sheet .prompt { color: var(--accent); }
 textarea, input[type="text"] {
   flex: 1; min-width: 0; display: block; margin: 0; padding: 0; border: 0; outline: none; resize: none;

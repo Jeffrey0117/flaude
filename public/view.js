@@ -81,8 +81,9 @@
     const summary = item.summary ? `<span class="ts">${escapeHtml(item.summary)}</span>` : '';
     const shown = blocked ? { html: '', whole: false } : shownOutput(item);
     const result = blocked ? `<p class="hw">${escapeHtml(hookWords(item.result))}</p>` : item.result && !shown.whole ? `<pre>${escapeHtml(item.result)}</pre>` : '';
+    const running = item.own && item.result === undefined ? '<span class="hk run">跑著，Esc 停</span>' : '';
     return `<details class="tool${item.isError ? ' bad' : ''}"${blocked ? ' open' : ''}><summary><span class="tn">${escapeHtml(item.name)}</span>${summary}`
-      + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>${shown.html}`
+      + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}${running}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>${shown.html}`
       // A sub-agent it started: one quiet line under it, live (public/agents.js).
       + agentHtml(item.agent, Date.now());
   }
@@ -101,7 +102,8 @@
     // Where a sentence stands when it is not simply said (the words are in prose.css): waiting its turn, never arrived, cut off by a restart.
     const flags = `${item.queued ? ' queued' : ''}${item.unsent ? ' unsent' : ''}${item.cut ? ' cut' : ''}`;
     if (item.kind === 'user') return { className: `msg user${flags}`, parts: null, html: userHtml(item), blocks: [] };
-    if (item.kind === 'tool') return { className: `msg toolrow${item.asked ? ' asked' : ''}`, parts: null, html: toolHtml(item), blocks: [] };
+    // own: a `!` command the person ran themselves (lib/bang.js), marked `!` in the prompt column.
+    if (item.kind === 'tool') return { className: `msg toolrow${item.asked ? ' asked' : ''}${item.own ? ' own' : ''}`, parts: null, html: toolHtml(item), blocks: [] };
     if (item.kind === 'line') return { className: 'msg line', parts: null, html: lineHtml(item), blocks: [] };
     if (item.kind === 'error') return { className: 'msg error', parts: null, html: escapeHtml(item.text), blocks: [] };
     // An answer ending in `帶去做事：<project>` shows that line as a button, not as words (public/offer.js).

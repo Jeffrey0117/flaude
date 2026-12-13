@@ -37,6 +37,8 @@ const { ico } = require('./lib/ico');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry, isConvId } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
+// The longest `!` command line taken.
+const MAX_COMMAND = 4000;
 // How often the chat prompt's list of project names is written again.
 const PROMPT_MS = 10 * 60 * 1000;
 // A page's stamp as a tab may say it (lib/page.js makes twelve hex digits).
@@ -129,12 +131,15 @@ function create(opts) {
     ...optional('batonTimeoutMs'),
     ...optional('handoffTimeoutMs'),
     ...optional('idleMs'),
+    ...optional('runShell'),
   });
   // The chat folder is Flaude's own, not somewhere to work.
   const projects = opts.projects || createProjects({ exclude: [chatDir], home: homeDir, nearby: true });
   const namePrompt = () => writeChatPrompt(opts.dataDir, projects).then((file) => { chatPrompt = file; });
-  namePrompt();
+  // A moment after start, not during it: the list reads every project's transcripts.
+  const firstNaming = setTimeout(namePrompt, 2000);
   const naming = setInterval(namePrompt, PROMPT_MS);
+  firstNaming.unref();
   naming.unref();
 
   /** Looks for Claude Code again; several callers at once share one look. */
@@ -235,6 +240,7 @@ function create(opts) {
   }
 
   async function send(res, body) {
+    if (body.typed === true && typeof body.text === 'string' && body.text.trim().startsWith('!')) return command(res, body);
     const target = checkTarget(body, 'conv');
     const checked = checkSend(body, others.names());
     const images = checkImages(body.images);
@@ -245,6 +251,19 @@ function create(opts) {
     const sent = await workspace.send(target.value, { ...checked.value, images: images.value });
     // 409: it is alive in a terminal, and one conversation is never run in two places.
     return sent.error ? sendJson(res, sent.nothing || /終端機/.test(sent.error) ? 409 : 404, { error: sent.error }) : sendJson(res, 202, { id: sent.id, conv: sent.conv });
+  }
+
+  /**
+   * The `!` line: a shell command the person typed in a tile, run in its folder. Only from here, the page's own
+   * send route, and only marked as typed; a plain line, nothing else, from a conversation of Flaude's.
+   */
+  function command(res, body) {
+    const text = body.text.trim();
+    if (!isConvId(body.conv)) return sendJson(res, 400, { error: '對話代號不對' });
+    if (body.quote !== undefined || body.carry !== undefined || body.images !== undefined) return sendJson(res, 400, { error: '指令只能是一行自己打的字，不能帶引用、看法或圖片' });
+    if (text.length < 2 || text.length > MAX_COMMAND) return sendJson(res, 400, { error: text.length < 2 ? '! 後面沒有指令' : '指令太長' });
+    const ran = workspace.command(body.conv, text);
+    return ran.error ? sendJson(res, 409, { error: ran.error }) : sendJson(res, 202, { id: ran.id, conv: ran.conv });
   }
 
   /** The key that asks the other models: about what stands in the line, or about Claude's last answer. Claude is not asked. */
@@ -430,6 +449,7 @@ function create(opts) {
     clearInterval(timekeeper);
     clearInterval(fleet);
     clearInterval(naming);
+    clearTimeout(firstNaming);
     workspace.shutdown();
     door.close();
     clients.forEach((res) => res.end());

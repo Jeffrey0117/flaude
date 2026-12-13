@@ -174,6 +174,7 @@
       if (eraChanged) list.setEra(next.era);
       drawChrome();
       drawOffer();
+      drawLine();
     }
 
     /** The chat's latest answer, when it offers to take the work to a project and nothing has followed it. */
@@ -331,6 +332,7 @@
     let draftPics = null;
     const bare = ({ n, type, data }) => ({ n, type, data });
     function onRecalled(text, backAtDraft) {
+      drawLine();
       if (backAtDraft) { setPics((draftPics || []).filter((pic) => text.includes(mark(pic.n))).map(revive)); draftPics = null; fit(); return; }
       if (draftPics === null) draftPics = pics.map(bare);
       setPics(root.FlaudeRecall.picsFor(sentPics, text).filter((pic) => text.includes(mark(pic.n))).map(revive));
@@ -338,8 +340,29 @@
     }
     const recall = root.FlaudeRecall.attach(input, { memory, line: 'tile', mode: 'plain', onSet: onRecalled });
 
+    /** The line shows whether it holds a `!` command (public/bang.js). */
+    const drawLine = () => root.FlaudeBang.markLine(q('.line'), q('.prompt'), root.FlaudeBang.commandMode(input.value, summary));
+
+    /** A `!` line: the person's own command, sent marked as typed (a chat answers it in one line); quote and pictures stay in the line. */
+    async function sendCommand(typed) {
+      recall.record(typed);
+      sending = true;
+      input.value = '';
+      fit();
+      drawLine();
+      try {
+        await post('/api/send', { conv: id, text: typed.trim(), typed: true });
+        onNotice('');
+      } catch (err) {
+        onNotice(err.message);
+        if (!input.value) { input.value = typed; fit(); drawLine(); }
+      }
+      sending = false;
+    }
+
     async function send() {
       const typed = input.value;
+      if (root.FlaudeBang.sendsAsCommand(typed, summary) && !sending) { sendCommand(typed); return; }
       if (!typed.trim() && !carrying && !sending && pics.length === 0 && lostSentence()) { sayAgain(lostSentence()); return; }
       if ((!typed.trim() && !carrying) || sending) return;
       const { text, used } = outgoing(typed);
@@ -390,7 +413,8 @@
       if (work.escape()) return;
       if (quote) { setQuote(null); return; }
       if (carrying) { setCarry(null); return; }
-      if (summary && summary.mode === 'chat') post('/api/stop', { id }).catch((err) => onNotice(err.message));
+      // An answer in progress, or a `!` command of the person's that is still running.
+      if (summary && (summary.mode === 'chat' || summary.shell)) post('/api/stop', { id }).catch((err) => onNotice(err.message));
     }
 
     async function copy(button, text) {
@@ -435,7 +459,7 @@
     input.addEventListener('keydown', onKey);
     const work = root.FlaudeTileWork.create(doc, { box: q('.box .col'), input, id, get, post, onNotice, fit, plain: () => pics.length === 0 && !quote,
       summary: () => summary, items: () => order.map((key) => items[key]), redraw: (ask) => drawItem(ask.id) });
-    input.addEventListener('input', () => { fit(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); work.onInput(); recall.onInput(); draftPics = null; });
+    input.addEventListener('input', () => { fit(); drawLine(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); work.onInput(); recall.onInput(); draftPics = null; });
     input.addEventListener('paste', onPaste);
     input.addEventListener('focus', () => onFocus(id));
     el.addEventListener('mousedown', () => onFocus(id));
@@ -455,7 +479,7 @@
       // What stands in the line right now, and putting it back after the page has loaded itself again.
       // Pictures of a draft set aside while an earlier sentence is looked at (↑) are still waiting.
       draft: () => ({ id, text: input.value, quote, pics: pics.length + (draftPics ? draftPics.length : 0) }),
-      setDraft: (draft) => { input.value = draft.text; setQuote(draft.quote, true); fit(); },
+      setDraft: (draft) => { input.value = draft.text; setQuote(draft.quote, true); fit(); drawLine(); },
       remove: () => { setPics([]); work.remove(); cancelAnimationFrame(frame); clearInterval(timer); el.remove(); },
     };
   }

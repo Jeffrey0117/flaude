@@ -40,16 +40,19 @@
   }
 
   /**
-   * The column at the left edge. The columns stand in screenfuls (two to a screen: [1 2] [3 4]) and the view
-   * shows the one that holds the focused column, so a tile is always found in the same place and the view
-   * turns a screenful at a time. The last screenful is not left half empty: it ends at the last column.
-   * @param {number} prev where the view stood; it stays there (as far as it can) when nothing is focused
+   * The column at the left edge. The strip moves only as far as it must to bring the focused column fully into
+   * view (the "fit" way of a scrolling window manager): in view already, nothing moves; out on the left, it becomes
+   * the leftmost column; out on the right, the rightmost. No empty space at either end.
+   * @param {number} prev where the view stood
    */
   function firstFor(prev, focus, count, cols) {
     const shown = Math.max(1, Math.min(count, cols));
     const last = Math.max(0, count - shown);
     if (focus < 0) return clamp(prev, 0, last);
-    return Math.min(Math.floor(focus / shown) * shown, last);
+    const stood = clamp(prev, 0, last);
+    if (focus < stood) return focus;
+    if (focus >= stood + shown) return focus - shown + 1;
+    return stood;
   }
 
   /**

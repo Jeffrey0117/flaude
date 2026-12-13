@@ -57,12 +57,13 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   click on it changes the layout; a click on another goes there. Dots as before. The foot keeps the
   key hints and the notice.
 - **Layouts.** Each workspace is `tiling` (dwindle) or `scroll` (Hyprland's scrolling layout):
-  full-height columns in a row, `cols` (1, 2 or 3; 2 to begin with) to a screen. The columns stand in
-  screenfuls (two to a screen: [1 2] [3 4]) and the view shows the one that holds the focused column
-  (`firstFor`), so a tile is always found in the same place and going 4 → 3 moves nothing while 3 → 2
-  turns the view with 2 on the right. The last screenful ends at the last column rather than standing
-  half empty (five tiles: [1 2] [3 4] [4 5]). The turn is a slide (off under reduced motion). (It used
-  to slide only as far as needed, which put the focused tile at the left edge on every move.)
+  full-height columns in a row, `cols` (1, 2 or 3; 2 to begin with) to a screen. The strip moves
+  only as far as it must to bring the focused column fully into view (`firstFor`; Hyprland's "fit"): to
+  a tile in view, nothing moves; to one out on the left, it becomes the leftmost column (view [5 6], focus
+  5, left → [4 5]: 5 is now on the right); out on the right, the rightmost. One column at a time, never
+  empty space at an end, and the same least movement when focus arrives from the list or a notice. The
+  move is a slide (off under reduced motion). (A version that turned whole screenfuls was tried and
+  dropped: the tile one was on jumped to the other side.)
 - **Focus follows the pointer**, as in a tiling window manager: the tile the pointer moves into is
   focused, in both layouts. Only a real move counts (`pointerMoved`: four pixels from where the pointer
   was when anything was last drawn, no button down), so a layout shifting under a still pointer does
@@ -93,7 +94,7 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   Latin its gap.
 - **codex / agy.** One set of columns, showing what they said beside the focused tile; one run at a time
   over the whole page; Alt+O folds them away. Both run hidden (no console window); agy is started with
-  `AGY_CLI_DISABLE_AUTO_UPDATE=true` (the word; `1` was measured not to work), because each `agy -p` otherwise starts an updater of its own in the
+  `AGY_CLI_DISABLE_AUTO_UPDATE=true` (the word; `1` does not work), because each `agy -p` otherwise starts an updater of its own in the
   background, and that one opens a console window on Windows now and then, which nothing on our side can
   hide. They are asked with a key, never by a sentence:
   - **Enter** asks Claude only.

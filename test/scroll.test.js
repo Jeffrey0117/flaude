@@ -31,27 +31,42 @@ test('scroll: fewer columns than asked for share the whole width', () => {
   assert.deepEqual(columns(0, BOX, { first: 0, cols: 2 }), []);
 });
 
-test('scroll: tiles keep their places in screenfuls; the view shows the screenful that holds the focused one', () => {
-  const inView = (focus, count, cols) => { const first = firstFor(0, focus, count, cols); return Array.from({ length: Math.min(count, cols) }, (_, i) => first + i + 1); };
-  // Four tiles, two to a screen: [1 2] [3 4]. Going left from 4, nothing moves until 2, and then 2 is on the right.
-  assert.deepEqual(inView(3, 4, 2), [3, 4]);
-  assert.deepEqual(inView(2, 4, 2), [3, 4], '4 to 3: nothing moves');
-  assert.deepEqual(inView(1, 4, 2), [1, 2], '3 to 2: the view turns, and 2 is on the right');
-  assert.deepEqual(inView(0, 4, 2), [1, 2]);
-  assert.deepEqual(inView(2, 4, 2), [3, 4], 'and back: 3 is on the left');
-  // Where the view stood before does not matter: a tile is always found in the same place.
-  assert.equal(firstFor(3, 1, 5, 2), firstFor(0, 1, 5, 2));
-  // The last screenful is not left half empty: the last tile is at the right edge with its neighbours.
-  assert.deepEqual(inView(4, 5, 2), [4, 5]);
-  assert.deepEqual(inView(3, 5, 2), [3, 4]);
-  assert.deepEqual(inView(6, 7, 3), [5, 6, 7]);
-  assert.deepEqual(inView(4, 7, 3), [4, 5, 6]);
-  assert.deepEqual(inView(2, 7, 3), [1, 2, 3]);
-  // One to a screen, fewer tiles than columns, none at all, no focus.
-  assert.deepEqual(inView(2, 3, 1), [3]);
-  assert.deepEqual(inView(1, 2, 3), [1, 2]);
+test('scroll: the strip moves only as far as it must to show the focused column, one column at a time', () => {
+  const view = (first, count, cols) => Array.from({ length: Math.min(count, cols) }, (_, i) => first + i + 1);
+  // Six tiles, two shown, the view at [5 6] with 5 focused: left brings 4 in at the left, and 5 is then on the right.
+  assert.deepEqual(view(firstFor(4, 3, 6, 2), 6, 2), [4, 5]);
+  // To a tile already in view: nothing moves.
+  assert.equal(firstFor(4, 5, 6, 2), 4);
+  assert.equal(firstFor(3, 4, 6, 2), 3);
+  // Out of view on the right: it becomes the rightmost column.
+  assert.deepEqual(view(firstFor(3, 5, 6, 2), 6, 2), [5, 6]);
+  // Walking 6 to 1 and 1 to 6, each step moves the strip by one column at most.
+  [2, 3].forEach((cols) => {
+    let first = firstFor(0, 5, 6, cols);
+    assert.equal(first, 6 - cols, 'the last tile stands at the right edge');
+    for (let focus = 4; focus >= 0; focus -= 1) {
+      const next = firstFor(first, focus, 6, cols);
+      assert.ok(first - next === 0 || first - next === 1, `left to ${focus + 1} with ${cols} columns`);
+      assert.ok(focus >= next && focus < next + cols, 'the focused one is in view');
+      first = next;
+    }
+    assert.equal(first, 0);
+    for (let focus = 1; focus <= 5; focus += 1) {
+      const next = firstFor(first, focus, 6, cols);
+      assert.ok(next - first === 0 || next - first === 1, `right to ${focus + 1} with ${cols} columns`);
+      assert.ok(focus >= next && focus < next + cols);
+      first = next;
+    }
+    assert.equal(first, 6 - cols);
+  });
+  // A jump (from the list, a notice): still the least movement, to the nearer edge.
+  assert.deepEqual(view(firstFor(0, 4, 7, 3), 7, 3), [3, 4, 5]);
+  assert.deepEqual(view(firstFor(4, 1, 7, 3), 7, 3), [2, 3, 4]);
+  // No empty space at either end: a tile closed at the end pulls the view back.
+  assert.equal(firstFor(4, 4, 5, 2), 3);
   assert.equal(firstFor(4, 0, 1, 2), 0);
   assert.equal(firstFor(7, -1, 0, 2), 0);
+  assert.deepEqual(view(firstFor(0, 1, 2, 3), 2, 3), [1, 2]);
   assert.equal(firstFor(2, -1, 5, 2), 2, 'nothing focused: the view stays where it was');
   assert.equal(firstFor(9, -1, 5, 2), 3);
 });

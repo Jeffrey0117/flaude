@@ -7,7 +7,6 @@
   const { createList, wan, baseName } = root.FlaudeView;
   const { hueOf } = root.FlaudePalette;
   const { escapeHtml } = root.FlaudeMd;
-  const { typedOf } = root.FlaudePreview;
   const A = root.FlaudeAsking;
   const { STEPS, showing } = root.FlaudeWelcome;
   const PIC_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
@@ -31,6 +30,7 @@
     + '<div class="label"><i class="dot"></i><span class="nm"></span><span class="pl"></span><button type="button" class="ub" title="這個回覆還沒讀。點一下標為已讀（Alt+A）">未讀</button></div>';
 
   const mark = (n) => `[圖${n}]`;
+  const SENT_PICS = 5;
 
   /** The first minute: what this is in a sentence, and a few things to try that tick off as they are done. */
   function welcomeHtml(welcome) {
@@ -58,7 +58,7 @@
   /**
    * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void}} deps
    */
-  function create(doc, id, { get, post, onNotice, onFocus, onDid, onDismiss }) {
+  function create(doc, id, { get, post, onNotice, onFocus, onDid, onDismiss, memory }) {
     const el = doc.createElement('section');
     el.className = 'tile';
     el.dataset.id = id;
@@ -288,12 +288,28 @@
       sending = false;
     }
 
+    // The pictures that went with the last few sentences, so a sentence brought back with the up arrow has them again.
+    let sentPics = [];
+    const revive = (pic) => {
+      const bytes = Uint8Array.from(atob(pic.data), (letter) => letter.charCodeAt(0));
+      return { ...pic, url: URL.createObjectURL(new Blob([bytes], { type: pic.type })) };
+    };
+    function onRecalled(text) {
+      const held = sentPics.find((one) => one.typed === text);
+      setPics(held ? held.pics.filter((pic) => text.includes(mark(pic.n))).map(revive) : []);
+      fit();
+    }
+    const recall = root.FlaudeRecall.attach(input, { memory, line: 'tile', mode: 'plain', onSet: onRecalled });
+
     async function send() {
       const typed = input.value;
       if (!typed.trim() && !sending && pics.length === 0 && lostSentence()) { sayAgain(lostSentence()); return; }
       if (!typed.trim() || sending) return;
       const { text, used } = outgoing(typed);
       if (used.some((pic) => !pic.data)) { onNotice('圖片還在讀，再按一次 Enter'); return; }
+      // Remembered before anything is sent: whatever becomes of it, the up arrow has it.
+      recall.record(typed);
+      if (used.length) sentPics = sentPics.filter((one) => one.typed !== typed.trim()).concat({ typed: typed.trim(), pics: used.map(({ n, type, data }) => ({ n, type, data })) }).slice(-SENT_PICS);
       const heldQuote = quote;
       const body = { conv: id, text, ...(heldQuote ? { quote: heldQuote.text, source: heldQuote.source } : {}),
         ...(used.length ? { images: used.map(({ type, data }) => ({ type, data })) } : {}) };
@@ -318,23 +334,14 @@
       sending = false;
     }
 
-    function lastSent() {
-      const last = order.slice().reverse().find((key) => items[key].kind === 'user');
-      return last ? typedOf(items[last].text) : '';
-    }
-
     function onKey(event) {
       if (work.onKey(event)) { event.preventDefault(); return; }
+      // ↑ ↓ bring back what was typed (public/recall.js); the menus above had the arrows first.
+      if (recall.onKey(event)) { event.preventDefault(); return; }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
         send();
-      } else if (event.key === 'ArrowUp' && input.value === '') {
-        const last = lastSent();
-        if (!last) return;
-        event.preventDefault();
-        input.value = last;
-        fit();
       }
     }
 
@@ -387,7 +394,7 @@
     input.addEventListener('keydown', onKey);
     const work = root.FlaudeTileWork.create(doc, { box: q('.box .col'), input, id, get, post, onNotice, fit, plain: () => pics.length === 0 && !quote,
       summary: () => summary, items: () => order.map((key) => items[key]), redraw: (ask) => drawItem(ask.id) });
-    input.addEventListener('input', () => { fit(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); work.onInput(); });
+    input.addEventListener('input', () => { fit(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); work.onInput(); recall.onInput(); });
     input.addEventListener('paste', onPaste);
     input.addEventListener('focus', () => onFocus(id));
     el.addEventListener('mousedown', () => onFocus(id));

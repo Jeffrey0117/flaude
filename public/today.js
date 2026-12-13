@@ -14,9 +14,11 @@
   const REDRAW_MS = 250;
 
   /** @param {{get:Function, post:Function, onNotice:(message:string)=>void, onClose:()=>void, pick:object}} deps */
-  function create(doc, { get, post, onNotice, onClose, pick }) {
+  function create(doc, { get, post, onNotice, onClose, pick, memory }) {
     const $ = (id) => doc.getElementById(id);
     const say = $('day-say');
+    const recall = root.FlaudeRecall.attach(say, { memory, line: 'day', mode: 'ctrl' });
+    say.addEventListener('input', recall.onInput);
     const lamp = $('day-lamp');
     let view = null;
     let at = 0;
@@ -99,6 +101,7 @@
     /** Enter: what it does follows what is chosen (dayface.js says the same in the typing line). */
     function enter() {
       const typed = say.value.trim();
+      if (typed) recall.record(typed);
       const one = line();
       if (at === Face.CHECK_ROW) return typed ? ask('/api/day/check', { answer: typed }) : undefined;
       if (!one) return typed ? ask('/api/day/add', { text: typed }).then((ok) => { if (ok) at = view.lines.length; draw(); }) : undefined;
@@ -146,6 +149,8 @@
       if (event.altKey && event.code === 'KeyY') { if (view.prev && !event.shiftKey) load(view.prev); else if (event.shiftKey && view.next) load(view.next === Day.dateOf(Date.now()) ? '' : view.next); return true; }
       if (event.altKey && event.code === 'KeyJ') { close(); return true; }
       if (!view.today) { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { step(event.key === 'ArrowDown' ? 1 : -1); return true; } return event.altKey || event.key === 'Enter'; }
+      // Ctrl+↑ ↓ bring back what was typed in this line; the plain arrows choose a row.
+      if (recall.onKey(event)) return true;
       if (event.altKey) { if (ALT[event.code]) ALT[event.code](line()); return true; }
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { enter(); return true; }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { step(event.key === 'ArrowDown' ? 1 : -1); return true; }

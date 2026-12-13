@@ -61,11 +61,13 @@
   const sides = self.FlaudeSides.create(document, {
     onQuote: (quote) => { const tile = tiles.focused(); if (tile) tile.setQuote(quote); },
   });
-  const tiles = self.FlaudeTiles.create(document, { get, post, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
+  // What was typed in each line, for the up arrow (public/recall.js).
+  const memory = self.FlaudeRecall.store({ get, post, storage: { getItem: (key) => local(key), setItem: (key, value) => setLocal(key, value) } });
+  const tiles = self.FlaudeTiles.create(document, { get, post, memory, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
     onDid: (step) => did(step), onDismiss: () => setWelcome(Welcome.dismiss(welcome)) });
-  const list = self.FlaudeList.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus() });
+  const list = self.FlaudeList.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus() });
   const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => (day.isOpen() ? document.getElementById('day-say').focus() : tiles.refocus()) });
-  const day = self.FlaudeToday.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus(), pick });
+  const day = self.FlaudeToday.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus(), pick });
 
   // The first minute's list of things to try: what has been done is remembered in this browser.
   let welcome = Welcome.read((() => { try { return localStorage.getItem(WELCOME_KEY) || ''; } catch { return ''; } })());

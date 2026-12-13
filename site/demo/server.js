@@ -128,6 +128,8 @@
   // The same routes as app.js, without the checks that need a disk.
   const POST = {
     '/api/send': send,
+    // What was typed is kept by the page itself here: there is no data folder.
+    '/api/typed': async () => ok({ ok: true }),
     '/api/new': async (body) => ok({ id: workspace.newTile(typeof body.cwd === 'string' && body.cwd.trim() ? { cwd: body.cwd.trim() } : { work: body.work === true }) }),
     '/api/open': (body) => onTarget(body, workspace.open),
     '/api/fork': (body) => (body.text === undefined ? onTarget(body, workspace.fork) : begin(body, true)),
@@ -159,6 +161,7 @@
 
   const GET = {
     '/api/state': async () => ok(snapshot()),
+    '/api/typed': async () => ok({ tile: [], list: [], day: [] }),
     '/api/list': async () => ok(await workspace.list()),
     '/api/peek': async (params) => ok(await workspace.peek(params.get('id') || '')),
     '/api/projects': async () => ok({ projects: seed.projects }),

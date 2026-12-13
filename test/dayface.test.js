@@ -47,7 +47,7 @@ test('the typing line says what Enter does with what is chosen', () => {
   assert.match(Face.placeholder(v, 5, 'claude'), /一行一條.*\? 是要做的決定.*\+ 是要開的專案/);
   assert.match(Face.placeholder(v, Face.CHECK_ROW, 'claude'), /方向對嗎/);
   assert.match(Face.placeholder(view([line()], { today: false }), 0, 'claude'), /不能改/);
-  assert.deepEqual(Face.keysFor(v, 5).map(([keys]) => keys), ['Enter', '↑↓', 'Alt+Y', 'Esc']);
+  assert.deepEqual(Face.keysFor(v, 5).map(([keys]) => keys), ['Enter', '↑↓', 'Ctrl+↑', 'Alt+Y', 'Esc']);
   assert.ok(Face.keysFor(v, 0).some(([keys, does]) => keys === 'Alt+D' && does === '完成'));
 });
 

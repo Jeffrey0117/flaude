@@ -26,10 +26,11 @@
   /**
    * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onClose:()=>void}} deps
    */
-  function create(doc, { get, post, onNotice, onClose }) {
+  function create(doc, { get, post, onNotice, onClose, memory }) {
     const $ = (id) => doc.getElementById(id);
     const find = $('find');
     const say = $('say');
+    const recall = root.FlaudeRecall.attach(say, { memory, line: 'list', mode: 'ctrl' });
     const peekList = createList($('peek'));
     let all = [];
     let rows = [];
@@ -192,6 +193,7 @@
       chosenId = id;
       armed = '';
       say.value = drafts[id] || '';
+      recall.onInput();
       draw();
       loadPeek();
       tell();
@@ -268,6 +270,7 @@
       if (!taking || taking.id !== row.id) { taking = { id: row.id, force: false }; draw(); return; }
       if (taking.sent) return;
       const text = say.value.trim();
+      if (text) recall.record(text);
       const force = taking.force;
       taking = { ...taking, sent: true };
       try {
@@ -305,6 +308,7 @@
       const text = again ? pending.text : say.value.trim();
       if (!row || (sending && !stuck())) return;
       if (!text || row.kind === 'new') { openChosen(); return; }
+      recall.record(text);
       say.value = '';
       stash();
       sending = true;
@@ -430,6 +434,8 @@
     }
 
     function onSayKey(event) {
+      // Ctrl+↑ ↓ bring back what was typed here; the plain arrows choose a row.
+      if (recall.onKey(event)) { event.preventDefault(); stash(); return; }
       if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sayToChosen(); }
       else if (event.key === 'Tab') { event.preventDefault(); tab(event.shiftKey); }
@@ -485,6 +491,7 @@
     find.addEventListener('input', () => { if (!naming) { draw(); loadPeek(); } });
     find.addEventListener('keydown', onFindKey);
     say.addEventListener('keydown', onSayKey);
+    say.addEventListener('input', recall.onInput);
     $('rows').addEventListener('click', (event) => {
       const el = event.target.closest('.row');
       if (!el) return;

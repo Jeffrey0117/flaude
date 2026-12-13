@@ -20,6 +20,7 @@ const { checkImages, createShelf } = require('./lib/images');
 const { loadPage } = require('./lib/page');
 const { countBusy, HOLD_MS } = require('./lib/resting');
 const { createSendLog } = require('./lib/sendlog');
+const { createTyped } = require('./lib/typed');
 const { createLookRoutes } = require('./lib/lookroutes');
 const { createWorkRoutes } = require('./lib/workroutes');
 const { createFiles } = require('./lib/files');
@@ -142,6 +143,7 @@ function create(opts) {
   const page = loadPage(publicDir, PAGE_FILES);
   const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp });
 
+  const typed = createTyped(opts.dataDir);
   // What came of each sentence, without its words (lib/sendlog.js). The conversation asked for is remembered beside the response.
   const sendlog = createSendLog(opts.dataDir);
   const asked = new WeakMap();
@@ -300,6 +302,8 @@ function create(opts) {
     const dayed = await day.handle('POST', pathname, body);
     if (dayed) return sendJson(res, dayed.status, dayed.json);
     if (pathname === '/api/send') return send(res, body);
+    const kept = typed.handle('POST', pathname, body);
+    if (kept) return sendJson(res, kept.status, kept.json);
     if (pathname === '/api/resend') return resend(res, body);
     if (pathname === '/api/new') return newTile(res, body);
     if (pathname === '/api/open') return onTarget(res, body, workspace.open);
@@ -335,6 +339,7 @@ function create(opts) {
     const { pathname, searchParams } = url;
     if (pathname === '/api/state') { sendJson(res, 200, snapshot()); return Promise.resolve(); }
     if (pathname === '/api/busy') { sendJson(res, 200, busy()); return Promise.resolve(); }
+    if (pathname === '/api/typed') { sendJson(res, 200, typed.handle('GET', pathname, {}).json); return Promise.resolve(); }
     if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
     if (pathname === '/api/projects') return projects.list().then((found) => sendJson(res, 200, { projects: found }));

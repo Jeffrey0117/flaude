@@ -82,7 +82,7 @@
   function keysFor(view, at) {
     if (!view.today) return [['Alt+Y', '再前一天'], ['Esc', '回到今天']];
     if (at === CHECK_ROW) return [['Enter', '記下'], ['↓', '看今天的每一條'], ['Esc', '先不管']];
-    if (!view.lines[at]) return [['Enter', '寫下'], ['↑↓', '選'], ['Alt+Y', '昨天'], ['Esc', '收起來']];
+    if (!view.lines[at]) return [['Enter', '寫下'], ['↑↓', '選'], ['Ctrl+↑', '打過的字'], ['Alt+Y', '昨天'], ['Esc', '收起來']];
     // The foot names five; the rest (again, order, take off) are on the keys page.
     return [['Alt+P', '選專案交出去'], ['Alt+M', '換誰做'], ['Alt+O', '打開成一格'], ['Alt+D', '完成'], ['Tab', '下個在等你的']];
   }

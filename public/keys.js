@@ -62,6 +62,7 @@
       { keys: 'Alt+O', does: '把負責這一條的對話打開成一格' },
       { keys: 'Alt+D', does: '完成（由你說了算），再按一次改回來' },
       { keys: 'Alt+↑ ↓', does: '調順序' },
+      { keys: 'Ctrl+↑ ↓', does: '叫回在這裡打過的字' },
       { keys: 'Alt+X', does: '拿掉這一條' },
       { keys: 'Alt+Y', does: '回頭看前一天（只能看）' },
     ] },
@@ -69,7 +70,7 @@
       { keys: 'Enter', does: '送出，Claude 還在答也可以送' },
       { keys: 'Shift+Enter', does: '換行' },
       { keys: 'Ctrl+V', does: '貼上圖片，會變成 [圖1]' },
-      { keys: '↑', does: '叫回上一句（輸入框是空的時候）' },
+      { keys: '↑ ↓', does: '叫回打過的字，一次往回一句；↓ 回到正在打的（清單和今天裡是 Ctrl+↑ ↓）' },
       { keys: 'Esc', does: '停下 Claude，或取消引用' },
     ] },
     { title: 'Claude 問你的時候', rows: [
@@ -120,6 +121,7 @@
     { keys: '↑ ↓', does: '換一場' },
     { keys: 'Tab', does: '下一個沒讀的（Shift+Tab 回剛剛那個）' },
     { keys: 'Alt+↑ ↓', does: '捲右邊的回覆' },
+    { keys: 'Ctrl+↑ ↓', does: '叫回在清單裡打過的字，↓ 回到正在打的' },
     { keys: 'Alt+A', does: '標成已讀' },
     { keys: 'Alt+N', does: '新對話：打第一句，在背景開始，不開格子' },
     { keys: 'Alt+B', does: '分岔：從這場的全部內容開一場新的' },
@@ -135,8 +137,8 @@
 
   const PICK_HINTS = [['↑↓', '選'], ['Enter', '就在這裡'], ['打字', '找專案，或貼上資料夾路徑'], ['Esc', '離開']];
 
-  // The foot names four keys only, as the U panel's does; the rest are a Ctrl+K away.
-  const LIST_HINTS = [['Enter', '回覆，沒打字就打開'], ['Tab', '下個沒讀的'], ['Alt+N', '新對話'], ['Ctrl+K', '全部按鍵']];
+  // The foot names a few keys only, as the U panel's does; the rest are a Ctrl+K away.
+  const LIST_HINTS = [['Enter', '回覆，沒打字就打開'], ['Tab', '下個沒讀的'], ['Ctrl+↑', '打過的字'], ['Alt+N', '新對話'], ['Ctrl+K', '全部按鍵']];
 
   return { actionOf, listActionOf, prefixActionOf, KEYS, KEY_GROUPS, LIST_KEYS, HINTS, LIST_HINTS, PREFIX_HINT, PREFIX_EVERYDAY, PICK_HINTS };
 });

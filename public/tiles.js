@@ -17,7 +17,7 @@
   /**
    * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void}} deps
    */
-  function create(doc, { get, post, onNotice, onFocus, onDid, onDismiss }) {
+  function create(doc, { get, post, onNotice, onFocus, onDid, onDismiss, memory }) {
     const holder = doc.getElementById('tiles');
     const bar = doc.getElementById('spaces');
     const vacant = doc.getElementById('vacant');
@@ -91,7 +91,7 @@
 
     function ensure(id) {
       if (tiles[id]) return;
-      const tile = root.FlaudeTile.create(doc, id, { get, post, onNotice, onFocus: (which) => setFocus(which), onDid, onDismiss });
+      const tile = root.FlaudeTile.create(doc, id, { get, post, onNotice, onFocus: (which) => setFocus(which), onDid, onDismiss, memory });
       tile.setWelcome(welcome);
       tiles = { ...tiles, [id]: tile };
       holder.appendChild(tile.el);

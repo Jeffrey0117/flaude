@@ -217,6 +217,14 @@ A sentence is never lost without a word. What holds, and where:
 - `<data>/sends.log`: one line for every sentence taken or turned away, by any route: time, route,
   conversation, `accepted` or `refused <status> <why>`. Never the words. Kept under 512 KB.
 
+What was typed comes back (`public/recall.js`, `lib/typed.js`): each kind of line keeps what was entered in
+it (`tile`, `list`, `day`; 200 entries each, in `<data>/typed.json`, `GET`/`POST /api/typed`). An entry
+is recorded at Enter, before anything is sent, in the page and its storage first and then on the server.
+In a tile ↑ recalls when the caret is on the first row and ↓ walks back down to what was being typed; in
+the list and the day sheet, where plain arrows choose a row, it is Ctrl+↑ ↓. The menus (/ and @) have the
+arrows first. Pictures sent with one of a tile's last five sentences come back with it while that page
+is open.
+
 Which models are resting until when is kept in `rest.json`, so a restart does not ask them again early.
 
 ## Working on a project, and the first minute (2026-12-13, third round)

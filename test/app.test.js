@@ -68,7 +68,16 @@ test('app: what does not hold at the boundary is turned away', async () => {
     assert.equal((await t.call('/api/new', { cwd: 'Z:\\no\\such\\folder' })).status, 400);
     assert.equal((await t.call('/api/image?id=..%2Fx')).status, 404);
     assert.equal((await t.call('/api/peek?id=nope')).status, 400);
+    // A sentence sent in another encoding (a shell on a Big5 code page) is turned away, not kept as broken letters.
+    const big5 = Buffer.concat([Buffer.from(`{"conv":"${id}","text":"`), Buffer.from('a575a65ea440add3a672a147a66e', 'hex'), Buffer.from('"}')]);
+    const wrong = await fetch(`${t.base}/api/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: big5 });
+    assert.equal(wrong.status, 400);
+    assert.match((await wrong.json()).error, /UTF-8/);
     assert.equal(t.procs.length, 0);
+    // The same sentence as the page sends it reaches claude letter for letter, and is read back the same.
+    assert.equal((await t.call('/api/send', { conv: id, text: '只回一個字：好' })).status, 202);
+    assert.equal(t.procs[0].sent[0], '只回一個字：好');
+    assert.equal((await t.call(`/api/peek?id=${id}`)).body.items[0].text, '只回一個字：好');
     const foreign = await fetch(`${t.base}/api/state`, { headers: { Origin: 'https://evil.example' } });
     assert.equal(foreign.status, 403);
   } finally { t.stop(); }

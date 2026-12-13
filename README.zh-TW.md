@@ -20,7 +20,7 @@ npx github:Jeffrey0117/flaude
 
 ## 三十秒看完
 
-![空工作區的桌布和時鐘、開格子和串流回答、配色選單一路換過去、清單、把聊天帶去做事](assets/demo.gif)
+![空工作區上的 FLAUDE 大字、歡迎畫面、串流回答、配色選單一路換過去、收件匣裡不開對話直接回一句、把聊天帶去做事](assets/demo.gif)
 
 這是用 repo 裡附的示範站錄的（`npm run demo`）：對話是預先寫好的，沒有用到 Claude。
 同一個示範站在[官網](https://jeffrey0117.github.io/flaude/)上可以直接玩。

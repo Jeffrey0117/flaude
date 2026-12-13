@@ -132,6 +132,10 @@ test('a conversation of Flaude\'s own that was picked up in a terminal is not sa
   assert.equal(t.claude.procs[0].sent.length, 2);
   const row = (await t.ws.list()).rows.find((r) => r.id === 'c-1');
   assert.equal(row.outside, 7777);
+  // The one in the terminal is the one named, whichever of the two has the lower process id.
+  t.state.running = [live({ pid: 77 }), live({ pid: t.claude.procs[0].pid })];
+  assert.match((await t.ws.send('c-1', { text: '三' })).error, /PID 77）/);
+  t.state.running = [live({ pid: t.claude.procs[0].pid }), live({ pid: 7777 })];
   // Named by its session instead of its own id, it is refused all the same.
   assert.match((await t.ws.send(UUID, { text: '四' })).error, /7777/);
   assert.equal(t.claude.procs[0].sent.length, 2);

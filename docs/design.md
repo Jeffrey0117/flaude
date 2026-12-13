@@ -28,6 +28,8 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   to claude with the sentence as a base64 `image` content block ahead of the text (verified against
   claude 2.1.346 in a lean chat and a full conversation; the lean tool list needs nothing more).
   png/jpeg/gif/webp, 5 MB each, 8 a sentence, checked at the HTTP boundary by type and first bytes.
+  A request body that is not UTF-8 (a shell on another code page posting a Chinese sentence) is
+  turned away with 400 instead of being kept as broken letters.
   Kept in memory for the thread's previews only; never written to disk.
 - **Look.** One aesthetic: monospace, thin frames with the title set into the frame, box-drawing
   rules, a quiet key line at the foot. Palettes named after Omarchy's themes, dark and light; the
@@ -350,7 +352,9 @@ Outside the page: the site's hero opens with the same mark (`site/page.js`, colo
 use); both READMEs open with it as a picture (`assets/wordmark-dark.svg` / `-light.svg`, the same pixels
 as rectangles, written by `node dev/wordmark.js`; a test fails when they are stale); `flaude start`
 prints the three-row mark, uncoloured, above its address. `assets/list.png` and `assets/welcome.png`
-were retaken from the demo; `assets/demo.gif` still shows the list and the welcome as they were.
+and `assets/demo.gif` (the wordmark on an empty workspace, the welcome, a streamed answer, the theme
+menu, the inbox with Tab to the unread one and a reply sent without opening it, a chat taken to work;
+28 s, 2.7 MB) are taken from the demo.
 
 ## Not done
 

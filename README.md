@@ -21,7 +21,7 @@ Then open <http://127.0.0.1:4497>. No API key: it drives the Claude Code that is
 
 ## Thirty seconds of it
 
-![An empty workspace with its wallpaper and clock, tiles opening with a streamed answer, the theme menu passing over palettes, the list, and taking a chat to work](assets/demo.gif)
+![The wordmark on an empty workspace, the welcome, a streamed answer, the theme menu passing over palettes, the inbox with a reply sent without opening the conversation, and taking a chat to work](assets/demo.gif)
 
 Recorded from the demo that ships in this repository (`npm run demo`): canned conversations, no Claude involved.
 The same demo runs live on [the website](https://jeffrey0117.github.io/flaude/en/).

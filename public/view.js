@@ -8,6 +8,7 @@
 (function (root) {
   const { render, escapeHtml, carriedOf } = root.FlaudeMd;
   const { askHtml, diffHtml, diffLines } = root.FlaudeAsking;
+  const { agentHtml } = root.FlaudeAgents;
   // An edit this short is shown open: it is read faster than it is clicked.
   const OPEN_LINES = 16;
   // The plan Claude Code writes to its own folder is shown as the plan it then asks about, not twice.
@@ -80,7 +81,9 @@
     const shown = blocked ? { html: '', whole: false } : shownOutput(item);
     const result = blocked ? `<p class="hw">${escapeHtml(hookWords(item.result))}</p>` : item.result && !shown.whole ? `<pre>${escapeHtml(item.result)}</pre>` : '';
     return `<details class="tool${item.isError ? ' bad' : ''}"${blocked ? ' open' : ''}><summary><span class="tn">${escapeHtml(item.name)}</span>${summary}`
-      + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>${shown.html}`;
+      + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>${shown.html}`
+      // A sub-agent it started: one quiet line under it, live (public/agents.js).
+      + agentHtml(item.agent, Date.now());
   }
 
   /** "已接力 · 行李 31 萬 → 9 萬": the number it dropped to is the one thing on the line that matters. */
@@ -125,6 +128,7 @@
       const node = existing || document.createElement('div');
       const before = drawn[item.id];
       const wasOpen = Boolean(node.querySelector('details.tool[open]'));
+      const agentOpen = Boolean(node.querySelector('details.agent[open]'));
       node.className = `${view.className}${item.era < era && item.kind !== 'line' ? ' old' : ''}`;
       node.dataset.id = item.id;
       node.dataset.era = item.era;
@@ -132,6 +136,7 @@
       else if (!before || before.html !== view.html) node.innerHTML = view.html;
       // A tool line the person has opened stays open when its result arrives.
       if (wasOpen && node.querySelector('details.tool')) node.querySelector('details.tool').open = true;
+      if (agentOpen && node.querySelector('details.agent')) node.querySelector('details.agent').open = true;
       if (!existing) container.appendChild(node);
       nodes = { ...nodes, [item.id]: node };
       drawn = { ...drawn, [item.id]: view };

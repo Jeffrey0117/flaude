@@ -59,6 +59,22 @@
     return withSpace(spaces, n, { tiles: tiles.slice(), focus: tiles.length ? focus : '', full: Boolean(full) && tiles.length > 0 });
   }
 
+  /**
+   * Which tile a page focuses on a workspace when the server's word about it arrives. Focus is each page's
+   * own: two windows on one workspace each keep theirs, and the focus the server keeps (the last one a page
+   * told it) is only where a page with none of its own begins. The server's focus is taken when this page
+   * has none there, when the one it had is gone from the workspace, when the server focused a tile this page
+   * has not seen there before (another window opened it), or when this page itself asked for something that
+   * moves the focus (a new tile, opening one from the list, a hand-over).
+   * @param {{tiles:string[], focus:string}} server the workspace as the server has it now
+   * @param {{known:string[], mine:string, asked:boolean}} page the tiles it had there, its focus there
+   */
+  function focusFor(server, { known, mine, asked }) {
+    if (asked || !mine || !server.tiles.includes(mine)) return server.focus;
+    if (server.focus && !known.includes(server.focus)) return server.focus;
+    return mine;
+  }
+
   /** The next (dir 1) or previous (dir -1) workspace that holds something, going round; the current one counts as a stop. */
   function step(spaces, current, dir) {
     const stops = Array.from(new Set(numbers(spaces).concat(current))).sort((a, b) => a - b);
@@ -141,6 +157,6 @@
     return { spaces, space: isSpace(wanted) ? wanted : numbers(spaces)[0] || 1 };
   }
 
-  return { COUNT, isSpace, at, allTiles, spaceOf, put, drop, send, relaid, step, marks, tidy,
+  return { COUNT, isSpace, at, allTiles, spaceOf, put, drop, send, relaid, focusFor, step, marks, tidy,
     LAYOUTS, isLayout, isCols, modeOf, withMode, nextLayout, nextCols, tidyModes, bar };
 });

@@ -142,7 +142,7 @@ test('a sentence may be empty only when views are carried with it', () => {
 });
 
 test('the bubble of a sentence that carried views shows the person\'s words and says whose views went along', () => {
-  global.self = { FlaudeMd: md, FlaudeAsking: require('../public/asking.js') };
+  global.self = { FlaudeMd: md, FlaudeAsking: require('../public/asking.js'), FlaudeAgents: require('../public/agents.js') };
   delete require.cache[require.resolve('../public/view.js')];
   require('../public/view.js');
   const { describe } = global.self.FlaudeView;

@@ -18,7 +18,7 @@ const { detectModels } = require('./lib/models');
 const { RELAY_AT } = require('./lib/baggage');
 const { checkImages, createShelf } = require('./lib/images');
 const { loadPage } = require('./lib/page');
-const { countBusy, HOLD_MS } = require('./lib/resting');
+const { countBusy, countPages, HOLD_MS } = require('./lib/resting');
 const { createSendLog } = require('./lib/sendlog');
 const { createTyped } = require('./lib/typed');
 const { createLookRoutes } = require('./lib/lookroutes');
@@ -36,6 +36,8 @@ const { ico } = require('./lib/ico');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry, isConvId } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
+// A page's stamp as a tab may say it (lib/page.js makes twelve hex digits).
+const STAMP = /^[0-9a-f]{1,64}$/;
 // What begins work: turned away while the server is about to be stopped, so no sentence is taken and then cut off.
 const BEGINS_WORK = /^\/(api\/(send|resend|start|fork|takeover|handoff|day\/hand)|door\/v1\/(say|start|day\/hand))$/;
 const MAX_ITEM_ID = 60;
@@ -82,6 +84,8 @@ function create(opts) {
   const shelf = createShelf({ dir: path.join(opts.dataDir, 'images') });
   const look = createLookRoutes({ builtinDir: opts.themesDir || path.join(__dirname, 'themes'), dataDir: opts.dataDir });
   let clients = [];
+  // The page each open tab says it runs (its stamp), by its connection: `flaude status` counts those behind.
+  let stamps = [];
   let checking = null;
   let setup = 'checking';
 
@@ -188,7 +192,7 @@ function create(opts) {
   // About to be stopped: nothing new is begun. Said by `flaude stop` only when nothing is at work; forgotten if the stop never comes.
   let restingUntil = 0;
   const resting = () => Date.now() < restingUntil;
-  const busy = () => ({ ...countBusy(workspace.summaries()), resting: resting() });
+  const busy = () => ({ ...countBusy(workspace.summaries()), resting: resting(), pages: countPages(stamps.map((one) => one.stamp), page.stamp) });
   function rest(res, body) {
     if (body.off === true) { restingUntil = 0; return sendJson(res, 200, { ok: true }); }
     const now = busy();
@@ -205,12 +209,14 @@ function create(opts) {
   }, opts.fleetMs || FLEET_MS);
   fleet.unref();
 
-  function openEvents(req, res) {
+  function openEvents(req, res, said) {
+    stamps = stamps.concat({ res, stamp: STAMP.test(said || '') ? said : '' });
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     res.write(`event: snapshot\ndata: ${JSON.stringify(snapshot())}\n\n`);
     clients = clients.concat(res);
     req.on('close', () => {
       clients = clients.filter((other) => other !== res);
+      stamps = stamps.filter((one) => one.res !== res);
       // With no page left, nobody is looking: answers that come in from now on are unread.
       workspace.setWatched(clients.length > 0);
     });
@@ -400,7 +406,7 @@ function create(opts) {
     if (req.method === 'POST' && BEGINS_WORK.test(url.pathname)) noted(res, url.pathname);
     if (req.method === 'POST' && resting() && BEGINS_WORK.test(url.pathname)) { sendJson(res, 503, { error: 'Flaude 正在重新啟動，這句話還沒送出，等它回來再送一次', restarting: true }); return; }
     if (door.handle(req, res, url)) return;
-    if (req.method === 'GET' && url.pathname === '/events') { openEvents(req, res); return; }
+    if (req.method === 'GET' && url.pathname === '/events') { openEvents(req, res, url.searchParams.get('stamp')); return; }
     if (req.method === 'GET') { get(res, url).catch(fail); return; }
     if (req.method === 'POST') { post(req, res, url.pathname).catch(fail); return; }
     sendJson(res, 404, { error: '沒有這一頁' });

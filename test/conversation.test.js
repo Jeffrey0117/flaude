@@ -304,3 +304,23 @@ test('sentences still waiting at shutdown are saved as not sent', () => {
   const last = t.saved[t.saved.length - 1];
   assert.deepEqual(last.items.map((it) => [it.text, Boolean(it.unsent)]), [['一', false], ['二', true]]);
 });
+
+test('a command that needs a picker in the terminal is answered by the tile in one line; nothing goes to claude', () => {
+  const t = setup();
+  t.conv.submit({ text: '/permissions' });
+  assert.equal(t.claude.procs.length, 0, 'no claude started for it');
+  assert.deepEqual(t.items().map((it) => it.kind), ['user', 'line']);
+  assert.match(t.items()[1].text, /Shift\+Tab/);
+  assert.equal(t.conv.snapshot().state.mode, 'idle');
+  assert.ok(t.saved.length > 0, 'kept like any sentence');
+  // What works there still goes: Claude Code answers it.
+  t.conv.submit({ text: '/context' });
+  assert.deepEqual(t.claude.procs[0].sent, ['/context']);
+});
+
+test('a chat has no commands: a sentence that begins with / is a sentence', () => {
+  const t = setup({ loaded: { chat: true }, deps: { chatDir: 'C:\\chat' } });
+  assert.equal(t.conv.snapshot().state.chat, true);
+  t.conv.submit({ text: '/model' });
+  assert.equal(t.claude.procs.length, 1);
+});

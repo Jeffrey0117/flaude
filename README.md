@@ -84,6 +84,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+G | take this chat's conclusion to work in a project; from a work tile, take where it stands to a chat beside it (and back) |
 | Alt+J | today: the outcomes to get done, handed out to the AIs, with time at work |
 | Alt+H | time: how long you were there today, how long the AIs worked, turns and commits; D opens every day's record |
+| Alt+R | update: when the bar says a new version is ready, switch to it now (what you typed stays) |
 | Alt+U (or Ctrl+K) | the list: every conversation in trays (unread, at work, read, closed). Type and Enter answers the chosen one without opening it; Enter alone opens it; Tab jumps to the next unread; Alt+N starts one in the background; Alt+B forks; Alt+A marks read |
 | Alt+← ↑ ↓ → | move to the tile in that direction |
 | Alt+Shift+← ↑ ↓ → | swap with the tile in that direction |

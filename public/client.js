@@ -2,7 +2,7 @@
 (function () {
   const { actionOf } = self.FlaudeKeys;
   const { fleetStep, turnStep } = self.FlaudeInbox;
-  const { shouldReload, packDrafts, readDrafts } = self.FlaudeReload;
+  const { shouldReload, isBehind, packDrafts, readDrafts } = self.FlaudeReload;
   const Welcome = self.FlaudeWelcome;
   const WELCOME_KEY = 'flaude.welcome';
   const DRAFTS_KEY = 'flaude.drafts';
@@ -23,6 +23,8 @@
   // Where each left-to-right row has been slid to, for this tab.
   const FIRSTS_KEY = 'flaude.firsts';
   const SAYS = /^\/api\/(send|start|fork|takeover)$/;
+  // What this page asks for that moves the focus: the server's next word about the workspace is followed here.
+  const FOCUSES = /^\/api\/(new|open|move|handoff|fork|takeover)$/;
   const local = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
   const setLocal = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* kept in this page only */ } };
   // Sentences on their way are kept in this tab's own storage (public/reload.js): another tab's are not this one's to put back.
@@ -34,6 +36,7 @@
   async function post(url, body) {
     const says = SAYS.test(url) && typeof body.text === 'string' && body.text.trim();
     heldCount += 1;
+    if (FOCUSES.test(url)) tiles.expect();
     const key = `${Date.now().toString(36)}-${heldCount}`;
     if (says) setTabKept(HELD_KEY, self.FlaudeReload.holdSentence(tabKept(HELD_KEY), { key, id: self.FlaudeReload.heldTarget(url, body), text: body.text, at: Date.now() }));
     try {
@@ -114,13 +117,19 @@
   let lastKey = 0;
   let composing = false;
   let looking = 0;
+  const behindItem = document.getElementById('behind');
+  behindItem.addEventListener('click', () => catchUp(true));
   const stored = (key) => { try { return sessionStorage.getItem(key) || ''; } catch { return ''; } };
 
-  function catchUp() {
+  /** @param {boolean} [asked] the person asked for the new page (the bar's item, Alt+R): it does not wait for a pause */
+  function catchUp(asked = false) {
     const drafts = tiles.drafts();
-    const now = { loaded, current, reloadedFor: stored(RELOADED_KEY), composing, sheetOpen: sheetUp(),
+    const now = { loaded, current, reloadedFor: stored(RELOADED_KEY), composing, sheetOpen: sheetUp(), asked,
       pics: drafts.reduce((sum, draft) => sum + draft.pics, 0), idleMs: Date.now() - lastKey };
-    const behind = Boolean(loaded && current && loaded !== current && now.reloadedFor !== current);
+    // A page that is behind says so, for as long as it is.
+    behindItem.hidden = !isBehind(loaded, current);
+    if (asked && now.pics > 0) { help.setNotice('有貼上的圖還沒送出：先送出或拿掉，再更新', true); return; }
+    const behind = isBehind(loaded, current) && now.reloadedFor !== current;
     if (behind && !looking) looking = setInterval(catchUp, LOOK_MS);
     if (!behind && looking) { clearInterval(looking); looking = 0; }
     if (!shouldReload(now)) return;
@@ -233,7 +242,8 @@
   });
 
   function connect() {
-    const source = new EventSource('/events');
+    // The server is told which page this tab runs, so `flaude status` can say how many are behind.
+    const source = new EventSource(`/events?stamp=${encodeURIComponent(loaded)}`);
     Object.keys(handlers).forEach((type) => {
       source.addEventListener(type, (event) => handlers[type](JSON.parse(event.data)));
     });
@@ -292,6 +302,7 @@
 
   function perform(action) {
     if (pick.isOpen() || menu.isOpen()) return;
+    if (action.name === 'update') { catchUp(true); return; }
     if (action.name === 'time') { if (!list.isOpen() && !day.isOpen()) { help.close(); type.close(); time.toggle(); } return; }
     if (time.isOpen()) return;
     if (action.name === 'day') { if (!list.isOpen()) { help.close(); type.close(); day.toggle(); } return; }
@@ -326,8 +337,10 @@
   function onKey(event) {
     const inField = /^(TEXTAREA|INPUT)$/.test(document.activeElement ? document.activeElement.tagName : '');
     if (help.isOpen() && event.key === 'Escape') { event.preventDefault(); help.close(); tiles.refocus(); return; }
-    if (list.onKey(event) || pick.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event)) { event.preventDefault(); return; }
     const action = actionOf(event);
+    // Asking for the new page works from anywhere, a sheet included: a page that is behind is the first thing to mend.
+    if (action && action.name === 'update' && isBehind(loaded, current)) { event.preventDefault(); catchUp(true); return; }
+    if (list.onKey(event) || pick.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event)) { event.preventDefault(); return; }
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }
     if (sheetUp()) return;

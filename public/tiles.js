@@ -9,10 +9,12 @@
  */
 (function (root) {
   const { arrange, firstFor, stepAlong, tileAt, pointerTakes, restsIn, firstsFrom, neighbour, swapped, placeOf } = root.FlaudeLayout;
-  const { at, allTiles, step, bar: barOf, modeOf, withMode, nextLayout, nextCols } = root.FlaudeSpaces;
+  const { at, allTiles, step, focusFor, bar: barOf, modeOf, withMode, nextLayout, nextCols } = root.FlaudeSpaces;
   // Wide enough that the wallpaper is seen between the tiles.
   const GAP = 12;
   const AWAY = { x: 0, y: 0, w: 0, h: 0, hidden: true };
+  // How long a request of this page's own that moves the focus (a new tile, opening one) waits for the server's word.
+  const ASKED_MS = 2000;
 
   /**
    * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void,
@@ -31,6 +33,9 @@
     let space = 1;
     let order = [];
     let focus = '';
+    // This page's own focus on each workspace: another window's never takes its place (see focusFor).
+    let own = {};
+    let askedAt = 0;
     let full = false;
     let setup = 'ok';
     let convs = {};
@@ -117,6 +122,7 @@
       if (!tiles[id] || !order.includes(id)) return;
       const changed = id !== focus;
       focus = id;
+      own = { ...own, [space]: id };
       draw();
       if (!sheetUp()) tiles[id].focus();
       if (changed) { onFocus(id); if (say) tell(); }
@@ -137,6 +143,9 @@
 
     /** @param {{space:number, spaces:object, setup:string}} workspace as the server has it */
     function apply(workspace) {
+      const before = local();
+      const asked = Date.now() - askedAt < ASKED_MS;
+      askedAt = 0;
       setup = workspace.setup || setup;
       spaces = workspace.spaces || {};
       modes = workspace.modes || {};
@@ -153,13 +162,18 @@
       const front = at(spaces, space);
       order = front.tiles.slice();
       full = Boolean(front.full);
-      const moved = front.focus !== focus;
-      focus = front.focus;
+      const next = focusFor(front, { known: at(before, space).tiles, mine: own[space] || '', asked });
+      const moved = next !== focus;
+      focus = next;
+      own = { ...own, [space]: next };
       draw();
       if (tiles[focus] && !sheetUp()) tiles[focus].focus();
       // An empty workspace has no line to type in: the keyboard must not stay in a tile that is out of sight.
       if (!focus && doc.activeElement && holder.contains(doc.activeElement)) doc.activeElement.blur();
       if (moved) onFocus(focus);
+      // Kept against what another window told the server: the window in use says where it is, so an answer
+      // ending in front of the person is read.
+      if (focus !== front.focus && doc.hasFocus()) tell();
     }
 
     function setConv(summary) {
@@ -233,6 +247,8 @@
 
     return {
       apply, setConv, setItems, move, swap, toggleFull, toggleLayout, cycleCols, tell, goSpace,
+      /** This page is about to ask for something that moves the focus: the server's next word is followed. */
+      expect: () => { askedAt = Date.now(); },
       stepSpace: (dir) => goSpace(step(local(), aim || space, dir)),
       sendTo: (n) => { if (focus && n !== space) say('/api/move', { id: focus, n }); },
       onItem: (conv, item) => { if (tiles[conv]) tiles[conv].onItem(item); },

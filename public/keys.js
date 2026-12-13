@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   // The arrows only, as in Omarchy: there Super+L is the layout and Super+J the split, not directions.
   const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork', KeyJ: 'day', KeyI: 'others', KeyC: 'bring', KeyH: 'time' };
+  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork', KeyJ: 'day', KeyI: 'others', KeyC: 'bring', KeyH: 'time', KeyR: 'update' };
   // Omarchy steps through workspaces with Super+Tab; Alt+Tab is Windows' own, so the brackets stand in.
   const STEP = { BracketRight: 1, BracketLeft: -1 };
 
@@ -55,6 +55,7 @@
   const KEY_GROUPS = [
     { title: '今天', rows: [
       { keys: 'Alt+J', does: '今天：列出今天要拿到的結果，一行一條；? 開頭是要做的決定，+ 是要開的專案' },
+      { keys: 'Alt+R', does: '更新：列上出現「新版」時，馬上換成新版（打到一半的字會留著）' },
       { keys: 'Alt+H', does: '時間：今天在場多久、AI 做了多久、幾個回合、幾個 commit；D 看每一天（點上面那條列的時間也可以）' },
       { keys: 'Enter', does: '看選到哪一條：寫下、交給 Claude、回它一句（不用打開）、寫下決定' },
       { keys: 'Alt+P', does: '選一個專案，把這一條交到那裡做' },

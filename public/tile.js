@@ -92,10 +92,13 @@
      */
     function drawPulse() {
       const busy = Boolean(summary) && summary.mode !== 'idle';
+      // A sub-agent in the background keeps its time counting after the round itself has ended.
+      const ticking = busy || Boolean(summary && summary.tasks > 0);
       if (busy && !busySince) busySince = Date.now();
       if (!busy) busySince = 0;
-      if (busy && !timer) timer = setInterval(drawPulse, 1000);
-      if (!busy && timer) { clearInterval(timer); timer = 0; }
+      if (ticking && !timer) timer = setInterval(drawPulse, 1000);
+      if (!ticking && timer) { clearInterval(timer); timer = 0; }
+      self.FlaudeAgents.tick(q('.thread'), Date.now());
       q('.pulse').hidden = !busy;
       if (!busy) return;
       const last = items[order[order.length - 1]];
@@ -434,7 +437,8 @@
       focus: () => { if (doc.activeElement !== input) input.focus({ preventScroll: true }); },
       summary: () => summary,
       // What stands in the line right now, and putting it back after the page has loaded itself again.
-      draft: () => ({ id, text: input.value, quote, pics: pics.length }),
+      // Pictures of a draft set aside while an earlier sentence is looked at (↑) are still waiting.
+      draft: () => ({ id, text: input.value, quote, pics: pics.length + (draftPics ? draftPics.length : 0) }),
       setDraft: (draft) => { input.value = draft.text; setQuote(draft.quote, true); fit(); },
       remove: () => { setPics([]); work.remove(); cancelAnimationFrame(frame); clearInterval(timer); el.remove(); },
     };

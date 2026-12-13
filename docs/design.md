@@ -48,6 +48,15 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   workspace. Every tile stays in the page whatever workspace is in front, so streams and typed text
   are not lost. Closing the last tile leaves the workspace empty (a hint, no tile); a fresh chat
   is opened only when nothing is open anywhere. Pure rules: `public/spaces.js`.
+  Focus is each page's own (`focusFor`): two windows on one workspace each keep theirs when the other
+  moves, changes the layout or opens and closes tiles. A page tells the server its focus, which keeps the
+  last one told only as where a new page begins (and for which answer counts as seen). A page takes the
+  server's focus when it has none there yet, when its focused tile was closed or sent away, when the
+  server focused a tile the page had not seen on that workspace (another window opened it), or when the
+  page itself asked for something that moves focus (`/api/new`, `open`, `move`, `handoff`, `fork`,
+  `takeover`, followed for 2 s). Before, every workspace broadcast made every page take the focus the
+  last page told, so a window going to the background or a layout change in another window pulled the
+  focus away. Which workspace is in front is still one for all pages.
   There is no key for "tile n" any more: arrows reach any tile in two presses.
 - **Top bar.** One line, laid out as Omarchy's bar (`shell/plugins/bar`, default `shell.json`):
   workspaces at the left, the clock in the middle (`週日 14:05`), status at the right (codex / agy
@@ -217,9 +226,20 @@ The server serves what it started with: the page's files are read into memory on
 server changes nothing a tab sees; an old server never hands out a newer front end. The stamp is in
 `<meta name="flaude-stamp">` and in every `snapshot`, so a tab that reconnects to a restarted server
 hears the new one. (Working on the page itself therefore needs a restart to see a change.) A tab whose own stamp is not the
-server's reloads itself (`public/reload.js`), but only when no key was pressed for 3 s, no input method
-is open, no pasted picture is waiting and no sheet is up; what stands in the tiles' lines (and a quoted
-block) is carried across in sessionStorage. It reloads at most once per stamp.
+server's is behind, and says so: for as long as it is, the bar shows `新版 · 按一下更新` (never placed by
+`bar.json`, never cut short). It reloads itself (`public/reload.js`, `shouldReload`) at the first moment
+all of these hold: no key and no input for 1.5 s, no input method open, no pasted picture waiting in a
+line, no sheet up. A turn at work is not a reason to wait (the server holds it), and neither is text in
+a line: what stands in the tiles' lines (and a quoted block) is carried across, and so is where each row
+was slid to. By itself it reloads at most once per stamp. A click on the bar's item or Alt+R reloads at
+once, whatever was just pressed and whether or not it already reloaded for that stamp; only an open input
+method holds it back, and pasted pictures not yet sent (they would be lost: it says so instead). The
+wait was 3 s and silent before; a person testing a fix with the keys could stay on the old page and
+judge the old code.
+
+The server knows what each open page runs: a tab gives its stamp when it opens the event stream
+(`/events?stamp=`), `GET /api/busy` carries `pages: { open, behind }` (a tab that gave none counts as
+behind), and `flaude status` prints `pages: 2 open, 1 behind`.
 
 Is anything at work: `GET /api/busy` → { atWork, queued, asking, resting, convs: [{ id, name, mode,
 queued, asking }] } (a conversation counts while its turn runs or a sentence waits its turn); `flaude
@@ -519,12 +539,12 @@ shape is passed over. A later version may differ: this table is to be measured a
 | `/` commands and skills | yes, seen: a line that begins with `/` is run by Claude Code (`/context`, `/usage`, `/compact`, `/clear`, `/model x`, `/effort x`); what it prints comes in `result.result` with no streamed text | `/` opens a menu from what claude lists in its answer to `control_request initialize` (178 on the test machine: commands and skills), Claude Code's own first, remembered across restarts. What a command prints is shown as the answer. A chat has no commands (`--disable-slash-commands`, on purpose). |
 | `/clear` | yes, seen: a `conversation_reset` row, then the next `init` carries a new session id | The tile follows the new id, says `已清空`, and what was above fades. |
 | `/compact`, auto-compaction | yes, seen: `system/status compacting`, then `system/compact_boundary` with the tokens before and after | `正在壓縮…`, then a line `已壓縮 · 行李 5 萬 → 1 萬`. Flaude's own relay is still there and still happens first. |
-| Model, effort | yes, seen on a subscription login: `/model sonnet`, `/effort low` answer "for this session only"; every `init` row names the model | The model is in the tile's title; change it by typing `/model`. Flaude never passes `--model` itself. Effort is not shown: no row reports it. |
+| Model, effort | yes, seen on a subscription login: `/model sonnet`, `/effort low` answer "for this session only"; every `init` row names the model | The model is in the tile's title. Flaude does not switch models: `/model`, with or without a name, is answered by the tile (the model it runs, and that the default of Claude Code is used) and never sent. Effort is not shown: no row reports it; `/effort low` goes to Claude Code as typed. |
 | `@file` | yes, seen: the file's content reaches the model without a Read call | `@` opens a menu of the folder's files (`git ls-files`, or a bounded walk outside a repository), Tab completes. |
 | `!command` | **no**, seen: `! echo hi` went to the model as a sentence (it ran Bash itself) | Not built. A page that runs shell lines is a different thing to guard than a page that drives claude. Nearest: say what to run; the Bash call shows as a tool line with its output. |
 | What it is doing: tools, edits | yes: `tool_use` and `tool_result` rows | One quiet line a tool; Edit and Write as a diff (`+n -m`, open when short); long output stays folded. |
 | Todo list | **no** in what was seen: the tool list `init` reports in 2.1.346 has no `TodoWrite` and no task-list tool (`Task` there starts a subagent) | Nothing to draw. If a later version lists one, it will show as tool lines. |
-| Subagents, background tasks | partly, seen: `system/background_tasks_changed {tasks}`; a subagent's own rows carry `parent_tool_use_id`; `claude --help` lists `--forward-subagent-text` (not tried) | `背景 n` in the title. A subagent is one tool line with its result; its inner steps are not shown. |
+| Subagents, background tasks | yes, seen (2026-12-14): `system/task_started` (tool_use_id, description, subagent_type, is_backgrounded: every Agent call ran in the background in this version), `task_progress` (a phrase for what it does now, its tool count), its own rows with `parent_tool_use_id`, `task_updated` and `task_notification` (status, duration, the hand-back report); `background_tasks_changed {tasks}` | `背景 n` in the title. Under the Agent tool line, one quiet indented line per sub-agent (`lib/subagents.js`, `public/agents.js`): its kind, what it does now, the seconds counting, then `完成` / `失敗` / `停了` with the start of its report; a click shows its last five tool calls. Its claude going away marks a running one stopped. Not seen: a failed or stopped one (the words `failed`, `killed` are read as such, unverified); agent teams (Flaude's claude runs without them). |
 | Context size | yes: usage on every assistant row; `control_request get_context_usage` also answers (max, auto-compact threshold) | 行李 and the meter along the tile's top edge. Was there. `/context` prints Claude Code's own table. |
 | 5-hour and weekly limits | partly, seen: `rate_limit_event` with `unifiedWindows.seven_day.utilization`; the 5-hour window was not in any row seen | In the bar (`limits`), once a turn has run: `本週 37%`, and `5 小時 n%` if Claude Code reports it. `/usage` prints the rest. |
 | Resume, continue | yes: `--resume <id>` | The list has every session on the machine; saying something to one takes it in. Was there. |
@@ -535,7 +555,28 @@ shape is passed over. A later version may differ: this table is to be measured a
 | Rewind (Esc Esc), checkpoints | not tried: the Agent SDK's documents name a `rewindFiles` control, its name on the wire is not documented | Not built. Nearest: Alt+B forks the conversation as it stands. |
 | Thinking shown, transcript mode (Ctrl+O) | not in what was seen: the streams had `text` and `tool_use` blocks only, and `system/thinking_tokens` rows that count | Not shown; the line under the thread says `Claude 正在想…`. |
 | Commands that need the terminal itself | **no**: `init` lists them as `terminal_slash_commands` (`doctor`, `color`, `focus`, `send-to-project`, `reload-plugins`) | Left out of the menu. |
-| Pickers a command opens in the terminal (`/model`, `/resume`, `/config` with nothing after them) | not tried | Type the argument: `/model sonnet`. |
+| Pickers a command opens in the terminal | tried one by one (2026-12-14), see the table below | Where Flaude has its own way, the tile answers in one line and sends nothing (`lib/pickers.js`): `/model`, `/permissions`, `/resume`, `/memory`, `/help`, `/theme`, `/rewind`. `/fast` is left out of the menu. The rest go as typed: Claude Code answers them itself without a model turn. |
+
+### Commands that open a picker in the terminal
+
+Each typed alone in a work conversation, `claude -p --input-format stream-json` (2.1.346, 2026-12-14).
+"Listed" is whether `initialize` lists it, so whether the `/` menu offers it. None of these spent a model
+turn (`num_turns: 0`) except a name that is no command at all (`/todos`): that goes to the model as a sentence.
+
+| Command | Listed | What claude does in this mode | In a tile |
+|---|---|---|---|
+| `/model` | yes | prints the current model and the names it takes; with a name it switches for the session | answered by the tile: the model, and that Flaude does not switch |
+| `/config` | yes | prints `Usage: /config key=value` and the keys | as typed (works with `key=value`) |
+| `/permissions` | no | "isn't available in this environment" | answered by the tile: the title's mode, Shift+Tab |
+| `/agents` | yes | "The /agents wizard has been removed", where the files are | as typed |
+| `/mcp` | yes | a count of servers connected, "Use /mcp in the terminal for details" | as typed |
+| `/memory` | no | "isn't available in this environment" | answered by the tile |
+| `/resume` | no | "isn't available in this environment" | answered by the tile: Alt+U |
+| `/hooks`, `/status`, `/export`, `/add-dir`, `/plugin`, `/vim`, `/ide`, `/bashes`, `/login` | no | "isn't available in this environment" | as typed |
+| `/help`, `/theme`, `/rewind` | no | "isn't available in this environment" | answered by the tile: Alt+/, Alt+T, Alt+B |
+| `/effort`, `/output-style` | yes | print their usage, the styles; take an argument | as typed |
+| `/fast` | yes | "Fast mode is not available in the Agent SDK" | not in the menu; typed, Claude Code says so |
+| `/cost`, `/usage`, `/context` | `usage`, `context` | print the subscription's use, the context table | as typed |
 
 ### Taking a conversation over
 
@@ -661,7 +702,7 @@ depended on: a version in the path, plain names, a client in examples/ that the 
 
 ## Not done
 
-- From the table above: a `!` shell line, rewind, thinking shown, a subagent's inner steps, a drawn todo
+- From the table above: a `!` shell line, rewind, thinking shown, a drawn todo
   list, the effort level shown, the MCP servers listed.
 - Seen while working in it: the side models are asked with every sentence of a work tile even when
   their columns are folded; a pasted picture does not go along with a takeover (it is sent with the next

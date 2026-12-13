@@ -45,6 +45,25 @@ test('spaces: the page may reorder one workspace, nothing more', () => {
   assert.deepEqual(spaces.relaid(TWO, 5, { tiles: [], focus: '', full: false }), TWO, 'an empty workspace has nothing to lay out');
 });
 
+test('spaces: focus is each page\'s own; a word from the server moves it only with news this page did not have', () => {
+  const server = { tiles: ['a', 'b', 'c'], focus: 'c', full: false };
+  const seen = { known: ['a', 'b', 'c'], mine: 'a', asked: false };
+  // Another window focused c and then changed the layout: this page stays on a.
+  assert.equal(spaces.focusFor(server, seen), 'a');
+  // A page that has no focus of its own yet (it has just opened) starts where the server has it.
+  assert.equal(spaces.focusFor(server, { ...seen, mine: '' }), 'c');
+  // The tile this page had focused was closed (here or in another window), or sent to another workspace.
+  assert.equal(spaces.focusFor({ ...server, tiles: ['b', 'c'] }, seen), 'c');
+  // Another window opened a tile this page has not seen: it is shown, and focused.
+  assert.equal(spaces.focusFor({ tiles: ['a', 'b', 'c', 'd'], focus: 'd', full: false }, seen), 'd');
+  // A tile new here that the server did not focus changes nothing.
+  assert.equal(spaces.focusFor({ tiles: ['a', 'b', 'c', 'd'], focus: 'c', full: false }, seen), 'a');
+  // This page asked for it (opened one from the list that was already a tile, a new tile, a hand-over).
+  assert.equal(spaces.focusFor(server, { ...seen, asked: true }), 'c');
+  // An empty workspace has no focus.
+  assert.equal(spaces.focusFor({ tiles: [], focus: '', full: false }, seen), '');
+});
+
 test('spaces: next and previous go round the ones that hold something, and the one being looked at', () => {
   assert.deepEqual([spaces.step(TWO, 1, 1), spaces.step(TWO, 3, 1), spaces.step(TWO, 1, -1)], [3, 1, 3]);
   assert.deepEqual([spaces.step(TWO, 2, 1), spaces.step(TWO, 2, -1)], [3, 1], 'from an empty one');

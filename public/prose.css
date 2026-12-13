@@ -159,3 +159,21 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .msg.toolrow > pre.to { margin: 0 0 8px; padding: 6px 10px; max-height: 280px; overflow: auto; font-size: calc(12px * var(--z)); line-height: 1.5; color: var(--mid); white-space: pre-wrap; overflow-wrap: anywhere; border: 0; border-left: 1px solid var(--faint); background: none; }
 .msg.toolrow > pre.to.bad { border-left-color: var(--red); color: var(--fg); }
 .msg.toolrow > pre.to .more { color: var(--dim); }
+
+/* A sub-agent under the tool line that started it: one quiet indented line, its last steps behind a click. */
+.agent { margin: 0 0 4px 1.2em; padding-left: .8em; border-left: 1px solid var(--faint); color: var(--dim); font-size: calc(12px * var(--z)); line-height: 1.7; }
+.agent summary { display: flex; gap: .8em; align-items: baseline; cursor: pointer; list-style: none; min-width: 0; }
+.agent summary::-webkit-details-marker { display: none; }
+.agent summary:hover { color: var(--mid); }
+.agent .an { flex: none; color: var(--mid); }
+.agent .ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent .at { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.agent.running .an::before { content: "◌ "; color: var(--yellow); }
+.agent.done .an::before { content: "✓ "; color: var(--green); }
+.agent.failed .an::before, .agent.stopped .an::before { content: "✗ "; color: var(--red); }
+.agent.failed .ad { color: var(--red); }
+.agent .steps { margin: 2px 0 6px; padding: 0; list-style: none; }
+.agent .steps li { display: flex; gap: .8em; min-width: 0; }
+.agent .steps .tn { flex: none; color: var(--mid); }
+.agent .steps .ts { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent .none { margin: 2px 0 6px; }

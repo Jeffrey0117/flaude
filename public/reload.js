@@ -1,26 +1,32 @@
 /**
  * When a tab loads itself again. The server says which page it is serving now (a stamp); a tab that was
  * loaded with another one is behind and would draw new things with old code. It catches up by itself,
- * but never under the person's hands: not while a key was just pressed, an input method is open, a
- * pasted picture is waiting, or a sheet is up. What is typed is carried across. Runs in the page and in tests.
+ * but never under the person's hands: not while a key was just pressed (a pause of a second and a half is
+ * enough), an input method is open, a pasted picture is waiting, or a sheet is up. Until it has, the bar says so. What is typed is carried across. Runs in the page and in tests.
  */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.FlaudeReload = api;
 })(typeof self !== 'undefined' ? self : this, function () {
-  const QUIET_MS = 3000;
+  // A pause this long without a key is enough: what is typed, and where the tiles stand, go across.
+  const QUIET_MS = 1500;
   const DRAFT_MAX = 200000;
 
+  /** Whether this tab runs another page than the server serves now. It says so in the bar for as long as it does. */
+  const isBehind = (loaded, current) => Boolean(loaded && current && loaded !== current);
+
   /**
-   * @param {{loaded:string, current:string, reloadedFor:string, pics:number, composing:boolean, sheetOpen:boolean, idleMs:number}} now
+   * @param {{loaded:string, current:string, reloadedFor:string, pics:number, composing:boolean, sheetOpen:boolean, idleMs:number, asked?:boolean}} now
    *   loaded: the stamp this tab came with; current: the server's; reloadedFor: the stamp this tab last
    *   reloaded for (so a page that cannot catch up does not reload for ever); idleMs: since the last key
    */
   function shouldReload(now) {
-    if (!now.loaded || !now.current || now.loaded === now.current) return false;
+    if (!isBehind(now.loaded, now.current) || now.composing) return false;
+    // Asked for by the person (the bar's item, Alt+R): at once.
+    if (now.asked) return true;
     if (now.reloadedFor === now.current) return false;
-    if (now.pics > 0 || now.composing || now.sheetOpen) return false;
+    if (now.pics > 0 || now.sheetOpen) return false;
     return now.idleMs >= QUIET_MS;
   }
 
@@ -100,5 +106,5 @@
     return { tiles, list, count: back.length };
   }
 
-  return { shouldReload, packDrafts, readDrafts, readHeld, holdSentence, dropSentence, arrived, heldTarget, putBack, QUIET_MS };
+  return { shouldReload, isBehind, packDrafts, readDrafts, readHeld, holdSentence, dropSentence, arrived, heldTarget, putBack, QUIET_MS };
 });

@@ -349,7 +349,7 @@ test('the permission mode is the tile\'s own: shown, switched while it runs, and
 
 test('what claude says about itself reaches the tile: its model, its commands, a clear, a compaction, the limits', async () => {
   const t = setup();
-  await t.ws.send('c-1', { text: '/model sonnet' });
+  await t.ws.send('c-1', { text: '/context' });
   const proc = t.claude.procs[0];
   assert.deepEqual(proc.controls[0], { subtype: 'initialize' }, 'asked once what it has, as it starts');
   t.row(proc, { ...INIT, terminal_slash_commands: ['doctor'] });

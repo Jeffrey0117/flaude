@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const { create } = require('../app');
 const { loadPage } = require('../lib/page');
-const { countBusy, busyLine, stopWhenQuiet } = require('../lib/resting');
+const { countBusy, busyLine, pagesLine, countPages, stopWhenQuiet } = require('../lib/resting');
 
 const tmp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `flaude-${name}-`));
 
@@ -29,7 +29,7 @@ async function boot(extra = {}) {
     const type = res.headers.get('content-type') || '';
     return { status: res.status, body: type.includes('json') ? await res.json() : await res.text() };
   };
-  return { call, procs, stop: () => { app.close(); server.close(); } };
+  return { call, procs, port: server.address().port, stop: () => { app.close(); server.close(); } };
 }
 
 test('the server serves the page it started with: a file changed on disk changes neither the page nor its stamp', async () => {
@@ -69,7 +69,7 @@ test('one call says whether anything is at work, and a server about to be stoppe
   const t = await boot();
   try {
     const id = (await t.call('/api/state')).body.tiles[0];
-    assert.deepEqual((await t.call('/api/busy')).body, { atWork: 0, queued: 0, asking: 0, resting: false, convs: [] });
+    assert.deepEqual((await t.call('/api/busy')).body, { atWork: 0, queued: 0, asking: 0, resting: false, convs: [], pages: { open: 0, behind: 0 } });
 
     assert.equal((await t.call('/api/send', { conv: id, text: '做一件事' })).status, 202);
     assert.equal((await t.call('/api/send', { conv: id, text: '再一件' })).status, 202);
@@ -153,4 +153,28 @@ test('stopping at once does not ask; an older server is asked through its list; 
   const dead = { ask: async () => { throw new Error('ECONNREFUSED'); } };
   assert.equal((await stopWhenQuiet({ ...base, ask: dead.ask })).stopped, true);
   assert.equal(stopped, 3);
+});
+
+test('the server knows which version each open page runs, and status says how many are behind', async () => {
+  assert.deepEqual(countPages(['aaa', 'bbb', '', 'aaa'], 'aaa'), { open: 4, behind: 2 }, 'a page that did not say counts as behind');
+  assert.equal(pagesLine({ open: 2, behind: 1 }), 'pages: 2 open, 1 behind');
+  assert.equal(pagesLine({ open: 1, behind: 0 }), 'pages: 1 open, 0 behind');
+  assert.equal(pagesLine(undefined), '', 'an older server does not say');
+  const t = await boot();
+  const open = (query) => new Promise((resolve, reject) => {
+    const req = http.get({ host: '127.0.0.1', port: t.port, path: `/events${query}` }, (res) => { res.once('data', () => resolve(req)); });
+    req.on('error', reject);
+  });
+  try {
+    const stamp = (await t.call('/api/state')).body.stamp;
+    const now = await open(`?stamp=${stamp}`);
+    const old = await open('?stamp=000000000000');
+    const odd = await open(`?stamp=${'x'.repeat(500)}`);
+    assert.deepEqual((await t.call('/api/busy')).body.pages, { open: 3, behind: 2 });
+    old.destroy();
+    odd.destroy();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    assert.deepEqual((await t.call('/api/busy')).body.pages, { open: 1, behind: 0 });
+    now.destroy();
+  } finally { t.stop(); }
 });

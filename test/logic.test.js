@@ -45,7 +45,7 @@ test('rows: text delta, usage, result, init — shapes from a real run', () => {
   assert.deepEqual(interpretRow(null), []);
 });
 
-test('rows: tool call, tool result, subagent rows ignored', () => {
+test('rows: tool call, tool result; a sub-agent\'s tool calls are its steps, not the thread\'s', () => {
   const call = { type: 'assistant', message: { id: 'm2', content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'ls  -la', description: 'List files' } }] } };
   const [op] = interpretRow(call);
   assert.equal(op.op, 'tool');
@@ -53,7 +53,8 @@ test('rows: tool call, tool result, subagent rows ignored', () => {
   assert.equal(op.summary, 'List files');
   const result = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: 'a\nb' }] }] } };
   assert.deepEqual(interpretRow(result), [{ op: 'toolResult', toolId: 't1', isError: false, text: 'a\nb' }]);
-  assert.deepEqual(interpretRow({ ...call, parent_tool_use_id: 'toolu_x' }), []);
+  assert.deepEqual(interpretRow({ ...call, parent_tool_use_id: 'toolu_x' }), [{ op: 'agentStep', toolId: 'toolu_x', name: 'Bash', summary: 'List files' }]);
+  assert.deepEqual(interpretRow({ ...result, parent_tool_use_id: 'toolu_x' }), []);
 });
 
 test('rows: toolSummary picks the telling field and stays on one short line', () => {

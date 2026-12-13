@@ -55,7 +55,7 @@ function asker(port) {
 }
 
 async function status() {
-  const { countBusy, busyLine } = require(path.join(root, 'lib', 'resting.js'));
+  const { countBusy, busyLine, pagesLine } = require(path.join(root, 'lib', 'resting.js'));
   const running = readPid();
   if (!running || !isAlive(running.pid)) {
     process.stdout.write(flag('--json') ? `${JSON.stringify({ running: false })}\n` : 'flaude is not running\n');
@@ -67,7 +67,8 @@ async function status() {
   const busy = await ask('/api/busy').then((seen) => (seen.status === 200 ? seen.body
     : ask('/api/list').then((list) => ({ ...countBusy(list.body.rows || []), resting: false }))), () => null);
   if (flag('--json')) { process.stdout.write(`${JSON.stringify({ running: true, pid: running.pid, port: running.port, ...(busy || { unreachable: true }) })}\n`); return; }
-  process.stdout.write(`flaude: http://127.0.0.1:${running.port} (pid ${running.pid})\n${busy ? busyLine(busy) : 'it does not answer'}\n`);
+  const pages = busy ? pagesLine(busy.pages) : '';
+  process.stdout.write(`flaude: http://127.0.0.1:${running.port} (pid ${running.pid})\n${busy ? busyLine(busy) : 'it does not answer'}\n${pages ? `${pages}\n` : ''}`);
 }
 
 /** @returns {Promise<boolean>} whether nothing of it is running any more */

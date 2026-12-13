@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
-const { shouldReload, packDrafts, readDrafts, QUIET_MS } = require('../public/reload.js');
+const { shouldReload, isBehind, packDrafts, readDrafts, QUIET_MS } = require('../public/reload.js');
 const { create } = require('../app');
 const md = require('../public/md.js');
 const { plain } = require('../public/preview.js');
@@ -24,6 +24,21 @@ test('a tab that is behind reloads itself, but not in the middle of something', 
   assert.equal(shouldReload({ ...behind, pics: 1 }), false, 'a pasted picture would be lost');
   assert.equal(shouldReload({ ...behind, sheetOpen: true }), false, 'the list or the keys are up');
   assert.equal(shouldReload({ ...behind, reloadedFor: 'bbb' }), false, 'already reloaded for this stamp: no loop');
+});
+
+test('a tab that is behind knows it at once, and waits only for a short pause: a person testing with the keys is not left on old code', () => {
+  assert.equal(isBehind('aaa', 'bbb'), true);
+  assert.equal(isBehind('aaa', 'aaa'), false);
+  assert.equal(isBehind('', 'bbb'), false);
+  assert.equal(isBehind('aaa', ''), false);
+  assert.ok(QUIET_MS <= 2000, 'a second or two without a key is enough: what is typed goes across');
+  const behind = { loaded: 'aaa', current: 'bbb', reloadedFor: '', pics: 0, composing: false, sheetOpen: false, idleMs: 1500 };
+  assert.equal(shouldReload(behind), true);
+  assert.equal(shouldReload({ ...behind, idleMs: 400 }), false);
+  // Asked for by the person: at once, whatever was just pressed, and again for a stamp it already reloaded for.
+  assert.equal(shouldReload({ ...behind, idleMs: 0, reloadedFor: 'bbb', asked: true }), true);
+  assert.equal(shouldReload({ ...behind, asked: true, composing: true }), false, 'never in the middle of an input method');
+  assert.equal(shouldReload({ ...behind, asked: true, current: 'aaa' }), false);
 });
 
 test('what is typed goes across the reload and comes back only as what it was', () => {

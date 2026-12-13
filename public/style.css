@@ -476,6 +476,8 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .confirm { margin: 0 0 6px 1.7em; color: var(--yellow); font-size: calc(13px * var(--z)); font-weight: 600; }
 .tile.held .prompt { color: var(--yellow); }
 #say-state.ask { color: var(--yellow); }
+/* This page is behind the one served now: never cut short, it is the one thing to act on. */
+#behind { flex: none; color: var(--yellow); white-space: nowrap; }
 #limits.yellow { color: var(--yellow); }
 #limits.red { color: var(--red); }
 

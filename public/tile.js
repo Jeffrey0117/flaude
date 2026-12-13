@@ -211,11 +211,14 @@
       if (quote && !quiet) input.focus();
     }
 
-    /** Alt+C: what the other models said beside this tile goes with the next sentence; Enter sends, even with nothing typed. */
-    function setCarry(names) {
-      carrying = names && names.length ? names.slice() : null;
+    /**
+     * Alt+C: what the other models said beside this tile goes with the next sentence; Enter sends, even with nothing typed.
+     * @param {Array<{name:string, forId:string}>|null} chosen the views on the page when the key was pressed: those and no others
+     */
+    function setCarry(chosen) {
+      carrying = chosen && chosen.length ? chosen.slice() : null;
       q('.carry').hidden = !carrying;
-      q('.ct').textContent = carrying ? `帶 ${carrying.join('、')} 的看法給 Claude　Enter 送出，也可以先加一句` : '';
+      q('.ct').textContent = carrying ? `帶 ${carrying.map((one) => one.name).join('、')} 的看法給 Claude　Enter 送出，也可以先加一句` : '';
       if (carrying) input.focus();
     }
 
@@ -265,6 +268,8 @@
       reader.onload = () => {
         const data = String(reader.result).split(',')[1] || '';
         pics = pics.map((pic) => (pic.n === n ? { ...pic, data } : pic));
+        // Set aside while an older sentence is looked at: it is filled in there too.
+        if (draftPics) draftPics = draftPics.map((pic) => (pic.n === n && pic.type === file.type && !pic.data ? { ...pic, data } : pic));
       };
       reader.readAsDataURL(file);
       onNotice('');
@@ -305,9 +310,13 @@
       const bytes = Uint8Array.from(atob(pic.data), (letter) => letter.charCodeAt(0));
       return { ...pic, url: URL.createObjectURL(new Blob([bytes], { type: pic.type })) };
     };
-    function onRecalled(text) {
-      const held = sentPics.find((one) => one.typed === text);
-      setPics(held ? held.pics.filter((pic) => text.includes(mark(pic.n))).map(revive) : []);
+    // The pictures of what was being typed, set aside while an older sentence stands in the line.
+    let draftPics = null;
+    const bare = ({ n, type, data }) => ({ n, type, data });
+    function onRecalled(text, backAtDraft) {
+      if (backAtDraft) { setPics((draftPics || []).filter((pic) => text.includes(mark(pic.n))).map(revive)); draftPics = null; fit(); return; }
+      if (draftPics === null) draftPics = pics.map(bare);
+      setPics(root.FlaudeRecall.picsFor(sentPics, text).filter((pic) => text.includes(mark(pic.n))).map(revive));
       fit();
     }
     const recall = root.FlaudeRecall.attach(input, { memory, line: 'tile', mode: 'plain', onSet: onRecalled });
@@ -320,10 +329,11 @@
       if (used.some((pic) => !pic.data)) { onNotice('圖片還在讀，再按一次 Enter'); return; }
       // Remembered before anything is sent: whatever becomes of it, the up arrow has it.
       if (typed.trim()) recall.record(typed);
-      if (used.length) sentPics = sentPics.filter((one) => one.typed !== typed.trim()).concat({ typed: typed.trim(), pics: used.map(({ n, type, data }) => ({ n, type, data })) }).slice(-SENT_PICS);
+      sentPics = root.FlaudeRecall.keepPics(sentPics, typed, used.map(bare), SENT_PICS);
+      draftPics = null;
       const heldQuote = quote;
       const heldCarry = carrying;
-      const body = { conv: id, text, ...(heldCarry ? { carry: true } : {}), ...(heldQuote ? { quote: heldQuote.text, source: heldQuote.source } : {}),
+      const body = { conv: id, text, ...(heldCarry ? { carry: heldCarry } : {}), ...(heldQuote ? { quote: heldQuote.text, source: heldQuote.source } : {}),
         ...(used.length ? { images: used.map(({ type, data }) => ({ type, data })) } : {}) };
       // Clear right away so a second Enter cannot send the same sentence twice.
       sending = true;
@@ -409,7 +419,7 @@
     input.addEventListener('keydown', onKey);
     const work = root.FlaudeTileWork.create(doc, { box: q('.box .col'), input, id, get, post, onNotice, fit, plain: () => pics.length === 0 && !quote,
       summary: () => summary, items: () => order.map((key) => items[key]), redraw: (ask) => drawItem(ask.id) });
-    input.addEventListener('input', () => { fit(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); work.onInput(); recall.onInput(); });
+    input.addEventListener('input', () => { fit(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); work.onInput(); recall.onInput(); draftPics = null; });
     input.addEventListener('paste', onPaste);
     input.addEventListener('focus', () => onFocus(id));
     el.addEventListener('mousedown', () => onFocus(id));

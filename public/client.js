@@ -88,6 +88,7 @@
 
   function applyWorkspace(workspace) {
     sides.setModels(workspace.models || []);
+    help.setModels(workspace.models || []);
     tiles.apply(workspace);
   }
 
@@ -267,8 +268,10 @@
   function bring() {
     const tile = tiles.focused();
     if (!tile) return;
-    if (tile.carrying()) { tile.setCarry(null); return; }
     const names = sides.done(tile.id);
+    const same = (a, b) => a.length === b.length && a.every((one, i) => one.name === b[i].name && one.forId === b[i].forId);
+    // Pressed again it carries nothing; unless what stands beside has changed since, then it carries that.
+    if (tile.carrying() && (names.length === 0 || same(tile.carrying(), names))) { tile.setCarry(null); return; }
     if (names.length === 0) { help.setNotice('旁邊還沒有看法可以帶：先按 Alt+I 問它們'); return; }
     tile.setCarry(names);
   }

@@ -92,14 +92,16 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
     answer. A new tile gives them the line alone. The instruction is fixed (`buildReviewPrompt`):
     disagreements and gaps first, each with a file or a fact, nothing restated, one line when there is
     nothing to add. They can only read.
-  - **Alt+C** carries what they said to Claude with the next sentence (`carry: true` on `/api/send`; an
-    empty line sends the views alone). The server takes the views from its own columns, never from the
-    page, and fences them between two fixed lines (`buildCarried` in `public/md.js`); words they were
+  - **Alt+C** carries what they said to Claude with the next sentence (`carry: [{name, forId}]` on `/api/send`:
+    the views that were on the page when the key was pressed, and no others; an empty line sends the
+    views alone). The server takes their words from its own columns, never from the page, refuses
+    (409) when one of them is no longer that answer, and fences them between two fixed lines (`buildCarried` in `public/md.js`); words they were
     asked about that are not in the sentence going out are put inside the fence too, so Claude knows
     what they were looking at; a view that writes
     the closing line itself has it taken out, so what follows the fence is always the person's. On the
     page the fence is not shown: the bubble says `帶了 codex 的看法` above the person's own words.
-  - A column nobody has asked is one quiet line naming the key.
+  - Nobody asked for the focused tile: no columns stand beside it, and the foot of the page names the key
+    (`Alt+I 問 codex、agy`, in the place of the layout key, only where one of them is installed).
   - The claude that Flaude starts runs with `OTHER_MODELS_FANOUT=0` (`lib/claude.js`): a personal hook
     that hands every sentence to the other models would otherwise do the same work a second time, and
     undo "Enter asks Claude only".

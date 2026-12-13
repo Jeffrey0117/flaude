@@ -8,7 +8,7 @@ const { BUILT_IN, PRESET } = require('../public/bar.js');
 const line = (patch = {}) => ({ id: 'l-1', kind: 'result', text: '拍吧首頁改版上線', state: 'new', rows: [], looks: [], reply: '', done: 0, decision: '', ...patch });
 const view = (lines, patch = {}) => ({ today: true, title: '12/13 週日', lines, counts: { done: lines.filter((l) => l.state === 'done').length, total: lines.length },
   blocks: [], check: null, rateLine: '', ...patch });
-const conv = (patch = {}) => ({ id: 'c-1', who: 'Claude', where: 'plottr', mode: 'idle', asking: 0, queued: 0, unread: false, lead: '', ...patch });
+const conv = (patch = {}) => ({ id: 'c-1', who: 'Claude', where: 'webshop', mode: 'idle', asking: 0, queued: 0, unread: false, lead: '', ...patch });
 
 test('a row says what the line is, where it stands in its holder\'s own first paragraph, its state and who has it', () => {
   const html = Face.rowHtml(line({ state: 'waiting', reply: 'c-1', rows: [conv({ unread: true, lead: '改好了，<還沒>上線。' })], fromWords: '昨天留下的' }), 0, true);
@@ -16,13 +16,13 @@ test('a row says what the line is, where it stands in its holder\'s own first pa
   assert.match(html, /▸/);
   assert.match(html, /改好了，&lt;還沒&gt;上線。/);
   assert.match(html, /等你/);
-  assert.match(html, /Claude · plottr/);
+  assert.match(html, /Claude · webshop/);
   assert.match(html, /昨天留下的/);
   assert.match(Face.rowHtml(line({ state: 'done' }), 0, false), /✓/);
   assert.match(Face.rowHtml(line({ kind: 'decision', state: 'done', decision: '換' }), 0, false), /決定：換/);
   // Two holders: each named with what it is doing.
   const two = Face.rowHtml(line({ state: 'busy', reply: 'c-2', rows: [conv(), conv({ id: 'c-2', where: '聊天', mode: 'chat', lead: '在看' })], looks: [{ who: 'codex', status: 'done', lead: '查到了' }] }), 0, false);
-  assert.match(two, /Claude · plottr · 回過了/);
+  assert.match(two, /Claude · webshop · 回過了/);
   assert.match(two, /Claude · 聊天 · 在做/);
   assert.match(two, /codex · 查到了/);
   assert.match(two, /class="ru">在看</, 'the conclusion is the one a reply would go to');

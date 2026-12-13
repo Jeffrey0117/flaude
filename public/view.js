@@ -12,6 +12,12 @@
   const OPEN_LINES = 16;
   // The plan Claude Code writes to its own folder is shown as the plan it then asks about, not twice.
   const PLAN_FILE = /[\\/]\.claude[\\/]plans[\\/]/;
+  // Tools that run a command: what they print is what was asked for.
+  const COMMANDS = ['Bash', 'PowerShell'];
+  // Claude Code's words for a tool the person themselves refused: they know.
+  const SAID_NO = /^The user doesn't want to proceed with this tool use/;
+  const OUT_LINES = 12;
+  const OUT_CHARS = 1200;
 
   const wan = (n) => (n >= 10000 ? `${Math.round(n / 10000)} 萬` : String(Math.round(n)));
   const baseName = (dir) => String(dir).replace(/[\\/]+$/, '').split(/[\\/]/).pop() || String(dir);
@@ -39,9 +45,11 @@
   function editHtml(item) {
     const { out, into } = diffLines(item.diff);
     const count = `<span class="dc"><b class="plus">+${into}</b>${out ? ` <b class="minus">-${out}</b>` : ''}</span>`;
-    const failed = item.isError && item.result ? `<pre>${escapeHtml(item.result)}</pre>` : '';
+    // An edit that failed says why under its line, whether or not the change itself is folded.
+    const shown = shownOutput(item);
+    const failed = item.isError && item.result && !shown.whole ? `<pre>${escapeHtml(item.result)}</pre>` : '';
     return `<details class="tool edit${item.isError ? ' bad' : ''}"${out + into <= OPEN_LINES && !PLAN_FILE.test(item.diff.file) ? ' open' : ''}><summary><span class="tn">${escapeHtml(item.name)}</span>`
-      + `<span class="ts">${escapeHtml(baseName(item.diff.file))}</span>${count}</summary>${diffHtml(item.diff)}${failed}</details>`;
+      + `<span class="ts">${escapeHtml(baseName(item.diff.file))}</span>${count}</summary>${diffHtml(item.diff)}${failed}</details>${shown.html}`;
   }
 
   /** A tool a hook refused says so in its line, with the hook's own words under it. */
@@ -49,13 +57,30 @@
   /** The hook's own words, without the name of the event and the command line before them. */
   const hookWords = (text) => String(text || '').replace(/^\w+:\w+ hook error: (\[[^\]]*\]: )?/, '');
 
+  /**
+   * What stands under a tool's line without a click: a command's short output, and the output of anything
+   * that failed (its end, when long: that is where the reason is). Long output that went well stays folded.
+   * @returns {{html:string, whole:boolean}} whole: all of the output is in it, so the fold need not repeat it
+   */
+  function shownOutput(item) {
+    const text = String(item.result || '').replace(/\s+$/, '');
+    if (!text || (item.isError && SAID_NO.test(text)) || (!item.isError && !COMMANDS.includes(item.name))) return { html: '', whole: false };
+    const rows = text.split('\n');
+    const short = rows.length <= OUT_LINES && text.length <= OUT_CHARS;
+    if (!short && !item.isError) return { html: '', whole: false };
+    const tail = rows.slice(-OUT_LINES).join('\n').slice(-OUT_CHARS);
+    const more = short ? '' : `<span class="more">${rows.length > OUT_LINES ? `前面還有 ${rows.length - OUT_LINES} 行` : '前面還有'}，點上面那行看全部</span>\n`;
+    return { html: `<pre class="to${item.isError ? ' bad' : ''}">${more}${escapeHtml(short ? text : tail)}</pre>`, whole: short };
+  }
+
   function toolHtml(item) {
     const blocked = hookSaidNo(item);
     if (item.diff && !blocked) return editHtml(item);
     const summary = item.summary ? `<span class="ts">${escapeHtml(item.summary)}</span>` : '';
-    const result = blocked ? `<p class="hw">${escapeHtml(hookWords(item.result))}</p>` : item.result ? `<pre>${escapeHtml(item.result)}</pre>` : '';
+    const shown = blocked ? { html: '', whole: false } : shownOutput(item);
+    const result = blocked ? `<p class="hw">${escapeHtml(hookWords(item.result))}</p>` : item.result && !shown.whole ? `<pre>${escapeHtml(item.result)}</pre>` : '';
     return `<details class="tool${item.isError ? ' bad' : ''}"${blocked ? ' open' : ''}><summary><span class="tn">${escapeHtml(item.name)}</span>${summary}`
-      + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>`;
+      + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>${shown.html}`;
   }
 
   /** "已接力 · 行李 31 萬 → 9 萬": the number it dropped to is the one thing on the line that matters. */

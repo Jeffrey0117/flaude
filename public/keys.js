@@ -140,10 +140,17 @@
 
   const HINTS = [['Alt+Enter', '新聊天'], ['Alt+Shift+Enter', '到專案做事'], ['Alt+G', '帶去做事'], ['Alt+J', '今天'], ['Alt+U', '清單'], ['Alt+←→', '換格'], ['Alt+1-9', '工作區'], ['Alt+L', '排法'], ['Alt+M', '放大'], ['Alt+W', '關'], ['Alt+/', '全部按鍵']];
 
+  /**
+   * The foot's keys. Where codex or agy is installed, the key that asks them is named (Enter never asks them),
+   * in the place of the layout's: the foot is one row, and the way to all keys stays at its end.
+   */
+  const hintsFor = (models) => (models && models.length
+    ? HINTS.map((hint) => (hint[0] === 'Alt+L' ? ['Alt+I', `問 ${models.join('、')}`] : hint)) : HINTS);
+
   const PICK_HINTS = [['↑↓', '選'], ['Enter', '就在這裡'], ['打字', '找專案，或貼上資料夾路徑'], ['Esc', '離開']];
 
   // The foot names a few keys only, as the U panel's does; the rest are a Ctrl+K away.
   const LIST_HINTS = [['Enter', '回覆，沒打字就打開'], ['Tab', '下個沒讀的'], ['Ctrl+↑', '打過的字'], ['Alt+N', '新對話'], ['Ctrl+K', '全部按鍵']];
 
-  return { actionOf, listActionOf, prefixActionOf, KEYS, KEY_GROUPS, LIST_KEYS, HINTS, LIST_HINTS, PREFIX_HINT, PREFIX_EVERYDAY, PICK_HINTS };
+  return { actionOf, listActionOf, prefixActionOf, KEYS, KEY_GROUPS, LIST_KEYS, HINTS, hintsFor, LIST_HINTS, PREFIX_HINT, PREFIX_EVERYDAY, PICK_HINTS };
 });

@@ -28,6 +28,34 @@
       ? from[line].filter((one) => typeof one === 'string' && one && one.length <= TEXT_MAX).slice(-MAX) : []]));
   }
 
+  /**
+   * What the data folder has (other tabs, earlier days) with what this page typed since put behind it. An entry
+   * the page holds from before the folder's oldest is one the folder dropped: it is not brought back as new.
+   */
+  function merge(theirs, mine) {
+    // Where the folder's newest entry stands in the page's list; without it, the last entry both have.
+    const newest = theirs.length ? mine.lastIndexOf(theirs[theirs.length - 1]) : -1;
+    const common = newest !== -1 ? newest : mine.map((one) => theirs.includes(one)).lastIndexOf(true);
+    return mine.slice(common + 1).reduce(add, theirs);
+  }
+
+  const samePics = (a, b) => a.length === b.length && a.every((pic, i) => pic.n === b[i].n && pic.data === b[i].data);
+
+  /**
+   * The pictures that went with the last few sentences. The same words sent with other pictures are
+   * remembered as mixed: which pictures were meant is then not known, and none comes back.
+   * @param {Array<{typed:string, pics:object[], mixed?:boolean}>} list  @returns the list with this sentence in it
+   */
+  function keepPics(list, typed, pics, max) {
+    const said = String(typed || '').trim();
+    if (!pics || pics.length === 0) return list;
+    const before = list.find((entry) => entry.typed === said);
+    const mixed = Boolean(before && (before.mixed || !samePics(before.pics, pics)));
+    return list.filter((entry) => entry.typed !== said).concat({ typed: said, pics: mixed ? [] : pics, mixed }).slice(-max);
+  }
+
+  const picsFor = (list, text) => { const held = list.find((entry) => entry.typed === text); return held ? held.pics : []; };
+
   /** Where a line stands: at -1 it shows what is being typed; at n, the n-th entry back. */
   const start = () => ({ at: -1, draft: '' });
 
@@ -78,7 +106,7 @@
     // The data folder has what other tabs and earlier days entered; what this page entered since is put after it.
     get('/api/typed').then((saved) => {
       const theirs = clean(saved);
-      all = Object.fromEntries(LINES.map((line) => [line, all[line].filter((one) => !theirs[line].includes(one)).reduce(add, theirs[line])]));
+      all = Object.fromEntries(LINES.map((line) => [line, merge(theirs[line], all[line])]));
       keep();
     }).catch(() => undefined);
     return {
@@ -112,7 +140,8 @@
       state = out.state;
       input.value = out.text;
       input.setSelectionRange(out.text.length, out.text.length);
-      if (onSet) onSet(out.text);
+      // Told too whether the line is back at what was being typed (its pictures are still the draft's).
+      if (onSet) onSet(out.text, out.state.at === -1);
       return true;
     }
     return {
@@ -122,5 +151,5 @@
     };
   }
 
-  return { add, clean, start, step, typed, atTop, atBottom, dirOf, store, attach, LINES, MAX, TEXT_MAX };
+  return { add, clean, start, step, typed, atTop, atBottom, dirOf, store, attach, merge, keepPics, picsFor, LINES, MAX, TEXT_MAX };
 });

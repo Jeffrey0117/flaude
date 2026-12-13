@@ -95,3 +95,28 @@ test('app: the page records a line as it is entered and reads them all back', as
     assert.deepEqual((await call('/api/typed')).body, { tile: [], list: [], day: ['今天的一句'] });
   } finally { app.close(); server.close(); }
 });
+
+test('what the data folder has comes first; only what this page typed after it is put behind', () => {
+  // The page still holds an old entry the folder has since dropped: it does not come back as the newest.
+  assert.deepEqual(Recall.merge(['二', '三', '新的'], ['一', '二', '三']), ['二', '三', '新的']);
+  assert.deepEqual(Recall.merge(['二', '三'], ['一', '二', '三', '剛打的']), ['二', '三', '剛打的']);
+  assert.deepEqual(Recall.merge([], ['只在這頁']), ['只在這頁']);
+  assert.deepEqual(Recall.merge(['甲'], ['乙']), ['甲', '乙'], 'nothing in common: this page\'s are taken as newer');
+  // Typed while the server could not be reached, one of them words that were typed before: both are kept.
+  assert.deepEqual(Recall.merge(['甲', '乙'], ['甲', '乙', '丙', '甲']), ['甲', '乙', '丙', '甲']);
+});
+
+test('pictures that went with a sentence come back with it; the same words sent with other pictures bring none', () => {
+  const a = [{ n: 1, type: 'image/png', data: 'AAA' }];
+  const b = [{ n: 1, type: 'image/png', data: 'BBB' }];
+  const one = Recall.keepPics([], '分析[圖1]', a, 3);
+  assert.deepEqual(Recall.picsFor(one, '分析[圖1]'), a);
+  assert.deepEqual(Recall.picsFor(one, '別的'), []);
+  assert.deepEqual(Recall.picsFor(Recall.keepPics(one, '分析[圖1]', a, 3), '分析[圖1]'), a, 'the same pictures again');
+  const two = Recall.keepPics(one, '分析[圖1]', b, 3);
+  assert.deepEqual(Recall.picsFor(two, '分析[圖1]'), [], 'which picture is not known: none is sent by mistake');
+  assert.deepEqual(Recall.picsFor(Recall.keepPics(two, '分析[圖1]', a, 3), '分析[圖1]'), []);
+  const many = ['1', '2', '3', '4'].reduce((list, text) => Recall.keepPics(list, text, a, 3), []);
+  assert.deepEqual(many.map((entry) => entry.typed), ['2', '3', '4']);
+  assert.equal(Recall.keepPics(one, '沒有圖', [], 3), one);
+});

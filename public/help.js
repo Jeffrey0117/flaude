@@ -4,7 +4,7 @@
  */
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
-  const { KEY_GROUPS, LIST_KEYS, HINTS } = root.FlaudeKeys;
+  const { KEY_GROUPS, LIST_KEYS, hintsFor } = root.FlaudeKeys;
 
   const QUIET_MS = 12000;
   const table = (rows) => rows.map((row) => `<dt>${escapeHtml(row.keys)}</dt><dd>${escapeHtml(row.does)}</dd>`).join('');
@@ -15,7 +15,8 @@
     const close = () => { $('help').hidden = true; };
     const toggle = () => { $('help').hidden = !$('help').hidden; };
 
-    $('hints').innerHTML = HINTS.map(([keys, does]) => `<span class="hint"><b>${escapeHtml(keys)}</b> ${escapeHtml(does)}</span>`).join('');
+    const drawHints = (models) => { $('hints').innerHTML = hintsFor(models).map(([keys, does]) => `<span class="hint"><b>${escapeHtml(keys)}</b> ${escapeHtml(does)}</span>`).join(''); };
+    drawHints([]);
     // By what one wants to do; Alt stands where Omarchy has Super.
     $('help-body').innerHTML = KEY_GROUPS.concat({ title: '清單裡（Alt+U）', rows: LIST_KEYS })
       .map((group) => `<section><h3>${escapeHtml(group.title)}</h3><dl>${table(group.rows)}</dl></section>`).join('');
@@ -30,7 +31,7 @@
       if (quiet && message) fading = setTimeout(() => { if ($('note').textContent === message) $('note').textContent = ''; }, QUIET_MS);
     }
 
-    return { toggle, close, isOpen, setNotice };
+    return { toggle, close, isOpen, setNotice, setModels: drawHints };
   }
 
   root.FlaudeHelp = { create };

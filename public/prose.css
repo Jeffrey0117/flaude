@@ -154,3 +154,8 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .ask .cut { margin: 0 0 .5em; color: var(--red); font-weight: 600; }
 /* A link to a file on this machine: its name; the path is on hover and a click copies it. */
 .fl { border-bottom: 1px dotted var(--dim); cursor: copy; }
+
+/* What a command printed, under its line: short output, and the end of what a failed one said. */
+.msg.toolrow > pre.to { margin: 0 0 8px; padding: 6px 10px; max-height: 280px; overflow: auto; font-size: calc(12px * var(--z)); line-height: 1.5; color: var(--mid); white-space: pre-wrap; overflow-wrap: anywhere; border: 0; border-left: 1px solid var(--faint); background: none; }
+.msg.toolrow > pre.to.bad { border-left-color: var(--red); color: var(--fg); }
+.msg.toolrow > pre.to .more { color: var(--dim); }

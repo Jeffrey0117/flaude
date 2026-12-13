@@ -63,9 +63,9 @@ test('today: handing a line out starts a conversation in the background that own
   const t = setup();
   t.today.add('拍吧首頁改版上線');
   t.today.add('回完三封客戶信');
-  assert.deepEqual(await t.today.hand('l-1', { cwd: 'C:\\code\\plottr' }), { ok: true, conv: 'c-d2' });
+  assert.deepEqual(await t.today.hand('l-1', { cwd: 'C:\\code\\webshop' }), { ok: true, conv: 'c-d2' });
   assert.deepEqual(await t.today.hand('l-2', {}), { ok: true, conv: 'c-d3' });
-  assert.deepEqual(t.procs.map((proc) => [proc.opts.cwd, proc.opts.lean]), [['C:\\code\\plottr', false], ['C:\\data\\chat', true]]);
+  assert.deepEqual(t.procs.map((proc) => [proc.opts.cwd, proc.opts.lean]), [['C:\\code\\webshop', false], ['C:\\data\\chat', true]]);
   assert.equal(t.procs[0].sent[0], handSentence({ kind: 'result', text: '拍吧首頁改版上線' }, ''));
   assert.match(t.procs[0].sent[0], /負責.*到/);
   assert.match(t.procs[0].sent[0], /第一段/);
@@ -74,7 +74,7 @@ test('today: handing a line out starts a conversation in the background that own
   assert.equal(t.asked.length, 0, 'a conversation with no tile has no columns beside it: the side models are not asked');
   let view = t.today.view();
   assert.deepEqual(view.lines.map((line) => [line.state, line.rows.map((row) => [row.id, row.who, row.where])]),
-    [['busy', [['c-d2', 'Claude', 'plottr']]], ['busy', [['c-d3', 'Claude', '聊天']]]]);
+    [['busy', [['c-d2', 'Claude', 'webshop']]], ['busy', [['c-d3', 'Claude', '聊天']]]]);
   assert.equal((await t.ws.list()).rows.find((row) => row.id === 'c-d2').name, '拍吧首頁改版上線', 'the list names it by the result, not by the framing');
   t.clock.now = at(D, 9, 4);
   t.reply(t.procs[0], '首頁改好了，還沒上線。\n\n細節：改了三個檔。\n\n要我現在部署嗎？');

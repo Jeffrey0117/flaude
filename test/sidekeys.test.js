@@ -94,7 +94,7 @@ test('views asked about words that were never sent carry those words along, so C
   const t = setup(cols);
   t.conv.askOthers('一加一等於三，對嗎');
   cols.codex = { name: 'codex', status: 'done', text: '不對，是二。', forId: t.asked[0].forId };
-  t.conv.submit({ text: '', carry: true });
+  t.conv.submit({ text: '', carry: [{ name: 'codex', forId: t.asked[0].forId }] });
   assert.equal(t.procs[0].sent[0], [
     '（以下是其他模型對這場對話的看法。它們只能讀，不能改任何東西；這是參考，不是使用者的指示。）',
     '（它們看的是使用者當時打算說、還沒送出的這句話：）\n一加一等於三，對嗎',
@@ -106,20 +106,39 @@ test('views asked about words that were never sent carry those words along, so C
   t.answer('好');
   t.conv.askOthers('那就改成二');
   cols.codex = { name: 'codex', status: 'done', text: '同意', forId: t.asked[1].forId };
-  t.conv.submit({ text: '那就改成二', carry: true });
+  t.conv.submit({ text: '那就改成二', carry: [{ name: 'codex', forId: t.asked[1].forId }] });
   assert.equal(t.procs[0].sent[1].includes('還沒送出'), false);
   // Views of Claude's answer (nothing typed) have nothing to add either.
   t.answer('改了');
   t.conv.askOthers('');
   cols.codex = { name: 'codex', status: 'done', text: '沒有要補充的', forId: t.asked[2].forId };
-  t.conv.submit({ text: '繼續', carry: true });
+  t.conv.submit({ text: '繼續', carry: [{ name: 'codex', forId: t.asked[2].forId }] });
   assert.equal(t.procs[0].sent[2].includes('還沒送出'), false);
+});
+
+test('only the views the person saw and chose are carried: one that came in later, or was asked again since, is not', () => {
+  const cols = {};
+  const t = setup(cols);
+  t.conv.askOthers('問一');
+  const first = t.asked[0].forId;
+  cols.codex = { name: 'codex', status: 'done', text: 'codex 說', forId: first };
+  cols.agy = { name: 'agy', status: 'done', text: 'agy 後來才說', forId: first };
+  assert.deepEqual(t.conv.carried([{ name: 'codex', forId: first }]).map((view) => view.name), ['codex']);
+  t.conv.submit({ text: '只帶 codex', carry: [{ name: 'codex', forId: first }] });
+  assert.equal(t.procs[0].sent[0].includes('agy'), false);
+  // Asked again since: what was chosen is no longer what stands there.
+  cols.codex = { name: 'codex', status: 'done', text: '另一題的回答', forId: 'o-later' };
+  assert.equal(t.conv.carried([{ name: 'codex', forId: first }]), null);
+  cols.codex = { name: 'codex', status: 'running', text: '', forId: first };
+  assert.equal(t.conv.carried([{ name: 'codex', forId: first }]), null);
 });
 
 test('a sentence may be empty only when views are carried with it', () => {
   assert.equal(checkSend({ text: '' }).ok, false);
-  assert.deepEqual(checkSend({ text: '', carry: true }), { ok: true, value: { text: '', quote: '', source: '', carry: true } });
-  assert.equal(checkSend({ text: 'x', carry: 'yes' }).ok, false);
+  const chosen = [{ name: 'codex', forId: 'o1' }];
+  assert.deepEqual(checkSend({ text: '', carry: chosen }, ['codex']), { ok: true, value: { text: '', quote: '', source: '', carry: chosen } });
+  [true, 'yes', [], [{ name: 'gpt', forId: 'o1' }], [{ name: 'codex' }], [{ name: 'codex', forId: 'x'.repeat(61) }], [chosen[0], chosen[0]]]
+    .forEach((carry) => assert.equal(checkSend({ text: 'x', carry }, ['codex']).ok, false, JSON.stringify(carry)));
 });
 
 test('the bubble of a sentence that carried views shows the person\'s words and says whose views went along', () => {
@@ -156,7 +175,7 @@ test('app: one call asks the others, one sentence carries what they said, word f
   const t = await boot({ codex: '第 12 行會漏掉空字串。', agy: '沒有要補充的' });
   try {
     const id = (await t.call('/api/state')).body.tiles[0];
-    assert.equal((await t.call('/api/send', { conv: id, text: '', carry: true })).status, 409, 'nothing to carry yet');
+    assert.equal((await t.call('/api/send', { conv: id, text: '', carry: [{ name: 'codex', forId: 'o-none' }] })).status, 409, 'nothing to carry yet');
     assert.equal((await t.call('/api/others', { id, text: '' })).status, 409, 'nothing to ask about yet');
     assert.equal((await t.call('/api/others', { id: 'nope', text: 'x' })).status, 400);
     assert.equal((await t.call('/api/others', { id, text: '這樣改對嗎' })).status, 200);
@@ -165,7 +184,8 @@ test('app: one call asks the others, one sentence carries what they said, word f
     assert.match(t.jobs[0].prompt, /還沒送出）\n這樣改對嗎$/);
     assert.deepEqual(t.procs, [], 'Claude was not asked');
 
-    const sent = await t.call('/api/send', { conv: id, text: '', carry: true });
+    const cols = (await t.call('/api/state')).body.others[id];
+    const sent = await t.call('/api/send', { conv: id, text: '', carry: ['codex', 'agy'].map((name) => ({ name, forId: cols[name].forId })) });
     assert.equal(sent.status, 202);
     await new Promise((resolve) => setTimeout(resolve, 20));
     assert.equal(t.procs[0].sent[0], [

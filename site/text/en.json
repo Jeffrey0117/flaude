@@ -6,7 +6,8 @@
   "anchors": {
     "keys": "keys",
     "how": "how-it-works",
-    "run": "running-it"
+    "run": "running-it",
+    "day": "run-the-day-by-outcomes"
   },
   "nav": {
     "demo": "Demo",
@@ -117,6 +118,27 @@
         ]
       ]
     },
+    "day": {
+      "label": "Today",
+      "h2": "Run the day by outcomes",
+      "sub": "Press Alt+J. Write what must get done today, one line each, and hand the lines to the AIs.",
+      "link": "The day sheet",
+      "alt": "The day sheet: five outcomes with their states and who has each, and the hour blocks at the foot",
+      "cols": [
+        [
+          "One line, one outcome",
+          "A result, a project to start, a decision to make. You say when it is done."
+        ],
+        [
+          "One key hands it out",
+          "To Claude in a project, or as a chat. They work side by side with no tile opened."
+        ],
+        [
+          "Hours against results",
+          "Time at work, read by hour blocks. Past four hours it asks once whether the direction still holds."
+        ]
+      ]
+    },
     "tiles": {
       "label": "tiling",
       "h2": "One tile each, the screen filled",
@@ -154,6 +176,26 @@
         [
           "Alt+G",
           "Press it once you know what you want. The chat writes its own handoff, and that is the first sentence in the project."
+        ]
+      ]
+    },
+    "back": {
+      "label": "Back to chat",
+      "h2": "Halfway through, talk it over beside",
+      "sub": "Press Alt+G in a work tile. Direction is talked over in a cheap chat, then carried back.",
+      "link": "In the manual",
+      "cols": [
+        [
+          "It writes where it stands",
+          "The work conversation writes what is done and what is stuck, and a chat opens beside it."
+        ],
+        [
+          "The chat is light",
+          "No rules, no tools, only that note. Go back and forth; every sentence is cheap."
+        ],
+        [
+          "Press again to carry it back",
+          "The conclusion returns to the same work conversation, which carries on."
         ]
       ]
     },

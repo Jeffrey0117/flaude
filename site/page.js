@@ -27,6 +27,14 @@ const FIGURES = {
     '│ ~7k a sentence         │  ~400 ch.  │ 80k+ a sentence         │',
     '└────────────────────────┘            └─────────────────────────┘',
   ],
+  back: [
+    '┌─ work: webshop ────────┐            ┌─ chat ──────────────────┐',
+    '│ * editing checkout.js  │   Alt+G    │ > keep the old API?     │',
+    '│   writes where it      │ ─────────▶ │ o no: one version only  │',
+    '│   stands               │ ◀───────── │                         │',
+    '│ > carry on: one API    │   Alt+G    │ ~7k a sentence          │',
+    '└────────────────────────┘            └─────────────────────────┘',
+  ],
   asks: [
     '┌─ webshop ───────────────────────────────────────────────────┐',
     '│ * Bash  npm run deploy                                      │',
@@ -44,8 +52,10 @@ const MODES = FIGURES.modes;
 /** The feature sections in the order they are read: a screenshot or a figure each, and where in the manual it goes on. */
 const FEATURES = [
   { id: 'inbox', shot: 'list.png', size: [1600, 1000], anchor: 'keys' },
+  { id: 'day', shot: 'today.png', size: [1280, 800], anchor: 'day' },
   { id: 'tiles', fig: 'tiles', anchor: 'keys' },
   { id: 'modes', fig: 'modes', anchor: 'how', note: true },
+  { id: 'back', fig: 'back', anchor: 'day' },
   { id: 'asks', fig: 'asks', anchor: 'keys' },
   { id: 'more', anchor: '' },
 ];

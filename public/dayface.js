@@ -17,7 +17,7 @@
   const whoName = (who) => (who === 'claude' || !who ? 'Claude' : who);
   const rowState = (row) => (row.asking > 0 || row.unread ? ROW_STATE.waiting : row.queued > 0 ? ROW_STATE.chat : ROW_STATE[row.mode] || ROW_STATE.chat);
 
-  /** Who has a line, in a few words: `Claude · plottr`, `Claude · 聊天、codex`. */
+  /** Who has a line, in a few words: `Claude · webshop`, `Claude · 聊天、codex`. */
   function holders(line) {
     return (line.rows || []).map((row) => `${row.who} · ${row.where}`).concat((line.looks || []).map((look) => look.who)).join('、');
   }

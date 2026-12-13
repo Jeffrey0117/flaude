@@ -12,7 +12,7 @@
   const { createList } = root.FlaudeView;
   const { escapeHtml } = root.FlaudeMd;
   const STATUS = { waiting: '排隊', running: '回答中', none: '沒回答', resting: '休息中', done: 'Alt+C 帶給 Claude' };
-  // A column nobody has asked is quiet: one line that names the key.
+  // A column that was not asked while the other was: one line that names the key.
   const ASK_HINT = 'Alt+I 問它的看法';
   const SHUT_KEY = 'flaude.sides.shut';
   const TICK_MS = 1000;
@@ -77,7 +77,8 @@
     }
 
     function draw() {
-      holder.hidden = shut || names.length === 0;
+      // Nobody asked for this tile: no empty frames beside it. The foot of the page names the key (Alt+I).
+      holder.hidden = shut || !names.some((name) => column(name).status !== 'idle');
       names.forEach(drawOne);
       drawBadge();
       const busy = names.some((name) => isBusy(column(name)));
@@ -129,8 +130,9 @@
     return {
       setModels, onColumn, toggle,
       names: () => names,
-      /** The models whose view of this conversation is there to be carried. */
-      done: (id) => names.filter((name) => { const col = (columns[id] && columns[id][name]) || blank(name); return col.status === 'done' && Boolean(col.text); }),
+      /** The views of this conversation that are there to be carried: which model, and which of its answers. */
+      done: (id) => names.map((name) => (columns[id] && columns[id][name]) || blank(name))
+        .filter((col) => col.status === 'done' && Boolean(col.text)).map((col) => ({ name: col.name, forId: col.forId })),
       /** Asked just now: the columns are brought out if they were folded. */
       show: () => { if (shut) toggle(); },
       setAll: (all) => { columns = { ...columns, ...all }; draw(); },

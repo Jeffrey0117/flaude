@@ -700,6 +700,28 @@ depended on: a version in the path, plain names, a client in examples/ that the 
   reads the inbox on connecting.
 - "Quiet" counts Flaude's own conversations. Sessions in a terminal are in the list and not in this.
 
+## Long conversations (2026-12-14)
+
+A conversation keeps its last 400 items (`MAX_ITEMS`, server and record alike), so that is the longest a
+tile ever draws. Measured in Chrome with a made-up work conversation at that cap (80 rounds of a sentence,
+a read with 60 lines of output, a command, an edit and an answer with a list, a 24-line code block and a
+table; 609 KB) in four tiles, a fake claude streaming the answers (no model):
+
+| | drawing every item | the last 80, the rest on scrolling up |
+|---|---|---|
+| a page loading itself again, until all four threads are drawn | 773–828 ms | 291–313 ms |
+| opening the tile (request to painted) | 267–348 ms, one task of 195–241 ms | 83–100 ms, one task of 51–56 ms |
+| elements in the page | 22 598 | 5 702 |
+| a key, while an answer streams, to the next frame | p50 9 ms, max 18 | unchanged |
+| frames while streaming, while wheeling up | 60 per second, none over 33 ms | the same; loading a stretch costs one frame at most |
+| straight to the top | 20 ms | 27–43 ms a stretch, 80 items each |
+
+The JS heap read 9–74 MB either way (it moves with garbage collection more than with this change). So a
+tile draws its last 80 items (`SHOWN` in `public/view.js`) and the next 80 above when the thread is
+scrolled within a screen of its top, the item on screen held where it was (measured on the item: Chrome's
+own scroll anchoring may already have moved the view). An item not yet drawn that changes is kept as it now
+is. Cost: the browser's find (Ctrl+F) does not see items above what has been drawn.
+
 ## Not done
 
 - From the table above: a `!` shell line, rewind, thinking shown, a drawn todo

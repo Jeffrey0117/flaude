@@ -67,7 +67,7 @@
     const q = (selector) => el.querySelector(selector);
     const input = q('textarea');
     const scroller = q('.scroll');
-    const list = createList(q('.thread'), { askState: (ask) => work.stateFor(ask) });
+    const list = createList(q('.thread'), { askState: (ask) => work.stateFor(ask), scroller });
     let summary = null;
     let setup = 'ok';
     let welcome = { done: {}, off: true };

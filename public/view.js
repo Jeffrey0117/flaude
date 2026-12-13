@@ -117,19 +117,38 @@
     Array.from(node.children).slice(parts.length).forEach((extra) => extra.remove());
   }
 
-  /** Keeps one element per item inside `container`; remembers each item's blocks for "複製". */
-  function createList(container, { askState } = {}) {
+  // A long conversation draws its end first (400 items in four tiles held a reloading page for most of a
+  // second); the rest comes a stretch at a time as the thread is scrolled near its top.
+  const SHOWN = 80;
+  const STEP = 80;
+  /** The index of the first item drawn at once. */
+  const firstShown = (total, shown) => Math.max(0, total - shown);
+  /** Where the next stretch up begins, of the `left` items not drawn yet. */
+  const moreFrom = (left, step) => Math.max(0, left - step);
+  /** Within a screen of the top: time to draw what is above. */
+  const nearTop = (scrollTop, screen) => scrollTop < screen;
+
+  /**
+   * Keeps one element per item inside `container`; remembers each item's blocks for "複製". With a
+   * `scroller`, only the last stretch of a long list is drawn at first, and older items are drawn when
+   * the scroller comes near its top, the view kept where it was.
+   */
+  function createList(container, { askState, scroller } = {}) {
     let nodes = {};
     let drawn = {};
+    // Items above what is drawn, oldest first: not in the page until scrolled to.
+    let older = [];
+    let era = 0;
 
-    function draw(item, era) {
+    /** The element for one item, made or brought up to date; not placed. */
+    function render(item, now) {
       const view = describe(item, askState);
       const existing = nodes[item.id];
       const node = existing || document.createElement('div');
       const before = drawn[item.id];
       const wasOpen = Boolean(node.querySelector('details.tool[open]'));
       const agentOpen = Boolean(node.querySelector('details.agent[open]'));
-      node.className = `${view.className}${item.era < era && item.kind !== 'line' ? ' old' : ''}`;
+      node.className = `${view.className}${item.era < now && item.kind !== 'line' ? ' old' : ''}`;
       node.dataset.id = item.id;
       node.dataset.era = item.era;
       if (view.parts) patchParts(node, view.parts, before && before.parts ? before.parts : []);
@@ -137,22 +156,60 @@
       // A tool line the person has opened stays open when its result arrives.
       if (wasOpen && node.querySelector('details.tool')) node.querySelector('details.tool').open = true;
       if (agentOpen && node.querySelector('details.agent')) node.querySelector('details.agent').open = true;
-      if (!existing) container.appendChild(node);
       nodes = { ...nodes, [item.id]: node };
       drawn = { ...drawn, [item.id]: view };
+      return { node, fresh: !existing };
     }
 
-    function drawAll(items, era) {
+    function draw(item, now) {
+      era = now;
+      // One not drawn yet is kept as it now is, for when it is scrolled to.
+      if (older.some((one) => one.id === item.id)) { older = older.map((one) => (one.id === item.id ? item : one)); return; }
+      const { node, fresh } = render(item, now);
+      if (fresh) container.appendChild(node);
+    }
+
+    function drawAll(items, now) {
       container.textContent = '';
       nodes = {};
       drawn = {};
-      items.forEach((item) => draw(item, era));
+      era = now;
+      const from = scroller ? firstShown(items.length, SHOWN) : 0;
+      older = items.slice(0, from);
+      items.slice(from).forEach((item) => draw(item, now));
+      // A stretch of short items that does not fill the screen could not be scrolled up from: draw more now.
+      while (scroller && older.length && scroller.scrollHeight < scroller.clientHeight * 2) more();
+    }
+
+    /** The next stretch above what is drawn, put in over it. */
+    function more() {
+      if (!older.length) return;
+      const from = moreFrom(older.length, STEP);
+      const stretch = older.slice(from);
+      older = older.slice(0, from);
+      const block = document.createDocumentFragment();
+      stretch.forEach((item) => block.appendChild(render(item, era).node));
+      container.insertBefore(block, container.firstChild);
+    }
+
+    if (scroller) {
+      scroller.addEventListener('scroll', () => {
+        if (!older.length || !nearTop(scroller.scrollTop, scroller.clientHeight)) return;
+        // What was on the screen stays on the screen: the new stretch goes in above it. Measured on an item,
+        // not by the height added: the browser's own scroll anchoring may already have moved the view.
+        const mark = container.firstElementChild;
+        const at = () => (mark ? mark.getBoundingClientRect().top : 0);
+        const was = at();
+        more();
+        scroller.scrollTop += at() - was;
+      }, { passive: true });
     }
 
     /** After a relay everything said before it fades; nothing is redrawn. */
-    function setEra(era) {
+    function setEra(now) {
+      era = now;
       Object.values(nodes).forEach((node) => {
-        node.classList.toggle('old', Number(node.dataset.era) < era && !node.classList.contains('line'));
+        node.classList.toggle('old', Number(node.dataset.era) < now && !node.classList.contains('line'));
       });
     }
 
@@ -164,8 +221,8 @@
       return block ? block.raw : '';
     }
 
-    return { draw, drawAll, setEra, blockAt, count: () => Object.keys(nodes).length };
+    return { draw, drawAll, setEra, blockAt, count: () => Object.keys(nodes).length + older.length };
   }
 
-  root.FlaudeView = { createList, describe, wan, baseName };
+  root.FlaudeView = { createList, describe, wan, baseName, firstShown, moreFrom, nearTop, SHOWN, STEP };
 })(self);

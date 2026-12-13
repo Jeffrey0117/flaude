@@ -103,7 +103,8 @@
 
     /** The empty line says what Enter would do when that is not the usual thing. */
     function drawPlaceholder() {
-      const words = work.placeholder() || '說點什麼';
+      const lost = lostSentence();
+      const words = work.placeholder() || (lost ? (lost.cut ? '上一輪被重新啟動打斷了，按 Enter 把那句再送一次' : '上一句沒送到，按 Enter 再送一次') : '說點什麼');
       if (input.placeholder !== words) input.placeholder = words;
     }
 
@@ -182,7 +183,7 @@
       items = { ...items, [item.id]: item };
       drawItem(item.id);
       drawPulse();
-      if (item.kind === 'ask') drawPlaceholder();
+      if (item.kind === 'ask' || item.kind === 'user') drawPlaceholder();
       if (order.length === 1) drawHello();
     }
 
@@ -274,8 +275,22 @@
       return { text: held.replace(/\u0000(\d+)\u0000/g, '[圖$1]').trim(), used };
     }
 
+    /** The last sentence, when the server holds it as never arrived or cut off by a restart. */
+    function lostSentence() {
+      const last = order.slice().reverse().find((key) => items[key].kind === 'user');
+      return last && (items[last].unsent || items[last].cut) ? items[last] : null;
+    }
+
+    /** Enter on an empty line says such a sentence again: the same bubble. */
+    async function sayAgain(item) {
+      sending = true;
+      try { await post('/api/resend', { conv: id, item: item.id }); onNotice(''); } catch (err) { onNotice(err.message); }
+      sending = false;
+    }
+
     async function send() {
       const typed = input.value;
+      if (!typed.trim() && !sending && pics.length === 0 && lostSentence()) { sayAgain(lostSentence()); return; }
       if (!typed.trim() || sending) return;
       const { text, used } = outgoing(typed);
       if (used.some((pic) => !pic.data)) { onNotice('圖片還在讀，再按一次 Enter'); return; }

@@ -63,10 +63,13 @@
     const last = list.map((item) => item.kind).lastIndexOf('user');
     if (last === -1) {
       const any = list.find((item) => item.kind === 'text');
-      return { said: '', reply: any ? plain(any.text) : '', waiting: false };
+      return { said: '', reply: any ? plain(any.text) : '', waiting: false, lost: '', cut: false };
     }
     const answer = list.slice(last + 1).find((item) => item.kind === 'text' && plain(item.text));
-    return { said: plain(typedOf(list[last].text)), reply: answer ? plain(answer.text) : '', waiting: !answer };
+    // lost: the last sentence never reached claude, or (cut) a restart stopped its round; it is offered again.
+    const gone = Boolean(list[last].unsent || list[last].cut);
+    return { said: plain(typedOf(list[last].text)), reply: answer ? plain(answer.text) : '', waiting: !answer,
+      lost: gone ? String(list[last].id || '') : '', cut: gone && Boolean(list[last].cut) };
   }
 
   /** The line under a name in the list. */

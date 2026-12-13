@@ -190,6 +190,33 @@ which the stop comes; so no sentence is taken and then lost. They wait (`--wait 
 600; exit 2 and nothing stopped when it runs out) unless `--now`. Against an older server without the
 route the count is made from `/api/list` (`lib/resting.js`).
 
+A sentence is never lost without a word. What holds, and where:
+
+- Whose round is it: claude is started with `--replay-user-messages` and every line written to it carries a
+  uuid; claude says the line back (`user` row, `isReplay`) as its round begins (verified against 2.1.346).
+  Until then the end of a round (`result`) is another round's and is not taken as the answer; the same
+  for the relay's and the hand-over's own requests, whose text is also not collected before they are
+  taken up. (The loss this came from: a conversation taken over while at work; the cut-off round's end
+  was taken for the answer, a relay began, and its request was absorbed into the real round.) The words
+  Claude Code writes where a round was cut off (`No response requested.`) are not shown.
+- On disk from Enter: a conversation is saved when a sentence is taken (not at the end of the round), and
+  the workspace file with it. A user item is `queued` while it waits its turn and `unheard` until claude
+  says it back; `working` names the item whose round is going. A start after a hard halt reads these
+  (`lib/store.js`): queued or unheard → `unsent` (it never arrived); the `working` one, if it had arrived
+  → `cut` (its round was going). Summaries carry `lost` (that item's id, when it is the last sentence)
+  and `cut`; recent conversations out of sight are looked at once at start for this.
+- Offered again with one key: `POST /api/resend` { conv, item } says it again as the same bubble (pictures
+  are not kept, so it goes without them). In the list and in a tile, Enter on an empty line does it,
+  and the line says so.
+- A round claude begins by itself (a background task reporting in) puts the conversation at work and is
+  saved at its end.
+- In the page: a sentence is kept in the tab's own storage from Enter until the server answers, yes or
+  no (`flaude.outbox`); a page that loads and finds one puts it back into a line unless the conversation
+  shows it arrived. What stands in the tiles' lines is kept as it is typed (`flaude.drafts`), the list's
+  lines already were. A server that cannot be reached is said at once, with the words still in the line.
+- `<data>/sends.log`: one line for every sentence taken or turned away, by any route: time, route,
+  conversation, `accepted` or `refused <status> <why>`. Never the words. Kept under 512 KB.
+
 Which models are resting until when is kept in `rest.json`, so a restart does not ask them again early.
 
 ## Working on a project, and the first minute (2026-12-13, third round)

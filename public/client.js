@@ -8,16 +8,39 @@
   const DRAFTS_KEY = 'flaude.drafts';
   const RELOADED_KEY = 'flaude.reloadedFor';
   const LOOK_MS = 1000;
+  const DRAFTS_MS = 1500;
   const FLEET_STILL_MS = 1500;
 
   async function call(url, options) {
-    const res = await fetch(url, options);
+    // Said at once, in words: the server is not there, and what was typed is still in the line.
+    const res = await fetch(url, options).catch(() => { throw Object.assign(new Error('連不到 Flaude（它沒在跑）。打的字還在，等它回來再按一次 Enter'), { offline: true }); });
     const data = await res.json().catch(() => ({}));
     // busy: it is at work somewhere else, and asking once more is the second yes.
     if (!res.ok) throw Object.assign(new Error(data.error || '沒有成功'), { busy: data.busy === true });
     return data;
   }
-  const post = (url, body) => call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const HELD_KEY = 'flaude.outbox';
+  const SAYS = /^\/api\/(send|start|fork|takeover)$/;
+  const local = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
+  const setLocal = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* kept in this page only */ } };
+  // Sentences on their way are kept in this tab's own storage (public/reload.js): another tab's are not this one's to put back.
+  const tabKept = (key) => { try { return sessionStorage.getItem(key) || ''; } catch { return ''; } };
+  const setTabKept = (key, value) => { try { if (value) sessionStorage.setItem(key, value); else sessionStorage.removeItem(key); } catch { /* kept in this page only */ } };
+  // What this tab had on its way when it was last loaded again; put back once this page has its first picture.
+  const leftBehind = self.FlaudeReload.readHeld(tabKept(HELD_KEY));
+  let heldCount = 0;
+  async function post(url, body) {
+    const says = SAYS.test(url) && typeof body.text === 'string' && body.text.trim();
+    heldCount += 1;
+    const key = `${Date.now().toString(36)}-${heldCount}`;
+    if (says) setTabKept(HELD_KEY, self.FlaudeReload.holdSentence(tabKept(HELD_KEY), { key, id: self.FlaudeReload.heldTarget(url, body), text: body.text, at: Date.now() }));
+    try {
+      return await call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    } finally {
+      // Answered, yes or no: from here the server has it on disk, or the line has it back.
+      if (says) setTabKept(HELD_KEY, self.FlaudeReload.dropSentence(tabKept(HELD_KEY), key));
+    }
+  }
   const get = (url) => call(url);
 
   const help = self.FlaudeHelp.create(document);
@@ -89,17 +112,33 @@
     if (!shouldReload(now)) return;
     try {
       sessionStorage.setItem(RELOADED_KEY, current);
-      sessionStorage.setItem(DRAFTS_KEY, packDrafts(drafts));
+      localStorage.setItem(DRAFTS_KEY, packDrafts(drafts));
     } catch { return; } // with nowhere to keep what is typed, the tab stays as it is
     location.reload();
   }
 
   /** Once, on the first picture of the workspace: what was in the lines before the page loaded itself again. */
-  function restoreDrafts() {
-    const packed = stored(DRAFTS_KEY);
-    if (!packed) return;
-    try { sessionStorage.removeItem(DRAFTS_KEY); } catch { /* read once anyway: it is only put back now */ }
-    tiles.setDrafts(readDrafts(packed));
+  function restoreDrafts(convs) {
+    keptDrafts = local(DRAFTS_KEY);
+    tiles.setDrafts(readDrafts(keptDrafts));
+    // What a page that went away was still sending: back into a line, unless the conversation shows it arrived.
+    const saidBy = Object.fromEntries(Object.keys(convs).map((id) => [id, convs[id].said]));
+    const back = self.FlaudeReload.putBack(leftBehind, tiles.drafts(), list.drafts(), saidBy);
+    tiles.setDrafts(back.tiles);
+    Object.keys(back.list).forEach((id) => list.putDraft(id, back.list[id]));
+    // Only now, with each of them in a line, are they let go of.
+    leftBehind.forEach((one) => setTabKept(HELD_KEY, self.FlaudeReload.dropSentence(tabKept(HELD_KEY), one.key)));
+    if (back.count > 0) help.setNotice('重新整理前有一句不確定有沒有送到，已經放回輸入列', true);
+    setInterval(keepDrafts, DRAFTS_MS);
+    addEventListener('pagehide', keepDrafts);
+  }
+  /** What stands in the tiles' lines is kept as it is typed, so any reload finds it. */
+  let keptDrafts = '';
+  function keepDrafts() {
+    const packed = packDrafts(tiles.drafts());
+    if (packed === keptDrafts) return;
+    keptDrafts = packed;
+    setLocal(DRAFTS_KEY, packed);
   }
   let restored = false;
 
@@ -152,7 +191,7 @@
       applyWorkspace(data);
       // The server has to be told the page is here and looking before it can count an answer as read.
       tiles.tell();
-      if (!restored) { restored = true; restoreDrafts(); }
+      if (!restored) { restored = true; restoreDrafts(data.convs || {}); }
       current = data.stamp || '';
       catchUp();
     },

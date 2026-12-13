@@ -284,10 +284,22 @@
       await refresh();
     }
 
+    async function sayAgain(row) {
+      sending = true;
+      pending = { id: row.id, text: '', at: Date.now(), turns: row.turns || 0 };
+      draw();
+      const sent = await run('/api/resend', { conv: row.id, item: row.lost });
+      sending = false;
+      if (!sent) pending = null;
+      await refresh();
+    }
+
     /** Enter in the line: with words, said to the chosen one where it is; with none, it is opened as a tile. */
     async function sayToChosen() {
       const row = chosen();
       if (inTerminal(row)) { takeOver(row); return; }
+      // What the server knows never arrived (or was cut off by a restart) is said again by Enter alone: the same bubble.
+      if (row && row.lost && !say.value.trim() && !sending) { sayAgain(row); return; }
       // What was said and likely never arrived is said again by Enter alone.
       const again = !say.value.trim() && pending && row && pending.id === row.id && sendState(pending, row, Date.now()) === 'lost';
       const text = again ? pending.text : say.value.trim();
@@ -491,6 +503,9 @@
 
     return {
       open, close, isOpen, onKey, onConv, toggle: () => (isOpen() ? close() : open()),
+      /** Words for a row's line, from outside the list (a sentence a page that went away was still sending). */
+      drafts: () => drafts,
+      putDraft: (id, text) => { drafts = { ...drafts, [id]: text }; keep(KEEP.drafts, JSON.stringify(drafts)); },
       onItem: (conv, item) => patchPeek(conv, (items) => (items.some((it) => it.id === item.id)
         ? items.map((it) => (it.id === item.id ? item : it)) : item.kind === 'user' ? [item] : items.concat(item))),
       onDelta: (conv, id, text) => patchPeek(conv, (items) => items.map((it) => (it.id === id ? { ...it, text: it.text + text } : it))),

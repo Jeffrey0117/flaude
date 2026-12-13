@@ -81,11 +81,13 @@
    * Where a sentence said from the list stands.
    * @param {null|{id:string, at:number}} pending the last thing said from the list and not yet seen taken up
    * @param {object|null} row the chosen row  @param {number} now
-   * @returns {''|'sending'|'working'|'lost'}
+   * @returns {''|'sending'|'working'|'lost'|'cut'} lost: it never arrived; cut: a restart stopped its round. Both are said again by Enter alone.
    */
   function sendState(pending, row, now) {
     if (!row) return '';
     if (atWork(row)) return 'working';
+    // The server's own record (lib/store.js): it holds for as long as the sentence has not been said again.
+    if (row.lost) return row.cut ? 'cut' : 'lost';
     if (!pending || pending.id !== row.id) return '';
     return now - pending.at > LOST_MS ? 'lost' : 'sending';
   }
@@ -98,6 +100,7 @@
   function sendLine(state, name) {
     if (state === 'sending') return '送出中…';
     if (state === 'working') return `● ${name} 在跑…`;
+    if (state === 'cut') return 'Flaude 重新啟動時這一輪被打斷了，按 Enter 把那句再送一次';
     return state === 'lost' ? '好像沒送到，按 Enter 再送一次' : '';
   }
 
@@ -137,6 +140,7 @@
     if (state === 'sending') return '送出中…';
     if (!row) return '';
     if (state === 'lost') return '剛剛那句好像沒送到，按 Enter 再送一次';
+    if (state === 'cut') return '那一輪被重新啟動打斷了，按 Enter 把那句再送一次';
     if (row.kind === 'draft') return row.fork ? '接著想聊什麼？　留空按 Enter 改開成一格' : '第一句要問什麼？　留空按 Enter 改開成一格';
     if (row.kind === 'new') return '按 Enter 在這個資料夾開一格做事';
     if (row.live || row.outside) return '它開在終端機裡。Enter 接過來在這裡聊（打了字就一起送）　Alt+B 分一場出來';

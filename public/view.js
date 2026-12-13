@@ -66,7 +66,8 @@
   /** @returns {{className:string, parts:string[]|null, html:string, blocks:Array}} what one item looks like */
   function describe(item, askState) {
     if (item.kind === 'ask') return { className: `msg askrow${item.state === 'open' ? ' open' : ''}`, parts: null, html: askHtml(item, askState ? askState(item) : null), blocks: [] };
-    const flags = `${item.queued ? ' queued' : ''}${item.unsent ? ' unsent' : ''}`;
+    // Where a sentence stands when it is not simply said (the words are in prose.css): waiting its turn, never arrived, cut off by a restart.
+    const flags = `${item.queued ? ' queued' : ''}${item.unsent ? ' unsent' : ''}${item.cut ? ' cut' : ''}`;
     if (item.kind === 'user') return { className: `msg user${flags}`, parts: null, html: userHtml(item), blocks: [] };
     if (item.kind === 'tool') return { className: `msg toolrow${item.asked ? ' asked' : ''}`, parts: null, html: toolHtml(item), blocks: [] };
     if (item.kind === 'line') return { className: 'msg line', parts: null, html: lineHtml(item), blocks: [] };

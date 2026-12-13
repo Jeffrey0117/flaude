@@ -16,6 +16,7 @@
 .msg.user.queued::before, .msg.user.unsent::before { color: var(--faint); }
 .msg.user.queued::after { content: "排隊中"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--faint); }
 .msg.user.unsent::after { content: "沒送出"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--red); }
+.msg.user.cut::after { content: "這一輪被重新啟動打斷了"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--yellow); }
 .msg.user .shots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: .6em; }
 .msg.user .shots img { display: block; max-width: 180px; max-height: 120px; border: 1px solid var(--line); }
 

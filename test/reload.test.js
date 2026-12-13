@@ -101,3 +101,40 @@ test('a model resting until an hour is still resting after a restart', async () 
   fs.writeFileSync(path.join(dataDir, 'rest.json'), '{"codex":"soon","agy":{"until":"x"}}');
   assert.deepEqual(createStore(dataDir).loadRest(), {});
 });
+
+test('a sentence on its way is remembered until the server answers, and found by a page that loads after one went away', () => {
+  const { readHeld, holdSentence, dropSentence, arrived } = require('../public/reload.js');
+  let kept = '';
+  kept = holdSentence(kept, { key: 'k1', id: 'c-a', text: '第一句\n第二行', at: 5 });
+  kept = holdSentence(kept, { key: 'k2', id: 'draft', text: '新的一場', at: 6 });
+  assert.deepEqual(readHeld(kept).map((one) => [one.key, one.id, one.text]), [['k1', 'c-a', '第一句\n第二行'], ['k2', 'draft', '新的一場']]);
+  kept = dropSentence(kept, 'k1');
+  assert.deepEqual(readHeld(kept).map((one) => one.key), ['k2']);
+  assert.equal(dropSentence(kept, 'k2'), '');
+  assert.deepEqual(readHeld('not json'), []);
+  assert.deepEqual(readHeld(JSON.stringify([{ key: 1 }, null, { key: 'k', id: 'c-a', text: 'x' }])).length, 1);
+  assert.equal(arrived({ text: '第一句\n第二行' }, '第一句 第二行'), true, 'the conversation already shows it: nothing to put back');
+  assert.equal(arrived({ text: '第一句' }, '別的話'), false);
+  assert.equal(arrived({ text: '第一句' }, ''), false);
+});
+
+test('what a page left behind goes back into a line: the right one, never dropped, never over what is typed there', () => {
+  const { arrived, heldTarget, putBack } = require('../public/reload.js');
+  assert.equal(arrived({ text: '請幫我檢查以下程式碼\n版本 B' }, '請幫我檢查以下程式碼 版本 A'), false, 'another sentence that begins the same has not arrived');
+  assert.equal(arrived({ text: '請幫我檢查以下程式碼\n版本 B' }, '請幫我檢查以下程式碼 版本 B'), true);
+  const long = '長'.repeat(300);
+  assert.equal(arrived({ text: long }, `${'長'.repeat(140)}…`), true, 'the list shows only how it begins');
+  assert.equal(arrived({ text: long }, '長長長'), false);
+
+  assert.equal(heldTarget('/api/send', { conv: 'c-a', text: 'x' }), 'c-a');
+  assert.equal(heldTarget('/api/takeover', { id: 'c-b', text: 'x' }), 'c-b');
+  assert.equal(heldTarget('/api/fork', { id: 'c-a', text: 'x' }), 'draft', 'a branch\'s first sentence is not for the conversation it branches from');
+  assert.equal(heldTarget('/api/start', { text: 'x' }), 'draft');
+
+  const left = [{ key: 'k1', id: 'c-a', text: 'A' }, { key: 'k2', id: 'c-b', text: '到了' }, { key: 'k3', id: 'c-c', text: 'C' }, { key: 'k4', id: 'c-d', text: 'D' }];
+  const out = putBack(left, [{ id: 'c-a', text: 'B', quote: null }, { id: 'c-b', text: '', quote: null }, { id: 'c-c', text: '', quote: null }],
+    { 'c-d': '已經打的' }, { 'c-b': '到了' });
+  assert.deepEqual(out.tiles, [{ id: 'c-a', text: 'A\nB', quote: null }, { id: 'c-c', text: 'C', quote: null }]);
+  assert.deepEqual(out.list, { 'c-d': 'D\n已經打的' });
+  assert.equal(out.count, 3);
+});

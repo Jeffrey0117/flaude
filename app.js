@@ -19,6 +19,7 @@ const { RELAY_AT } = require('./lib/baggage');
 const { checkImages, createShelf } = require('./lib/images');
 const { loadPage } = require('./lib/page');
 const { countBusy, HOLD_MS } = require('./lib/resting');
+const { createSendLog } = require('./lib/sendlog');
 const { createLookRoutes } = require('./lib/lookroutes');
 const { createWorkRoutes } = require('./lib/workroutes');
 const { createFiles } = require('./lib/files');
@@ -27,11 +28,12 @@ const { createDayRoutes } = require('./lib/dayroutes');
 const { createDoor } = require('./lib/door');
 const { readToken } = require('./lib/doortoken');
 const { version } = require('./package.json');
-const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry } = require('./lib/http');
+const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry, isConvId } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
 // What begins work: turned away while the server is about to be stopped, so no sentence is taken and then cut off.
-const BEGINS_WORK = /^\/(api\/(send|start|fork|takeover|handoff|day\/hand)|door\/v1\/(say|start|day\/hand))$/;
+const BEGINS_WORK = /^\/(api\/(send|resend|start|fork|takeover|handoff|day\/hand)|door\/v1\/(say|start|day\/hand))$/;
+const MAX_ITEM_ID = 60;
 // How often the sessions running outside are looked at: with a page open, and with none (as the U panel: 3 s and 20 s).
 const FLEET_MS = 3000;
 const FLEET_AWAY = 7;
@@ -125,7 +127,7 @@ function create(opts) {
   const work = createWorkRoutes({ workspace, files: opts.files || createFiles(), models: () => others.names(), setupError });
   today = createToday({ store, workspace, others, emit, ...optional('now') });
   const day = createDayRoutes({ today, setupError, checkFolder: (cwd) => checkCwd({ cwd }) });
-  door = createDoor({ token: readToken(opts.dataDir), version, started: Date.now(), workspace, today, day, projects, setupError, checkFolder: (cwd) => checkCwd({ cwd }) });
+  door = createDoor({ onBody: (res, body) => asked.set(res, idIn(body)), token: readToken(opts.dataDir), version, started: Date.now(), workspace, today, day, projects, setupError, checkFolder: (cwd) => checkCwd({ cwd }) });
 
   const ready = Promise.all([
     refreshSetup(),
@@ -139,6 +141,21 @@ function create(opts) {
   // The page is what its files held when this server started (lib/page.js); a tab with another stamp loads itself again.
   const page = loadPage(publicDir, PAGE_FILES);
   const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp });
+
+  // What came of each sentence, without its words (lib/sendlog.js). The conversation asked for is remembered beside the response.
+  const sendlog = createSendLog(opts.dataDir);
+  const asked = new WeakMap();
+  const idIn = (body) => [body.conv, body.id].find((one) => typeof one === 'string' && one) || '';
+  function noted(res, pathname) {
+    const end = res.end.bind(res);
+    return Object.assign(res, { end: (chunk) => {
+      let body = {};
+      try { body = JSON.parse(String(chunk || '{}')); } catch { /* not JSON: only the status is known */ }
+      sendlog.note({ route: pathname.replace(/^\/api\//, '').replace(/^\/door\/v1\//, 'door:'), status: res.statusCode, error: body.error,
+        conv: res.statusCode < 300 ? idIn(body) || asked.get(res) || '' : asked.get(res) || '' });
+      return end(chunk);
+    } });
+  }
 
   // About to be stopped: nothing new is begun. Said by `flaude stop` only when nothing is at work; forgotten if the stop never comes.
   let restingUntil = 0;
@@ -184,6 +201,16 @@ function create(opts) {
     const sent = await workspace.send(target.value, { ...checked.value, images: images.value });
     // 409: it is alive in a terminal, and one conversation is never run in two places.
     return sent.error ? sendJson(res, /終端機/.test(sent.error) ? 409 : 404, { error: sent.error }) : sendJson(res, 202, { id: sent.id, conv: sent.conv });
+  }
+
+  /** A sentence that never arrived (the list and the tile show which) is said again: the same bubble. */
+  async function resend(res, body) {
+    const target = checkTarget(body, 'conv');
+    if (!target.ok || !isConvId(body.conv) || typeof body.item !== 'string' || !body.item || body.item.length > MAX_ITEM_ID) return sendJson(res, 400, { error: target.ok ? '那句話的代號不對' : target.error });
+    const status = setup === 'ok' ? 'ok' : await refreshSetup();
+    if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
+    const sent = workspace.resend(body.conv, body.item);
+    return sent.error ? sendJson(res, sent.missing ? 404 : 409, { error: sent.error }) : sendJson(res, 202, { id: sent.id, conv: sent.conv });
   }
 
   /** From the list: a conversation begun with its first sentence (no tile), or a fork asked its first thing at once. */
@@ -266,12 +293,14 @@ function create(opts) {
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 415, { error: '只收 JSON' });
     const body = await readJson(req, BIG[pathname]);
     if (pathname === '/api/rest') return rest(res, body);
+    asked.set(res, idIn(body));
     if (look.post(res, pathname, body)) return undefined;
     const worked = work.post(res, pathname, body);
     if (worked) return worked;
     const dayed = await day.handle('POST', pathname, body);
     if (dayed) return sendJson(res, dayed.status, dayed.json);
     if (pathname === '/api/send') return send(res, body);
+    if (pathname === '/api/resend') return resend(res, body);
     if (pathname === '/api/new') return newTile(res, body);
     if (pathname === '/api/open') return onTarget(res, body, workspace.open);
     if (pathname === '/api/fork') return begin(res, body, true);
@@ -322,6 +351,7 @@ function create(opts) {
     if (!isLocalRequest(req)) { sendJson(res, 403, { error: '只收本機的請求' }); return; }
     const url = new URL(req.url, 'http://127.0.0.1');
     const fail = (err) => { if (!res.headersSent) sendJson(res, 400, { error: err.message }); };
+    if (req.method === 'POST' && BEGINS_WORK.test(url.pathname)) noted(res, url.pathname);
     if (req.method === 'POST' && resting() && BEGINS_WORK.test(url.pathname)) { sendJson(res, 503, { error: 'Flaude 正在重新啟動，這句話還沒送出，等它回來再送一次', restarting: true }); return; }
     if (door.handle(req, res, url)) return;
     if (req.method === 'GET' && url.pathname === '/events') { openEvents(req, res); return; }

@@ -147,3 +147,25 @@ test('inbox order: a closed one that has an answer waiting comes out of the clos
   const after = resettle(settled, answered);
   assert.deepEqual(ids(lay(after, answered, { first: 'unread' })), ['unread:gone', 'read:a']);
 });
+
+test('a sentence the server holds as not arrived is offered again in the list, in words that say which kind', () => {
+  const { lineHint } = require('../public/inbox.js');
+  const row = (extra) => ({ kind: 'conv', id: 'c-a', name: '報表', mode: 'idle', queued: 0, ...extra });
+  assert.equal(sendState(null, row({ lost: 'i1', cut: false }), 0), 'lost');
+  assert.equal(sendState(null, row({ lost: 'i1', cut: true }), 0), 'cut');
+  assert.equal(sendState(null, row({ lost: 'i1', mode: 'chat' }), 0), 'working', 'said again and at work: nothing more to offer');
+  assert.match(sendLine('cut', '報表'), /重新啟動.*Enter/);
+  assert.match(lineHint(row({ lost: 'i1', cut: true }), 'cut'), /Enter/);
+});
+
+test('a bubble says where its sentence stands when it is not simply said', () => {
+  // The drawing module is the page's own: it is given the two it leans on, as the page gives them.
+  global.self = { FlaudeMd: require('../public/md.js'), FlaudeAsking: require('../public/asking.js') };
+  require('../public/view.js');
+  const { describe } = global.self.FlaudeView;
+  delete global.self;
+  const named = (extra) => describe({ id: 'i1', kind: 'user', text: '嗨', ...extra }).className;
+  assert.deepEqual([named({ queued: true }), named({ unsent: true }), named({ cut: true }), named({})], ['msg user queued', 'msg user unsent', 'msg user cut', 'msg user']);
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'prose.css'), 'utf8');
+  ['queued', 'unsent', 'cut'].forEach((name) => assert.match(css, new RegExp(`\\.msg\\.user\\.${name}::after \\{ content: "`)));
+});

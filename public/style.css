@@ -196,6 +196,7 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #hints { display: flex; gap: 18px; overflow: hidden; }
 .hint b, #list-keys b { color: var(--mid); font-weight: 500; }
 #note { margin-left: auto; color: var(--red); overflow: hidden; text-overflow: ellipsis; }
+#note.quiet { color: var(--green); }
 #models { display: flex; gap: 14px; }
 .mb.done { color: var(--green); }
 .mb.running, .mb.waiting { color: var(--yellow); }
@@ -235,6 +236,8 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .row.busy:not(.unread) .face { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--yellow); animation: blink 1.4s ease-in-out infinite; }
 /* Alive in a terminal, not one of Flaude's tiles: a square face, as the U panel draws a session with no window. */
 .face.term { border-radius: 7px; background: var(--soft); border: 1px solid var(--mid); color: var(--fg); }
+/* One of Flaude's own with no tile that is still there (在背景): its colour, squared. */
+.face.sq { border-radius: 7px; }
 .row.draft .rn { color: var(--accent); }
 .rb { flex: 1; min-width: 0; line-height: 1.5; }
 .rn, .ru { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -255,6 +258,18 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .tray b { color: var(--mid); font-weight: 600; margin-left: -.2em; }
 .mr { flex: none; color: var(--green); font-size: calc(12px * var(--z)); }
 .mr:hover { text-decoration: underline; text-underline-offset: 3px; }
+#peek-head .in { color: var(--green); }
+#list-keys .dim { color: var(--faint); }
+/* What was asked stands as a bubble in the list, as in a chat; the answer under it is set as in a tile. */
+#peek > .msg.user { width: fit-content; max-width: 86%; margin-left: -.9em; padding: .45em .9em; border-radius: 12px 12px 12px 3px; background: var(--soft); font-weight: 500; }
+#peek > .msg.user::before { content: none; }
+/* A very long question is cut short here: the tile has all of it. */
+#peek > .msg.user { max-height: 10.4em; overflow: hidden; }
+/* Where the last thing said from the list stands: on its way (a light runs along the rule), at work, or likely lost. */
+#say-state { flex: none; position: relative; min-height: 1.6em; padding: 0 22px; font-size: calc(12px * var(--z)); font-weight: 600; color: var(--yellow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#say-state.sending, #say-state.lost { color: var(--accent); }
+#say-state.sending::after { content: ""; position: absolute; left: 0; bottom: 0; width: 22%; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: run-along 1.1s linear infinite; }
+@keyframes run-along { from { transform: translateX(-100%); } to { transform: translateX(560%); } }
 /* Ctrl+K then an arrow: the list stands at one edge, as large as in the middle, and what is behind stays in view. */
 #list[data-side="left"], #list[data-side="right"] { background: transparent; pointer-events: none; }
 #list[data-side="left"] #sheet, #list[data-side="right"] #sheet { pointer-events: auto; width: min(1100px, calc(50vw - 20px)); height: calc(100vh - 80px); grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); }

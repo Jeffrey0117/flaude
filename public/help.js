@@ -6,6 +6,7 @@
   const { escapeHtml } = root.FlaudeMd;
   const { KEY_GROUPS, LIST_KEYS, HINTS } = root.FlaudeKeys;
 
+  const QUIET_MS = 12000;
   const table = (rows) => rows.map((row) => `<dt>${escapeHtml(row.keys)}</dt><dd>${escapeHtml(row.does)}</dd>`).join('');
 
   function create(doc) {
@@ -20,7 +21,16 @@
       .map((group) => `<section><h3>${escapeHtml(group.title)}</h3><dl>${table(group.rows)}</dl></section>`).join('');
     $('help').addEventListener('mousedown', (event) => { if (event.target === $('help')) close(); });
 
-    return { toggle, close, isOpen, setNotice: (message) => { $('note').textContent = message; } };
+    let fading = 0;
+    /** The one line at the foot's end. quiet: news, not trouble; it goes by itself. */
+    function setNotice(message, quiet) {
+      clearTimeout(fading);
+      $('note').textContent = message;
+      $('note').classList.toggle('quiet', Boolean(quiet));
+      if (quiet && message) fading = setTimeout(() => { if ($('note').textContent === message) $('note').textContent = ''; }, QUIET_MS);
+    }
+
+    return { toggle, close, isOpen, setNotice };
   }
 
   root.FlaudeHelp = { create };

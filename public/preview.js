@@ -95,14 +95,14 @@
   const atWork = (row) => row.mode === 'chat' || row.mode === 'relay' || row.mode === 'pack';
 
   /**
-   * 0 unread · 1 at work · 2 read: a tile, in the background with its process still there, or alive in a terminal · 3 closed · 4 a session no longer running
+   * 0 unread · 1 at work · 2 read: a tile, one kept in the background (begun from the list and not let go), or alive in a terminal · 3 closed · 4 a session no longer running
    * that Flaude has not been used with. A session in a terminal is ranked by its state like any other.
    */
   function rank(row) {
     if (row.unreadAt > 0) return 0;
     if (atWork(row)) return 1;
     if (row.kind === 'session') return row.live ? 2 : 4;
-    return row.open || row.alive ? 2 : 3;
+    return row.open || row.kept ? 2 : 3;
   }
 
   /** @param {string} [first] 'busy' sets the ones at work above the unread ones (the U panel's S) */
@@ -112,7 +112,7 @@
     return rows.slice().sort((a, b) => (place(a) - place(b)) || ((b.unreadAt || 0) - (a.unreadAt || 0)) || ((b.at || 0) - (a.at || 0)));
   }
 
-  const TRAYS = [['unread', '沒讀的'], ['busy', '在跑'], ['read', '讀過的'], ['closed', '已關閉的對話']];
+  const TRAYS = [['unread', '沒讀的'], ['busy', '在跑'], ['read', '讀過的'], ['closed', '已關閉']];
 
   /** Which tray of the list a row lies in. */
   function trayOf(row) {
@@ -144,7 +144,7 @@
     if (atWork(row)) return '在跑';
     if (row.live || row.outside) return '終端機';
     if (row.open) return `工作區 ${Number(row.space) || 1}`;
-    return row.alive ? '背景' : ago(row.at, now);
+    return row.kept ? '背景' : ago(row.at, now);
   }
 
   /** Tab: the next answer not yet read after the chosen row, going round the list; '' when there is none. */

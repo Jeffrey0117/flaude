@@ -7,28 +7,20 @@
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
   const { createList, wan, baseName } = root.FlaudeView;
-  const { underline, faceOf, trays, tagOf, nextUnread, atWork, inboxLine } = root.FlaudePreview;
+  const { underline, faceOf, tagOf, nextUnread, atWork, inboxLine } = root.FlaudePreview;
+  const { arrange, resettle, lay, sendState, sendLine, lineHint, HOLD_MS, LOST_MS } = root.FlaudeInbox;
   const { hueOf } = root.FlaudePalette;
-  const { listActionOf, prefixActionOf, LIST_HINTS, PREFIX_HINT } = root.FlaudeKeys;
+  const { listActionOf, prefixActionOf, LIST_HINTS, PREFIX_HINT, PREFIX_EVERYDAY } = root.FlaudeKeys;
   const looksLikePath = (text) => /^(~|\.{1,2}[\\/]|[a-zA-Z]:[\\/]|[\\/])/.test(text.trim());
   const FIND_HINT = '找一場對話，或貼上資料夾路徑在那裡做事';
   const NAME_HINT = '新的名字，Enter 確定（空的就用回原本的）';
   const REFRESH_MS = 3000;
   const LIVE_MS = 1000;
+  const JUST_IN_MS = 4000;
   const KEEP = { order: 'flaude.listOrder', side: 'flaude.listSide', drafts: 'flaude.listDrafts' };
   const kept = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
   const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* used now, not remembered */ } };
   const readDrafts = () => { try { const got = JSON.parse(kept(KEEP.drafts) || '{}'); return got && typeof got === 'object' ? got : {}; } catch { return {}; } };
-
-  /** What the line says before anything is typed: what Enter will do with this row. */
-  function sayHint(row, sending) {
-    if (sending) return '送出中…';
-    if (!row) return '';
-    if (row.kind === 'draft') return row.fork ? '接著想聊什麼？　留空按 Enter 改開成一格' : '第一句要問什麼？　留空按 Enter 改開成一格';
-    if (row.kind === 'new') return '按 Enter 在這個資料夾開一格做事';
-    if (row.live || row.outside) return '它正開在終端機裡，這裡只能看。Alt+B 分一場出來聊';
-    return '跟它說…　留空按 Enter 打開成一格';
-  }
 
   function rowHtml(row, n, chosen) {
     const on = chosen ? ' on' : '';
@@ -43,21 +35,28 @@
     const unread = row.unreadAt > 0;
     const busy = atWork(row);
     const tag = tagOf(row, Date.now());
-    const side = unread ? `<span class="ago">${escapeHtml(tag)}</span><i class="dot"></i>` : `<span class="ago dim">${escapeHtml(tag)}</span>`;
-    const quiet = row.kind === 'session' && !row.live;
+    const side = unread ? `<span class="ago">✓ ${escapeHtml(tag)}</span><i class="dot"></i>` : `<span class="ago dim">${escapeHtml(tag)}</span>`;
+    // The face says where it is: round for a tile, square for one with no tile that is still there, an outline for one that is closed.
+    const there = row.kind === 'conv' ? row.open || row.kept : row.live;
+    const quiet = !there && !unread && !busy;
+    const square = row.kind === 'conv' && !row.open && !quiet;
     return `<div class="row${on}${unread ? ' unread' : ''}${busy ? ' busy' : ''}" role="option" data-n="${n}">`
-      + `<span class="face${quiet ? ' plain' : ''}${row.kind === 'session' && row.live ? ' term' : ''}">${escapeHtml(faceOf(row.name))}</span>`
+      + `<span class="face${quiet ? ' plain' : ''}${square ? ' sq' : ''}${row.kind === 'session' && row.live ? ' term' : ''}">${escapeHtml(faceOf(row.name))}</span>`
       + `<div class="rb"><div class="rn">${escapeHtml(row.name)}</div><div class="ru">${escapeHtml(underline(row))}</div></div>`
       + `<div class="rr">${side}</div></div>`;
   }
 
-  function headHtml(row) {
+  function headHtml(row, justIn) {
     if (!row || row.kind === 'new' || row.kind === 'draft') return row && row.kind === 'draft' ? `<span class="pn">${escapeHtml(row.name)}</span>` : '';
     const where = row.chat ? '聊天' : baseName(row.cwd);
-    const bits = [row.live || row.outside ? '終端機' : '', where, row.turns ? `${row.turns} 回合` : '',
+    // Where it is, as the panel says it; and whether its process has been given back (it starts again when spoken to).
+    const place = row.kind === 'conv' && row.kept ? '沒有格子，在背景' : '';
+    const resting = row.kind === 'conv' && (row.open || row.kept) && !row.alive && !atWork(row) ? '<span title="閒置一陣子，程序先收起來了；跟它說話就接回來">休息中</span>' : '';
+    const bits = [row.live || row.outside ? '終端機' : '', where, place, resting, row.turns ? `${row.turns} 回合` : '',
       row.baggage ? `<span class="bag ${escapeHtml(row.level || 'ok')}">行李 ${wan(row.baggage)}</span>` : ''].filter(Boolean).join(' · ');
-    const read = row.unreadAt > 0 ? '<button type="button" class="mr" id="mark-read">✓ 標為已讀</button>' : '';
-    return `<span class="pn">${escapeHtml(row.name)}</span>${read}<span class="pm">${bits}</span>`;
+    const read = row.unreadAt > 0 ? '<button type="button" class="mr" id="mark-read">✓ 標為已讀　Alt+A</button>' : '';
+    const right = justIn ? '<span class="in">✓ 回覆來了</span>' : bits;
+    return `<span class="pn">${escapeHtml(row.name)}</span>${read}<span class="pm">${right}</span>`;
   }
 
   function draftNote(row) {
@@ -88,6 +87,18 @@
     let order = kept(KEEP.order) === 'busy' ? 'busy' : 'unread';
     let side = ['left', 'right'].includes(kept(KEEP.side)) ? kept(KEEP.side) : '';
     let drafts = readDrafts();
+    // The order the list was brought up with, held while it is up (inbox.js).
+    let settled = null;
+    let unsettled = false;
+    let withClosed = false;
+    let hidden = 0;
+    let keyAt = 0;
+    // The last thing said from here, until its conversation is seen at work: { id, text, at, turns }.
+    let pending = null;
+    let justIn = '';
+    let lamp = { id: '', busy: false };
+    // Answers read to their end, by conversation: opened again, they open at their end.
+    let readThrough = {};
 
     const isOpen = () => !$('list').hidden;
     const chosen = () => rows.find((row) => row.id === chosenId) || rows[0] || null;
@@ -107,7 +118,11 @@
       const found = looksLikePath(typed) ? [] : all
         .filter((row) => !needle || row.name.toLowerCase().includes(needle) || String(row.cwd || '').toLowerCase().includes(needle)
           || underline(row).toLowerCase().includes(needle));
-      const laid = trays(found, order);
+      if (!settled) settled = arrange(all, order);
+      // A row moves only when its conversation goes to work or stops, and not while the list is being gone through.
+      else if (Date.now() - keyAt >= HOLD_MS) settled = resettle(settled, all);
+      const laid = lay(settled, found, { first: order, withClosed, looking: Boolean(needle), keep: chosenId });
+      hidden = lay(settled, all, { first: order, withClosed }).hidden;
       rows = fresh.concat(laid.flatMap((tray) => tray.rows), draft ? [draft] : []);
       // The chosen one fell out of what is shown: the next one is chosen, and the line goes with its own conversation.
       if (!rows.some((row) => row.id === chosenId)) {
@@ -118,18 +133,22 @@
       return laid;
     }
 
+    const signOf = (items) => (items.length ? `${items[items.length - 1].id}:${String(items[items.length - 1].text || '').length}` : '');
+
     function drawPeek() {
       peekFrame = 0;
       const row = chosen();
-      $('peek-head').innerHTML = headHtml(row);
+      $('peek-head').innerHTML = headHtml(row, row && justIn === row.id);
       const mine = row && row.kind === 'draft' ? [{ id: 'd', kind: 'line', text: draftNote(row) }] : row && peeked.id === row.id ? peeked.items : [];
       const el = $('peek');
       const near = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
       const was = el.scrollTop;
       peekList.drawAll(mine.map((item) => ({ ...item, reply: false })), 0);
       // What was just said stands at the top; an answer being written is followed down while its end is in view.
-      el.scrollTop = peeked.fresh ? 0 : near && row && atWork(row) ? el.scrollHeight : was;
-      peeked = { ...peeked, fresh: false };
+      // One read to its end before opens at its end.
+      const through = row && mine.length > 0 && readThrough[row.id] === signOf(mine);
+      el.scrollTop = peeked.fresh ? (through ? el.scrollHeight : 0) : near && row && atWork(row) ? el.scrollHeight : was;
+      if (mine.length > 0) peeked = { ...peeked, fresh: false };
     }
 
     function draw() {
@@ -146,13 +165,44 @@
         if (row && row.kind === 'conv') el.style.setProperty('--h', hueOf(row.slot).toFixed(1));
       });
       const on = $('rows').querySelector('.on');
+      // The first row of a tray is shown with the tray's name over it.
+      const head = on && on.previousElementSibling;
+      if (head && head.classList.contains('tray')) head.scrollIntoView({ block: 'nearest' });
       if (on) on.scrollIntoView({ block: 'nearest' });
       $('inbox').textContent = inboxLine(all);
       tell();
-      $('peek-head').innerHTML = headHtml(chosen());
-      say.placeholder = sayHint(chosen(), sending);
-      $('list-keys').innerHTML = prefix ? `<span>${escapeHtml(PREFIX_HINT(order))}</span>`
+      noteArrival();
+      $('peek-head').innerHTML = headHtml(chosen(), chosen() && justIn === chosen().id);
+      drawState();
+      $('list-keys').innerHTML = prefix ? `<span>${escapeHtml(PREFIX_HINT(order, { withClosed, hidden }))}</span><span class="dim">${escapeHtml(PREFIX_EVERYDAY.join('　'))}</span>`
         : LIST_HINTS.map(([keys, does]) => `<span><b>${escapeHtml(keys)}</b> ${escapeHtml(does)}</span>`).join('');
+    }
+
+    /** The chosen one was at work and has stopped: its answer came in while it was looked at. */
+    function noteArrival() {
+      const row = chosen();
+      const busy = Boolean(row) && atWork(row);
+      if (row && lamp.id === row.id && lamp.busy && !busy) {
+        justIn = row.id;
+        setTimeout(() => { if (justIn === row.id) { justIn = ''; if (isOpen()) drawPeek(); } }, JUST_IN_MS);
+      }
+      lamp = { id: row ? row.id : '', busy };
+    }
+
+    /** The request itself has not come back in all this time: it no longer holds the line. */
+    const stuck = () => sending && Boolean(pending) && Date.now() - pending.at > LOST_MS;
+
+    /** Over the line: where the last thing said from here stands. */
+    function drawState() {
+      const row = chosen();
+      const target = pending && all.find((one) => one.id === pending.id);
+      // Taken up: at work, or already answered.
+      if (target && (atWork(target) || target.unreadAt >= pending.at || (target.turns || 0) > pending.turns)) pending = null;
+      const state = stuck() ? 'lost' : sending ? 'sending' : sendState(pending, row, Date.now());
+      const el = $('say-state');
+      el.textContent = row && row.kind !== 'draft' && row.kind !== 'new' ? sendLine(state, row.name) : sending ? sendLine('sending', '') : '';
+      el.className = state;
+      say.placeholder = lineHint(row, state);
     }
 
     async function loadPeek() {
@@ -188,6 +238,8 @@
       try {
         all = (await get('/api/list')).rows;
         if (!isOpen()) return;
+        // Brought up before the conversations were read: the order is settled now.
+        if (unsettled) { unsettled = false; settled = arrange(all, order); }
         draw();
         loadPeek();
       } catch (err) { onNotice(err.message); }
@@ -197,6 +249,7 @@
     function followLive() {
       const row = chosen();
       if (row && (row.kind === 'session' || row.outside) && atWork(row)) loadPeek();
+      if (pending || sending) drawState();
     }
 
     function close() {
@@ -220,6 +273,10 @@
       find.value = '';
       find.placeholder = FIND_HINT;
       chosenId = '';
+      settled = null;
+      unsettled = true;
+      withClosed = false;
+      keyAt = 0;
       draw();
       say.value = drafts[chosenId] || '';
       say.focus();
@@ -244,18 +301,22 @@
     /** Enter in the line: with words, said to the chosen one where it is; with none, it is opened as a tile. */
     async function sayToChosen() {
       const row = chosen();
-      const text = say.value.trim();
-      if (!row || sending) return;
+      // What was said and likely never arrived is said again by Enter alone.
+      const again = !say.value.trim() && pending && row && pending.id === row.id && sendState(pending, row, Date.now()) === 'lost';
+      const text = again ? pending.text : say.value.trim();
+      if (!row || (sending && !stuck())) return;
       if (!text || row.kind === 'new') { openChosen(); return; }
       say.value = '';
       stash();
       sending = true;
+      pending = { id: row.id, text, at: Date.now(), turns: row.turns || 0 };
       draw();
       const sent = row.kind === 'draft' ? await run(row.fork ? '/api/fork' : '/api/start', row.fork ? { id: row.fork, text } : { text })
         : await run('/api/send', { conv: row.id, text });
       sending = false;
       // Another conversation may have been chosen while this was on its way: its line is not written over.
       const still = chosenId === row.id;
+      pending = sent ? { ...pending, id: sent.conv || sent.id || row.id } : null;
       if (!sent) {
         if (still) say.value = text;
         else { drafts = { ...drafts, [row.id]: text }; keep(KEEP.drafts, JSON.stringify(drafts)); }
@@ -264,8 +325,13 @@
       }
       if (row.kind === 'draft') draft = null;
       // A session said to from here becomes one of Flaude's conversations, under a new id: keep it chosen.
+      const made = sent.conv || sent.id;
+      // Until the list is read again the new one is not in it: it stands in as at work, so nothing drawn meanwhile loses it.
+      if (!all.some((one) => one.id === made)) {
+        all = all.concat({ kind: 'conv', id: made, name: row.kind === 'draft' ? row.name : row.name || text, slot: 0, open: false, kept: true, mode: 'chat', unreadAt: 0, at: Date.now(), said: text, reply: '' });
+      }
       if (still) {
-        chosenId = sent.conv || sent.id;
+        chosenId = made;
         peeked = { id: chosenId, items: peeked.items, fresh: true };
       }
       await refresh();
@@ -307,8 +373,8 @@
     }
 
     async function closeTile(row) {
-      if (row.kind !== 'conv' || !row.open) { onNotice('它沒有開成格子，沒有東西要關'); return; }
-      if (atWork(row) && armed !== row.id) { armed = row.id; onNotice('還在跑，再按一次才關（關的是格子，對話留著）'); return; }
+      if (row.kind !== 'conv' || !(row.open || row.kept)) { onNotice('它已經關著了'); return; }
+      if (atWork(row) && armed !== row.id) { armed = row.id; onNotice('還在跑，再按一次 Alt+X 才關'); return; }
       armed = '';
       await run('/api/close', { id: row.id });
     }
@@ -324,7 +390,8 @@
       if (name === 'fresh') { startDraft(null); return; }
       if (name === 'find') { find.focus(); return; }
       if (['left', 'right', 'middle'].includes(name)) { setSide(name === 'middle' ? '' : name); return; }
-      if (name === 'order') { order = order === 'busy' ? 'unread' : 'busy'; keep(KEEP.order, order); draw(); return; }
+      if (name === 'order') { order = order === 'busy' ? 'unread' : 'busy'; keep(KEEP.order, order); settled = arrange(all, order); draw(); return; }
+      if (name === 'closed') { withClosed = !withClosed; draw(); return; }
       if (name === 'scroll-up' || name === 'scroll-down') { $('peek').scrollBy({ top: (name === 'scroll-up' ? -1 : 1) * $('peek').clientHeight * 0.6 }); return; }
       if (!row || row.kind === 'new') return;
       if (row.kind === 'draft') { if (name === 'close') { draft = null; draw(); loadPeek(); } return; }
@@ -374,6 +441,7 @@
     /** @returns {boolean} whether the key was the list's to take */
     function onKey(event) {
       if (!isOpen()) return false;
+      keyAt = Date.now();
       if (prefix) {
         if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return true;
         prefix = false;
@@ -421,6 +489,12 @@
       say.focus();
     });
     $('peek-head').addEventListener('click', (event) => { if (event.target.id === 'mark-read') act('read'); });
+    $('peek').addEventListener('scroll', () => {
+      const el = $('peek');
+      const row = chosen();
+      if (!row || peeked.id !== row.id || el.scrollHeight <= el.clientHeight) return;
+      if (el.scrollHeight - el.scrollTop - el.clientHeight < 8) readThrough = { ...readThrough, [row.id]: signOf(peeked.items) };
+    });
     $('list').addEventListener('mousedown', (event) => { if (event.target === $('list') && !side) close(); });
 
     return {
@@ -431,5 +505,5 @@
     };
   }
 
-  root.FlaudeList = { create, looksLikePath, sayHint };
+  root.FlaudeList = { create, looksLikePath };
 })(self);

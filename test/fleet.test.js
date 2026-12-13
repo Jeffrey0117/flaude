@@ -225,6 +225,35 @@ test('a conversation can be started and forked from the list without a tile', as
   assert.equal((await t.ws.list()).rows.find((r) => r.id === forked.id).name, '背景開始 ⑂');
 });
 
+test('a conversation in the background stays there when its process is put to rest; closing it from the list is what closes it', async () => {
+  const t = setup({ sessions: [] });
+  const made = await t.ws.begin({ text: '背景開始' });
+  t.claude.reply(t.claude.procs[0], '好', UUID);
+  t.ws.markRead(made.conv);
+  const rowNow = async () => (await t.ws.list()).rows.find((r) => r.id === made.conv);
+  assert.deepEqual([(await rowNow()).kept, trayOf(await rowNow()), tagOf(await rowNow(), 0)], [true, 'read', '背景']);
+  // Its process given back (idle long enough, or a restart): it is still a conversation in the background.
+  const again = setup({ sessions: [], dataDir: t.dataDir });
+  const rested = (await again.ws.list()).rows.find((r) => r.id === made.conv);
+  assert.deepEqual([rested.alive, rested.kept, trayOf(rested), tagOf(rested, 0)], [false, true, 'read', '背景']);
+  // Let go while at work: it leaves the background all the same, and may finish what it was doing.
+  const busy = await again.ws.begin({ text: '還在跑' });
+  assert.equal(again.ws.close(busy.conv), true);
+  again.claude.reply(again.claude.procs[0], '好', '00000008-2222-3333-4444-555555555555');
+  again.ws.markRead(busy.conv);
+  assert.equal(trayOf((await again.ws.list()).rows.find((r) => r.id === busy.conv)), 'closed');
+  assert.equal(again.ws.close(made.conv), true);
+  const closed = (await again.ws.list()).rows.find((r) => r.id === made.conv);
+  assert.deepEqual([closed.kept, trayOf(closed)], [false, 'closed']);
+  // Opened as a tile and that tile closed, it is closed like any other.
+  const other = await again.ws.begin({ text: '第二場' });
+  again.claude.reply(again.claude.procs[1], '好', '00000009-2222-3333-4444-555555555555');
+  again.ws.markRead(other.conv);
+  await again.ws.open(other.conv);
+  again.ws.close(other.conv);
+  assert.equal(trayOf((await again.ws.list()).rows.find((r) => r.id === other.conv)), 'closed');
+});
+
 test('the list in trays: unread, at work, read (open or alive), closed; each with its count', () => {
   const rows = [
     { id: 'old', kind: 'session', live: false, at: 9 },
@@ -237,12 +266,14 @@ test('the list in trays: unread, at work, read (open or alive), closed; each wit
     { id: 'termunread', kind: 'session', live: true, mode: 'idle', unreadAt: 8, at: 3 },
   ];
   // One with no tile whose process is still there is in the background, not closed (the U panel's 背景).
-  const bg = { id: 'bg', kind: 'conv', open: false, alive: true, mode: 'idle', unreadAt: 0, at: 1 };
+  const bg = { id: 'bg', kind: 'conv', open: false, kept: true, alive: false, mode: 'idle', unreadAt: 0, at: 1 };
+  // Its tile was shut while it was at work: once it has finished and been read it is in the closed tray, process or not.
+  assert.equal(trayOf({ ...bg, kept: false, alive: true }), 'closed');
   assert.deepEqual([trayOf(bg), tagOf(bg, 0), tagOf({ ...bg, open: true, space: 3 }, 0), tagOf(rows[2], 0), tagOf(rows[5], 0)], ['read', '背景', '工作區 3', '終端機', '在跑']);
   assert.deepEqual([nextUnread(rows, 'unread'), nextUnread(rows, 'termunread'), nextUnread([bg], 'bg')], ['termunread', 'unread', '']);
   assert.deepEqual(sortRows(rows).map((r) => r.id), ['termunread', 'unread', 'busy', 'termbusy', 'term', 'open', 'closed', 'old']);
   assert.deepEqual(rows.map(trayOf), ['closed', 'closed', 'read', 'read', 'busy', 'busy', 'unread', 'unread']);
-  assert.deepEqual(trays(rows).map((t) => [t.name, t.title, t.rows.length]), [['unread', '沒讀的', 2], ['busy', '在跑', 2], ['read', '讀過的', 2], ['closed', '已關閉的對話', 2]]);
+  assert.deepEqual(trays(rows).map((t) => [t.name, t.title, t.rows.length]), [['unread', '沒讀的', 2], ['busy', '在跑', 2], ['read', '讀過的', 2], ['closed', '已關閉', 2]]);
   assert.deepEqual(sortRows(rows, 'busy').slice(0, 2).map((r) => r.id), ['busy', 'termbusy'], 'those at work can be set first');
   assert.deepEqual(inboxOf(rows), { unread: 2, busy: 2 });
 });

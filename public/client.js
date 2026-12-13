@@ -1,12 +1,14 @@
 /** Flaude in the browser: listens to the server's event stream and wires the tiles, the list and the keys together. */
 (function () {
   const { actionOf } = self.FlaudeKeys;
+  const { fleetStep, turnStep } = self.FlaudeInbox;
   const { shouldReload, packDrafts, readDrafts } = self.FlaudeReload;
   const Welcome = self.FlaudeWelcome;
   const WELCOME_KEY = 'flaude.welcome';
   const DRAFTS_KEY = 'flaude.drafts';
   const RELOADED_KEY = 'flaude.reloadedFor';
   const LOOK_MS = 1000;
+  const FLEET_STILL_MS = 1500;
 
   async function call(url, options) {
     const res = await fetch(url, options);
@@ -101,9 +103,36 @@
   }
   document.getElementById('inbox-lamp').addEventListener('click', () => perform({ name: 'list' }));
 
+  /** News of work that ended: the page's own quiet line, and the browser's notice where the person already allows it (never asked for here). */
+  function announce(words) {
+    if (!words) return;
+    help.setNotice(words, true);
+    try {
+      if (document.visibilityState !== 'visible' && self.Notification && Notification.permission === 'granted') new Notification('Flaude', { body: words, silent: true });
+    } catch { /* the line on the page is enough */ }
+  }
+  let fleet = { most: 0 };
+  let since = {};
+  let settling = 0;
+  function watchFleet(counts) {
+    const busy = (counts || {}).busy || 0;
+    clearTimeout(settling);
+    const take = () => { const out = fleetStep(fleet, busy, list.isOpen()); fleet = out.state; announce(out.say); };
+    // A conversation with a sentence queued is idle for an instant between the two: nothing is said until it has stayed still.
+    if (busy === 0) settling = setTimeout(take, FLEET_STILL_MS); else take();
+  }
+  function watchTurn(summary) {
+    const tile = document.visibilityState === 'visible' ? tiles.focused() : null;
+    const out = turnStep(since, summary, Date.now(), tile ? tile.id : '');
+    since = out.since;
+    announce(out.say);
+  }
+
   const handlers = {
     snapshot(data) {
       showInbox(data.inbox);
+      watchFleet(data.inbox);
+      Object.values(data.convs).forEach(watchTurn);
       Object.values(data.convs).forEach(tiles.setConv);
       Object.keys(data.items).forEach((conv) => tiles.setItems(conv, data.items[conv]));
       sides.setAll(data.others || {});
@@ -116,12 +145,12 @@
     },
     stamp(data) { current = data.stamp || ''; catchUp(); },
     workspace: applyWorkspace,
-    conv(summary) { tiles.setConv(summary); list.onConv(summary); },
+    conv(summary) { tiles.setConv(summary); list.onConv(summary); watchTurn(summary); },
     items(data) { tiles.setItems(data.conv, data.items); },
     item(data) { tiles.onItem(data.conv, data.item); list.onItem(data.conv, data.item); },
     delta(data) { tiles.onDelta(data.conv, data.id, data.text); list.onDelta(data.conv, data.id, data.text); },
     other: sides.onColumn,
-    inbox: showInbox,
+    inbox(counts) { showInbox(counts); watchFleet(counts); },
   };
 
   function connect() {

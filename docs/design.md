@@ -254,7 +254,7 @@ read, the list as a chat list, to one side, fork from the list, answers seen as 
 |---|---|---|
 | A row: face, name, how the answer begins, `正在輸入…`, `你：…` | had | kept |
 | The face shows the state: ring for unread, a working ring, a square for a session with no window | a dot only | built: green ring unread, breathing yellow ring at work, square face for a session in a terminal |
-| Trays with a name and a count (沒讀的 / 在跑 / 讀過的 / 已關閉的對話); a head line `收件匣 · 2 封新回覆 · 1 個在跑` | one flat order | built (`trays`, `inboxLine` in `public/preview.js`) |
+| Trays with a name and a count (沒讀的 / 在跑 / 讀過的 / 已關閉); a head line `收件匣 · 2 封新回覆 · 1 個在跑`; the closed ones left out until asked for (Ctrl+K H) unless nothing else is there | one flat order | built (`public/inbox.js`; looking for something by its words shows the closed ones too) |
 | S: at work above unread, or the other way | no | built (Alt+S, Ctrl+K S; kept in this browser) |
 | The keyboard is in the line: typing answers the chosen session, Enter with nothing goes to it | the keyboard was in a find box; Tab went to the line | built the panel's way; find is `/` or Ctrl+F |
 | Tab: the next finished and unread; Shift+Tab: back | no | built (`nextUnread`) |
@@ -265,7 +265,7 @@ read, the list as a chat list, to one side, fork from the list, answers seen as 
 | Ctrl+W on one at work asks twice | closed at once | built for Alt+X |
 | Unread until marked read or answered; read if seen to end; kept across a restart | read by focusing the tile | built: the panel's rule, the list's chosen row counts as looked at (`/api/watch`), a `未讀` badge on the tile's label and Alt+A mark it |
 | An answer is seen as it is written | own conversations streamed | kept; a session in a terminal has its record read every second while it is on show and at work (the panel's second way: a browser cannot read a terminal's screen) |
-| Sessions with no window, and at rest, in the list; woken by saying something | closed conversations listed and resumed by saying something | kept; one with no tile whose process is still there is `背景` in 讀過的 |
+| Sessions with no window (`背景`), and at rest, in the list; woken by saying something | closed conversations listed and resumed by saying something | built: one begun or forked from the list is `背景` (square face, 讀過的) until it is closed from the list, whether or not its process is still there; `休息中` in the head when the process was given back |
 | A session outlasts a reboot | conversations are files, resumed with `--resume` | had |
 | Sessions it did not start (any terminal) listed with live state | listed from their records only, no state | built: see "Sessions outside" |
 | Ctrl+K ← → the list at an edge with the desktop in view, ↓ the middle | middle only | built (Ctrl+K then an arrow; kept in this browser) |
@@ -274,11 +274,18 @@ read, the list as a chat list, to one side, fork from the list, answers seen as 
 | The foot names four keys, the rest a Ctrl+K away | seven keys in the foot | built |
 | Copy a code block, open an address from the list | had (the list draws answers as a tile does) | kept |
 | A picture pasted into the list's line | tiles only | not built this round |
-| A notification when a turn ends unseen | no | not built: a page has to ask leave first; the tab's title carries the count |
+| One notice when two or more were at work and all have stopped with the list away; a notice of its own for a turn of 8 s or more in a window not in use | no | built on the page's own quiet line (green, gone in 12 s), and as a browser notification only where the person already allows them and the tab is hidden: the page never asks |
 | Ctrl+= - ] [: size and solidity | no | not needed: the browser zooms; the sheet is solid |
 | Input method and Caps Lock at the foot | no | not possible: a page cannot read the input method |
 | `far`: sessions on other machines, `@machine`, the phone, the queue | no | not built: it stands on ssh, tmux and `ct`, which this machine (Windows) does not have; the list's rows carry no machine yet |
 | An answer read off a tmux screen 3 times a second | no | not possible from a page, and not needed for Flaude's own conversations (they stream) |
+| The order is settled when the list comes up and held: a row changes tray only by going to work or stopping, and only 2.5 s after the last key | re-sorted on every change | built (`arrange`, `resettle`, `lay` in `public/inbox.js`); the chosen row is never put away from under the cursor |
+| 沒讀的: longest waiting first; 讀過的: most recently touched first | newest first | built |
+| `送出中…` with a light along the rule, then `● <name> 在跑…`, and `好像沒送到，按 Enter 再送一次` after 20 s | the line's placeholder only | built (`sendState`, `sendLine`); Enter alone says the lost sentence again |
+| `✓ 回覆來了` when an answer comes in while chosen | no | built (4 s, in the head); the answer itself is streamed as it is written, so it is not typed out a second time |
+| An answer read to its end opens at its end | opened at the question | built (kept while the page is open) |
+| What was asked as a bubble; the answer's lead, body and closing question | `>` line; lead and closing question already set by `public/md.js` | bubble built for the list |
+| The line's words say what Enter will do (`留空按 Enter 前往`, `開一個視窗看它`, `把它接回來`) | one sentence for all | built (`lineHint`), with 格 where the panel says 視窗 |
 
 ### Sessions outside
 

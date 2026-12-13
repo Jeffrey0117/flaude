@@ -42,10 +42,14 @@
   /** Ctrl+K, then one key, as in the U panel: the rarer things, and where the list stands. Any other key goes back. */
   function prefixActionOf(event) {
     if (event.ctrlKey || event.metaKey || event.altKey) return null;
-    return { KeyR: 'rename', KeyF: 'fork', KeyX: 'close', KeyS: 'order', KeyN: 'fresh', Slash: 'find', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'middle' }[event.code] || null;
+    return { KeyR: 'rename', KeyF: 'fork', KeyX: 'close', KeyS: 'order', KeyH: 'closed', KeyN: 'fresh', Slash: 'find', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'middle' }[event.code] || null;
   }
 
-  const PREFIX_HINT = (order) => `R 改名　F 分岔出新對話　N 新對話　X 關掉它那一格　S ${order === 'busy' ? '新回覆排上面' : '在跑的排上面'}　/ 找對話　← → 靠左靠右看後面　↓ 回中間　其他鍵返回`;
+  /** @param {string} order  @param {{withClosed?:boolean, hidden?:number}} [closed] whether the closed ones are shown, and how many are not */
+  const PREFIX_HINT = (order, closed = {}) => `R 改名　F 分岔出新對話　X 關掉它　S ${order === 'busy' ? '新回覆排上面' : '在跑的排上面'}　`
+    + `H ${closed.withClosed ? '收起' : '顯示'}已關閉的對話${closed.hidden ? `（${closed.hidden}）` : ''}　/ 找對話　← → 靠左靠右看後面　↓ 回中間　其他鍵返回`;
+  // The keys of the list itself, named on that page too, for looking up.
+  const PREFIX_EVERYDAY = ['↑↓ 換對話', 'Alt+↑↓ 捲回覆', 'Alt+A 已讀', 'Shift+Tab 回剛剛那個', 'Alt+N 新對話', 'Alt+X 關掉', 'Enter 沒打字就打開'];
 
   // By what one wants to do, the most used first in each group.
   const KEY_GROUPS = [
@@ -109,5 +113,5 @@
   // The foot names four keys only, as the U panel's does; the rest are a Ctrl+K away.
   const LIST_HINTS = [['Enter', '回覆，沒打字就打開'], ['Tab', '下個沒讀的'], ['Alt+N', '新對話'], ['Ctrl+K', '全部按鍵']];
 
-  return { actionOf, listActionOf, prefixActionOf, KEYS, KEY_GROUPS, LIST_KEYS, HINTS, LIST_HINTS, PREFIX_HINT, PICK_HINTS };
+  return { actionOf, listActionOf, prefixActionOf, KEYS, KEY_GROUPS, LIST_KEYS, HINTS, LIST_HINTS, PREFIX_HINT, PREFIX_EVERYDAY, PICK_HINTS };
 });

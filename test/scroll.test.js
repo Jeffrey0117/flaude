@@ -179,3 +179,62 @@ test('focus follows the pointer only when the pointer itself has moved, and not 
   assert.equal(pointerMoved(at, { x: 300, y: 100 }, 1), false, 'a button is down: a selection is being dragged');
   assert.equal(pointerMoved(null, { x: 300, y: 100 }, 0), false, 'first sight of the pointer: where it rests is not a move');
 });
+
+// As it went wrong in real use: four tiles, two columns, a hand resting on the mouse while the keys move.
+test('a pointer resting in a tile does not take focus back when the keys moved it, however the hand trembles', () => {
+  const { arrange, firstFor, tileAt, pointerTakes } = require('../public/layout.js');
+  const box = { w: 1200, h: 800 };
+  const place = (first) => arrange(4, box, { layout: 'scroll', cols: 2, first });
+  // [3* 4], the pointer over the right column (tile 4). Left: the row slides to [2* 3] and tile 3 is under the pointer.
+  const rest = { x: 900, y: 400 };
+  const first = firstFor(2, 1, 4, 2);
+  assert.equal(first, 1);
+  const home = tileAt(place(first), rest);
+  assert.equal(home, 2, 'the third tile slid under the still pointer');
+  const tremble = { x: 905, y: 406 };
+  assert.equal(pointerTakes({ anchor: rest, pos: tremble, buttons: 0, home, over: tileAt(place(first), tremble), focus: 1 }), false,
+    'eleven pixels inside the tile it rests in: focus stays where the key put it');
+  // [1* 2], the pointer over the left column (tile 1). Right: focus goes to 2 with nothing sliding.
+  const left = { x: 300, y: 400 };
+  const moved = { x: 340, y: 430 };
+  assert.equal(pointerTakes({ anchor: left, pos: moved, buttons: 0, home: tileAt(place(0), left), over: tileAt(place(0), moved), focus: 1 }), false);
+});
+
+test('the pointer takes focus when it crosses into another tile, and a tile is found by where it is placed', () => {
+  const { arrange, tileAt, pointerTakes } = require('../public/layout.js');
+  const box = { w: 1200, h: 800 };
+  const placed = arrange(4, box, { layout: 'scroll', cols: 2, first: 1 });
+  assert.equal(tileAt(placed, { x: 100, y: 100 }), 1);
+  assert.equal(tileAt(placed, { x: 700, y: 100 }), 2);
+  assert.equal(tileAt(placed, { x: 5000, y: 100 }), -1);
+  assert.equal(tileAt(arrange(3, box, { focus: 1, full: true }), { x: 100, y: 100 }), 1, 'filled: only the tile that shows');
+  const from = { x: 590, y: 100 };
+  const into = { x: 610, y: 100 };
+  assert.equal(pointerTakes({ anchor: from, pos: into, buttons: 0, home: 1, over: 2, focus: 1 }), true);
+  assert.equal(pointerTakes({ anchor: from, pos: into, buttons: 1, home: 1, over: 2, focus: 1 }), false, 'a drag');
+  assert.equal(pointerTakes({ anchor: from, pos: { x: 601, y: 100 }, buttons: 0, home: 1, over: 2, focus: 1 }), true,
+    'crossing the edge is the move: it need not be a long one');
+  assert.equal(pointerTakes({ anchor: from, pos: from, buttons: 0, home: 1, over: 2, focus: 1 }), false, 'a still pointer never takes it');
+  assert.equal(pointerTakes({ anchor: from, pos: into, buttons: 0, home: 1, over: -1, focus: 1 }), false);
+  assert.equal(pointerTakes({ anchor: from, pos: into, buttons: 0, home: -1, over: 2, focus: 1 }), true, 'it came in from outside the tiles');
+  assert.equal(pointerTakes({ anchor: null, pos: into, buttons: 0, home: -1, over: 2, focus: 1 }), false, 'first sight of the pointer');
+});
+
+test('where each left-to-right row was slid to is kept across a reload, and a damaged note is ignored', () => {
+  const { firstsFrom } = require('../public/layout.js');
+  assert.deepEqual(firstsFrom('{"1":2,"4":0}'), { 1: 2, 4: 0 });
+  assert.deepEqual(firstsFrom(''), {});
+  assert.deepEqual(firstsFrom('not json'), {});
+  assert.deepEqual(firstsFrom('[1,2]'), {});
+  assert.deepEqual(firstsFrom('{"1":-3,"2":"x","12":1,"3":1.5,"5":4}'), { 5: 4 }, 'only a workspace number with a whole column');
+});
+
+test('a pointer that follows the keys into the focused tile rests there: going back to the tile it left takes focus', () => {
+  const { pointerTakes, restsIn } = require('../public/layout.js');
+  // The pointer rested in tile 0, the keys moved focus to tile 1, the pointer went after it.
+  const home = restsIn({ home: 0, over: 1, focus: 1 });
+  assert.equal(home, 1);
+  assert.equal(pointerTakes({ anchor: { x: 700, y: 100 }, pos: { x: 500, y: 100 }, buttons: 0, home, over: 0, focus: 1 }), true);
+  assert.equal(restsIn({ home: 0, over: 0, focus: 1 }), 0, 'still in the tile the keys left');
+  assert.equal(restsIn({ home: 0, over: -1, focus: 1 }), 0, 'between or beside the tiles');
+});

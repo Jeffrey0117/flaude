@@ -63,11 +63,16 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   5, left → [4 5]: 5 is now on the right); out on the right, the rightmost. One column at a time, never
   empty space at an end, and the same least movement when focus arrives from the list or a notice. The
   move is a slide (off under reduced motion). (A version that turned whole screenfuls was tried and
-  dropped: the tile one was on jumped to the other side.)
+  dropped: the tile one was on jumped to the other side.) Where each row was slid to is noted for the
+  tab (session storage), so a page that loads itself again shows the same columns.
 - **Focus follows the pointer**, as in a tiling window manager: the tile the pointer moves into is
-  focused, in both layouts. Only a real move counts (`pointerMoved`: four pixels from where the pointer
-  was when anything was last drawn, no button down), so a layout shifting under a still pointer does
-  not take focus, a keyboard move is not undone, and a selection drag is left alone; nothing happens
+  focused, in both layouts. Only crossing into another tile counts (`pointerTakes`): the tile under the
+  pointer when anything was last drawn is the one it rests in (found by where tiles are placed, not by
+  where a slide has got to), and moving inside that tile takes nothing, however far; a click always
+  does. A measure in pixels alone was tried first (four pixels) and failed in real use: a hand resting
+  on the mouse moves more than that, so the tile the keys had just left, or the one the row had just
+  slid under the pointer, took focus back and the keys seemed to jump. So a layout shifting under a
+  pointer does not take focus, a keyboard move is not undone, and a selection drag is left alone; nothing happens
   while a sheet or a tile's menu is open or while text is selected. Fewer tiles than `cols` share the whole width
   (Hyprland would leave the rest empty; a lone conversation in half a page reads worse). A column off
   the screen stays laid out (`off`: out of sight and out of reach, not `hidden`), so an answer keeps

@@ -20,6 +20,8 @@
     return data;
   }
   const HELD_KEY = 'flaude.outbox';
+  // Where each left-to-right row has been slid to, for this tab.
+  const FIRSTS_KEY = 'flaude.firsts';
   const SAYS = /^\/api\/(send|start|fork|takeover)$/;
   const local = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
   const setLocal = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* kept in this page only */ } };
@@ -69,7 +71,7 @@
   });
   // What was typed in each line, for the up arrow (public/recall.js).
   const memory = self.FlaudeRecall.store({ get, post, storage: { getItem: (key) => local(key), setItem: (key, value) => setLocal(key, value) } });
-  const tiles = self.FlaudeTiles.create(document, { get, post, memory, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
+  const tiles = self.FlaudeTiles.create(document, { get, post, memory, kept: { read: () => tabKept(FIRSTS_KEY), write: (text) => setTabKept(FIRSTS_KEY, text) }, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
     onDid: (step) => did(step), onDismiss: () => setWelcome(Welcome.dismiss(welcome)) });
   const list = self.FlaudeList.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus() });
   const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => (day.isOpen() ? document.getElementById('day-say').focus() : tiles.refocus()) });

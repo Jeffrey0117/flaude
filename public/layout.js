@@ -78,6 +78,40 @@
     return Math.abs(pos.x - anchor.x) + Math.abs(pos.y - anchor.y) >= POINTER_STEP;
   }
 
+  /**
+   * The tile a point is over, by where the tiles are placed and not by where a slide has got to; -1 for none.
+   * @param {Array<{x,y,w,h,hidden?}>} rects  @param {{x:number, y:number}} pos in the holder's own coordinates
+   */
+  function tileAt(rects, pos) {
+    return rects.findIndex((rect) => !rect.hidden && pos.x >= rect.x && pos.x < rect.x + rect.w && pos.y >= rect.y && pos.y < rect.y + rect.h);
+  }
+
+  /**
+   * Whether the pointer takes focus to the tile it is over. It does when it has crossed into that tile: a
+   * pointer still inside `home`, the tile it was over when the tiles were last drawn, takes nothing, however
+   * far the hand moves in it. So focus the keys moved stays where the keys put it.
+   * @param {{anchor:object|null, pos:object, buttons:number, home:number, over:number, focus:number}} seen  tiles by index, -1 for none
+   */
+  function pointerTakes({ anchor, pos, buttons, home, over, focus }) {
+    if (over < 0 || over === focus || over === home) return false;
+    return pointerMoved(anchor, pos, buttons);
+  }
+
+  /** The tile the pointer rests in after a move that took no focus: the focused one once the pointer is inside it. */
+  function restsIn({ home, over, focus }) {
+    return over >= 0 && over === focus ? over : home;
+  }
+
+  const MAX_SPACE = 9;
+  /** The left-edge column of each workspace as the page noted it down, from the note's text; {} when it cannot be read. */
+  function firstsFrom(text) {
+    let noted = null;
+    try { noted = JSON.parse(text); } catch { return {}; }
+    if (!noted || typeof noted !== 'object' || Array.isArray(noted)) return {};
+    const good = ([n, first]) => Number.isInteger(Number(n)) && Number(n) >= 1 && Number(n) <= MAX_SPACE && Number.isInteger(first) && first >= 0;
+    return Object.fromEntries(Object.entries(noted).filter(good));
+  }
+
   const overlap = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 1;
 
   /** How far `to` lies from `from` on that side, or null when it is not on that side at all. */
@@ -115,5 +149,5 @@
     return at === -1 ? '' : `${at + 1}/${order.length}`;
   }
 
-  return { dwindle, columns, firstFor, pointerMoved, arrange, neighbour, swapped, placeOf, isSingle, NARROW };
+  return { dwindle, columns, firstFor, pointerMoved, tileAt, pointerTakes, restsIn, firstsFrom, arrange, neighbour, swapped, placeOf, isSingle, NARROW };
 });

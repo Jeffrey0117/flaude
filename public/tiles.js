@@ -8,16 +8,17 @@
  * streaming into it and what is typed in its line stays there.
  */
 (function (root) {
-  const { arrange, firstFor, pointerMoved, neighbour, swapped, placeOf } = root.FlaudeLayout;
+  const { arrange, firstFor, tileAt, pointerTakes, restsIn, firstsFrom, neighbour, swapped, placeOf } = root.FlaudeLayout;
   const { at, allTiles, step, bar: barOf, modeOf, withMode, nextLayout, nextCols } = root.FlaudeSpaces;
   // Wide enough that the wallpaper is seen between the tiles.
   const GAP = 12;
   const AWAY = { x: 0, y: 0, w: 0, h: 0, hidden: true };
 
   /**
-   * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void}} deps
+   * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void,
+   *   kept?:{read:()=>string, write:(text:string)=>void}} deps  `kept` is a note that outlives a reload of the page
    */
-  function create(doc, { get, post, onNotice, onFocus, onDid, onDismiss, memory }) {
+  function create(doc, { get, post, onNotice, onFocus, onDid, onDismiss, memory, kept = { read: () => '', write: () => {} } }) {
     const holder = doc.getElementById('tiles');
     const bar = doc.getElementById('spaces');
     const vacant = doc.getElementById('vacant');
@@ -25,7 +26,8 @@
     let spaces = {};
     let modes = {};
     // The column at the left edge of each left-to-right workspace: where its row has been slid to.
-    let firsts = {};
+    // Noted down for this tab, so a page that loads itself again shows the row where it was.
+    let firsts = firstsFrom(kept.read());
     let space = 1;
     let order = [];
     let focus = '';
@@ -63,11 +65,14 @@
     }
 
     function draw() {
-      // Whatever was just opened, closed, moved or focused: the pointer has not moved since.
-      anchor = pointer;
-      firsts = { ...firsts, [space]: firstFor(firsts[space] || 0, order.indexOf(focus), order.length, mode().cols) };
+      // Before the server has said what is open there is no row to slide.
+      if (order.length) slideTo(firstFor(firsts[space] || 0, order.indexOf(focus), order.length, mode().cols));
       holder.classList.toggle('row', mode().layout === 'scroll');
       const placed = rects();
+      // Whatever was just opened, closed, moved or focused: the pointer has not moved since, and the tile
+      // now under it is the one it rests in.
+      anchor = pointer;
+      home = pointer ? order[tileAt(placed, within(pointer))] || '' : '';
       order.forEach((id, i) => {
         tiles[id].setRect(inset(placed[i]));
         tiles[id].setPlace(placeOf(order, id));
@@ -78,24 +83,35 @@
       drawBar();
     }
 
+    function slideTo(first) {
+      if (first === (firsts[space] || 0)) return;
+      firsts = { ...firsts, [space]: first };
+      kept.write(JSON.stringify(firsts));
+    }
+
     function tell() {
       post('/api/layout', { space, tiles: order, focus, full, visible: doc.visibilityState === 'visible' }).catch((err) => onNotice(err.message));
     }
 
     // Focus follows the pointer, as in a tiling window manager: the tile the pointer moves into is the focused one.
-    // Only a real move of the pointer counts (public/layout.js), measured from where it was when focus was last set.
+    // Only crossing into another tile counts (public/layout.js): a hand resting on the mouse trembles inside the tile
+    // it is over, and that tile may be one the keys have just left or one the row has just slid under it.
     let pointer = null;
     let anchor = null;
+    let home = '';
+    const within = (pos) => { const edge = holder.getBoundingClientRect(); return { x: pos.x - edge.left, y: pos.y - edge.top }; };
     const busyElsewhere = () => sheetUp() || Boolean(doc.querySelector('.tile .menu:not([hidden]), .tile .confirm:not([hidden])'))
       || !doc.getSelection().isCollapsed;
     holder.addEventListener('mousemove', (event) => {
       pointer = { x: event.clientX, y: event.clientY };
-      if (anchor === null) { anchor = pointer; return; }
-      const el = event.target.closest ? event.target.closest('.tile') : null;
-      const id = el ? Object.keys(tiles).find((one) => tiles[one].el === el) : '';
-      if (!id || id === focus || !pointerMoved(anchor, pointer, event.buttons) || busyElsewhere()) return;
-      setFocus(id);
+      const over = tileAt(rects(), within(pointer));
+      if (anchor === null) { anchor = pointer; home = order[over] || ''; return; }
+      const seen = { anchor, pos: pointer, buttons: event.buttons, home: order.indexOf(home), over, focus: order.indexOf(focus) };
+      if (!pointerTakes(seen) || busyElsewhere()) { home = order[restsIn(seen)] || ''; return; }
+      setFocus(order[over]);
     });
+    // Out of the tiles altogether (the bar, a side column): coming back in is a crossing.
+    holder.addEventListener('mouseleave', () => { home = ''; });
 
     function setFocus(id, { say = true } = {}) {
       if (!tiles[id] || !order.includes(id)) return;

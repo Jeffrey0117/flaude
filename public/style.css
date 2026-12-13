@@ -51,24 +51,22 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 /*
  * Two notches cut into the top edge, as a sheet's name is: at the left what the tile is (its kind and
  * place), at the right its figures (state, model, permission mode, turns, baggage). Each is one unbroken
- * piece of the tile's background between ┫ and ┣, so the frame never runs through the words; the words
+ * piece of the tile's background, with no marks round it, so the frame never runs through the words; the words
  * are --mid and --dim, never --faint, so they read in every theme.
  */
 .th { position: absolute; top: -.8em; left: 12px; right: 12px; z-index: 2; display: flex; font-size: calc(12px * var(--z)); line-height: 1.6; color: var(--mid); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 /* Only the place name gives way when the frame is narrow: a status word is never cut. */
 .th > span { flex: none; background: var(--bg); }
 .th > span:empty { display: none; }
-.th .where { flex: 0 1 auto; min-width: 0; color: var(--tc); font-weight: 600; margin-right: auto; padding: 0 .3em; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
+.th .where { flex: 0 1 auto; min-width: 0; color: var(--tc); font-weight: 500; margin-right: auto; padding: 0 .6em; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
 .th .where::before, .th .where::after, .th::before, .th::after { color: color-mix(in srgb, var(--tc) 38%, var(--line)); font-weight: 600; }
 .tile.focused .th .where::before, .tile.focused .th .where::after, .tile.focused .th::before, .tile.focused .th::after { color: var(--tc); }
-.th .where::before { content: "┫ "; }
-.th .where::after { content: " ┣"; }
 /* The figures: the header's own two marks open and close their notch (set in order round them), a middle dot stands between two. */
 .th > span { order: 2; }
 .th .where { order: 0; }
 .th::before, .th::after { flex: none; background: var(--bg); }
-.th::before { content: "┫"; order: 1; padding: 0 .6em 0 .3em; }
-.th::after { content: "┣"; order: 3; padding: 0 .3em 0 .6em; }
+.th::before { content: ""; order: 1; padding: 0 .3em; }
+.th::after { content: ""; order: 3; padding: 0 .3em; }
 .th:not(:has(> span:not(.where):not(:empty)))::before, .th:not(:has(> span:not(.where):not(:empty)))::after { content: none; }
 .th > span:not(.where):not(:empty) ~ span:not(:empty)::before { content: "·"; margin: 0 .55em; color: var(--faint); }
 .side .th .where { color: var(--mid); }

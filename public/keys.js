@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   // The arrows only, as in Omarchy: there Super+L is the layout and Super+J the split, not directions.
   const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry' };
+  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork' };
   // Omarchy steps through workspaces with Super+Tab; Alt+Tab is Windows' own, so the brackets stand in.
   const STEP = { BracketRight: 1, BracketLeft: -1 };
 
@@ -60,6 +60,12 @@
       { keys: '↑', does: '叫回上一句（輸入框是空的時候）' },
       { keys: 'Esc', does: '停下 Claude，或取消引用' },
     ] },
+    { title: 'Claude 問你的時候', rows: [
+      { keys: '1 2 3', does: '按數字回答：允許、不允許，或選一個選項' },
+      { keys: 'Enter', does: '允許（計畫：照這個做）' },
+      { keys: '打字 + Enter', does: '不允許，並告訴它改怎麼做；問題則是用自己的話回答' },
+      { keys: 'Esc', does: '不允許，這一輪停下來' },
+    ] },
     { title: '格子', rows: [
       { keys: 'Alt+Enter', does: '開一格新的聊天' },
       { keys: 'Alt+← ↑ ↓ →', does: '換到旁邊那一格' },
@@ -79,6 +85,11 @@
     { title: '做事', rows: [
       { keys: 'Alt+Shift+Enter', does: '選一個專案，在它的資料夾裡開一格做事' },
       { keys: 'Alt+G', does: '帶去做事：把這場聊天的結論帶到專案裡動手，聊天留著' },
+      { keys: '/', does: '指令和技能的選單（/compact、/model、/usage…），↑↓ 選，Tab 補完' },
+      { keys: '@', does: '找專案裡的檔案放進句子，↑↓ 選，Tab 補完' },
+      { keys: 'Shift+Tab', does: '換這一格的權限：自動 / 每次問 / 改檔不問 / 只規劃' },
+      { keys: 'Alt+B', does: '分岔：從這一格的全部內容開一格新的' },
+      { keys: 'Enter', does: '對話開在終端機裡的時候：接過來在這裡聊（會先問一次）' },
     ] },
     { title: '外觀', rows: [
       { keys: 'Alt+T', does: '配色選單：邊選邊看，Enter 就用，Esc 還原' },
@@ -99,6 +110,7 @@
     { keys: 'Alt+A', does: '標成已讀' },
     { keys: 'Alt+N', does: '新對話：打第一句，在背景開始，不開格子' },
     { keys: 'Alt+B', does: '分岔：從這場的全部內容開一場新的' },
+    { keys: 'Enter', does: '選到開在終端機裡的那一場：接過來在這裡聊（會先問一次，打了字就一起送）' },
     { keys: '/', does: '找對話；貼上資料夾路徑就在那裡做事' },
     { keys: 'Alt+R', does: '改名字' },
     { keys: 'Alt+X', does: '關掉它那一格（還在跑要按兩次）' },

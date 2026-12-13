@@ -141,7 +141,7 @@
   /** The small word at the right of a row: how long ago its unread answer came, or where it is. */
   function tagOf(row, now) {
     if (row.unreadAt > 0) return ago(row.unreadAt, now);
-    if (atWork(row)) return '在跑';
+    if (atWork(row)) return row.asking > 0 ? '等你回答' : '在跑';
     if (row.live || row.outside) return '終端機';
     if (row.open) return `工作區 ${Number(row.space) || 1}`;
     return row.kept ? '背景' : ago(row.at, now);

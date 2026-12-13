@@ -386,3 +386,21 @@ body.pictured #desk-hint kbd { color: var(--fg); }
   --rule-out: linear-gradient(90deg, var(--rule-c), transparent) top / 100% 2px no-repeat, linear-gradient(90deg, var(--line), transparent 65%) bottom / 100% 1px no-repeat;
 }
 .tile { --rule-c: var(--tc); }
+
+/* Working in a tile as in a terminal: the permission mode in the title, the menu over the line, the one confirm. */
+.th .pm { pointer-events: auto; cursor: pointer; color: var(--dim); }
+.th .pm:hover { color: var(--fg); }
+.th .pm.on { color: var(--yellow); font-weight: 600; }
+.th .mdl { color: var(--faint); }
+.tile.small .th .mdl { display: none; }
+.menu { margin: 0 0 8px 1.7em; border: 1px solid var(--line); background: var(--bg); max-height: 15.5em; overflow: hidden; font-size: calc(13px * var(--z)); }
+.menu .mi { display: flex; gap: 1em; align-items: baseline; padding: .12em .7em; cursor: pointer; white-space: nowrap; }
+.menu .mi b { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--fg); }
+.menu .mi span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
+.menu .mi.sel { background: var(--soft); }
+.menu .mi.sel b { color: var(--tc, var(--accent)); }
+.confirm { margin: 0 0 6px 1.7em; color: var(--yellow); font-size: calc(13px * var(--z)); font-weight: 600; }
+.tile.held .prompt { color: var(--yellow); }
+#say-state.ask { color: var(--yellow); }
+#limits.yellow { color: var(--yellow); }
+#limits.red { color: var(--red); }

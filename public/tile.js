@@ -8,6 +8,7 @@
   const { hueOf } = root.FlaudePalette;
   const { escapeHtml } = root.FlaudeMd;
   const { typedOf } = root.FlaudePreview;
+  const A = root.FlaudeAsking;
   const { STEPS, showing } = root.FlaudeWelcome;
   const PIC_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
   const MAX_PICS = 8;
@@ -19,7 +20,7 @@
   };
   const HTML = '<div class="frame">'
     + '<div class="meter" aria-hidden="true"><i></i></div>'
-    + '<header class="th"><span class="where"><b class="kind"></b><span class="wn"></span></span><span class="st"></span><span class="turns"></span><span class="bag" title="行李：每說一句，Claude 要重讀的份量。太重的時候會自己接力到新的一場。"></span></header>'
+    + '<header class="th"><span class="where"><b class="kind"></b><span class="wn"></span></span><span class="st"></span><span class="mdl" title="這一格用的模型。打 /model 換"></span><span class="pm" role="button"></span><span class="turns"></span><span class="bag" title="行李：每說一句，Claude 要重讀的份量。太重的時候會自己接力到新的一場。"></span></header>'
     + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div>'
     + '<div class="pulse" role="status" hidden><span class="spin"></span> <span class="pw"></span> <span class="secs"></span></div></div></div>'
     + '<div class="box"><div class="col">'
@@ -54,9 +55,9 @@
   }
 
   /**
-   * @param {{post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void}} deps
+   * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void}} deps
    */
-  function create(doc, id, { post, onNotice, onFocus, onDid, onDismiss }) {
+  function create(doc, id, { get, post, onNotice, onFocus, onDid, onDismiss }) {
     const el = doc.createElement('section');
     el.className = 'tile';
     el.dataset.id = id;
@@ -64,7 +65,7 @@
     const q = (selector) => el.querySelector(selector);
     const input = q('textarea');
     const scroller = q('.scroll');
-    const list = createList(q('.thread'));
+    const list = createList(q('.thread'), { askState: (ask) => work.stateFor(ask) });
     let summary = null;
     let setup = 'ok';
     let welcome = { done: {}, off: true };
@@ -94,9 +95,15 @@
       q('.pulse').hidden = !busy;
       if (!busy) return;
       const last = items[order[order.length - 1]];
-      const words = summary.mode === 'relay' ? '正在接力到新的一場…' : summary.mode === 'pack' ? '正在整理要帶去做事的重點…' : !last || last.kind === 'user' ? 'Claude 正在想…' : last.kind === 'tool' ? 'Claude 正在做事…' : 'Claude 正在輸入…';
+      const words = summary.asking ? 'Claude 在等你回答' : summary.doing === 'compacting' ? '正在壓縮這場對話…' : summary.mode === 'relay' ? '正在接力到新的一場…' : summary.mode === 'pack' ? '正在整理要帶去做事的重點…' : !last || last.kind === 'user' ? 'Claude 正在想…' : last.kind === 'tool' ? 'Claude 正在做事…' : 'Claude 正在輸入…';
       if (q('.pw').textContent !== words) q('.pw').textContent = words;
       q('.secs').textContent = `${Math.round((Date.now() - busySince) / 1000)} 秒`;
+    }
+
+    /** The empty line says what Enter would do when that is not the usual thing. */
+    function drawPlaceholder() {
+      const words = work.placeholder() || '說點什麼';
+      if (input.placeholder !== words) input.placeholder = words;
     }
 
     function drawChrome() {
@@ -111,7 +118,14 @@
       el.classList.toggle('work', !summary.chat);
       const failed = summary.relay === 'failed' ? '接力失敗，留在原本的對話' : '';
       const relaying = summary.mode === 'relay' ? '接力中' : '';
-      q('.st').textContent = [failed, relaying, summary.queued ? `排隊 ${summary.queued}` : ''].filter(Boolean).join(' · ');
+      q('.st').textContent = [failed, relaying, summary.queued ? `排隊 ${summary.queued}` : '', summary.tasks ? `背景 ${summary.tasks}` : ''].filter(Boolean).join(' · ');
+      const mode = A.modeOf(summary.permMode);
+      q('.pm').textContent = summary.chat ? '' : mode.name;
+      q('.pm').title = `權限：${mode.name}（${mode.says}）。Shift+Tab 換下一種`;
+      q('.pm').className = `pm${mode.id === 'auto' ? '' : ' on'}`;
+      q('.mdl').textContent = summary.chat || !summary.model ? '' : summary.model.replace(/^claude-/, '');
+      el.classList.toggle('held', Boolean(summary.outside));
+      drawPlaceholder();
       q('.st').className = `st${failed ? ' bad' : ''}`;
       q('.turns').textContent = summary.turns ? `${summary.turns} 回合` : '';
       q('.bag').textContent = summary.baggage > 0 ? `行李 ${wan(summary.baggage)}` : '';
@@ -158,6 +172,7 @@
       order = all.map((item) => item.id);
       list.drawAll(all, summary ? summary.era : 0);
       drawHello();
+      drawPlaceholder();
       toBottom();
     }
 
@@ -166,6 +181,7 @@
       items = { ...items, [item.id]: item };
       drawItem(item.id);
       drawPulse();
+      if (item.kind === 'ask') drawPlaceholder();
       if (order.length === 1) drawHello();
     }
 
@@ -292,6 +308,7 @@
     }
 
     function onKey(event) {
+      if (work.onKey(event)) { event.preventDefault(); return; }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
@@ -307,6 +324,7 @@
 
     /** Esc: first an open quote, then the answer in progress. */
     function escape() {
+      if (work.escape()) return;
       if (quote) { setQuote(null); return; }
       if (summary && summary.mode === 'chat') post('/api/stop', { id }).catch((err) => onNotice(err.message));
     }
@@ -320,6 +338,7 @@
     }
 
     function onClick(event) {
+      if (work.onClick(event)) return;
       const button = event.target.closest('.re, .cp');
       if (button) {
         const text = list.blockAt(button);
@@ -350,7 +369,9 @@
     }
 
     input.addEventListener('keydown', onKey);
-    input.addEventListener('input', () => { fit(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); });
+    const work = root.FlaudeTileWork.create(doc, { box: q('.box .col'), input, id, get, post, onNotice, fit,
+      summary: () => summary, items: () => order.map((key) => items[key]), redraw: (ask) => drawItem(ask.id) });
+    input.addEventListener('input', () => { fit(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); work.onInput(); });
     input.addEventListener('paste', onPaste);
     input.addEventListener('focus', () => onFocus(id));
     el.addEventListener('mousedown', () => onFocus(id));
@@ -369,7 +390,7 @@
       // What stands in the line right now, and putting it back after the page has loaded itself again.
       draft: () => ({ id, text: input.value, quote, pics: pics.length }),
       setDraft: (draft) => { input.value = draft.text; setQuote(draft.quote, true); fit(); },
-      remove: () => { setPics([]); cancelAnimationFrame(frame); clearInterval(timer); el.remove(); },
+      remove: () => { setPics([]); work.remove(); cancelAnimationFrame(frame); clearInterval(timer); el.remove(); },
     };
   }
 

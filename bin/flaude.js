@@ -3,6 +3,7 @@
  * flaude            start in this window (Ctrl+C stops it)
  * flaude start      start in the background; output goes to <data>/flaude.log
  * flaude stop       stop the one started in the background (by its own process id)
+ * flaude .          (or any folder) open a tile to work in that folder, starting Flaude in the background if it is not running
  */
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -51,10 +52,33 @@ function stop() {
   process.stdout.write(`flaude stopped (pid ${running.pid})\n`);
 }
 
+const isFolder = (given) => { try { return fs.statSync(given).isDirectory(); } catch { return false; } };
+
+/** `flaude .`: a tile to work in that folder, in the Flaude that is running or one started now. */
+function here(folder) {
+  const { openHere, browserCommand } = require(path.join(root, 'lib', 'here.js'));
+  const running = readPid();
+  const port = (running && isAlive(running.pid) && running.port) || process.env.FLAUDE_PORT || process.env.KE_PORT || 4497;
+  const url = `http://127.0.0.1:${port}`;
+  const json = (res) => (res.ok ? res.json() : res.json().catch(() => ({})).then((body) => { throw new Error(body.error || `flaude answered ${res.status}`); }));
+  return openHere({
+    dir: path.resolve(folder),
+    url,
+    quiet: Boolean(process.env.FLAUDE_NO_BROWSER),
+    alive: () => fetch(`${url}/api/state`).then((res) => res.ok, () => false),
+    start,
+    post: (route, body) => fetch(url + route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(json),
+    show: (address) => { const [program, args] = browserCommand(process.platform, address); spawn(program, args, { detached: true, stdio: 'ignore', windowsHide: true }).unref(); },
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  }).then((made) => { process.stdout.write(`flaude: a tile to work in ${path.resolve(folder)}\n${made.url}\n`); },
+    (err) => { process.stderr.write(`flaude: ${err.message}\n`); process.exitCode = 1; });
+}
+
 if (command === 'run') require(path.join(root, 'server.js'));
 else if (command === 'start') start();
 else if (command === 'stop') stop();
+else if (isFolder(command)) here(command);
 else {
-  process.stdout.write('usage: flaude [start|stop]\n');
+  process.stdout.write('usage: flaude [start|stop|<folder>]\n');
   process.exitCode = 1;
 }

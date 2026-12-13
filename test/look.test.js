@@ -118,7 +118,7 @@ test('wallpaper: a theme names its drawing; one that names none always gets the 
 });
 
 test('bar: three groups of items; what is not a list of names falls back to the bar Flaude comes with', () => {
-  assert.deepEqual(PRESET, { left: ['workspaces'], center: ['clock'], right: ['inbox', 'models', 'theme'] });
+  assert.deepEqual(PRESET, { left: ['workspaces'], center: ['clock'], right: ['limits', 'inbox', 'models', 'theme'] });
   assert.deepEqual(normalise(null), PRESET);
   assert.deepEqual(normalise('x'), PRESET);
   assert.deepEqual(normalise([]), PRESET);
@@ -199,7 +199,7 @@ test('app: a theme is copied to the data folder; the bar and a person\'s own ite
     const copy = await t.call('/api/theme/copy', { name: 'kanagawa' });
     assert.deepEqual([copy.status, copy.body.name], [200, 'kanagawa-mine']);
     assert.equal((await t.call('/api/theme/copy', { name: '../x' })).status, 400);
-    assert.deepEqual((await t.call('/api/bar')).body, { left: ['workspaces'], center: ['clock'], right: ['inbox', 'models', 'theme'], scripts: [], note: '' });
+    assert.deepEqual((await t.call('/api/bar')).body, { left: ['workspaces'], center: ['clock'], right: ['limits', 'inbox', 'models', 'theme'], scripts: [], note: '' });
     fs.mkdirSync(path.join(t.dataDir, 'bar'));
     fs.writeFileSync(path.join(t.dataDir, 'bar', 'hello.js'), 'FlaudeBar.item({ name: "hello", text: () => "hi" });');
     const script = await t.call('/bar/hello.js');

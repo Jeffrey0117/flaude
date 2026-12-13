@@ -91,6 +91,10 @@
   }
 
   /** The words over the line for that. */
+  /** The one confirm before a terminal's copy is ended; at work there, it is asked a second time. */
+  const takeLine = (again) => (again ? '它在終端機那邊還在跑，接過來會中斷那一輪。再按一次 Enter 才接　Esc 取消'
+    : '終端機那份會停，對話在這裡繼續。Enter 確定　Esc 取消');
+
   function sendLine(state, name) {
     if (state === 'sending') return '送出中…';
     if (state === 'working') return `● ${name} 在跑…`;
@@ -135,11 +139,11 @@
     if (state === 'lost') return '剛剛那句好像沒送到，按 Enter 再送一次';
     if (row.kind === 'draft') return row.fork ? '接著想聊什麼？　留空按 Enter 改開成一格' : '第一句要問什麼？　留空按 Enter 改開成一格';
     if (row.kind === 'new') return '按 Enter 在這個資料夾開一格做事';
-    if (row.live || row.outside) return '它正開在終端機裡，這裡只能看。Alt+B 分一場出來聊';
+    if (row.live || row.outside) return '它開在終端機裡。Enter 接過來在這裡聊（打了字就一起送）　Alt+B 分一場出來';
     if (row.kind === 'conv' && row.open) return '跟它說…　留空按 Enter 前往';
     if (row.kind === 'conv' && (row.alive || row.kept)) return '跟它說…　留空按 Enter 開一格看它';
     return '跟它說就把它接回來…　留空按 Enter 開成一格';
   }
 
-  return { arrange, resettle, lay, sendState, sendLine, lineHint, fleetStep, worthTelling, turnStep, HOLD_MS, LOST_MS, WORTH_MS, TITLES };
+  return { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, fleetStep, worthTelling, turnStep, HOLD_MS, LOST_MS, WORTH_MS, TITLES };
 });

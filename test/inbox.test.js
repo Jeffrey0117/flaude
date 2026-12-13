@@ -122,7 +122,7 @@ test('what the list\'s line says before anything is typed: what Enter will do wi
   assert.equal(lineHint(conv('a', { open: false, alive: false }), ''), '跟它說就把它接回來…　留空按 Enter 開成一格');
   assert.equal(lineHint(conv('a'), 'lost'), '剛剛那句好像沒送到，按 Enter 再送一次');
   assert.equal(lineHint(conv('a'), 'sending'), '送出中…');
-  assert.equal(lineHint({ kind: 'session', id: 's', live: true }, ''), '它正開在終端機裡，這裡只能看。Alt+B 分一場出來聊');
+  assert.equal(lineHint({ kind: 'session', id: 's', live: true }, ''), '它開在終端機裡。Enter 接過來在這裡聊（打了字就一起送）　Alt+B 分一場出來');
   assert.equal(lineHint({ kind: 'session', id: 's' }, ''), '跟它說就把它接回來…　留空按 Enter 開成一格');
   assert.equal(lineHint({ kind: 'draft', id: 'draft' }, ''), '第一句要問什麼？　留空按 Enter 改開成一格');
   assert.equal(lineHint({ kind: 'draft', id: 'draft', fork: 'a' }, ''), '接著想聊什麼？　留空按 Enter 改開成一格');

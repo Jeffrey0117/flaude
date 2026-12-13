@@ -10,6 +10,7 @@ const { createOthers } = require('./lib/others');
 const { createWorkspace } = require('./lib/workspace');
 const { createSessions } = require('./lib/sessions');
 const { createRunning } = require('./lib/running');
+const { createTakeover } = require('./lib/takeover');
 const { createProjects } = require('./lib/projects');
 const { spawnClaude, checkClaude } = require('./lib/claude');
 const { createScout } = require('./lib/chat');
@@ -18,6 +19,8 @@ const { RELAY_AT } = require('./lib/baggage');
 const { checkImages, createShelf } = require('./lib/images');
 const { pageStamp } = require('./lib/stamp');
 const { createLookRoutes } = require('./lib/lookroutes');
+const { createWorkRoutes } = require('./lib/workroutes');
+const { createFiles } = require('./lib/files');
 const { sendJson, serveStatic, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
@@ -42,7 +45,7 @@ const SETUP_HELP = {
  * @param {number} [opts.batonTimeoutMs] [opts.askTimeoutMs] [opts.idleMs] timing, shortened in tests
  * @param {string} [opts.themesDir] the themes Flaude comes with; a person's own are in the data folder
  * @param {string} [opts.publicDir] [opts.stampMs] where the page's files are and how often they are looked at, changed in tests
- * @param {Function} [opts.spawnClaude] [opts.checkClaude] [opts.detectModels] [opts.sessions] [opts.running] replaced in tests
+ * @param {Function} [opts.spawnClaude] [opts.checkClaude] [opts.detectModels] [opts.sessions] [opts.running] [opts.takeover] [opts.files] replaced in tests
  * @param {number} [opts.fleetMs] how often the sessions running outside Flaude are looked at
  * @returns {{handler:(req, res)=>void, close:()=>void, ready:Promise<void>}}
  */
@@ -67,13 +70,15 @@ function create(opts) {
 
   const others = createOthers({ emit, timeoutMs: opts.askTimeoutMs, resting: store.loadRest(), onRest: store.saveRest });
   const optional = (key) => (opts[key] ? { [key]: opts[key] } : {});
+  const running = opts.running || createRunning();
   const workspace = createWorkspace({
     spawnClaude: opts.spawnClaude || spawnClaude,
     emit,
     store,
     others,
     sessions: opts.sessions || createSessions(),
-    running: opts.running || createRunning(),
+    running,
+    takeover: opts.takeover || createTakeover({ running }),
     saveBaton: store.saveBaton,
     relayAt: opts.relayAt === undefined ? RELAY_AT : opts.relayAt,
     homeDir,
@@ -99,6 +104,12 @@ function create(opts) {
     }
     return checking;
   }
+
+  const setupError = async () => {
+    const status = setup === 'ok' ? 'ok' : await refreshSetup();
+    return status === 'ok' ? '' : SETUP_HELP[status] || 'Claude Code 還沒準備好';
+  };
+  const work = createWorkRoutes({ workspace, files: opts.files || createFiles(), models: () => others.names(), setupError });
 
   const ready = Promise.all([
     refreshSetup(),
@@ -235,6 +246,8 @@ function create(opts) {
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 415, { error: '只收 JSON' });
     const body = await readJson(req, BIG[pathname]);
     if (look.post(res, pathname, body)) return undefined;
+    const worked = work.post(res, pathname, body);
+    if (worked) return worked;
     if (pathname === '/api/send') return send(res, body);
     if (pathname === '/api/new') return newTile(res, body);
     if (pathname === '/api/open') return onTarget(res, body, workspace.open);
@@ -274,6 +287,8 @@ function create(opts) {
     if (pathname === '/api/projects') return projects.list().then((found) => sendJson(res, 200, { projects: found }));
     if (pathname === '/api/image') { image(res, searchParams.get('id') || ''); return Promise.resolve(); }
     if (look.get(res, url)) return Promise.resolve();
+    const worked = work.get(res, url);
+    if (worked) return worked;
     if (pathname === '/') lookAtPage();
     if (!serveStatic(res, publicDir, pathname, stamp)) sendJson(res, 404, { error: '沒有這一頁' });
     return Promise.resolve();

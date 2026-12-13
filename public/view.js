@@ -7,6 +7,11 @@
  */
 (function (root) {
   const { render, escapeHtml } = root.FlaudeMd;
+  const { askHtml, diffHtml, diffLines } = root.FlaudeAsking;
+  // An edit this short is shown open: it is read faster than it is clicked.
+  const OPEN_LINES = 16;
+  // The plan Claude Code writes to its own folder is shown as the plan it then asks about, not twice.
+  const PLAN_FILE = /[\\/]\.claude[\\/]plans[\\/]/;
 
   const wan = (n) => (n >= 10000 ? `${Math.round(n / 10000)} 萬` : String(Math.round(n)));
   const baseName = (dir) => String(dir).replace(/[\\/]+$/, '').split(/[\\/]/).pop() || String(dir);
@@ -27,11 +32,27 @@
     return (quoted ? `<span class="quoted">${escapeHtml(quoted)}</span>` : '') + `<span class="said">${escapeHtml(said)}</span>` + picsHtml(item.images);
   }
 
+  /** A change to a file: what goes out and what comes in, counted in the line and shown under it. */
+  function editHtml(item) {
+    const { out, into } = diffLines(item.diff);
+    const count = `<span class="dc"><b class="plus">+${into}</b>${out ? ` <b class="minus">-${out}</b>` : ''}</span>`;
+    const failed = item.isError && item.result ? `<pre>${escapeHtml(item.result)}</pre>` : '';
+    return `<details class="tool edit${item.isError ? ' bad' : ''}"${out + into <= OPEN_LINES && !PLAN_FILE.test(item.diff.file) ? ' open' : ''}><summary><span class="tn">${escapeHtml(item.name)}</span>`
+      + `<span class="ts">${escapeHtml(baseName(item.diff.file))}</span>${count}</summary>${diffHtml(item.diff)}${failed}</details>`;
+  }
+
+  /** A tool a hook refused says so in its line, with the hook's own words under it. */
+  const hookSaidNo = (item) => item.hook === true;
+  /** The hook's own words, without the name of the event and the command line before them. */
+  const hookWords = (text) => String(text || '').replace(/^\w+:\w+ hook error: (\[[^\]]*\]: )?/, '');
+
   function toolHtml(item) {
+    const blocked = hookSaidNo(item);
+    if (item.diff && !blocked) return editHtml(item);
     const summary = item.summary ? `<span class="ts">${escapeHtml(item.summary)}</span>` : '';
-    const result = item.result ? `<pre>${escapeHtml(item.result)}</pre>` : '';
-    return `<details class="tool${item.isError ? ' bad' : ''}"><summary><span class="tn">${escapeHtml(item.name)}</span>${summary}</summary>`
-      + `<pre>${escapeHtml(item.detail || '')}</pre>${result}</details>`;
+    const result = blocked ? `<p class="hw">${escapeHtml(hookWords(item.result))}</p>` : item.result ? `<pre>${escapeHtml(item.result)}</pre>` : '';
+    return `<details class="tool${item.isError ? ' bad' : ''}"${blocked ? ' open' : ''}><summary><span class="tn">${escapeHtml(item.name)}</span>${summary}`
+      + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>`;
   }
 
   /** "已接力 · 行李 31 萬 → 9 萬": the number it dropped to is the one thing on the line that matters. */
@@ -43,10 +64,11 @@
   }
 
   /** @returns {{className:string, parts:string[]|null, html:string, blocks:Array}} what one item looks like */
-  function describe(item) {
+  function describe(item, askState) {
+    if (item.kind === 'ask') return { className: `msg askrow${item.state === 'open' ? ' open' : ''}`, parts: null, html: askHtml(item, askState ? askState(item) : null), blocks: [] };
     const flags = `${item.queued ? ' queued' : ''}${item.unsent ? ' unsent' : ''}`;
     if (item.kind === 'user') return { className: `msg user${flags}`, parts: null, html: userHtml(item), blocks: [] };
-    if (item.kind === 'tool') return { className: 'msg toolrow', parts: null, html: toolHtml(item), blocks: [] };
+    if (item.kind === 'tool') return { className: `msg toolrow${item.asked ? ' asked' : ''}`, parts: null, html: toolHtml(item), blocks: [] };
     if (item.kind === 'line') return { className: 'msg line', parts: null, html: lineHtml(item), blocks: [] };
     if (item.kind === 'error') return { className: 'msg error', parts: null, html: escapeHtml(item.text), blocks: [] };
     const out = render(item.text, { lead: Boolean(item.first), ask: true, reply: item.reply });
@@ -64,23 +86,23 @@
   }
 
   /** Keeps one element per item inside `container`; remembers each item's blocks for "回這句" and "複製". */
-  function createList(container) {
+  function createList(container, { askState } = {}) {
     let nodes = {};
     let drawn = {};
 
     function draw(item, era) {
-      const view = describe(item);
+      const view = describe(item, askState);
       const existing = nodes[item.id];
       const node = existing || document.createElement('div');
       const before = drawn[item.id];
-      const wasOpen = Boolean(node.querySelector('details[open]'));
+      const wasOpen = Boolean(node.querySelector('details.tool[open]'));
       node.className = `${view.className}${item.era < era && item.kind !== 'line' ? ' old' : ''}`;
       node.dataset.id = item.id;
       node.dataset.era = item.era;
       if (view.parts) patchParts(node, view.parts, before && before.parts ? before.parts : []);
       else if (!before || before.html !== view.html) node.innerHTML = view.html;
       // A tool line the person has opened stays open when its result arrives.
-      if (wasOpen && node.querySelector('details')) node.querySelector('details').open = true;
+      if (wasOpen && node.querySelector('details.tool')) node.querySelector('details.tool').open = true;
       if (!existing) container.appendChild(node);
       nodes = { ...nodes, [item.id]: node };
       drawn = { ...drawn, [item.id]: view };

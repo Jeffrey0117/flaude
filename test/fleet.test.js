@@ -71,8 +71,8 @@ test('running: the sessions Claude Code says are alive, read from its own files;
   fs.writeFileSync(path.join(dir, '11.abc.key'), 'x');
   const found = readRunning(dir, (pid) => pid !== 15);
   assert.deepEqual(found, [
-    { pid: 11, id: UUID, cwd: 'C:\\proj', name: '修上傳', status: 'busy', at: 70 },
-    { pid: 12, id: OTHER, cwd: 'C:\\x', name: '', status: 'idle', at: 60 },
+    { pid: 11, id: UUID, cwd: 'C:\\proj', name: '修上傳', status: 'busy', at: 70, started: 0 },
+    { pid: 12, id: OTHER, cwd: 'C:\\x', name: '', status: 'idle', at: 60, started: 0 },
   ]);
   assert.deepEqual(readRunning(path.join(dir, 'nowhere'), () => true), []);
 });
@@ -280,4 +280,11 @@ test('the list in trays: unread, at work, read (open or alive), closed; each wit
   assert.deepEqual(trays(rows).map((t) => [t.name, t.title, t.rows.length]), [['unread', '沒讀的', 2], ['busy', '在跑', 2], ['read', '讀過的', 2], ['closed', '已關閉', 2]]);
   assert.deepEqual(sortRows(rows, 'busy').slice(0, 2).map((r) => r.id), ['busy', 'termbusy'], 'those at work can be set first');
   assert.deepEqual(inboxOf(rows), { unread: 2, busy: 2 });
+});
+
+test('the list: one where Claude waits for an answer says so, not that it is running', () => {
+  const waiting = { id: 'ask', kind: 'conv', open: true, space: 1, mode: 'chat', asking: 1, unreadAt: 0, at: 3 };
+  assert.equal(tagOf(waiting, 0), '等你回答');
+  assert.equal(tagOf({ ...waiting, asking: 0 }, 0), '在跑', 'nothing asked: it is only at work');
+  assert.equal(trayOf(waiting), 'busy', 'it stays in the tray of those at work');
 });

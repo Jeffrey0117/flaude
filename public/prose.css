@@ -108,3 +108,39 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
   .b-code .re { top: 100%; bottom: auto; }
 }
 .tile.small .blk p.lead { font-size: calc(1.1rem * var(--z)); }
+
+/* A change to a file: what goes out in red, what comes in in green, as a terminal prints a diff. */
+.tool .dc { flex: none; font-variant-numeric: tabular-nums; }
+.plus { color: var(--green); font-weight: 500; }
+.minus { color: var(--red); font-weight: 500; }
+.tool .hk { flex: none; color: var(--red); font-weight: 600; }
+.diff { margin: 4px 0 10px; }
+.diff .df { color: var(--dim); font-size: calc(12px * var(--z)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.diff pre, .tool .diff pre { margin: 0; max-height: 240px; overflow: auto; font-size: calc(12px * var(--z)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff pre.del { color: var(--red); background: color-mix(in srgb, var(--red) 9%, transparent); }
+.diff pre.add { color: var(--green); background: color-mix(in srgb, var(--green) 9%, transparent); }
+
+/* What claude asks before it goes on. Open, it is the one thing in the thread that wants a key. */
+.msg.askrow { margin: .5em 0; }
+.ask.open { padding: .7em 1em .5em; border: 1px solid var(--tc, var(--accent)); background: color-mix(in srgb, var(--tc, var(--accent)) 6%, transparent); }
+.ask .aq { display: flex; gap: .9em; align-items: baseline; margin-bottom: .4em; }
+.ask .aq b { color: var(--fg); font-weight: 600; }
+.ask .as { color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask pre { margin: 0 0 .5em; max-height: 200px; overflow: auto; font-size: calc(12.5px * var(--z)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ask .plan { max-height: 46vh; overflow: auto; margin: 0 0 .6em; padding-left: .9em; border-left: 1px solid var(--line); }
+.ask .ao { list-style: none; margin: 0; padding: 0; }
+.ask .ao button { display: block; width: 100%; padding: .12em 0; text-align: left; color: var(--fg); }
+.ask .ao button:hover { color: var(--tc, var(--accent)); }
+.ask .ao kbd { display: inline-block; min-width: 1.5em; color: var(--tc, var(--accent)); font-weight: 700; }
+.ask .ao b { font-weight: 500; }
+.ask .ao .od { color: var(--dim); }
+.ask .ao li.on button::after { content: "  ✓"; color: var(--green); }
+.ask .ah { margin: .45em 0 0; color: var(--dim); font-size: calc(12px * var(--z)); }
+.ask.done { display: flex; gap: .8em; align-items: baseline; color: var(--dim); font-size: calc(12.5px * var(--z)); line-height: 1.85; }
+.ask.done .tn { flex: none; color: var(--mid); }
+.ask.done .ts { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask.done .said { flex: none; color: var(--green); font-weight: 500; }
+.ask.done.no .said { color: var(--red); }
+.tool .hw { margin: 2px 0 8px; color: var(--red); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.toolrow.asked { display: none; }
+.ask .aq b { flex: none; }

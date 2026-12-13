@@ -9,7 +9,7 @@
   const { createList } = root.FlaudeView;
   const { underline, nextUnread, atWork, inboxLine } = root.FlaudePreview;
   const { rowHtml, headHtml, draftNote } = root.FlaudeListFace;
-  const { arrange, resettle, lay, sendState, sendLine, lineHint, HOLD_MS, LOST_MS } = root.FlaudeInbox;
+  const { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, HOLD_MS, LOST_MS } = root.FlaudeInbox;
   const { hueOf } = root.FlaudePalette;
   const { listActionOf, prefixActionOf, LIST_HINTS, PREFIX_HINT, PREFIX_EVERYDAY } = root.FlaudeKeys;
   const looksLikePath = (text) => /^(~|\.{1,2}[\\/]|[a-zA-Z]:[\\/]|[\\/])/.test(text.trim());
@@ -39,6 +39,8 @@
     let prefix = false;
     let sending = false;
     let armed = '';
+    // A conversation in a terminal about to be taken over: asked once (twice when it is at work there) before anything is ended.
+    let taking = null;
     let draft = null;
     let peeked = { id: '', items: [] };
     let peekFrame = 0;
@@ -159,8 +161,10 @@
       if (target && (atWork(target) || target.unreadAt >= pending.at || (target.turns || 0) > pending.turns)) pending = null;
       const state = stuck() ? 'lost' : sending ? 'sending' : sendState(pending, row, Date.now());
       const el = $('say-state');
-      el.textContent = row && row.kind !== 'draft' && row.kind !== 'new' ? sendLine(state, row.name) : sending ? sendLine('sending', '') : '';
-      el.className = state;
+      const asks = taking && row && taking.id === row.id;
+      if (taking && !asks) taking = null;
+      el.textContent = asks ? takeLine(taking.force) : row && row.kind !== 'draft' && row.kind !== 'new' ? sendLine(state, row.name) : sending ? sendLine('sending', '') : '';
+      el.className = asks ? 'ask' : state;
       say.placeholder = lineHint(row, state);
     }
 
@@ -257,9 +261,33 @@
       if (done) close();
     }
 
+    const inTerminal = (row) => Boolean(row) && row.kind !== 'draft' && row.kind !== 'new' && Boolean(row.live || row.outside);
+
+    /** The terminal's copy is ended and the conversation goes on here; what stands in the line is its next sentence. */
+    async function takeOver(row) {
+      if (!taking || taking.id !== row.id) { taking = { id: row.id, force: false }; draw(); return; }
+      if (taking.sent) return;
+      const text = say.value.trim();
+      const force = taking.force;
+      taking = { ...taking, sent: true };
+      try {
+        const done = await post('/api/takeover', { id: row.id, ...(text ? { text } : {}), ...(force ? { force: true } : {}) });
+        taking = null;
+        onNotice('');
+        if (text && say.value.trim() === text) { say.value = ''; stash(); }
+        if (chosenId === row.id) chosenId = done.id;
+        if (!text) { close(); return; }
+      } catch (err) {
+        taking = err.busy ? { id: row.id, force: true } : null;
+        if (!err.busy) onNotice(err.message);
+      }
+      await refresh();
+    }
+
     /** Enter in the line: with words, said to the chosen one where it is; with none, it is opened as a tile. */
     async function sayToChosen() {
       const row = chosen();
+      if (inTerminal(row)) { takeOver(row); return; }
       // What was said and likely never arrived is said again by Enter alone.
       const again = !say.value.trim() && pending && row && pending.id === row.id && sendState(pending, row, Date.now()) === 'lost';
       const text = again ? pending.text : say.value.trim();
@@ -410,7 +438,8 @@
         return true;
       }
       if (event.key === 'Escape') {
-        if (naming) finishNaming(false);
+        if (taking) { taking = null; draw(); }
+        else if (naming) finishNaming(false);
         else if (draft) { draft = null; draw(); loadPeek(); }
         else if (doc.activeElement === find) { find.value = ''; say.focus(); draw(); loadPeek(); }
         else close();
@@ -418,6 +447,10 @@
       }
       if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyK') { prefix = true; draw(); return true; }
       if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyF') { find.focus(); return true; }
+      if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && (event.code === 'Enter' || event.code === 'NumpadEnter')) {
+        if (inTerminal(chosen())) takeOver(chosen());
+        return true;
+      }
       const action = listActionOf(event);
       if (action) act(action.name);
       return Boolean(action);

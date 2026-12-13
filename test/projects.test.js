@@ -102,10 +102,10 @@ test('welcome: each thing ticks off when it is done, and the list is gone for go
 test('keys: Alt+G takes a chat to work; the sheet is grouped by what one wants to do, in plain words', () => {
   assert.deepEqual(actionOf(key('KeyG', { altKey: true })), { name: 'carry' });
   assert.deepEqual(actionOf(key('Enter', { altKey: true, shiftKey: true })), { name: 'work' });
-  assert.deepEqual(KEY_GROUPS.map((group) => group.title), ['說話', '格子', '工作區', '做事', '外觀']);
+  assert.deepEqual(KEY_GROUPS.map((group) => group.title), ['說話', 'Claude 問你的時候', '格子', '工作區', '做事', '外觀']);
   assert.deepEqual(KEYS, KEY_GROUPS.flatMap((group) => group.rows));
-  assert.ok(KEY_GROUPS[3].rows.some((row) => row.keys === 'Alt+G'));
-  assert.ok(KEY_GROUPS[3].rows.some((row) => row.keys === 'Alt+Shift+Enter' && row.does.includes('專案')));
+  assert.ok(KEY_GROUPS[4].rows.some((row) => row.keys === 'Alt+G'));
+  assert.ok(KEY_GROUPS[4].rows.some((row) => row.keys === 'Alt+Shift+Enter' && row.does.includes('專案')));
   const words = KEYS.concat(HINTS.map(([keys, does]) => ({ keys, does }))).map((row) => row.does).join(' ');
   assert.equal(/session|token|cwd|relay|skill/i.test(words), false);
 });

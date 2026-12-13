@@ -1,7 +1,7 @@
 /**
  * The bar at the top is made of items, in three groups: left, middle, right. Which items, and in what
- * order, is the data folder's bar.json; without one it is the bar Flaude comes with. Five items are the
- * page's own (workspaces, clock, inbox, models, theme). Any other name is a person's item: a small script in
+ * order, is the data folder's bar.json; without one it is the bar Flaude comes with. Six items are the
+ * page's own (workspaces, clock, limits, inbox, models, theme). Any other name is a person's item: a small script in
  * the data folder's bar/ that says where its text comes from. docs/themes.md has the whole of it.
  *
  *   FlaudeBar.item({ name: 'hello', text: () => 'hi', every: 60, click: () => {} });
@@ -15,8 +15,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const ITEM = /^[a-z0-9][a-z0-9-]{0,31}$/;
   const GROUPS = ['left', 'center', 'right'];
-  const BUILT_IN = ['workspaces', 'clock', 'inbox', 'models', 'theme'];
-  const PRESET = { left: ['workspaces'], center: ['clock'], right: ['inbox', 'models', 'theme'] };
+  const BUILT_IN = ['workspaces', 'clock', 'limits', 'inbox', 'models', 'theme'];
+  const PRESET = { left: ['workspaces'], center: ['clock'], right: ['limits', 'inbox', 'models', 'theme'] };
   const MAX_TEXT = 80;
 
   /** @param {unknown} raw what bar.json holds  @returns {{left:string[], center:string[], right:string[]}} each name once */
@@ -39,7 +39,7 @@
   /** @param {{get:Function, onNotice:(message:string)=>void}} deps */
   function create(doc, { get, onNotice }) {
     const $ = (id) => doc.getElementById(id);
-    const own = { workspaces: $('spaces'), clock: $('clock'), inbox: $('inbox-lamp'), models: $('models'), theme: $('theme') };
+    const own = { workspaces: $('spaces'), clock: $('clock'), limits: $('limits'), inbox: $('inbox-lamp'), models: $('models'), theme: $('theme') };
     let slots = {};
     let timers = {};
 

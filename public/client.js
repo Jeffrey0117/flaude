@@ -13,7 +13,8 @@
   async function call(url, options) {
     const res = await fetch(url, options);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || '沒有成功');
+    // busy: it is at work somewhere else, and asking once more is the second yes.
+    if (!res.ok) throw Object.assign(new Error(data.error || '沒有成功'), { busy: data.busy === true });
     return data;
   }
   const post = (url, body) => call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -25,10 +26,19 @@
   const menu = self.FlaudeThemeMenu.create(document, { look, post, escapeHtml: self.FlaudeMd.escapeHtml,
     onClose: (kept) => { tiles.refocus(); if (kept) did('palette'); } });
   self.FlaudeBar.create(document, { get, onNotice: help.setNotice });
+  /** How much of the subscription is used, as Claude Code last said with a turn. */
+  function showLimits(limits) {
+    const shown = self.FlaudeAsking.limitsText(limits, Date.now());
+    const el = document.getElementById('limits');
+    el.hidden = !shown.text;
+    el.textContent = shown.text;
+    el.title = shown.title;
+    el.className = `bi${shown.level ? ` ${shown.level}` : ''}`;
+  }
   const sides = self.FlaudeSides.create(document, {
     onQuote: (quote) => { const tile = tiles.focused(); if (tile) tile.setQuote(quote); },
   });
-  const tiles = self.FlaudeTiles.create(document, { post, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
+  const tiles = self.FlaudeTiles.create(document, { get, post, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
     onDid: (step) => did(step), onDismiss: () => setWelcome(Welcome.dismiss(welcome)) });
   const list = self.FlaudeList.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus() });
   const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus() });
@@ -131,6 +141,7 @@
   const handlers = {
     snapshot(data) {
       showInbox(data.inbox);
+      showLimits(data.limits);
       watchFleet(data.inbox);
       Object.values(data.convs).forEach(watchTurn);
       Object.values(data.convs).forEach(tiles.setConv);
@@ -150,6 +161,7 @@
     item(data) { tiles.onItem(data.conv, data.item); list.onItem(data.conv, data.item); },
     delta(data) { tiles.onDelta(data.conv, data.id, data.text); list.onDelta(data.conv, data.id, data.text); },
     other: sides.onColumn,
+    limits: showLimits,
     inbox(counts) { showInbox(counts); watchFleet(counts); },
   };
 
@@ -194,6 +206,7 @@
     if (action.name === 'new') run('/api/new', {}).then((ok) => { if (ok) did('tile'); });
     else if (action.name === 'work') startWork();
     else if (action.name === 'carry') carry();
+    else if (action.name === 'fork' && focused) run('/api/fork', { id: focused });
     else if (action.name === 'close' && focused) run('/api/close', { id: focused });
     else if (action.name === 'read' && focused) run('/api/read', { id: focused });
     else if (action.name === 'focus') tiles.move(action.dir);

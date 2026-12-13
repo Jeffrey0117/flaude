@@ -39,7 +39,7 @@
     return root.FlaudeMark.html()
       + '<p class="lead">用鍵盤跟 Claude 說話、做事，一格是一場對話。</p>'
       + `<p class="dim">試試這幾件事，做過的會打勾：</p><ul class="todo">${steps}</ul>`
-      + '<p class="dim">先在聊天裡想清楚（輕、便宜），有結論再按 <kbd>Alt+G</kbd> 帶去專案裡動手。</p>'
+      + '<p class="dim">先在聊天裡想清楚（輕、便宜），有結論再按 <kbd>Alt+G</kbd> 帶去專案裡動手；做到一半想討論方向，也是 <kbd>Alt+G</kbd> 帶去旁邊聊。</p>'
       + '<p class="dim">都做過就不再出現。<button type="button" class="wx">不用了，收起來</button></p>';
   }
 
@@ -48,7 +48,8 @@
     const trouble = SETUP[setup];
     if (trouble) return `<p class="lead">${trouble[0]}</p><p>${trouble[1]}</p>`;
     if (summary && !summary.chat) {
-      return `<p>做事：在 <b>${escapeHtml(baseName(summary.cwd))}</b> 這個資料夾裡動手，帶著你的規則和工具。說要做什麼就開始。</p>`;
+      return `<p>做事：在 <b>${escapeHtml(baseName(summary.cwd))}</b> 這個資料夾裡動手，帶著你的規則和工具。說要做什麼就開始。</p>`
+        + '<p class="dim">要討論方向時按 <kbd>Alt+G</kbd>：旁邊開一格聊天（輕、便宜），談完再按一次帶回這一格。</p>';
     }
     if (showing(welcome)) return welcomeHtml(welcome);
     return '<p>聊天：輕、便宜，只能讀檔和上網查。有結論再按 <kbd>Alt+G</kbd> 帶去專案裡做事。</p>';
@@ -95,7 +96,7 @@
       q('.pulse').hidden = !busy;
       if (!busy) return;
       const last = items[order[order.length - 1]];
-      const words = summary.asking ? 'Claude 在等你回答' : summary.doing === 'compacting' ? '正在壓縮這場對話…' : summary.mode === 'relay' ? '正在接力到新的一場…' : summary.mode === 'pack' ? '正在整理要帶去做事的重點…' : !last || last.kind === 'user' ? 'Claude 正在想…' : last.kind === 'tool' ? 'Claude 正在做事…' : 'Claude 正在輸入…';
+      const words = summary.asking ? 'Claude 在等你回答' : summary.doing === 'compacting' ? '正在壓縮這場對話…' : summary.mode === 'relay' ? '正在接力到新的一場…' : summary.mode === 'pack' ? (summary.chat ? '正在整理要帶去做事的重點…' : '正在寫現況，要帶去旁邊聊…') : !last || last.kind === 'user' ? 'Claude 正在想…' : last.kind === 'tool' ? 'Claude 正在做事…' : 'Claude 正在輸入…';
       if (q('.pw').textContent !== words) q('.pw').textContent = words;
       q('.secs').textContent = `${Math.round((Date.now() - busySince) / 1000)} 秒`;
     }

@@ -41,7 +41,8 @@
   const tiles = self.FlaudeTiles.create(document, { get, post, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
     onDid: (step) => did(step), onDismiss: () => setWelcome(Welcome.dismiss(welcome)) });
   const list = self.FlaudeList.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus() });
-  const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus() });
+  const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => (day.isOpen() ? document.getElementById('day-say').focus() : tiles.refocus()) });
+  const day = self.FlaudeToday.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus(), pick });
 
   // The first minute's list of things to try: what has been done is remembered in this browser.
   let welcome = Welcome.read((() => { try { return localStorage.getItem(WELCOME_KEY) || ''; } catch { return ''; } })());
@@ -142,6 +143,7 @@
     snapshot(data) {
       showInbox(data.inbox);
       showLimits(data.limits);
+      day.setBar(data.day);
       watchFleet(data.inbox);
       Object.values(data.convs).forEach(watchTurn);
       Object.values(data.convs).forEach(tiles.setConv);
@@ -156,7 +158,8 @@
     },
     stamp(data) { current = data.stamp || ''; catchUp(); },
     workspace: applyWorkspace,
-    conv(summary) { tiles.setConv(summary); list.onConv(summary); watchTurn(summary); },
+    conv(summary) { tiles.setConv(summary); list.onConv(summary); day.onConv(); watchTurn(summary); },
+    day: day.onDay,
     items(data) { tiles.setItems(data.conv, data.items); },
     item(data) { tiles.onItem(data.conv, data.item); list.onItem(data.conv, data.item); },
     delta(data) { tiles.onDelta(data.conv, data.id, data.text); list.onDelta(data.conv, data.id, data.text); },
@@ -179,22 +182,34 @@
     pick.open({ title: '到哪個專案做事', onPick: (cwd) => post('/api/new', { cwd }).then(() => { help.setNotice(''); did('work'); }, (err) => help.setNotice(err.message)) });
   }
 
-  /** Alt+G: the focused chat's conclusion goes to a project; the chat writes it while the tile says so. */
+  /**
+   * Alt+G carries a conversation across. A chat's conclusion goes to a project (the work it came from is
+   * offered first); a piece of work goes to a chat beside it, to talk the direction over cheaply.
+   */
   function carry() {
     const tile = tiles.focused();
     const summary = tile ? tile.summary() : null;
     if (!summary) return;
-    if (!summary.chat) { help.setNotice('這一格已經在做事了。帶去做事是給聊天用的。'); return; }
+    const done = () => { help.setNotice(''); did('work'); };
+    const failed = (err) => help.setNotice(err.message);
+    if (!summary.chat) {
+      if (!summary.turns) { help.setNotice('先做幾句，再帶去聊'); return; }
+      post('/api/handoff', { id: summary.id }).then(done, failed);
+      return;
+    }
     if (!summary.turns) { help.setNotice('先聊幾句，再帶去做事'); return; }
-    pick.open({ title: `把「${summary.name}」的結論帶到哪個專案做事`,
-      onPick: (cwd) => post('/api/handoff', { id: summary.id, cwd }).then(() => { help.setNotice(''); did('work'); }, (err) => help.setNotice(err.message)) });
+    const from = summary.fromWork ? tiles.summaryOf(summary.fromWork) : null;
+    pick.open({ title: `把「${summary.name}」的結論帶到哪裡做事`, back: from ? { id: from.id, name: from.name, cwd: from.cwd } : null,
+      onPick: (cwd, row) => post('/api/handoff', row.kind === 'back' ? { id: summary.id, back: true } : { id: summary.id, cwd }).then(done, failed) });
   }
 
-  const sheetUp = () => list.isOpen() || help.isOpen() || type.isOpen() || pick.isOpen() || menu.isOpen();
+  const sheetUp = () => list.isOpen() || help.isOpen() || type.isOpen() || pick.isOpen() || menu.isOpen() || day.isOpen();
 
   /** What an Alt key asks for. The list closes first when the key is about the tiles. */
   function perform(action) {
     if (pick.isOpen() || menu.isOpen()) return;
+    if (action.name === 'day') { if (!list.isOpen()) { help.close(); type.close(); day.toggle(); } return; }
+    if (day.isOpen()) return;
     if (action.name === 'list') { help.close(); type.close(); list.toggle(); if (list.isOpen()) did('list'); return; }
     if (action.name === 'keys') { type.close(); help.toggle(); return; }
     if (action.name === 'type') { if (!list.isOpen()) { help.close(); type.toggle(); } return; }
@@ -223,7 +238,7 @@
   function onKey(event) {
     const inField = /^(TEXTAREA|INPUT)$/.test(document.activeElement ? document.activeElement.tagName : '');
     if (help.isOpen() && event.key === 'Escape') { event.preventDefault(); help.close(); tiles.refocus(); return; }
-    if (list.onKey(event) || pick.onKey(event) || menu.onKey(event)) { event.preventDefault(); return; }
+    if (list.onKey(event) || pick.onKey(event) || menu.onKey(event) || day.onKey(event)) { event.preventDefault(); return; }
     const action = actionOf(event);
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }

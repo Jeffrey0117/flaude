@@ -219,7 +219,9 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .cap:not(.foot)::before { content: "┫ "; }
 .cap:not(.foot)::after { content: " ┣"; }
 .cap:not(.foot) { font-weight: 600; letter-spacing: .04em; }
-.cap.foot { top: auto; bottom: -.9em; left: auto; right: 12px; display: flex; gap: 16px; padding: 0 .6em; color: var(--dim); }
+/* The keys of a sheet are its last line, inside the frame, above nothing: a rule over them as a TUI's status line has. */
+.sheet:has(> .cap.foot) { padding-bottom: 2.1em; }
+.cap.foot { top: auto; bottom: 0; left: 0; right: 0; display: flex; justify-content: flex-end; align-items: center; gap: 16px; height: 2.1em; padding: 0 14px; border-top: 1px solid var(--line); background: none; color: var(--dim); line-height: 1; white-space: nowrap; overflow: hidden; }
 
 #sheet { display: grid; grid-template-columns: 23rem minmax(0, 1fr); width: min(1100px, 94vw); height: min(700px, 86vh); }
 #rows-side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
@@ -290,7 +292,7 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #pick .line { flex: none; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
 #pick-rows { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 0; }
 #pick-rows .none { padding: 18px 16px; color: var(--dim); }
-#pick .cap { max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pick .cap:not(.foot) { max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The theme menu: a short list in the middle, as Omarchy's. Nothing is drawn over the page: the page is what is being chosen. */
 #look { background: transparent; }
@@ -350,6 +352,7 @@ body.pictured #desk-hint kbd { color: var(--fg); }
   #help-body { columns: 1; }
   #type-side { border-right: 0; border-bottom: 1px solid var(--line); }
   .cap.foot { display: none; }
+  .sheet:has(> .cap.foot) { padding-bottom: 0; }
 }
 @media (max-width: 560px) { #clock { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -404,3 +407,38 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #say-state.ask { color: var(--yellow); }
 #limits.yellow { color: var(--yellow); }
 #limits.red { color: var(--red); }
+
+/* 今天 (Alt+J): the day's lines, who has each, the time at work. One column, one typing line. */
+#day .sheet { display: flex; flex-direction: column; width: min(820px, 94vw); height: min(680px, 86vh); }
+#day-rows { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 0 6px; }
+#day-rows .none { padding: 18px 16px; color: var(--dim); }
+.dl { align-items: flex-start; padding: 9px 16px 9px 14px; }
+.dl .dk { flex: none; width: 1.3em; color: var(--accent); font-weight: 700; line-height: 1.5; text-align: center; }
+.dl .rn { color: var(--fg); white-space: normal; }
+.dl .ru { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 2px; line-height: 1.55; }
+.dl .df { margin-left: .8em; color: var(--faint); font-size: calc(11.5px * var(--z)); }
+.dl .dh { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 3px; color: var(--faint); font-size: calc(11.5px * var(--z)); }
+.dl .rr { flex-direction: column; align-items: flex-end; gap: 2px; max-width: 14em; padding-top: 2px; color: var(--dim); }
+.dl .dw { color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14em; }
+.dl.st-waiting .ds { color: var(--green); font-weight: 600; }
+.dl.st-busy .ds { color: var(--yellow); }
+.dl.st-open .ds { color: var(--accent); }
+.dl.st-done .dk { color: var(--green); }
+.dl.st-done .dt { color: var(--dim); text-decoration: line-through; }
+.dl.add .dk { color: var(--faint); }
+#day-check { flex: none; }
+.dc { margin: 12px 14px 0; padding: 10px 14px; border: 1px solid var(--line); border-left: 2px solid var(--yellow); line-height: 1.7; font-size: calc(13px * var(--z)); color: var(--mid); cursor: default; }
+.dc.on { background: var(--soft); border-left-color: var(--accent); }
+.dc .dch { color: var(--fg); font-weight: 600; }
+.dc b { color: var(--fg); font-weight: 600; }
+#day-time { flex: none; padding: 9px 16px 8px; border-top: 1px solid var(--line); color: var(--dim); font-size: calc(12px * var(--z)); line-height: 1.6; }
+#day-time .dr { color: var(--mid); }
+#day-time .db { margin: 4px 0 0; font: inherit; color: var(--dim); white-space: pre; overflow: hidden; }
+#day-state { flex: none; padding: 0 16px; color: var(--red); font-size: calc(12px * var(--z)); }
+#day-state:not(:empty) { padding-bottom: 6px; }
+#day .line { flex: none; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+#day-say { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: none; color: var(--fg); font: inherit; line-height: 1.5; }
+#day-lamp { border: 0; background: none; font: inherit; cursor: pointer; margin-left: 1.2em; }
+#day-lamp:hover { color: var(--fg); }
+#day-lamp.due { color: var(--yellow); }
+#day-time .db { border: 0; background: none; padding: 0; }

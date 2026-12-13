@@ -26,6 +26,8 @@
   const need = root.FlaudeCore.require;
   const { createWorkspace } = need('workspace');
   const { createOthers } = need('others');
+  const { createToday } = need('today');
+  const { createDayRoutes } = need('dayroutes');
   const http = need('http');
 
   /** A Claude that answers from the seed, streamed a few characters at a time. */
@@ -58,6 +60,7 @@
   function memoryStore() {
     let workspace = seed.workspace;
     let states = { ...seed.states };
+    let days = {};
     return {
       load: () => ({}),
       loadWorkspace: () => workspace,
@@ -65,13 +68,19 @@
       forConv: (id, initial = {}) => ({ load: () => states[id] || initial, save: (state) => { states = { ...states, [id]: state }; } }),
       dropConv: (id) => { const { [id]: gone, ...rest } = states; states = rest; },
       saveBaton: () => 'baton.md',
+      // The day's files (lib/today.js), a day to a name.
+      loadDay: (date) => days[date] || null,
+      saveDay: (date, day) => { days = { ...days, [date]: day }; },
+      dayDates: () => Object.keys(days),
     };
   }
 
   let listeners = [];
+  let today = null;
   function emit(type, data) {
     const frame = JSON.stringify(data);
     listeners.forEach((source) => source.deliver(type, frame));
+    if (today && type !== 'day') today.onEvent(type, data);
   }
 
   const store = memoryStore();
@@ -82,7 +91,11 @@
   others.setModels({ names: ['codex', 'agy'],
     ask: ({ name }) => new Promise((resolve) => { setTimeout(() => resolve(seed.side[name]), name === 'codex' ? 900 : 1500); }) });
   workspace.announce();
-  const snapshot = () => ({ ...workspace.snapshot(), stamp: '' });
+  today = createToday({ store, workspace, others, emit });
+  // A few lines to try the day's sheet on.
+  seed.day.forEach((line) => today.add(line));
+  const day = createDayRoutes({ today, setupError: async () => '', checkFolder: (cwd) => (typeof cwd === 'string' && cwd.trim() ? { ok: true, value: cwd.trim() } : { ok: false, error: '沒有資料夾' }) });
+  const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: '' });
 
   const ok = (data) => ({ status: 200, data });
   const bad = (status, error) => ({ status, data: { error } });
@@ -135,8 +148,11 @@
     '/api/wallpaper': async () => bad(400, '示範站沒有地方放自己的桌布，裝起來就可以'),
     '/api/theme/copy': async () => bad(400, '示範站沒有地方放自己的配色，裝起來就可以'),
     '/api/handoff': async (body) => {
-      if (!http.isConvId(body.id) || typeof body.cwd !== 'string' || !body.cwd.trim()) return bad(400, '沒有資料夾');
-      const made = await workspace.handoff(body.id, body.cwd.trim());
+      if (!http.isConvId(body.id)) return bad(400, '對話代號不對');
+      // As lib/http.js checkCarry: with no folder it is work to a chat, or a chat back to its work.
+      const across = body.back === true || body.cwd === undefined;
+      if (!across && (typeof body.cwd !== 'string' || !body.cwd.trim())) return bad(400, '沒有資料夾');
+      const made = await workspace.handoff(body.id, across ? '' : body.cwd.trim(), { back: body.back === true });
       return made.error ? bad(409, made.error) : ok({ id: made.id });
     },
   };
@@ -148,15 +164,18 @@
     '/api/projects': async () => ok({ projects: seed.projects }),
     // The themes Flaude comes with (site/build.js writes the list); a person's own need a data folder.
     '/api/themes': async () => ok(realFetch ? await (await realFetch('themes.json')).json() : { themes: [], skipped: [] }),
-    '/api/bar': async () => ok({ left: ['workspaces'], center: ['clock'], right: ['inbox', 'models', 'theme'], scripts: [], note: '' }),
+    '/api/bar': async () => ok({ left: ['workspaces'], center: ['clock', 'day'], right: ['inbox', 'models', 'theme'], scripts: [], note: '' }),
   };
 
   async function answer(url, options = {}) {
     const { pathname, searchParams } = new URL(url, 'http://demo.invalid');
-    const route = options.method === 'POST' ? POST[pathname] : GET[pathname];
-    if (!route) return bad(404, '示範站沒有這個功能');
+    const posting = options.method === 'POST';
+    const route = posting ? POST[pathname] : GET[pathname];
     try {
-      return await route(options.method === 'POST' ? JSON.parse(options.body || '{}') : searchParams);
+      const input = posting ? JSON.parse(options.body || '{}') : searchParams;
+      if (route) return await route(input);
+      const dayed = await day.handle(posting ? 'POST' : 'GET', pathname, input);
+      return dayed ? { status: dayed.status, data: dayed.json } : bad(404, '示範站沒有這個功能');
     } catch (err) { return bad(400, err.message); }
   }
 

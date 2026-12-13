@@ -200,6 +200,7 @@
       onDelta: (conv, id, text) => { if (tiles[conv]) tiles[conv].onDelta(id, text); },
       focused: () => tiles[focus] || null,
       focusId: () => focus,
+      summaryOf: (id) => convs[id] || null,
       setWelcome: (next) => { welcome = next; Object.values(tiles).forEach((tile) => tile.setWelcome(next)); },
       drafts: () => Object.keys(tiles).map((id) => tiles[id].draft()),
       setDrafts: (drafts) => drafts.forEach((draft) => { if (tiles[draft.id]) tiles[draft.id].setDraft(draft); }),

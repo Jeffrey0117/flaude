@@ -16,7 +16,7 @@
   <img id="wall-pic" alt="" hidden>
   <header id="bar">
     <div class="bg" id="bar-left"><nav id="spaces" aria-label="工作區"></nav></div>
-    <div class="bg" id="bar-center"><time id="clock"></time></div>
+    <div class="bg" id="bar-center"><time id="clock"></time><button type="button" id="day-lamp" class="bi" title="今天（Alt+J）">今天</button></div>
     <div class="bg" id="bar-right"><span id="limits" class="bi" hidden></span><button type="button" id="inbox-lamp" class="bi" title="清單（Alt+U）" hidden></button><span id="models"></span><span id="theme"></span></div>
     <div id="bar-off" hidden></div>
   </header>
@@ -49,6 +49,17 @@
         <div class="line"><span class="prompt">&gt;</span><textarea id="say" rows="1" aria-label="對選到的對話說"></textarea></div>
       </div>
       <span class="cap foot" id="list-keys"></span>
+    </div>
+  </div>
+  <div id="day" class="veil" hidden>
+    <div class="sheet" role="dialog" aria-label="今天要拿到的結果">
+      <span class="cap" id="day-cap">今天</span>
+      <div id="day-check" hidden></div>
+      <div id="day-rows" role="listbox"></div>
+      <div id="day-time"></div>
+      <div id="day-state" role="status"></div>
+      <div class="line"><span class="prompt">&gt;</span><textarea id="day-say" rows="1" spellcheck="false" aria-label="對選到的這一條"></textarea></div>
+      <span class="cap foot" id="day-keys"></span>
     </div>
   </div>
   <div id="pick" class="veil" hidden>
@@ -92,6 +103,8 @@
   <script src="/spaces.js"></script>
   <script src="/fonts.js"></script>
   <script src="/projects.js"></script>
+  <script src="/day.js"></script>
+  <script src="/dayface.js"></script>
   <script src="/welcome.js"></script>
   <script src="/keys.js"></script>
   <script src="/palette.js"></script>
@@ -111,6 +124,7 @@
   <script src="/listface.js"></script>
   <script src="/list.js"></script>
   <script src="/pick.js"></script>
+  <script src="/today.js"></script>
   <script src="/help.js"></script>
   <script src="/type.js"></script>
   <script src="/look.js"></script>

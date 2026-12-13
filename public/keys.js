@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   // The arrows only, as in Omarchy: there Super+L is the layout and Super+J the split, not directions.
   const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork' };
+  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork', KeyJ: 'day' };
   // Omarchy steps through workspaces with Super+Tab; Alt+Tab is Windows' own, so the brackets stand in.
   const STEP = { BracketRight: 1, BracketLeft: -1 };
 
@@ -53,6 +53,18 @@
 
   // By what one wants to do, the most used first in each group.
   const KEY_GROUPS = [
+    { title: '今天', rows: [
+      { keys: 'Alt+J', does: '今天：列出今天要拿到的結果，一行一條；? 開頭是要做的決定，+ 是要開的專案' },
+      { keys: 'Enter', does: '看選到哪一條：寫下、交給 Claude、回它一句（不用打開）、寫下決定' },
+      { keys: 'Alt+P', does: '選一個專案，把這一條交到那裡做' },
+      { keys: 'Alt+M', does: '換誰做：Claude，或只查不改的其他模型' },
+      { keys: 'Alt+H', does: '同一條再交給一場新的對話' },
+      { keys: 'Alt+O', does: '把負責這一條的對話打開成一格' },
+      { keys: 'Alt+D', does: '完成（由你說了算），再按一次改回來' },
+      { keys: 'Alt+↑ ↓', does: '調順序' },
+      { keys: 'Alt+X', does: '拿掉這一條' },
+      { keys: 'Alt+Y', does: '回頭看前一天（只能看）' },
+    ] },
     { title: '說話', rows: [
       { keys: 'Enter', does: '送出，Claude 還在答也可以送' },
       { keys: 'Shift+Enter', does: '換行' },
@@ -85,6 +97,7 @@
     { title: '做事', rows: [
       { keys: 'Alt+Shift+Enter', does: '選一個專案，在它的資料夾裡開一格做事' },
       { keys: 'Alt+G', does: '帶去做事：把這場聊天的結論帶到專案裡動手，聊天留著' },
+      { keys: 'Alt+G（在做事的格子）', does: '帶去聊：它寫一段現況，旁邊開一格聊天討論方向；在那格再按 Alt+G，結論帶回原本這一格' },
       { keys: '/', does: '指令和技能的選單（/compact、/model、/usage…），↑↓ 選，Tab 補完' },
       { keys: '@', does: '找專案裡的檔案放進句子，↑↓ 選，Tab 補完' },
       { keys: 'Shift+Tab', does: '換這一格的權限：自動 / 每次問 / 改檔不問 / 只規劃' },
@@ -118,7 +131,7 @@
     { keys: 'Ctrl+K', does: '再按一鍵：← → 清單靠左靠右，↓ 回中間，還有上面這些' },
   ];
 
-  const HINTS = [['Alt+Enter', '新聊天'], ['Alt+Shift+Enter', '到專案做事'], ['Alt+G', '帶去做事'], ['Alt+U', '清單'], ['Alt+←→', '換格'], ['Alt+1-9', '工作區'], ['Alt+L', '排法'], ['Alt+M', '放大'], ['Alt+W', '關'], ['Alt+/', '全部按鍵']];
+  const HINTS = [['Alt+Enter', '新聊天'], ['Alt+Shift+Enter', '到專案做事'], ['Alt+G', '帶去做事'], ['Alt+J', '今天'], ['Alt+U', '清單'], ['Alt+←→', '換格'], ['Alt+1-9', '工作區'], ['Alt+L', '排法'], ['Alt+M', '放大'], ['Alt+W', '關'], ['Alt+/', '全部按鍵']];
 
   const PICK_HINTS = [['↑↓', '選'], ['Enter', '就在這裡'], ['打字', '找專案，或貼上資料夾路徑'], ['Esc', '離開']];
 

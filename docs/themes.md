@@ -78,11 +78,11 @@ Omarchy. A pasted picture may be up to 10 MB. To remove one, delete its file.
 `bar.json` lists the items in three groups. This is the bar as it comes:
 
 ```json
-{ "left": ["workspaces"], "center": ["clock"], "right": ["limits", "inbox", "models", "theme"] }
+{ "left": ["workspaces"], "center": ["clock", "day"], "right": ["limits", "inbox", "models", "theme"] }
 ```
 
-Reorder them, move them between groups, or leave one out. The six built-in items are `workspaces`,
-`clock`, `limits` (how much of the subscription's 5-hour and weekly limits is used, as Claude Code last reported; shown once a turn has run), `inbox` (how many answers are unread and how many conversations are at work; a click opens the list), `models` (the other models' state) and `theme` (the theme's name). Any other name is an item
+Reorder them, move them between groups, or leave one out. The seven built-in items are `workspaces`,
+`clock`, `day` (hours at work today and results done, as `3h12 · 2/5`; a click opens the day's sheet), `limits` (how much of the subscription's 5-hour and weekly limits is used, as Claude Code last reported; shown once a turn has run), `inbox` (how many answers are unread and how many conversations are at work; a click opens the list), `models` (the other models' state) and `theme` (the theme's name). Any other name is an item
 of your own: a script `bar/<name>.js` that says where its text comes from.
 
 A complete item, `bar/open.js`, showing how many conversations there are:

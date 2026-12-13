@@ -60,6 +60,18 @@ The same demo runs live on [the website](https://jeffrey0117.github.io/flaude/en
 Think in a chat tile. When you know what you want, Alt+G has the chat write its own handoff, you pick a
 project, and a work tile opens there with the handoff as its first sentence. The chat stays where it was.
 
+## Run the day by outcomes
+
+Alt+J opens today. Write what must get done, one line each: a result, a project to start, a decision to make. Hand each line to an AI with one key (Claude in a project or as a chat, or a read-only look-up by another model) and they work side by side with no tile opened. The sheet is the day at a glance: who has what, the first paragraph of the latest answer, what waits on you. You say when a line is done.
+
+Time at work is counted from your input in the page and from turns in progress, and the day reads by hour blocks: hours against results. Past four hours it asks once whether the direction still holds. The record is one file a day in the data folder.
+
+![The day sheet: five lines with their states, who has each, and the hour blocks at the foot](assets/today.png)
+
+Also from a work tile, Alt+G goes the other way: the work conversation writes where it stands, a lean chat
+opens beside it to talk the direction over cheaply, and Alt+G in that chat sends the conclusion back into
+the same work conversation.
+
 ## Keys
 
 Alt is the main key (a web page never receives Super). `?` shows this sheet in the app.
@@ -68,7 +80,8 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 |---|---|
 | Alt+Enter | a new chat tile |
 | Alt+Shift+Enter | pick a project and open a work tile in its folder |
-| Alt+G | take this chat's conclusion to work in a project |
+| Alt+G | take this chat's conclusion to work in a project; from a work tile, take where it stands to a chat beside it (and back) |
+| Alt+J | today: the outcomes to get done, handed out to the AIs, with time at work |
 | Alt+U (or Ctrl+K) | the list: every conversation in trays (unread, at work, read, closed). Type and Enter answers the chosen one without opening it; Enter alone opens it; Tab jumps to the next unread; Alt+N starts one in the background; Alt+B forks; Alt+A marks read |
 | Alt+← ↑ ↓ → | move to the tile in that direction |
 | Alt+Shift+← ↑ ↓ → | swap with the tile in that direction |

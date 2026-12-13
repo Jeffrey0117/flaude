@@ -80,12 +80,43 @@ test('site build: both languages, the live demo and its files, and nothing that 
   assert.equal(JSON.parse(read('demo', 'themes.json')).themes.length, 12);
 });
 
+test('site demo: the day\'s board works behind the canned Claude: lines are there, one is handed out and answered, one is finished', async () => {
+  const { post, get } = demoPage('?lang=en');
+  const board = await get('/api/day');
+  assert.ok(board.today && board.lines.length >= 3, 'the day starts with a few lines to try it on');
+  assert.ok(board.lines.some((line) => line.kind === 'decision'));
+  const first = board.lines.find((line) => line.kind === 'result');
+  assert.equal((await post('/api/day/hand', { line: first.id })).status, 200);
+  assert.ok(await until(async () => (await get('/api/day')).lines.find((line) => line.id === first.id).state === 'waiting'), 'the canned answer comes back to the line');
+  const answered = (await get('/api/day')).lines.find((line) => line.id === first.id);
+  assert.ok(answered.rows[0].lead.length > 10);
+  assert.equal((await post('/api/day/done', { line: first.id, done: true })).status, 200);
+  assert.equal((await post('/api/day/add', { text: 'one more' })).status, 200);
+  const after = await get('/api/day');
+  assert.deepEqual([after.counts.done, after.counts.total], [1, board.lines.length + 1]);
+  assert.equal((await get('/api/state')).day.total, board.lines.length + 1);
+  assert.equal((await post('/api/day/seen', {})).status, 200);
+  assert.equal((await post('/api/day/hand', { line: '../x' })).status, 400);
+});
+
+test('site demo: Alt+G from a work tile opens a chat beside it, and the chat goes back to the same work', async () => {
+  const { post, get } = demoPage('?lang=en');
+  const talked = await post('/api/handoff', { id: 'c-sql' });
+  assert.equal(talked.status, 200, JSON.stringify(talked.data));
+  const state = await get('/api/state');
+  assert.deepEqual([state.convs[talked.data.id].chat, state.convs[talked.data.id].fromWork], [true, 'c-sql']);
+  assert.ok(await until(async () => (await get('/api/state')).convs[talked.data.id].mode === 'idle'));
+  const back = await post('/api/handoff', { id: talked.data.id, back: true });
+  assert.deepEqual([back.status, back.data.id], [200, 'c-sql']);
+  assert.equal((await post('/api/handoff', { id: 'c-sse', cwd: '' })).status, 400);
+});
+
 /** The demo's own files run as the page runs them, with a browser's globals stood in. */
 function demoPage(search = '') {
   const page = { location: { search }, crypto: require('crypto').webcrypto, setTimeout, clearTimeout, URL, URLSearchParams, console };
   page.self = page;
   vm.createContext(page);
-  ['md.js', 'preview.js', 'spaces.js', 'seed.js', 'core.js', 'server.js'].forEach((file) => vm.runInContext(read('demo', file), page, { filename: file }));
+  ['md.js', 'preview.js', 'spaces.js', 'day.js', 'seed.js', 'core.js', 'server.js'].forEach((file) => vm.runInContext(read('demo', file), page, { filename: file }));
   const post = (url, body) => page.fetch(url, { method: 'POST', headers: {}, body: JSON.stringify(body) }).then(async (res) => ({ status: res.status, data: await res.json() }));
   const get = (url) => page.fetch(url).then((res) => res.json());
   return { page, post, get };

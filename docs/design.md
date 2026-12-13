@@ -369,6 +369,11 @@ stream-json --output-format stream-json --include-partial-messages --verbose --p
 stdio`). "Seen" means a real run showed it: the rows are quoted from those runs in
 `test/control.test.js`. Nothing in the "works in this mode" column is from memory.
 
+The control messages on claude's stdin and stdout (`control_request`, `control_response`, `can_use_tool`,
+what `initialize` answers) are not in Claude Code's documents; only the answer shapes are, in the Agent
+SDK's. They are read here as this version was seen to send them, each by its shape, and a row of another
+shape is passed over. A later version may differ: this table is to be measured again then.
+
 | In the terminal | In this mode | In a tile |
 |---|---|---|
 | Type while it works; Esc stops | yes: a user line queues, `control_request interrupt` stops | Enter queues (`排隊 n`), Esc stops. Was there. |
@@ -386,7 +391,7 @@ stdio`). "Seen" means a real run showed it: the rows are quoted from those runs 
 | `!command` | **no**, seen: `! echo hi` went to the model as a sentence (it ran Bash itself) | Not built. A page that runs shell lines is a different thing to guard than a page that drives claude. Nearest: say what to run; the Bash call shows as a tool line with its output. |
 | What it is doing: tools, edits | yes: `tool_use` and `tool_result` rows | One quiet line a tool; Edit and Write as a diff (`+n -m`, open when short); long output stays folded. |
 | Todo list | **no** in what was seen: the tool list `init` reports in 2.1.346 has no `TodoWrite` and no task-list tool (`Task` there starts a subagent) | Nothing to draw. If a later version lists one, it will show as tool lines. |
-| Subagents, background tasks | partly, seen: `system/background_tasks_changed {tasks}`; a subagent's own rows carry `parent_tool_use_id` | `背景 n` in the title. A subagent is one tool line with its result; its inner steps are not shown. |
+| Subagents, background tasks | partly, seen: `system/background_tasks_changed {tasks}`; a subagent's own rows carry `parent_tool_use_id`; `claude --help` lists `--forward-subagent-text` (not tried) | `背景 n` in the title. A subagent is one tool line with its result; its inner steps are not shown. |
 | Context size | yes: usage on every assistant row; `control_request get_context_usage` also answers (max, auto-compact threshold) | 行李 and the meter along the tile's top edge. Was there. `/context` prints Claude Code's own table. |
 | 5-hour and weekly limits | partly, seen: `rate_limit_event` with `unifiedWindows.seven_day.utilization`; the 5-hour window was not in any row seen | In the bar (`limits`), once a turn has run: `本週 37%`, and `5 小時 n%` if Claude Code reports it. `/usage` prints the rest. |
 | Resume, continue | yes: `--resume <id>` | The list has every session on the machine; saying something to one takes it in. Was there. |
@@ -394,7 +399,7 @@ stdio`). "Seen" means a real run showed it: the rows are quoted from those runs 
 | Rename | Flaude's own name for its conversation | Alt+R in the list. Was there. Not written back to Claude Code's session name. |
 | MCP servers, hooks, CLAUDE.md, settings | yes: a work tile runs in the folder with the person's settings; `init` lists `mcp_servers` | They work as in the terminal. Not listed anywhere in the page. |
 | `claude` typed in a project folder | n/a | `flaude .` (or `flaude <folder>`): a tile to work there, Flaude started in the background if it is not running, the page brought up. |
-| Rewind (Esc Esc), checkpoints | not tried | Not built. Nearest: Alt+B forks the conversation as it stands. |
+| Rewind (Esc Esc), checkpoints | not tried: the Agent SDK's documents name a `rewindFiles` control, its name on the wire is not documented | Not built. Nearest: Alt+B forks the conversation as it stands. |
 | Thinking shown, transcript mode (Ctrl+O) | not in what was seen: the streams had `text` and `tool_use` blocks only, and `system/thinking_tokens` rows that count | Not shown; the line under the thread says `Claude 正在想…`. |
 | Commands that need the terminal itself | **no**: `init` lists them as `terminal_slash_commands` (`doctor`, `color`, `focus`, `send-to-project`, `reload-plugins`) | Left out of the menu. |
 | Pickers a command opens in the terminal (`/model`, `/resume`, `/config` with nothing after them) | not tried | Type the argument: `/model sonnet`. |
@@ -430,6 +435,71 @@ question was not reached for real: those processes never reported `busy` in thei
 A small change to Flaude itself (the list's tag `等你回答`) was made from a work tile on this repository:
 the task typed with an `@` file, the files read, a failing test added and run, the fix, the whole suite,
 the commit. Nothing needed the terminal. What was missed on the way is in the list below.
+
+### From work to a chat, and back
+
+Alt+G went one way: a chat's conclusion to a project. From a work tile it now goes the other way. The
+work conversation is asked, out of sight, to write where it stands (what is being done, how far, the
+open question, with the few lines of code that matter pasted in, because the chat sees no file, no rule
+and no tool of the project), and a lean chat opens beside it with only that. The chat remembers which
+conversation it came from; Alt+G in it offers that one first (`帶回原本那一格`), and choosing it sends
+the chat's conclusion into the same work conversation instead of starting a new one. A project can
+still be chosen instead. Both ends get the same quiet line in the thread as the first handoff.
+
+## The outcome-driven day (Alt+J)
+
+The way of working it serves: not a spec to implement, but a list of what today must get done, handed
+out to the AIs and finished. So the day is a sheet of lines, one line a thing:
+
+- `▸` a result to get done, `＋` a project to start (typed with `+`), `？` a decision to make (typed with `?`).
+- One typing line, and Enter does what fits the line chosen (the empty line says which): write a line,
+  hand it out, reply to whoever has it without opening it, write a decision down.
+- Handing out starts an ordinary conversation in the background, named by the line: Enter gives it to
+  Claude as a chat, Alt+P picks a project and gives it to Claude there, Alt+M changes who (the side
+  models take it as a read-only look-up). Its first sentence says the result is its to carry to the
+  end and that every reply opens with the conclusion. A line can be handed out again; the row holds all.
+- A line's state is read off its conversations with the inbox's own rules: not handed out, at work,
+  waiting on the person (an unread answer or a question from Claude), answered, done. Done is the
+  person's key (Alt+D), never automatic. A decision is done by writing it in one line, kept with it.
+- The order is the person's (Alt+↑↓); nothing moves by itself.
+
+Nothing here is a second system. The conversations are in the list and the inbox like any other; a
+look-up is the side columns' machinery asked for one model; the reply goes through the same route as
+a sentence from the list. `lib/today.js` keeps the day and ties lines to conversations, `public/day.js`
+is every rule, `public/dayface.js` the words, `public/today.js` the sheet.
+
+A conversation that is not open as a tile no longer asks the side models: nobody could read the columns,
+and three lines handed out were six look-ups nobody asked for.
+
+### Time at work, and what a page cannot see
+
+Productivity is output over time, so the time is measured, by the rules of the dev-log widget on the
+desktop bar this page takes after: every sign of the person is a moment; moments within five minutes of
+each other are one stretch; a longer break is not counted; a turn counts from its sentence to its
+answer, two hours at most.
+
+- Signs: a key, the pointer, the wheel, the window coming to the front, in the Flaude page. Passed on at
+  most once a minute.
+- A page cannot see other windows. Time spent in an editor or a terminal with Flaude in the background
+  counts only while one of Flaude's turns is running (the person is taken to be waiting on it or working
+  beside it). So the number is "time at work with Flaude", an under-count for a day spent elsewhere, and
+  an over-count by the length of turns left running over lunch. Both are said here and not hidden.
+- A stretch over midnight is cut at midnight. Everything is in the data folder, no network.
+
+The record is every event with its time (written, handed out, answered, waiting on the person, done,
+undone, decided, taken off, the check), in `days/YYYY-MM-DD.json` beside the lines and the stretches.
+From it the sheet's foot shows the day in blocks of three hours (`09–12  █████░  2h45  完成 1 · 交出 3`,
+a cell per half hour) and one number: results done over hours at work, against the days before. The bar
+has it as an item (`day`: `3h12 · 2/5`) that can be moved or left out like the others.
+
+Past four hours at work (and each four after) the bar item says so once and the sheet opens on a short
+layout of the day: done, at work, waiting on the person, not moved, decisions open. One line records
+whether the direction holds; Esc puts it aside; neither blocks anything. The answer is in the record.
+
+A new day starts with what the last day left unfinished, each line saying which day it is from. The day
+before is Alt+Y away, read-only.
+
+Not built: asking Claude to split a big line into smaller ones (the sheet stayed simpler without it).
 
 ## Not done
 

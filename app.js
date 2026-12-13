@@ -21,6 +21,8 @@ const { pageStamp } = require('./lib/stamp');
 const { createLookRoutes } = require('./lib/lookroutes');
 const { createWorkRoutes } = require('./lib/workroutes');
 const { createFiles } = require('./lib/files');
+const { createToday } = require('./lib/today');
+const { createDayRoutes } = require('./lib/dayroutes');
 const { sendJson, serveStatic, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
@@ -63,9 +65,12 @@ function create(opts) {
   let checking = null;
   let setup = 'checking';
 
+  // The day's board hears what the page hears: a turn that ends is an answer to a line, and time at work.
+  let today = null;
   function emit(type, data) {
     const frame = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
     clients.forEach((res) => res.write(frame));
+    if (today && type !== 'day') today.onEvent(type, data);
   }
 
   const others = createOthers({ emit, timeoutMs: opts.askTimeoutMs, resting: store.loadRest(), onRest: store.saveRest });
@@ -110,6 +115,8 @@ function create(opts) {
     return status === 'ok' ? '' : SETUP_HELP[status] || 'Claude Code 還沒準備好';
   };
   const work = createWorkRoutes({ workspace, files: opts.files || createFiles(), models: () => others.names(), setupError });
+  today = createToday({ store, workspace, others, emit, ...optional('now') });
+  const day = createDayRoutes({ today, setupError, checkFolder: (cwd) => checkCwd({ cwd }) });
 
   const ready = Promise.all([
     refreshSetup(),
@@ -130,7 +137,7 @@ function create(opts) {
   }
   const watching = setInterval(() => { if (clients.length > 0) lookAtPage(); }, opts.stampMs || STAMP_MS);
   watching.unref();
-  const snapshot = () => { lookAtPage(); return { ...workspace.snapshot(), stamp }; };
+  const snapshot = () => { lookAtPage(); return { ...workspace.snapshot(), day: today.bar(), stamp }; };
 
   // Sessions in a terminal are read from Claude Code's own files; with no page open, a look now and then is enough.
   let looks = 0;
@@ -190,7 +197,7 @@ function create(opts) {
     if (!checked.ok) return sendJson(res, 400, { error: checked.error });
     const status = setup === 'ok' ? 'ok' : await refreshSetup();
     if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
-    const made = await workspace.handoff(checked.value.id, checked.value.cwd);
+    const made = await workspace.handoff(checked.value.id, checked.value.cwd, { back: checked.value.back });
     return made.error ? sendJson(res, 409, { error: made.error }) : sendJson(res, 200, { id: made.id });
   }
 
@@ -248,6 +255,8 @@ function create(opts) {
     if (look.post(res, pathname, body)) return undefined;
     const worked = work.post(res, pathname, body);
     if (worked) return worked;
+    const dayed = await day.handle('POST', pathname, body);
+    if (dayed) return sendJson(res, dayed.status, dayed.json);
     if (pathname === '/api/send') return send(res, body);
     if (pathname === '/api/new') return newTile(res, body);
     if (pathname === '/api/open') return onTarget(res, body, workspace.open);
@@ -289,6 +298,7 @@ function create(opts) {
     if (look.get(res, url)) return Promise.resolve();
     const worked = work.get(res, url);
     if (worked) return worked;
+    if (pathname === '/api/day') return day.handle('GET', pathname, searchParams).then((made) => sendJson(res, made.status, made.json));
     if (pathname === '/') lookAtPage();
     if (!serveStatic(res, publicDir, pathname, stamp)) sendJson(res, 404, { error: '沒有這一頁' });
     return Promise.resolve();

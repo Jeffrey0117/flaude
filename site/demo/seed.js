@@ -92,6 +92,9 @@ server.on('error', (err) => {
       agy: '我會先問：為什麼部署會被中斷？\n\n如果是**逾時**造成的，換版前檢查只是治標。讓部署可以從中斷的地方接著做，才不會再發生。',
     },
     sessions: [['終端機裡開的那場：圖片壓縮', '再小一點', '好，壓到 200 KB 以內了。'], ['週報草稿', '再短一點', '好，砍到一百字以內了。']],
+    day: ['通知頁改成即時更新，上線', '回完三封客戶信', '? 會員登入要不要拿掉密碼'],
+    outcome: '**結果還沒拿到，做到一半：通知頁已經會即時更新，還沒上線。**\n\n- 做完的：/events 端點、頁面接上、斷線會重連。\n- 還沒做：上線前的測試。\n\n要我現在跑測試然後上線嗎？',
+    choice: '**我的建議：拿掉密碼，只留 email 連結。**\n\n- 只留連結：少一個會忘的東西；代價是每次登入要開信箱。\n- 兩個都留：最不得罪人；代價是兩套都要顧。\n\n決定由你下。',
     tools: { killed: '已終止 PID 18244', math: '公式' },
   };
 
@@ -175,6 +178,9 @@ Ask first: should notifications be kept, or only pushed live?`,
       agy: 'I would first ask why the deploy was cut off.\n\nIf it was a **timeout**, checking before the switch treats the symptom. Make the deploy resumable and it will not happen again.',
     },
     sessions: [['From the terminal: image compression', 'Smaller', 'Done, under 200 KB now.'], ['Weekly report draft', 'Shorter', 'Cut to under a hundred words.']],
+    day: ['Notifications page updates live, shipped', 'Three customer emails answered', '? Drop passwords from member login'],
+    outcome: '**Not there yet, halfway: the notifications page updates live, but it is not shipped.**\n\n- Done: the /events endpoint, the page wired to it, reconnecting after a drop.\n- Left: the tests before shipping.\n\nShall I run the tests and ship it now?',
+    choice: '**My advice: drop passwords and keep the email link only.**\n\n- Link only: one thing fewer to forget; the cost is opening the inbox at every login.\n- Keep both: nobody is put out; the cost is two systems to look after.\n\nThe decision is yours.',
     tools: { killed: 'terminated PID 18244', math: 'formula' },
   };
 
@@ -203,7 +209,7 @@ $$
 
   /** One conversation as the demo starts with it: its saved state, and how the workspace remembers it. */
   function conv(id, { name, slot, chat, items, turns, baggage, era = 0, at, unreadAt = 0, cwd = HOME }) {
-    const state = { cwd, chat, sessionId: chat ? `00000000-0000-4000-8000-00000000000${slot}` : null, started: chat, turns, baggage, lastMsgId: '', era,
+    const state = { cwd, chat, sessionId: `00000000-0000-4000-8000-00000000000${slot}`, started: true, turns, baggage, lastMsgId: '', era,
       blockedUntilTurn: 0, baton: '', items };
     const last = items.map((item) => item.kind).lastIndexOf('user');
     const answer = items.slice(last + 1).find((item) => item.kind === 'text');
@@ -249,10 +255,14 @@ $$
           items: withIds([user(said), say(`**${reply}**`)], `p${at}`) };
       },
       side: t.side,
+      day: t.day,
       /** What the canned Claude says to a sentence. */
       replyTo(text) {
         const sentence = String(text);
+        if (sentence.startsWith('（今天要做的一個決定）')) return { text: t.choice, wait: 700 };
+        if (sentence.startsWith('（今天要')) return { text: t.outcome, wait: 900 };
         if (sentence.includes('請寫一段交接')) return { text: t.handoff, wait: 2200 };
+        if (sentence.includes('請寫一段現況') || sentence.includes('帶回原本那場做事的對話')) return { text: t.handoff, wait: 900 };
         if (sentence.startsWith('（從聊天')) return { text: t.work, wait: 500 };
         if (sentence.includes(t.tools.math) || sentence.includes('公式')) return { text: MATH, wait: 900 };
         return { text: t.streamed, wait: 400 };

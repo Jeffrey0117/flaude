@@ -28,5 +28,14 @@
     return found !== -1 ? found : Math.min(at, Math.max(0, rows.length - 1));
   }
 
-  return { rowsFor, looksLikePath, baseName, keepAt };
+  /**
+   * Alt+G in a chat that was opened to talk a piece of work over: the work it came from is offered first.
+   * @param {{id:string, name:string, cwd:string}|null} back that work conversation, if it is still there
+   */
+  function carryRows(projects, typed, back) {
+    const rows = rowsFor(projects, typed);
+    return back && !String(typed).trim() ? [{ kind: 'back', id: back.id, name: back.name, cwd: back.cwd }].concat(rows) : rows;
+  }
+
+  return { rowsFor, carryRows, looksLikePath, baseName, keepAt };
 });

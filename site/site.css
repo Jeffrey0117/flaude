@@ -211,3 +211,4 @@ footer .small + .small { margin-top: -30px; }
   .fig { padding-inline: 8px; }
   .cmd { gap: 8px; padding: 9px 10px; font-size: 12px; }
 }
+.frame .pic { display: block; width: 100%; height: auto; margin-top: 1.2em; }

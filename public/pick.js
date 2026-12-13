@@ -5,11 +5,15 @@
  */
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
-  const { rowsFor, keepAt } = root.FlaudeProjects;
+  const { carryRows, keepAt } = root.FlaudeProjects;
   const { ago, faceOf } = root.FlaudePreview;
   const { PICK_HINTS } = root.FlaudeKeys;
 
   function rowHtml(row, n, chosen) {
+    if (row.kind === 'back') {
+      return `<div class="row${chosen ? ' on' : ''}" role="option" data-n="${n}"><span class="face plain">↩</span>`
+        + `<div class="rb"><div class="rn">帶回原本那一格：${escapeHtml(row.name)}</div><div class="ru">${escapeHtml(row.cwd)} · 同一場對話接著做，不另開</div></div></div>`;
+    }
     const side = row.kind === 'path' || (row.home && !row.count) ? '' : `<div class="rr"><span class="ago dim">${escapeHtml(ago(row.at, Date.now()))} · ${Number(row.count)} 場</span></div>`;
     return `<div class="row${chosen ? ' on' : ''}${row.home ? ' quiet' : ''}" role="option" data-n="${n}"><span class="face plain">${escapeHtml(row.kind === 'path' ? '+' : row.home ? '~' : faceOf(row.name))}</span>`
       + `<div class="rb"><div class="rn">${escapeHtml(row.kind === 'path' ? '在這個資料夾做事' : row.name)}</div><div class="ru">${escapeHtml(row.cwd)}</div></div>${side}</div>`;
@@ -24,13 +28,14 @@
     let at = 0;
     let loaded = false;
     let onPick = null;
+    let back = null;
 
     const isOpen = () => !$('pick').hidden;
 
     function draw() {
-      rows = rowsFor(all, find.value);
+      rows = carryRows(all, find.value, back);
       at = Math.min(at, Math.max(0, rows.length - 1));
-      const none = !loaded ? '正在找這台電腦做過事的專案…'
+      const none = !loaded && !rows.length ? '正在找這台電腦做過事的專案…'
         : all.length === 0 ? '這台電腦還沒有在哪個專案裡做過事。貼上一個資料夾的路徑，就從那裡開始。' : '沒有符合的專案。貼上資料夾的路徑也可以。';
       $('pick-rows').innerHTML = rows.length ? rows.map((row, n) => rowHtml(row, n, n === at)).join('') : `<div class="none">${none}</div>`;
       const on = $('pick-rows').querySelector('.on');
@@ -44,9 +49,13 @@
       onClose();
     }
 
-    /** @param {{title:string, onPick:(cwd:string)=>void}} what the words on the frame, and what to do with the folder chosen */
-    async function open({ title, onPick: then }) {
+    /**
+     * @param {{title:string, onPick:(cwd:string, row:object)=>void, back?:object|null}} what the words on the frame, what to do
+     *   with the folder chosen, and the work conversation offered first when a chat goes back to where it came from
+     */
+    async function open({ title, onPick: then, back: first = null }) {
       onPick = then;
+      back = first;
       $('pick-cap').textContent = title;
       $('pick').hidden = false;
       find.value = '';
@@ -58,7 +67,7 @@
       if (!isOpen()) return;
       // The list from last time was on screen meanwhile: what is chosen stays the same project.
       const chosen = rows[at] ? rows[at].cwd : '';
-      at = keepAt(rowsFor(all, find.value), chosen, at);
+      at = back && at === 0 ? 0 : keepAt(carryRows(all, find.value, back), chosen, at);
       draw();
     }
 
@@ -67,7 +76,7 @@
       const then = onPick;
       if (!row || !then) return;
       close();
-      then(row.cwd);
+      then(row.cwd, row);
     }
 
     /** @returns {boolean} whether the key was the picker's: while it is up, every key is */

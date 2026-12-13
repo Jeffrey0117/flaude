@@ -102,10 +102,10 @@ test('welcome: each thing ticks off when it is done, and the list is gone for go
 test('keys: Alt+G takes a chat to work; the sheet is grouped by what one wants to do, in plain words', () => {
   assert.deepEqual(actionOf(key('KeyG', { altKey: true })), { name: 'carry' });
   assert.deepEqual(actionOf(key('Enter', { altKey: true, shiftKey: true })), { name: 'work' });
-  assert.deepEqual(KEY_GROUPS.map((group) => group.title), ['說話', 'Claude 問你的時候', '格子', '工作區', '做事', '外觀']);
+  assert.deepEqual(KEY_GROUPS.map((group) => group.title), ['今天', '說話', 'Claude 問你的時候', '格子', '工作區', '做事', '外觀']);
   assert.deepEqual(KEYS, KEY_GROUPS.flatMap((group) => group.rows));
-  assert.ok(KEY_GROUPS[4].rows.some((row) => row.keys === 'Alt+G'));
-  assert.ok(KEY_GROUPS[4].rows.some((row) => row.keys === 'Alt+Shift+Enter' && row.does.includes('專案')));
+  assert.ok(KEY_GROUPS[5].rows.some((row) => row.keys === 'Alt+G'));
+  assert.ok(KEY_GROUPS[5].rows.some((row) => row.keys === 'Alt+Shift+Enter' && row.does.includes('專案')));
   const words = KEYS.concat(HINTS.map(([keys, does]) => ({ keys, does }))).map((row) => row.does).join(' ');
   assert.equal(/session|token|cwd|relay|skill/i.test(words), false);
 });
@@ -166,7 +166,7 @@ test('handoff: only from a chat that has said something and is not in the middle
   assert.deepEqual(await t.ws.handoff('c-h1', 'C:\\code\\shop'), { error: '等它答完，再帶去做事' });
   t.reply(t.procs[0], '答');
   const work = t.ws.newTile({ cwd: 'C:\\code\\shop' });
-  assert.deepEqual(await t.ws.handoff(work, 'C:\\code\\blog'), { error: '這一格已經在做事了' });
+  assert.deepEqual(await t.ws.handoff(work, 'C:\\code\\blog'), { error: '先做幾句，再帶去聊' }, 'from work the key goes the other way');
   assert.deepEqual(await t.ws.handoff('c-nope', 'C:\\code\\blog'), { error: '找不到這場對話' });
 });
 
@@ -176,11 +176,11 @@ test('handoff: when the chat writes nothing usable or takes too long, nothing op
   t.reply(t.procs[0], '答');
   const short = t.ws.handoff('c-h1', 'C:\\code\\shop');
   t.reply(t.procs[0], '好');
-  assert.deepEqual(await short, { error: '沒有整理成功，聊天還在原地，可以再按一次' });
+  assert.deepEqual(await short, { error: '沒有整理成功，對話還在原地，可以再按一次' });
   const waiting = t.ws.handoff('c-h1', 'C:\\code\\shop');
   await new Promise((resolve) => { setTimeout(resolve, 80); });
   const slow = await waiting;
-  assert.deepEqual(slow, { error: '沒有整理成功，聊天還在原地，可以再按一次' });
+  assert.deepEqual(slow, { error: '沒有整理成功，對話還在原地，可以再按一次' });
   assert.equal(t.procs[0].closed, true, 'a round that ran out of time is not left writing into the chat');
   const snap = t.ws.snapshot();
   assert.deepEqual([snap.tiles, snap.convs['c-h1'].mode, snap.items['c-h1'].length], [['c-h1'], 'idle', 2]);
@@ -223,10 +223,13 @@ test('picker: a path copied with its quotes is still a path; the row chosen stay
 
 test('http: taking a chat to work names the chat and an existing folder', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-carry-dir-'));
-  assert.deepEqual(checkCarry({ id: 'c-abc', cwd: dir }), { ok: true, value: { id: 'c-abc', cwd: dir } });
+  assert.deepEqual(checkCarry({ id: 'c-abc', cwd: dir }), { ok: true, value: { id: 'c-abc', cwd: dir, back: false } });
   assert.equal(checkCarry({ id: 'c-abc', cwd: path.join(dir, 'missing') }).ok, false);
   assert.equal(checkCarry({ id: '../x', cwd: dir }).ok, false);
-  assert.equal(checkCarry({ id: 'c-abc' }).ok, false);
+  // With no folder it is the other direction, or back to where a chat came from: the workspace decides which.
+  assert.deepEqual(checkCarry({ id: 'c-abc' }).value, { id: 'c-abc', cwd: '', back: false });
+  assert.deepEqual(checkCarry({ id: 'c-abc', back: true, cwd: 7 }).value, { id: 'c-abc', cwd: '', back: true });
+  assert.equal(checkCarry({ id: 'c-abc', cwd: 7 }).ok, false);
 });
 
 /** Real folders for the clean-list tests, with `tmp` pointed elsewhere so they are not taken for scratch. */

@@ -163,7 +163,7 @@
       if (!bar) return;
       lamp.textContent = Day.barText(bar);
       lamp.classList.toggle('due', Boolean(bar.due));
-      lamp.title = bar.due ? `已經做了 ${bar.due} 小時，按 Alt+J 看一下方向` : '今天（Alt+J）';
+      lamp.title = bar.due ? `已經做了 ${bar.due} 小時，按 Alt+J 看一下方向` : '今天在場多久、拿到幾個結果。點一下看時間（Alt+H）';
     }
 
     /** A sign of the person in this page. Time in other windows cannot be seen from here. */
@@ -185,7 +185,6 @@
     });
     $('day-check').addEventListener('click', () => { if (view && view.check) { at = Face.CHECK_ROW; draw(); say.focus(); } });
     $('day').addEventListener('mousedown', (event) => { if (event.target === $('day')) close(); });
-    lamp.addEventListener('click', () => (isOpen() ? close() : open()));
 
     return { open, close, isOpen, onKey, setBar, toggle: () => (isOpen() ? close() : open()),
       onDay: (bar) => { setBar(bar); soon(); }, onConv: soon };

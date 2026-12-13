@@ -30,6 +30,8 @@ const { createDoor } = require('./lib/door');
 const { readToken } = require('./lib/doortoken');
 const { version } = require('./package.json');
 const Favicon = require('./public/favicon.js');
+const { createWorklog } = require('./lib/worklog');
+const { createTimeRoutes } = require('./lib/timeroutes');
 const { ico } = require('./lib/ico');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry, isConvId } = require('./lib/http');
 
@@ -37,6 +39,7 @@ const HEARTBEAT_MS = 25000;
 // What begins work: turned away while the server is about to be stopped, so no sentence is taken and then cut off.
 const BEGINS_WORK = /^\/(api\/(send|resend|start|fork|takeover|handoff|day\/hand)|door\/v1\/(say|start|day\/hand))$/;
 const MAX_ITEM_ID = 60;
+const TIME_SCAN_MS = 60000;
 // The tab's icon before the page has drawn its own in the theme's colours, and for a browser that asks for an .ico.
 const ICONS = {
   '/favicon.svg': { type: 'image/svg+xml', body: Favicon.svg(Favicon.DEFAULT) },
@@ -134,7 +137,12 @@ function create(opts) {
     return status === 'ok' ? '' : SETUP_HELP[status] || 'Claude Code 還沒準備好';
   };
   const work = createWorkRoutes({ workspace, files: opts.files || createFiles(), models: () => others.names(), setupError });
-  today = createToday({ store, workspace, others, emit, ...optional('now') });
+  // The time record reads Claude Code's own transcripts (every conversation on the machine); without a folder of them
+  // (tests, the demo) the day keeps the time this page saw.
+  const worklog = opts.worklog || (opts.transcriptsDir ? createWorklog({ projectsDir: opts.transcriptsDir, dataDir: opts.dataDir, homeDir, chatDir,
+    ...optional('now'), onChange: () => { if (today) emit('day', today.bar()); } }) : null);
+  today = createToday({ store, workspace, others, emit, ...optional('now'), timeOf: (date) => (worklog ? worklog.spans(date) : null) });
+  const time = createTimeRoutes({ worklog, counts: () => today.bar() });
   const day = createDayRoutes({ today, setupError, checkFolder: (cwd) => checkCwd({ cwd }) });
   door = createDoor({ onBody: (res, body) => asked.set(res, idIn(body)), token: readToken(opts.dataDir), version, started: Date.now(), workspace, today, day, projects, setupError, checkFolder: (cwd) => checkCwd({ cwd }) });
 
@@ -145,6 +153,10 @@ function create(opts) {
   ]).then(() => undefined);
 
   const heartbeat = setInterval(() => { clients.forEach((res) => res.write(': ping\n\n')); door.ping(); }, HEARTBEAT_MS);
+  // The transcripts are looked at again while somebody has the page open; never on a request's time.
+  const timekeeper = setInterval(() => { if (worklog && clients.length > 0) worklog.scan(); }, TIME_SCAN_MS);
+  timekeeper.unref();
+  if (worklog) worklog.scan();
   heartbeat.unref();
 
   // The page is what its files held when this server started (lib/page.js); a tab with another stamp loads itself again.
@@ -370,6 +382,7 @@ function create(opts) {
     const worked = work.get(res, url);
     if (worked) return worked;
     if (pathname === '/api/day') return day.handle('GET', pathname, searchParams).then((made) => sendJson(res, made.status, made.json));
+    if (pathname.startsWith('/api/time')) return time.handle(pathname, searchParams).then((made) => sendJson(res, made.status, made.json));
     if (!serveStatic(res, page, pathname)) sendJson(res, 404, { error: '沒有這一頁' });
     return Promise.resolve();
   }
@@ -389,6 +402,7 @@ function create(opts) {
 
   function close() {
     clearInterval(heartbeat);
+    clearInterval(timekeeper);
     clearInterval(fleet);
     workspace.shutdown();
     door.close();

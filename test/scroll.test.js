@@ -106,7 +106,7 @@ test('bar: the first five numbers are always there, as on Omarchy\'s bar, with a
 test('keys: Alt+L changes the layout as Super+L does in Omarchy, Alt+D the columns; the arrows alone move among tiles', () => {
   assert.deepEqual(actionOf(key('KeyL', { altKey: true })), { name: 'layout' });
   assert.deepEqual(actionOf(key('KeyD', { altKey: true })), { name: 'cols' });
-  assert.equal(actionOf(key('KeyH', { altKey: true })), null);
+  assert.deepEqual(actionOf(key('KeyH', { altKey: true })), { name: 'time' }, 'H is the hours (the time sheet), not a direction');
   assert.equal(actionOf(key('KeyK', { altKey: true })), null);
   assert.deepEqual(actionOf(key('KeyJ', { altKey: true })), { name: 'day' }, "J is the day's sheet, not a direction");
   assert.deepEqual(actionOf(key('ArrowRight', { altKey: true })), { name: 'focus', dir: 'right' });

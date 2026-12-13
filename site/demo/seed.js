@@ -92,6 +92,7 @@ server.on('error', (err) => {
       agy: '我會先問：為什麼部署會被中斷？\n\n如果是**逾時**造成的，換版前檢查只是治標。讓部署可以從中斷的地方接著做，才不會再發生。',
     },
     sessions: [['終端機裡開的那場：圖片壓縮', '再小一點', '好，壓到 200 KB 以內了。'], ['週報草稿', '再短一點', '好，砍到一百字以內了。']],
+    commits: ['fix: 部署腳本等舊版結束再啟動', 'feat: 通知頁即時更新', 'fix: 報表查詢加索引'],
     day: ['通知頁改成即時更新，上線', '回完三封客戶信', '? 會員登入要不要拿掉密碼'],
     outcome: '**結果還沒拿到，做到一半：通知頁已經會即時更新，還沒上線。**\n\n- 做完的：/events 端點、頁面接上、斷線會重連。\n- 還沒做：上線前的測試。\n\n要我現在跑測試然後上線嗎？',
     choice: '**我的建議：拿掉密碼，只留 email 連結。**\n\n- 只留連結：少一個會忘的東西；代價是每次登入要開信箱。\n- 兩個都留：最不得罪人；代價是兩套都要顧。\n\n決定由你下。',
@@ -178,6 +179,7 @@ Ask first: should notifications be kept, or only pushed live?`,
       agy: 'I would first ask why the deploy was cut off.\n\nIf it was a **timeout**, checking before the switch treats the symptom. Make the deploy resumable and it will not happen again.',
     },
     sessions: [['From the terminal: image compression', 'Smaller', 'Done, under 200 KB now.'], ['Weekly report draft', 'Shorter', 'Cut to under a hundred words.']],
+    commits: ['fix: deploy waits for the old version to exit', 'feat: notifications page updates live', 'fix: index for the reports query'],
     day: ['Notifications page updates live, shipped', 'Three customer emails answered', '? Drop passwords from member login'],
     outcome: '**Not there yet, halfway: the notifications page updates live, but it is not shipped.**\n\n- Done: the /events endpoint, the page wired to it, reconnecting after a drop.\n- Left: the tests before shipping.\n\nShall I run the tests and ship it now?',
     choice: '**My advice: drop passwords and keep the email link only.**\n\n- Link only: one thing fewer to forget; the cost is opening the inbox at every login.\n- Keep both: nobody is put out; the cost is two systems to look after.\n\nThe decision is yours.',
@@ -256,6 +258,8 @@ $$
       },
       side: t.side,
       day: t.day,
+      asks: [t.ask, t.sqlAsk].concat(t.sessions.map((one) => one[1])),
+      commits: t.commits,
       /** What the canned Claude says to a sentence. */
       replyTo(text) {
         const sentence = String(text);

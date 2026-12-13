@@ -28,6 +28,8 @@ const app = create({
   relayAt: readNumber('RELAY_AT', undefined),
   batonTimeoutMs: readNumber('BATON_TIMEOUT_MS', undefined),
   askTimeoutMs: readNumber('ASK_TIMEOUT_MS', undefined),
+  // Where Claude Code keeps its transcripts: the time record is read from them.
+  transcriptsDir: path.join(os.homedir(), '.claude', 'projects'),
   // Optional lookup hooks of the person's own; with none, a chat sentence goes as it was typed.
   chatHooks: lookupHooks({ dataDir, setting: setting('LOOKUP_HOOKS') }),
 });

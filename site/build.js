@@ -19,7 +19,7 @@ const ROOT = path.join(__dirname, '..');
 const REPO = 'https://github.com/Jeffrey0117/flaude';
 const COMMAND = 'npx github:Jeffrey0117/flaude';
 // What the workspace and a conversation are made of, and the request checks; the rest of lib/ needs a disk or a process.
-const CORE = ['baggage', 'limits', 'rows', 'queue', 'quota', 'handoff', 'chat', 'claude', 'asks', 'control', 'relay', 'store', 'http', 'conversation', 'others', 'tidy', 'fleet', 'workspace', 'today', 'dayroutes'];
+const CORE = ['baggage', 'limits', 'rows', 'queue', 'quota', 'handoff', 'chat', 'claude', 'asks', 'control', 'relay', 'store', 'http', 'conversation', 'others', 'tidy', 'fleet', 'workspace', 'today', 'dayroutes', 'timeroutes'];
 const GLOBALS = { '../public/md.js': 'FlaudeMd', '../public/preview.js': 'FlaudePreview', '../public/spaces.js': 'FlaudeSpaces', '../public/unread.js': 'FlaudeUnread', '../public/day.js': 'FlaudeDay' };
 
 /** lib/ as one script: each module keeps its own require, answered by the bundle, the page's globals or the shims. */
@@ -64,7 +64,7 @@ function copyDir(from, to) {
 function demoPage(html) {
   return html
     .replace(/(src|href)="\//g, '$1="')
-    .replace('<script src="client.js"></script>', ['seed.js', 'core.js', 'server.js', 'client.js'].map((file) => `<script src="${file}"></script>`).join('\n  '));
+    .replace('<script src="client.js"></script>', ['seed.js', 'core.js', 'hours.js', 'server.js', 'client.js'].map((file) => `<script src="${file}"></script>`).join('\n  '));
 }
 
 /** The light palette for a visitor whose system is light and whose browser runs no script. */
@@ -80,7 +80,7 @@ function build({ out }) {
   fs.writeFileSync(path.join(demo, 'index.html'), demoPage(fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8')));
   fs.writeFileSync(path.join(demo, 'fonts.css'), fs.readFileSync(path.join(ROOT, 'public', 'fonts.css'), 'utf8').replace(/url\(\//g, 'url('));
   fs.writeFileSync(path.join(demo, 'core.js'), bundleCore());
-  ['seed.js', 'server.js'].forEach((file) => fs.copyFileSync(path.join(__dirname, 'demo', file), path.join(demo, file)));
+  ['seed.js', 'hours.js', 'server.js'].forEach((file) => fs.copyFileSync(path.join(__dirname, 'demo', file), path.join(demo, file)));
   // The themes Flaude comes with, as the server would give them: the stylesheet, and the list for the menu.
   const builtIn = createThemes({ builtinDir: path.join(ROOT, 'themes'), dataDir: path.join(out, '.none') });
   const themes = builtIn.css();

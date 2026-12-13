@@ -28,6 +28,7 @@
   const { createOthers } = need('others');
   const { createToday } = need('today');
   const { createDayRoutes } = need('dayroutes');
+  const { createTimeRoutes } = need('timeroutes');
   const http = need('http');
 
   /** A Claude that answers from the seed, streamed a few characters at a time. */
@@ -94,6 +95,8 @@
   today = createToday({ store, workspace, others, emit });
   // A few lines to try the day's sheet on.
   seed.day.forEach((line) => today.add(line));
+  // The time card's figures are made up here: there are no transcripts to read in a browser.
+  const time = createTimeRoutes({ worklog: root.FlaudeDemoHours.create({ asks: seed.asks, commits: seed.commits }), counts: () => today.bar() });
   const day = createDayRoutes({ today, setupError: async () => '', checkFolder: (cwd) => (typeof cwd === 'string' && cwd.trim() ? { ok: true, value: cwd.trim() } : { ok: false, error: '沒有資料夾' }) });
   const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: '' });
 
@@ -178,6 +181,7 @@
     try {
       const input = posting ? JSON.parse(options.body || '{}') : searchParams;
       if (route) return await route(input);
+      if (!posting && pathname.startsWith('/api/time')) { const timed = await time.handle(pathname, input); return { status: timed.status, data: timed.json }; }
       const dayed = await day.handle(posting ? 'POST' : 'GET', pathname, input);
       return dayed ? { status: dayed.status, data: dayed.json } : bad(404, '示範站沒有這個功能');
     } catch (err) { return bad(400, err.message); }

@@ -694,3 +694,41 @@ answers wait unread, as the tab's title counts them. Before the page has run, an
 asks for `/favicon.ico` whatever the page says, the server gives the same picture in Tokyo Night's
 colours: `/favicon.svg`, and an `.ico` holding a PNG that `lib/ico.js` paints with nothing but node's
 zlib. The site's build writes both files beside its pages.
+
+## The time record (Alt+H)
+
+One notion of time everywhere: the bar's item, the day board's hour blocks, "results over hours", the four-hour
+check and the time card all read the same figure.
+
+**Where it comes from.** Claude Code writes every conversation to `~/.claude/projects/<project>/<session>.jsonl`,
+each row with its time. `lib/worklog.js` reads those, so the record covers every conversation on the machine,
+the terminal's too, not only what this page saw. A turn runs from a sentence the person typed (not a tool
+result, not what Claude Code injects, not a subagent's side chain) to the last reply to it, capped at two
+hours: a turn left running longer was most likely left alone. A turn belongs to the day it began.
+
+- **Time present**: every turn's stretch merged, gaps of five minutes or less bridged (the same rules as
+  `public/day.js`). An estimate of how long the person sat there.
+- **AI time**: the turns added up. Conversations side by side each count, so it can exceed the clock.
+- **Turns**, and **commits**: `git log` of that day in the repositories worked in (the person's own, by git's
+  `user.email`), console hidden, four seconds at most, kept for five minutes.
+
+A project is the repository a turn's folder is in (a worktree counts as its repository), else the folder's
+name; the chat folder is "聊天", the home folder "~".
+
+**Cheap.** Only the top-level transcripts are looked at (subagents' are side chains). Each is remembered by
+size and time of change; one that grew is read from the start of its last turn on, not from the top. The
+first scan ever reads only what changed in the last eight days, and leaves out days from before that it would
+know only in part. A scan runs at start and once a minute while a page is open, in the background, one file
+at a time; no request waits for it (`GET /api/time` answers with what is known and says `ready: false` until
+the first scan is through). Days are kept in the data folder (`worklog/<date>.json`) and only added to, so a
+day stays after Claude Code prunes its transcripts.
+
+**The day board** takes its hours from this record when the record has the day (`timeOf` in `lib/today.js`);
+what the page itself saw (keys, pointer) is the fallback, for a machine with no transcripts and for the demo.
+
+**What is shown** (`public/timeface.js`, `public/time.js`; read-only, `lib/timeroutes.js`): the bar's item
+(time present, results done) opens the card on click or Alt+H: four figures, today's eight largest projects
+by AI time with the rest in one row, the last seven days as bars of block characters. `D` opens every
+recorded day, newest first; Enter opens a day: its turns by project with their times and the first line of
+what was asked, then its commits; ← → step to the day before and after. `J` on the card goes to today's
+results (Alt+J as before). The demo shows made-up figures (`site/demo/hours.js`).

@@ -266,3 +266,24 @@ test('day routes: what comes in is checked at the door', async () => {
   const off = createDayRoutes({ today: t.today, setupError: async () => '還沒登入', checkFolder: () => ({ ok: true, value: '' }) });
   assert.deepEqual(await off.handle('POST', '/api/day/hand', { line: 'l-1' }), { status: 409, json: { error: '還沒登入' } });
 });
+
+test('today: with the machine\'s time record, the day\'s hours are that record\'s: one notion of time for the bar, the board and the card', () => {
+  const store = createStore(fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-day-')));
+  const clock = { now: at(D, 12) };
+  const others = createOthers({ emit: () => {} });
+  const ws = { row: () => null, startKept: () => 'c-1' };
+  const spans = { [D]: [[at(D, 9), at(D, 10)], [at(D, 23, 30), at(D, 23, 30) + 60 * 60000]] };
+  const today = createToday({ store, workspace: ws, others, emit: () => {}, now: () => clock.now, timeOf: (date) => spans[date] || null });
+  // What the page saw (a key at noon) no longer counts by itself: the record does.
+  today.seen();
+  assert.equal(today.bar().ms, 2 * 60 * 60000, 'a turn that runs past midnight is the day it began, whole');
+  const view = today.view();
+  assert.equal(view.ms, 2 * 60 * 60000);
+  assert.deepEqual(view.blocks.map((block) => [block.from, block.ms]), [[9, 60 * 60000]]);
+  // A day the record knows nothing of keeps what the page saw.
+  const plain = createToday({ store: createStore(fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-day-'))), workspace: ws, others, emit: () => {}, now: () => clock.now, timeOf: () => null });
+  plain.seen();
+  clock.now += 2 * 60000;
+  plain.seen();
+  assert.equal(plain.bar().ms, 2 * 60000);
+});

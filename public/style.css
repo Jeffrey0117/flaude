@@ -513,3 +513,27 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .carry .cd { flex: none; font-size: calc(12px * var(--z)); color: var(--dim); }
 .carry .cd:hover { color: var(--fg); }
 .msg.user .carried { display: block; margin-bottom: .25em; font-size: .82em; font-weight: 400; color: var(--accent); }
+
+/* The time sheet: four figures, then rows of a name, a bar of blocks and a few words (public/timeface.js). */
+#time .sheet { display: flex; flex-direction: column; width: min(46rem, 94vw); max-height: min(720px, 86vh); outline: none; }
+#time-body { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 26px 14px; font-size: calc(13px * var(--z)); line-height: 1.75; }
+#time-body h3 { display: flex; gap: 1em; align-items: baseline; margin: 1.3em 0 .35em; font-size: inherit; font-weight: 600; color: var(--fg); }
+#time-body h3 i { font-style: normal; font-weight: 400; color: var(--dim); }
+#time-body .tfs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 18px; }
+#time-body .tf { display: flex; flex-direction: column; }
+#time-body .tf b { font-size: calc(22px * var(--z)); font-weight: 600; line-height: 1.3; color: var(--accent); font-variant-numeric: tabular-nums; }
+#time-body .tf i { font-style: normal; color: var(--dim); }
+#time-body .tr { display: grid; grid-template-columns: 9.5em 11.5em 1fr; gap: 0 14px; align-items: baseline; padding: 0 6px; white-space: nowrap; }
+#time-body .tr .tn { overflow: hidden; text-overflow: ellipsis; color: var(--mid); }
+#time-body .tr .tb { color: var(--accent); letter-spacing: -.02em; font-variant-ligatures: none; }
+#time-body .tr .tw { color: var(--dim); font-variant-numeric: tabular-nums; white-space: pre; }
+#time-body .tr.now .tn, #time-body .tr.on .tn { color: var(--fg); font-weight: 600; }
+#time-body .tr[data-date] { cursor: pointer; }
+#time-body .tr.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+#time-body .tt { display: grid; grid-template-columns: 7.5em 1fr; gap: 0 14px; padding: 0 6px; }
+#time-body .tt .th { color: var(--dim); font-variant-numeric: tabular-nums; }
+#time-body .tt .tp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mid); }
+#time-body .tt .tp i { font-style: normal; color: var(--dim); }
+#time-body .tq { margin: 1.1em 0 0; color: var(--dim); }
+#time-keys span { margin-right: 1.2em; }
+#time-keys b { color: var(--accent); font-weight: 500; }

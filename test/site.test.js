@@ -63,7 +63,7 @@ test('site page: every word is in the document itself, and it says plainly that 
 });
 
 test('site build: both languages, the live demo and its files, and nothing that points at the server root', () => {
-  ['index.html', 'en/index.html', 'site.css', 'site.js', '.nojekyll', 'demo/index.html', 'demo/core.js', 'demo/server.js', 'demo/seed.js',
+  ['index.html', 'en/index.html', 'site.css', 'site.js', '.nojekyll', 'demo/index.html', 'demo/core.js', 'demo/server.js', 'demo/hours.js', 'demo/seed.js',
     'demo/client.js', 'demo/vendor/katex.min.js', 'demo/vendor/fonts/JetBrainsMono-Regular.woff2', 'demo/vendor/KATEX-LICENSE']
     .forEach((file) => assert.ok(fs.existsSync(path.join(out, file)), `missing ${file}`));
   assert.match(read('index.html'), /lang="zh-Hant"/);
@@ -97,6 +97,16 @@ test('site demo: the day\'s board works behind the canned Claude: lines are ther
   assert.equal((await get('/api/state')).day.total, board.lines.length + 1);
   assert.equal((await post('/api/day/seen', {})).status, 200);
   assert.equal((await post('/api/day/hand', { line: '../x' })).status, 400);
+  // The time card and the record of a day have figures to show, made up for the demo.
+  const card = await get('/api/time');
+  assert.equal(card.ready, true);
+  assert.ok(card.today.presentMs > 0 && card.today.projects.length > 1 && card.week.length === 7);
+  assert.equal(card.counts.total, board.lines.length + 1);
+  const days = (await get('/api/time/days')).days;
+  assert.equal(days[days.length - 1].date, card.today.date);
+  const opened = (await get(`/api/time/day?date=${card.today.date}`)).record;
+  assert.equal(opened.turns, opened.projects.reduce((sum, one) => sum + one.turns.length, 0));
+  assert.ok(opened.projects[0].turns[0].prompt.length > 0 && opened.commits.length > 0);
 });
 
 test('site demo: Alt+G from a work tile opens a chat beside it, and the chat goes back to the same work', async () => {
@@ -116,7 +126,7 @@ function demoPage(search = '') {
   const page = { location: { search }, crypto: require('crypto').webcrypto, setTimeout, clearTimeout, URL, URLSearchParams, console };
   page.self = page;
   vm.createContext(page);
-  ['md.js', 'preview.js', 'spaces.js', 'day.js', 'seed.js', 'core.js', 'server.js'].forEach((file) => vm.runInContext(read('demo', file), page, { filename: file }));
+  ['md.js', 'preview.js', 'spaces.js', 'day.js', 'seed.js', 'core.js', 'hours.js', 'server.js'].forEach((file) => vm.runInContext(read('demo', file), page, { filename: file }));
   const post = (url, body) => page.fetch(url, { method: 'POST', headers: {}, body: JSON.stringify(body) }).then(async (res) => ({ status: res.status, data: await res.json() }));
   const get = (url) => page.fetch(url).then((res) => res.json());
   return { page, post, get };

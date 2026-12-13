@@ -74,6 +74,9 @@
   const list = self.FlaudeList.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus() });
   const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => (day.isOpen() ? document.getElementById('day-say').focus() : tiles.refocus()) });
   const day = self.FlaudeToday.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus(), pick });
+  // The bar's time item opens the time card; today's results are Alt+J, and one key away from the card.
+  const time = self.FlaudeTime.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(), openBoard: () => day.open() });
+  document.getElementById('day-lamp').addEventListener('click', () => perform({ name: 'time' }));
 
   // The first minute's list of things to try: what has been done is remembered in this browser.
   let welcome = Welcome.read((() => { try { return localStorage.getItem(WELCOME_KEY) || ''; } catch { return ''; } })());
@@ -262,7 +265,7 @@
       onPick: (cwd, row) => post('/api/handoff', row.kind === 'back' ? { id: summary.id, back: true } : { id: summary.id, cwd }).then(done, failed) });
   }
 
-  const sheetUp = () => list.isOpen() || help.isOpen() || type.isOpen() || pick.isOpen() || menu.isOpen() || day.isOpen();
+  const sheetUp = () => list.isOpen() || help.isOpen() || type.isOpen() || pick.isOpen() || menu.isOpen() || day.isOpen() || time.isOpen();
 
   /** What an Alt key asks for. The list closes first when the key is about the tiles. */
   /** Alt+I: the other models are asked what they think: of what stands in the line, or of Claude's last answer. Claude is not asked. */
@@ -287,6 +290,8 @@
 
   function perform(action) {
     if (pick.isOpen() || menu.isOpen()) return;
+    if (action.name === 'time') { if (!list.isOpen() && !day.isOpen()) { help.close(); type.close(); time.toggle(); } return; }
+    if (time.isOpen()) return;
     if (action.name === 'day') { if (!list.isOpen()) { help.close(); type.close(); day.toggle(); } return; }
     if (day.isOpen()) return;
     if (action.name === 'list') { help.close(); type.close(); list.toggle(); if (list.isOpen()) did('list'); return; }
@@ -319,7 +324,7 @@
   function onKey(event) {
     const inField = /^(TEXTAREA|INPUT)$/.test(document.activeElement ? document.activeElement.tagName : '');
     if (help.isOpen() && event.key === 'Escape') { event.preventDefault(); help.close(); tiles.refocus(); return; }
-    if (list.onKey(event) || pick.onKey(event) || menu.onKey(event) || day.onKey(event)) { event.preventDefault(); return; }
+    if (list.onKey(event) || pick.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event)) { event.preventDefault(); return; }
     const action = actionOf(event);
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }

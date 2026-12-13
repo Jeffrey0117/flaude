@@ -29,14 +29,14 @@
     function summary() {
       const today = brief(0);
       return { ready: true, scannedAt: now(), week: week(),
-        today: { ...today, commits: commits.length, projects: projectsOf(turnsOf(0)).map((one) => ({ name: one.name, ms: one.ms, turns: one.turns.length })) } };
+        today: { ...today, commits: commits.length, unattended: { aiMs: 48 * MIN, turns: 7 }, projects: projectsOf(turnsOf(0)).map((one) => ({ name: one.name, ms: one.ms, turns: one.turns.length })) } };
     }
     async function record(date) {
       const back = [0, 1, 2, 3, 4, 5, 6].find((n) => brief(n).date === date);
       if (back === undefined || !PRESENT[6 - back]) return null;
       const made = brief(back);
       const d = new Date(midnight(back));
-      return { ...made, title: `${d.getMonth() + 1}/${d.getDate()} 週${'日一二三四五六'[d.getDay()]}`, projects: projectsOf(turnsOf(back)),
+      return { ...made, unattended: { aiMs: (back === 0 ? 48 : 20) * MIN, turns: back === 0 ? 7 : 3 }, title: `${d.getMonth() + 1}/${d.getDate()} 週${'日一二三四五六'[d.getDay()]}`, projects: projectsOf(turnsOf(back)),
         commits: commits.map((subject, i) => ({ hash: `d${i}`, at: midnight(back) + (10 + i) * H + 12 * MIN, subject, project: i % 2 ? 'reports' : 'webshop' })) };
     }
     return { summary, record, days: () => week().filter((one) => one.presentMs > 0), spans: () => null, scan: async () => undefined };

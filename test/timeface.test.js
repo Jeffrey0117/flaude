@@ -58,3 +58,13 @@ test('the card names the eight projects with the most time and adds the rest up 
   assert.ok(html.includes('p7') && !html.includes('p8'));
   assert.match(html, /其他 3 個[\s\S]*33m {2}6 回合/);
 });
+
+test('what ran with nobody there is one quieter line, on the card and in a day; nothing is said when there was none', () => {
+  const today = { date: '2026-03-10', presentMs: H, aiMs: 2 * H, turns: 5, commits: 1, projects: [{ name: 'webshop', ms: 2 * H, turns: 5 }], unattended: { aiMs: 3 * H + 5 * MIN, turns: 40 } };
+  const card = Face.cardHtml({ ready: true, today, week: [] }, { done: 0, total: 0 });
+  assert.match(card, /class="tq auto">沒有人在場時另外跑了 40 回合，AI 做了 3h05（排程、hook、其他程式叫的）/);
+  assert.ok(card.indexOf('在場') < card.indexOf('沒有人在場時'), 'the person\'s figures come first');
+  assert.doesNotMatch(Face.cardHtml({ ready: true, today: { ...today, unattended: { aiMs: 0, turns: 0 } }, week: [] }, { done: 0, total: 0 }), /沒有人在場時/);
+  const record = Face.recordHtml({ date: '2026-03-10', title: '3/10 週二', presentMs: 0, aiMs: 0, turns: 0, projects: [], commits: [], unattended: { aiMs: 30 * MIN, turns: 2 } });
+  assert.match(record, /沒有人在場時另外跑了 2 回合，AI 做了 30m/);
+});

@@ -28,6 +28,12 @@
   const figure = (label, value) => `<span class="tf"><b>${escapeHtml(String(value))}</b><i>${escapeHtml(label)}</i></span>`;
   const row = (cls, name, blocks, words, attrs = '') => `<div class="${cls}"${attrs}><span class="tn">${escapeHtml(name)}</span><span class="tb">${escapeHtml(blocks)}</span><span class="tw">${escapeHtml(words)}</span></div>`;
 
+  /** What ran with nobody there (a schedule, a hook, another program's call): said once, quietly, after the person's own figures. */
+  function autoLine(unattended) {
+    if (!unattended || !unattended.turns) return '';
+    return `<p class="tq auto">${escapeHtml(`沒有人在場時另外跑了 ${unattended.turns} 回合，AI 做了 ${Day.span(unattended.aiMs)}（排程、hook、其他程式叫的）`)}</p>`;
+  }
+
   /**
    * @param {{ready:boolean, today:object, week:object[]}} summary what GET /api/time answers
    * @param {{done:number, total:number}} counts the day's results
@@ -48,7 +54,7 @@
       one.presentMs ? `${Day.span(one.presentMs).padStart(5)}  AI ${Day.span(one.aiMs)}` : '')).join('');
     const rate = Day.rate(counts.done, today.presentMs);
     const results = `結果 ${counts.done}/${counts.total}${rate ? ` · 每小時 ${rate} 個` : ''}`;
-    return `${head}<h3>今天的專案<i>照 AI 做的時間排</i></h3>${projects}<h3>最近七天<i>在場時間</i></h3>${days}<p class="tq">${escapeHtml(results)}</p>`;
+    return `${head}<h3>今天的專案<i>照 AI 做的時間排</i></h3>${projects}<h3>最近七天<i>在場時間</i></h3>${days}<p class="tq">${escapeHtml(results)}</p>${autoLine(today.unattended)}`;
   }
 
   /** @param {object[]} days every recorded day, oldest first  @param {number} at which row is chosen, counted from the newest */
@@ -67,7 +73,7 @@
       + project.turns.map((turn) => `<div class="tt"><span class="th">${clock(turn.start)}–${clock(turn.end)}</span><span class="tp">${escapeHtml(turn.prompt)}</span></div>`).join('')).join('');
     const commits = record.commits.length ? `<h3>commit<i>${record.commits.length} 個</i></h3>`
       + record.commits.map((one) => `<div class="tt"><span class="th">${clock(one.at)}</span><span class="tp"><i>${escapeHtml(one.project)}</i> ${escapeHtml(one.subject)}</span></div>`).join('') : '';
-    return head + projects + commits;
+    return head + projects + commits + autoLine(record.unattended);
   }
 
   return { bar, cardHtml, daysHtml, recordHtml, dayName };

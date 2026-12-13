@@ -15,7 +15,10 @@ const MIN = 60000;
 const D = '2026-03-10';
 const at = (h, m = 0, date = D) => { const [y, mo, d] = date.split('-').map(Number); return new Date(y, mo - 1, d, h, m).getTime(); };
 const iso = (ms) => new Date(ms).toISOString();
-const user = (ms, text, more = {}) => JSON.stringify({ type: 'user', timestamp: iso(ms), cwd: 'C:\\code\\webshop', message: { role: 'user', content: text }, ...more });
+// A sentence a person typed in a terminal, as Claude Code 2.1.346 writes it down.
+const user = (ms, text, more = {}) => JSON.stringify({ type: 'user', timestamp: iso(ms), cwd: 'C:\\code\\webshop', entrypoint: 'cli', promptSource: 'typed', turnOrigin: 'human', origin: { kind: 'human' }, message: { role: 'user', content: text }, ...more });
+// One that a program sent (`claude -p`: a hook, a schedule, an SDK caller; Flaude's own tiles are written down the same way).
+const sent = (ms, text, more = {}) => user(ms, text, { entrypoint: 'sdk-cli', promptSource: 'sdk', turnOrigin: 'sdk', origin: undefined, rowSource: 'local', ...more });
 const reply = (ms, tools = []) => JSON.stringify({ type: 'assistant', timestamp: iso(ms), message: { content: [{ type: 'text', text: '好' }].concat(tools.map((name) => ({ type: 'tool_use', name }))) } });
 const toolResult = (ms) => JSON.stringify({ type: 'user', timestamp: iso(ms), message: { content: [{ type: 'tool_result', content: 'ok' }] } });
 
@@ -81,10 +84,11 @@ function setup() {
     if (args[0] === 'log') return [`${'a'.repeat(40)}\t${Math.floor(at(9, 10) / 1000)}\tfix: deploy`, `${'b'.repeat(40)}\t${Math.floor(at(10, 0, '2026-03-09') / 1000)}\tyesterday's`].join('\n');
     return null;
   };
-  const make = () => createWorklog({ projectsDir, dataDir, now: () => now, git, homeDir: 'C:\\Users\\me', chatDir: 'C:\\Users\\me\\.flaude\\chat' });
+  const own = [];
+  const make = () => createWorklog({ projectsDir, dataDir, now: () => now, git, homeDir: 'C:\\Users\\me', chatDir: 'C:\\Users\\me\\.flaude\\chat', owns: (sessionId) => own.includes(sessionId) });
   const file = (name) => path.join(projectsDir, 'C--code-webshop', `${name}.jsonl`);
   const write = (name, lines, mtime) => { fs.writeFileSync(file(name), `${lines.join('\n')}\n`); if (mtime) fs.utimesSync(file(name), mtime / 1000, mtime / 1000); };
-  return { make, file, write, calls, dataDir, setNow: (ms) => { now = ms; } };
+  return { make, file, write, calls, dataDir, own, setNow: (ms) => { now = ms; } };
 }
 
 test('worklog: a scan reads every transcript on the machine into days; a turn belongs to the day it began', async () => {
@@ -218,4 +222,61 @@ test('worklog: a folder git could not place is asked about again by the next ser
   fs.utimesSync(path.join(t.dataDir, 'worklog', 'index.json'), 1000, 1000);
   await log.scan();
   assert.equal(fs.statSync(path.join(t.dataDir, 'worklog', 'index.json')).mtimeMs, 1000000, `was ${before}`);
+});
+
+test('who began a turn: a person at a terminal, or a program; rows without the newer marks are told by how the session was started', () => {
+  const { turns } = turnsOf([
+    user(at(9, 0), '我打的'), reply(at(9, 5)),
+    sent(at(9, 10), '排程送的'), reply(at(9, 12)),
+    user(at(9, 20), '從手機遙控打的', { entrypoint: 'remote-control', promptSource: 'sdk' }), reply(at(9, 21)),
+    user(at(9, 30), '另一個 Claude 傳來的', { promptSource: undefined, turnOrigin: undefined, origin: undefined, rowSource: 'recorded' }), reply(at(9, 31)),
+    user(at(9, 40), '舊版寫的', { promptSource: undefined, turnOrigin: undefined, origin: undefined }), reply(at(9, 41)),
+    user(at(9, 50), '舊版的程式送的', { entrypoint: 'sdk-cli', promptSource: undefined, turnOrigin: undefined, origin: undefined }), reply(at(9, 51)),
+  ]);
+  assert.deepEqual(turns.map((turn) => turn.human), [true, false, true, false, true, false]);
+});
+
+test('worklog: the figures are the person\'s own; what ran with nobody there is counted apart', async () => {
+  const t = setup();
+  // A terminal conversation, a Flaude tile (sent by a program, but the person typed it there), and a scheduled run.
+  t.write('11111111-aaaa', [user(at(9, 0), '終端機裡打的'), reply(at(9, 20))]);
+  t.write('22222222-bbbb', [sent(at(9, 30), '在 Flaude 的格子裡打的'), reply(at(9, 50))]);
+  t.write('33333333-cccc', [sent(at(3, 0), '半夜排程跑的'), reply(at(4, 0)), sent(at(9, 40), 'hook 叫的'), reply(at(9, 45))]);
+  t.own.push('22222222-bbbb');
+  const log = t.make();
+  await log.scan();
+  const day = log.day(D);
+  assert.deepEqual(day.turns.map((turn) => [turn.prompt, turn.by]), [['半夜排程跑的', 'auto'], ['終端機裡打的', 'you'], ['在 Flaude 的格子裡打的', 'you'], ['hook 叫的', 'auto']]);
+  assert.equal(day.presentMs, 40 * MIN, 'nobody sat there from three to four');
+  assert.equal(day.aiMs, 40 * MIN);
+  assert.deepEqual(log.spans(D), [[at(9, 0), at(9, 20)], [at(9, 30), at(9, 50)]]);
+  const sum = log.summary();
+  assert.deepEqual([sum.today.presentMs, sum.today.aiMs, sum.today.turns], [40 * MIN, 40 * MIN, 2]);
+  assert.deepEqual(sum.today.unattended, { aiMs: 65 * MIN, turns: 2 });
+  assert.deepEqual(sum.today.projects.map((one) => [one.name, one.turns]), [['webshop', 2]]);
+  assert.deepEqual(sum.week[6], { date: D, presentMs: 40 * MIN, aiMs: 40 * MIN, turns: 2 });
+  const record = await log.record(D);
+  assert.deepEqual(record.projects[0].turns.map((turn) => turn.prompt), ['終端機裡打的', '在 Flaude 的格子裡打的']);
+  assert.deepEqual(record.unattended, { aiMs: 65 * MIN, turns: 2 });
+  // A day with unattended runs only is still a recorded day, with nothing of the person's in it.
+  t.write('44444444-dddd', [sent(at(3, 0, '2026-03-09'), '昨天半夜'), reply(at(3, 30, '2026-03-09'))]);
+  await log.scan();
+  assert.equal(log.spans('2026-03-09'), null);
+  assert.deepEqual([log.day('2026-03-09').presentMs, (await log.record('2026-03-09')).unattended.turns], [0, 1]);
+});
+
+test('worklog: a record made before turns were told apart is read again, and what cannot be read again counts as before', async () => {
+  const t = setup();
+  t.write('11111111-aaaa', [sent(at(9, 0), '排程送的'), reply(at(9, 20))]);
+  fs.mkdirSync(path.join(t.dataDir, 'worklog'), { recursive: true });
+  const stat = fs.statSync(t.file('11111111-aaaa'));
+  // What the first version left: the file marked as read, its turn kept without saying who began it, and a day whose transcript is gone.
+  fs.writeFileSync(path.join(t.dataDir, 'worklog', 'index.json'), JSON.stringify({ files: { [t.file('11111111-aaaa')]: { size: stat.size, mtimeMs: Math.floor(stat.mtimeMs), offset: 0, title: '' } }, places: {} }));
+  fs.writeFileSync(path.join(t.dataDir, 'worklog', `${D}.json`), JSON.stringify({ date: D, turns: [{ id: `11111111-aaaa:${at(9, 0)}`, session: '11111111', project: 'webshop', root: '', start: at(9, 0), end: at(9, 20), prompt: '排程送的' }] }));
+  fs.writeFileSync(path.join(t.dataDir, 'worklog', '2026-03-01.json'), JSON.stringify({ date: '2026-03-01', turns: [{ id: 'gone:1', session: 'gone', project: 'webshop', root: '', start: at(9, 0, '2026-03-01'), end: at(9, 30, '2026-03-01'), prompt: '以前的' }] }));
+  const log = t.make();
+  await log.scan();
+  assert.deepEqual(log.day(D).turns.map((turn) => turn.by), ['auto']);
+  assert.equal(log.day(D).presentMs, 0);
+  assert.equal(log.day('2026-03-01').presentMs, 30 * MIN);
 });

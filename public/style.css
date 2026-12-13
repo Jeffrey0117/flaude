@@ -541,3 +541,4 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #time-body .tq { margin: 1.1em 0 0; color: var(--dim); }
 #time-keys span { margin-right: 1.2em; }
 #time-keys b { color: var(--accent); font-weight: 500; }
+#time-body .tq.auto { color: var(--faint); font-size: calc(12px * var(--z)); }

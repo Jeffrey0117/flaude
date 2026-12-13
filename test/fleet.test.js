@@ -366,3 +366,11 @@ test('sessions: a record says whether its last round ran to its end', () => {
   assert.equal(endedTurn([user('問'), said('end_turn'), { type: 'assistant', isSidechain: true, message: { content: [], stop_reason: 'tool_use' } }]), true);
   assert.equal(endedTurn([]), false);
 });
+
+test('the workspace knows which Claude Code sessions are its own conversations', async () => {
+  const t = setup();
+  await t.ws.send('c-1', { text: '一' });
+  t.claude.reply(t.claude.procs[0], '好', UUID);
+  assert.equal(t.ws.ownsSession(UUID), true);
+  assert.equal(t.ws.ownsSession(OTHER), false);
+});

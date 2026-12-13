@@ -727,6 +727,17 @@ hours: a turn left running longer was most likely left alone. A turn belongs to 
 - **Turns**, and **commits**: `git log` of that day in the repositories worked in (the person's own, by git's
   `user.email`), console hidden, four seconds at most, kept for five minutes.
 
+**Whose turn it was.** The figures are the person's own. A turn is theirs when they typed it at a terminal
+or over remote control (Claude Code marks each sentence: `turnOrigin: "human"`, `origin.kind: "human"`;
+rows from before the marks count when the session was started as `cli` and the row was not passed on by
+another Claude), or when it was said in one of this Flaude's own conversations: a tile runs `claude -p`, so
+claude writes its sentences down as a program's (`sdk`), and only the workspace knows they were typed
+(`ownsSession`). Everything else a program sent (a hook, a schedule, an SDK caller, another Flaude's tiles)
+ran with nobody there: it is kept (`by: 'auto'`), left out of time present, AI time, the turn count, the
+projects and the day board's hours, and added up apart as one quieter line (`unattended`: turns and AI
+time). A day file from before the two were told apart is read again from the transcripts; a turn that
+cannot be read again counts as the person's, as it did.
+
 A project is the repository a turn's folder is in (a worktree counts as its repository), else the folder's
 name; the chat folder is "聊天", the home folder "~".
 

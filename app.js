@@ -144,6 +144,8 @@ function create(opts) {
   // The time record reads Claude Code's own transcripts (every conversation on the machine); without a folder of them
   // (tests, the demo) the day keeps the time this page saw.
   const worklog = opts.worklog || (opts.transcriptsDir ? createWorklog({ projectsDir: opts.transcriptsDir, dataDir: opts.dataDir, homeDir, chatDir,
+    // What is said in a tile reaches claude as a program's sentence; the workspace knows which sessions are its own.
+    owns: (sessionId) => workspace.ownsSession(sessionId),
     ...optional('now'), onChange: () => { if (today) emit('day', today.bar()); } }) : null);
   today = createToday({ store, workspace, others, emit, ...optional('now'), timeOf: (date) => (worklog ? worklog.spans(date) : null) });
   const time = createTimeRoutes({ worklog, counts: () => today.bar() });

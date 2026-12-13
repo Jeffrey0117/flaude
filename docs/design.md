@@ -714,6 +714,26 @@ depended on: a version in the path, plain names, a client in examples/ that the 
   reads the inbox on connecting.
 - "Quiet" counts Flaude's own conversations. Sessions in a terminal are in the list and not in this.
 
+## Test copies (2026-12-14)
+
+A Flaude on any data folder other than the default `~/.flaude` (`FLAUDE_DATA_DIR` set elsewhere; `server.js`
+and `bin/flaude.js` resolve it the same way) is a test or development copy, and it cannot touch the person's
+real conversations (`lib/copy.js`). It happened: a test copy's list offered one of the owner's terminal
+sessions, and Enter there began to take it over.
+
+- **Nothing outside is listed or read.** The copy's Claude Code records are its own conversations' only:
+  `sessions.list()` is empty and `sessions.load()` answers only for a session one of its conversations owns.
+  No session is seen running outside (`running.list()` is empty), so the bar counts none and nothing is ended.
+- **The server refuses, not the page.** `POST /api/takeover`, `/api/open`, `/api/fork`, `/api/send` and
+  `/api/resend` for a session id that is not the copy's own answer 403 with a sentence saying this is a test
+  copy, before any lookup; the take-over itself is replaced by one that refuses.
+- **No real transcripts for the time record** unless `FLAUDE_TRANSCRIPTS_DIR` names a folder.
+- **Its own door token.** Each copy makes `door.token` in its own data folder; the main copy's is never read.
+- **`FLAUDE_REAL_SESSIONS=1`** opens a copy to the outside sessions again, for testing take-over on purpose.
+- The main copy on `~/.flaude` behaves exactly as before. Seen on a copy: the list sheet held only its own
+  chat; a take-over of a well-formed session id came back 403; with the setting, `/api/list` had 23 outside
+  sessions (5 running) again.
+
 ## The `!` line (2026-12-14)
 
 As in Claude Code's terminal: in a **work** tile, a line that starts with `!` is not sent to Claude. The rest is

@@ -11,9 +11,10 @@ const { createWorkspace } = require('./lib/workspace');
 const { createSessions } = require('./lib/sessions');
 const { createRunning } = require('./lib/running');
 const { createTakeover } = require('./lib/takeover');
+const { walledSessions, NOTHING_RUNNING, NO_TAKEOVER, WALLED } = require('./lib/copy');
 const { createProjects } = require('./lib/projects');
 const { projectNamed, writeChatPrompt } = require('./lib/chatprompt');
-const { spawnClaude, checkClaude } = require('./lib/claude');
+const { spawnClaude, checkClaude, isUuid } = require('./lib/claude');
 const { createScout } = require('./lib/chat');
 const { detectModels } = require('./lib/models');
 const { RELAY_AT } = require('./lib/baggage');
@@ -37,6 +38,8 @@ const { ico } = require('./lib/ico');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry, isConvId } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
+// What reaches a Claude Code session by its id: refused outright in a walled copy for one not its own.
+const REACHES_OUT = /^\/api\/(takeover|open|fork|send|resend)$/;
 // The longest `!` command line taken.
 const MAX_COMMAND = 4000;
 // How often the chat prompt's list of project names is written again.
@@ -107,7 +110,11 @@ function create(opts) {
 
   const others = createOthers({ emit, timeoutMs: opts.askTimeoutMs, resting: store.loadRest(), onRest: store.saveRest });
   const optional = (key) => (opts[key] ? { [key]: opts[key] } : {});
-  const running = opts.running || createRunning();
+  // A test or development copy (lib/copy.js) sees no session outside Flaude: none listed, read or ended.
+  const walled = opts.walled === true;
+  let owns = () => false;
+  const running = walled ? NOTHING_RUNNING : opts.running || createRunning();
+  const realSessions = opts.sessions || createSessions();
   // A chat is started with the chat prompt and the names of the projects (lib/chatprompt.js), kept fresh below.
   let chatPrompt = '';
   const startClaude = opts.spawnClaude || spawnClaude;
@@ -116,9 +123,9 @@ function create(opts) {
     emit,
     store,
     others,
-    sessions: opts.sessions || createSessions(),
+    sessions: walled ? walledSessions(realSessions, (sessionId) => owns(sessionId)) : realSessions,
     running,
-    takeover: opts.takeover || createTakeover({ running }),
+    takeover: walled ? NO_TAKEOVER : opts.takeover || createTakeover({ running }),
     saveBaton: store.saveBaton,
     relayAt: opts.relayAt === undefined ? RELAY_AT : opts.relayAt,
     homeDir,
@@ -133,6 +140,7 @@ function create(opts) {
     ...optional('idleMs'),
     ...optional('runShell'),
   });
+  owns = (sessionId) => workspace.ownsSession(sessionId);
   // The chat folder is Flaude's own, not somewhere to work.
   const projects = opts.projects || createProjects({ exclude: [chatDir], home: homeDir, nearby: true });
   const namePrompt = () => writeChatPrompt(opts.dataDir, projects).then((file) => { chatPrompt = file; });
@@ -369,6 +377,9 @@ function create(opts) {
     if (pathname === '/api/rest') return rest(res, body);
     asked.set(res, idIn(body));
     if (look.post(res, pathname, body)) return undefined;
+    // A walled copy says plainly why a session from outside cannot be taken over, opened or forked here.
+    const outsider = [body.id, body.conv].find((id) => isUuid(id) && !workspace.ownsSession(id));
+    if (walled && REACHES_OUT.test(pathname) && outsider) return sendJson(res, 403, { error: WALLED });
     const worked = work.post(res, pathname, body);
     if (worked) return worked;
     const dayed = await day.handle('POST', pathname, body);

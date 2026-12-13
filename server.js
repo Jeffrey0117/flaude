@@ -6,6 +6,7 @@ const path = require('path');
 const { create } = require('./app');
 const { lookupHooks } = require('./lib/chat');
 const { projectsDir } = require('./lib/sessions');
+const { copyOf } = require('./lib/copy');
 
 /** FLAUDE_X, or the older KE_X name. */
 function setting(name) {
@@ -24,13 +25,16 @@ function readNumber(name, fallback) {
 const port = readNumber('PORT', 4497);
 const dataDir = setting('DATA_DIR') || path.join(os.homedir(), '.flaude');
 const pidFile = path.join(dataDir, 'flaude.pid');
+// Not on ~/.flaude: a test or development copy, walled off from the sessions outside Flaude (lib/copy.js).
+const copy = copyOf({ dataDir, env: process.env });
 const app = create({
   dataDir,
+  walled: !copy.outside,
   relayAt: readNumber('RELAY_AT', undefined),
   batonTimeoutMs: readNumber('BATON_TIMEOUT_MS', undefined),
   askTimeoutMs: readNumber('ASK_TIMEOUT_MS', undefined),
-  // Where Claude Code keeps its transcripts: the time record is read from them.
-  transcriptsDir: projectsDir(),
+  // Where Claude Code keeps its transcripts: the time record is read from them. A copy reads none unless given a folder.
+  transcriptsDir: copy.main ? projectsDir() : setting('TRANSCRIPTS_DIR') || undefined,
   // Optional lookup hooks of the person's own; with none, a chat sentence goes as it was typed.
   chatHooks: lookupHooks({ dataDir, setting: setting('LOOKUP_HOOKS') }),
 });

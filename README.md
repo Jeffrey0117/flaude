@@ -167,7 +167,9 @@ Or clone it: `git clone https://github.com/Jeffrey0117/flaude && cd flaude && np
 | Setting | Default | Meaning |
 |---|---|---|
 | `FLAUDE_PORT` | 4497 | the port |
-| `FLAUDE_DATA_DIR` | `~/.flaude` | where the workspace, conversations, batons and the log are kept |
+| `FLAUDE_DATA_DIR` | `~/.flaude` | where the workspace, conversations, batons and the log are kept; any other folder makes a test copy that cannot see sessions outside Flaude |
+| `FLAUDE_REAL_SESSIONS` | off | `1` lets a test copy list and take over sessions outside Flaude again |
+| `FLAUDE_TRANSCRIPTS_DIR` | none | for a test copy: the Claude Code transcripts its time record reads (the main copy reads Claude Code's own) |
 | `FLAUDE_RELAY_AT` | 250000 | baggage (tokens) at which a conversation is relayed; `0` turns it off |
 | `FLAUDE_LOOKUP_HOOKS` | none | optional lookup hooks for chat tiles, see below |
 

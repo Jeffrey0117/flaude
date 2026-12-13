@@ -8,7 +8,7 @@
  * streaming into it and what is typed in its line stays there.
  */
 (function (root) {
-  const { arrange, firstFor, neighbour, swapped, placeOf } = root.FlaudeLayout;
+  const { arrange, firstFor, pointerMoved, neighbour, swapped, placeOf } = root.FlaudeLayout;
   const { at, allTiles, step, bar: barOf, modeOf, withMode, nextLayout, nextCols } = root.FlaudeSpaces;
   // Wide enough that the wallpaper is seen between the tiles.
   const GAP = 12;
@@ -63,6 +63,8 @@
     }
 
     function draw() {
+      // Whatever was just opened, closed, moved or focused: the pointer has not moved since.
+      anchor = pointer;
       firsts = { ...firsts, [space]: firstFor(firsts[space] || 0, order.indexOf(focus), order.length, mode().cols) };
       holder.classList.toggle('row', mode().layout === 'scroll');
       const placed = rects();
@@ -79,6 +81,21 @@
     function tell() {
       post('/api/layout', { space, tiles: order, focus, full, visible: doc.visibilityState === 'visible' }).catch((err) => onNotice(err.message));
     }
+
+    // Focus follows the pointer, as in a tiling window manager: the tile the pointer moves into is the focused one.
+    // Only a real move of the pointer counts (public/layout.js), measured from where it was when focus was last set.
+    let pointer = null;
+    let anchor = null;
+    const busyElsewhere = () => sheetUp() || Boolean(doc.querySelector('.tile .menu:not([hidden]), .tile .confirm:not([hidden])'))
+      || !doc.getSelection().isCollapsed;
+    holder.addEventListener('mousemove', (event) => {
+      pointer = { x: event.clientX, y: event.clientY };
+      if (anchor === null) { anchor = pointer; return; }
+      const el = event.target.closest ? event.target.closest('.tile') : null;
+      const id = el ? Object.keys(tiles).find((one) => tiles[one].el === el) : '';
+      if (!id || id === focus || !pointerMoved(anchor, pointer, event.buttons) || busyElsewhere()) return;
+      setFocus(id);
+    });
 
     function setFocus(id, { say = true } = {}) {
       if (!tiles[id] || !order.includes(id)) return;

@@ -57,9 +57,17 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   click on it changes the layout; a click on another goes there. Dots as before. The foot keeps the
   key hints and the notice.
 - **Layouts.** Each workspace is `tiling` (dwindle) or `scroll` (Hyprland's scrolling layout):
-  full-height columns in a row, `cols` (1, 2 or 3; 2 to begin with) to a screen. The row slides only
-  as far as it takes to bring the focused column into view (`firstFor`); where it has slid to is the
-  page's own and is worked out again after a reload. Fewer tiles than `cols` share the whole width
+  full-height columns in a row, `cols` (1, 2 or 3; 2 to begin with) to a screen. The columns stand in
+  screenfuls (two to a screen: [1 2] [3 4]) and the view shows the one that holds the focused column
+  (`firstFor`), so a tile is always found in the same place and going 4 → 3 moves nothing while 3 → 2
+  turns the view with 2 on the right. The last screenful ends at the last column rather than standing
+  half empty (five tiles: [1 2] [3 4] [4 5]). The turn is a slide (off under reduced motion). (It used
+  to slide only as far as needed, which put the focused tile at the left edge on every move.)
+- **Focus follows the pointer**, as in a tiling window manager: the tile the pointer moves into is
+  focused, in both layouts. Only a real move counts (`pointerMoved`: four pixels from where the pointer
+  was when anything was last drawn, no button down), so a layout shifting under a still pointer does
+  not take focus, a keyboard move is not undone, and a selection drag is left alone; nothing happens
+  while a sheet or a tile's menu is open or while text is selected. Fewer tiles than `cols` share the whole width
   (Hyprland would leave the rest empty; a lone conversation in half a page reads worse). A column off
   the screen stays laid out (`off`: out of sight and out of reach, not `hidden`), so an answer keeps
   streaming into it; the server counts an answer read only in the focused tile of the workspace in

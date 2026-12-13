@@ -39,12 +39,17 @@
     return Array.from({ length: count }, (_, i) => ({ x: (i - first) * w, y: 0, w, h: box.h, hidden: false, off: i < first || i >= first + shown }));
   }
 
-  /** The column at the left edge once the focused one is in view: the row moves no further than it has to. */
+  /**
+   * The column at the left edge. The columns stand in screenfuls (two to a screen: [1 2] [3 4]) and the view
+   * shows the one that holds the focused column, so a tile is always found in the same place and the view
+   * turns a screenful at a time. The last screenful is not left half empty: it ends at the last column.
+   * @param {number} prev where the view stood; it stays there (as far as it can) when nothing is focused
+   */
   function firstFor(prev, focus, count, cols) {
     const shown = Math.max(1, Math.min(count, cols));
     const last = Math.max(0, count - shown);
     if (focus < 0) return clamp(prev, 0, last);
-    return clamp(clamp(prev, focus - shown + 1, focus), 0, last);
+    return Math.min(Math.floor(focus / shown) * shown, last);
   }
 
   /**
@@ -57,6 +62,17 @@
     }
     if (layout === 'scroll') return columns(count, box, { first, cols });
     return dwindle(count, box).map((rect) => ({ ...rect, hidden: false }));
+  }
+
+  const POINTER_STEP = 4;
+  /**
+   * Whether the pointer has really moved since `anchor` (where it was when focus was last set), with no button
+   * down. A layout that shifts under a still pointer, a tremble, and a drag are not moves.
+   * @param {{x:number, y:number}|null} anchor  @param {{x:number, y:number}} pos  @param {number} buttons
+   */
+  function pointerMoved(anchor, pos, buttons) {
+    if (!anchor || buttons) return false;
+    return Math.abs(pos.x - anchor.x) + Math.abs(pos.y - anchor.y) >= POINTER_STEP;
   }
 
   const overlap = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 1;
@@ -96,5 +112,5 @@
     return at === -1 ? '' : `${at + 1}/${order.length}`;
   }
 
-  return { dwindle, columns, firstFor, arrange, neighbour, swapped, placeOf, isSingle, NARROW };
+  return { dwindle, columns, firstFor, pointerMoved, arrange, neighbour, swapped, placeOf, isSingle, NARROW };
 });

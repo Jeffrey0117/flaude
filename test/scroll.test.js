@@ -31,16 +31,29 @@ test('scroll: fewer columns than asked for share the whole width', () => {
   assert.deepEqual(columns(0, BOX, { first: 0, cols: 2 }), []);
 });
 
-test('scroll: the row moves only as far as it takes to bring the focused column into view', () => {
-  assert.equal(firstFor(0, 0, 5, 2), 0);
-  assert.equal(firstFor(0, 1, 5, 2), 0, 'already in view: nothing moves');
-  assert.equal(firstFor(0, 2, 5, 2), 1, 'past the right edge: one column along');
-  assert.equal(firstFor(1, 4, 5, 2), 3);
-  assert.equal(firstFor(3, 1, 5, 2), 1, 'past the left edge: it becomes the first');
-  assert.equal(firstFor(3, 4, 5, 3), 2, 'no empty space is left after the last column');
+test('scroll: tiles keep their places in screenfuls; the view shows the screenful that holds the focused one', () => {
+  const inView = (focus, count, cols) => { const first = firstFor(0, focus, count, cols); return Array.from({ length: Math.min(count, cols) }, (_, i) => first + i + 1); };
+  // Four tiles, two to a screen: [1 2] [3 4]. Going left from 4, nothing moves until 2, and then 2 is on the right.
+  assert.deepEqual(inView(3, 4, 2), [3, 4]);
+  assert.deepEqual(inView(2, 4, 2), [3, 4], '4 to 3: nothing moves');
+  assert.deepEqual(inView(1, 4, 2), [1, 2], '3 to 2: the view turns, and 2 is on the right');
+  assert.deepEqual(inView(0, 4, 2), [1, 2]);
+  assert.deepEqual(inView(2, 4, 2), [3, 4], 'and back: 3 is on the left');
+  // Where the view stood before does not matter: a tile is always found in the same place.
+  assert.equal(firstFor(3, 1, 5, 2), firstFor(0, 1, 5, 2));
+  // The last screenful is not left half empty: the last tile is at the right edge with its neighbours.
+  assert.deepEqual(inView(4, 5, 2), [4, 5]);
+  assert.deepEqual(inView(3, 5, 2), [3, 4]);
+  assert.deepEqual(inView(6, 7, 3), [5, 6, 7]);
+  assert.deepEqual(inView(4, 7, 3), [4, 5, 6]);
+  assert.deepEqual(inView(2, 7, 3), [1, 2, 3]);
+  // One to a screen, fewer tiles than columns, none at all, no focus.
+  assert.deepEqual(inView(2, 3, 1), [3]);
+  assert.deepEqual(inView(1, 2, 3), [1, 2]);
   assert.equal(firstFor(4, 0, 1, 2), 0);
-  assert.equal(firstFor(2, 2, 3, 1), 2);
   assert.equal(firstFor(7, -1, 0, 2), 0);
+  assert.equal(firstFor(2, -1, 5, 2), 2, 'nothing focused: the view stays where it was');
+  assert.equal(firstFor(9, -1, 5, 2), 3);
 });
 
 test('scroll: the page arranges by the layout of the workspace; filled or narrow, one tile shows in either', () => {
@@ -139,4 +152,15 @@ test('http: a mode names a layout, a number of columns, or both; and may name it
   assert.equal(checkMode({ cols: 4 }).ok, false);
   assert.equal(checkMode({ cols: '2' }).ok, false);
   assert.equal(checkMode({ n: 10, cols: 2 }).ok, false);
+});
+
+test('focus follows the pointer only when the pointer itself has moved, and not in the middle of a drag', () => {
+  const { pointerMoved } = require('../public/layout.js');
+  const at = { x: 100, y: 100 };
+  assert.equal(pointerMoved(at, { x: 100, y: 100 }, 0), false, 'the layout shifted under a still pointer');
+  assert.equal(pointerMoved(at, { x: 102, y: 101 }, 0), false, 'a tremble is not a move');
+  assert.equal(pointerMoved(at, { x: 106, y: 100 }, 0), true);
+  assert.equal(pointerMoved(at, { x: 100, y: 95 }, 0), true);
+  assert.equal(pointerMoved(at, { x: 300, y: 100 }, 1), false, 'a button is down: a selection is being dragged');
+  assert.equal(pointerMoved(null, { x: 300, y: 100 }, 0), false, 'first sight of the pointer: where it rests is not a move');
 });

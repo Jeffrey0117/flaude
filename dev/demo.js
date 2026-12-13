@@ -1,0 +1,269 @@
+/**
+ * A Flaude that talks to nobody: canned conversation, canned streaming reply, canned side answers.
+ * For working on the page (and taking screenshots) without spending a single Claude token.
+ *
+ *   node dev/demo.js            → http://127.0.0.1:4498, three tiles, two more conversations in the list
+ *   node dev/demo.js 4498 300   → same, with a 300-message conversation to check it stays quick
+ *   node dev/demo.js 4498 0 missing|login|empty|solo → first-run sentences, a new Flaude, a machine with no other model
+ */
+const crypto = require('crypto');
+const http = require('http');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { create } = require('../app');
+
+const port = Number(process.argv[2]) || 4498;
+const bulk = Number(process.argv[3]) || 0;
+const flavour = process.argv[4] || '';
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-demo-'));
+
+const REPLY_1 = `**找到了：是 port 被舊的程序佔住，不是程式壞掉。**新版其實有起來，但它要的 3000 還握在上一版手上，所以每次啟動都直接退出，PM2 才會一直重開。
+
+## 看到了什麼
+
+| 項目 | 現在 | 應該是 |
+|---|---|---|
+| port 3000 | 舊版 PID 18244 握著 | 新版 |
+| 重啟次數 | 47 次 / 10 分鐘 | 0 |
+| 記憶體 | 61 MB（舊版） | 約 60 MB |
+| 最後一次成功部署 | 12 天前 | 今天 |
+
+## 為什麼會這樣
+
+- 上一次部署在**關舊版之前**就被中斷，舊版變成沒人管的孤兒。
+- PM2 的清單裡沒有它，所以 \`pm2 delete\` 清不掉。
+  - 清單上看起來一切正常，這就是為什麼之前一直查不到。
+- 新版啟動時沒檢查 port，直接丟 \`EADDRINUSE\` 然後退出。
+
+要修的只有一行，讓它在啟動失敗時把原因講清楚：
+
+\`\`\`js
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(\`port \${port} 被佔用，先找出是誰：netstat -ano | findstr :\${port}\`);
+  }
+  process.exit(1);
+});
+\`\`\`
+
+舊的那個程序我還沒動。它是 12 天前留下來的，目前沒有任何流量進去。要我現在把它停掉、讓新版接手嗎？`;
+
+const REPLY_2 = `**停掉了，新版已經接手，網站回應正常。**我只停了 PID 18244 那一個，其他都沒碰。
+
+1. 停掉孤兒程序，3000 立刻空出來。
+2. PM2 下一次重試就成功，重啟次數停在 48。
+3. 連續打了 5 次首頁，都是 200，平均 38 ms。
+
+之後同樣的事不會再無聲發生：啟動失敗會直接在 log 第一行說是誰佔了 port。`;
+
+const STREAMED = `**可以，而且值得做：部署腳本在換版前先確認舊版真的關了。**現在的順序是「起新的 → 關舊的」，中間只要斷一次就會留下孤兒。
+
+| 做法 | 多花的時間 | 擋得住孤兒嗎 |
+|---|---|---|
+| 換版前檢查 port | 約 0.2 秒 | 擋得住 |
+| 每天掃一次孤兒 | 0 | 事後才發現 |
+
+我會選第一個，改動只在部署腳本裡，大概十行。要我直接改嗎？`;
+
+const SIDE = {
+  codex: '同意 Claude 的判斷，補一點：\n\n- 檢查 port 之外，建議同時比對**程序的啟動時間**，避免誤判成別的服務。\n- `netstat` 在 Windows 上偶爾會慢，逾時要設。\n\n每天掃孤兒可以留著當第二道，但不該是唯一一道。',
+  agy: '我會先問：為什麼部署會被中斷？\n\n如果是**逾時**造成的，換版前檢查只是治標。把部署逾時拉長，或讓部署可以從中斷的地方接著做，才不會再發生。',
+};
+
+// A sentence with 公式 in it gets formulas back, slowly; one with 額度 finds codex out of quota.
+const MATH = `**公式解是 $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$。**判別式 $\\Delta = b^2 - 4ac$ 決定有幾個實根。
+
+$$
+x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}
+$$
+
+- $\\Delta > 0$：兩個相異實根
+- $\\Delta = 0$：重根 $x = -\\frac{b}{2a}$
+
+順帶一提，歐拉恆等式 \\(e^{i\\pi} + 1 = 0\\) 把 $e$、$i$、$\\pi$ 放在一起；這跟 NT$350 或 $5 and $10 的錢字號無關。`;
+const QUOTA = 'You\'ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 11:59 PM.';
+const sideAnswer = ({ name, prompt }) => new Promise((resolve, reject) => {
+  const sentence = prompt.slice(prompt.lastIndexOf('## 使用者這一句'));
+  if (name === 'codex' && sentence.includes('額度')) { setTimeout(() => reject(new Error(QUOTA)), 600); return; }
+  const slow = sentence.includes('公式');
+  setTimeout(() => resolve(slow ? MATH : SIDE[name]), slow ? 5000 : name === 'codex' ? 900 : 1500);
+});
+
+const user = (text) => ({ kind: 'user', text });
+const tool = (name, summary, result) => ({ kind: 'tool', name, summary, detail: JSON.stringify({ command: summary }, null, 2), result });
+const say = (text, first = true) => ({ kind: 'text', text, first });
+
+function seedItems() {
+  const filler = Array.from({ length: bulk }, (_, i) => (i % 2 === 0
+    ? user(`第 ${i / 2 + 1} 個問題：這段為什麼比較慢？`)
+    : say(`**因為每次都重讀整個檔案。**第 ${(i + 1) / 2} 次看的結果一樣：\n\n- 讀檔 \`${120 + i} ms\`\n- 解析 \`${30 + (i % 7)} ms\`\n\n改成只讀新增的部分就好。`)));
+  const before = [
+    user('網站又掛了，幫我看一下部署為什麼一直失敗'),
+    tool('Bash', 'pm2 list', 'web  errored  restarts: 47'),
+    tool('Bash', 'pm2 logs web --lines 30 --nostream', 'Error: listen EADDRINUSE: address already in use :::3000'),
+    tool('Bash', 'netstat -ano | findstr :3000', 'TCP  0.0.0.0:3000  LISTENING  18244'),
+    tool('Read', 'server.js', 'const server = app.listen(port);'),
+    say(REPLY_1),
+  ];
+  const after = [
+    user('> 要我現在把它停掉、讓新版接手嗎？\n\n停，然後確認網站是好的'),
+    tool('Bash', 'taskkill /F /PID 18244', '成功: 已終止 PID 18244 的處理程序。'),
+    tool('Bash', 'curl -s -o NUL -w "%{http_code} %{time_total}" http://127.0.0.1:3000/', '200 0.038'),
+    say(REPLY_2),
+  ];
+  const all = filler.map((item) => ({ ...item, era: 0 })).concat(before.map((item) => ({ ...item, era: 0 })),
+    [{ kind: 'line', relay: true, text: '已接力 · 行李 31 萬 → 9 萬', era: 1 }], after.map((item) => ({ ...item, era: 1 })));
+  return all.map((item, i) => ({ ...item, id: `d${i}` }));
+}
+
+/** A claude that answers every message with the same text, a few characters at a time. */
+function fakeClaude({ onRow }) {
+  let n = 0;
+  const send = (text) => {
+    n += 1;
+    const id = `demo_${n}`;
+    const slow = String(text).includes('公式');
+    const packing = String(text).includes('請寫一段交接');
+    const reply = slow ? MATH : packing ? HANDOFF : String(text).startsWith('（從聊天') ? WORK_REPLY : STREAMED;
+    const wait = slow ? 3000 : packing ? 2500 : 400;
+    const chunks = reply.match(/[\s\S]{1,6}/g);
+    onRow({ type: 'system', subtype: 'init', session_id: 'demo' });
+    chunks.forEach((text, i) => setTimeout(() => onRow({ type: 'stream_event', api_message_id: id,
+      event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } } }), wait + i * 25));
+    setTimeout(() => {
+      onRow({ type: 'assistant', message: { id, content: [{ type: 'text', text: reply }], usage: { input_tokens: 96000 + n * 4000 } } });
+      onRow({ type: 'result', is_error: false, result: reply });
+    }, wait + 50 + chunks.length * 25);
+  };
+  return { pid: 0, send, interrupt: () => {}, close: () => {} };
+}
+
+// What a chat writes when its conclusion is taken to a project, and how the work conversation begins.
+const HANDOFF = `要做什麼：把推訊息給瀏覽器的方式定成 SSE，接到現有的通知頁上。
+
+已經決定的：
+- 用 SSE，不用 WebSocket：只有伺服器往瀏覽器推，瀏覽器要說話用一般的 POST。
+- 斷線讓瀏覽器自己重連，不另外寫連線管理。
+
+步驟：
+1. 在伺服器加一個 /events 端點，回 text/event-stream。
+2. 通知頁用 EventSource 接，收到就更新清單。
+3. 測一次斷線重連。
+
+動手前先問：通知要不要留紀錄，還是只推當下的。`;
+
+const WORK_REPLY = `**收到，先看通知頁現在怎麼拿資料，再加 /events。**動手前先確認一件事：通知要不要留紀錄，還是只推當下的？`;
+
+const CHAT_REPLY = `**用 SSE 就好，不需要 WebSocket。**你只有伺服器往瀏覽器推，瀏覽器要說話用一般的 POST。
+
+- SSE 走的是普通 HTTP，斷線瀏覽器會自己重連。
+- WebSocket 要多一套連線管理，換來的雙向你用不到。
+
+除非之後要做多人同時編輯，那時候再換。`;
+
+const SQL_REPLY = `**慢在少一個索引：\`orders.created_at\` 每次都整張表掃。**加上去之後同一句從 3.1 秒變 40 毫秒。
+
+| 做法 | 之前 | 之後 |
+|---|---|---|
+| 沒有索引 | 3.1 秒 | – |
+| 加 \`created_at\` 索引 | – | 40 毫秒 |
+
+要我順便把另外兩個報表也檢查一遍嗎？`;
+
+// A long reply in Traditional Chinese with everything a reply can hold: for judging the type (flavour `type`).
+const TYPE_REPLY = `**快取放在反向代理那一層最划算：同一個網址回的內容一樣，就不該每次都叫 Node 重新組一遍。**現在首頁每次請求都跑一次資料庫查詢，其實一小時才變一次。
+
+先講結論之外的三件事，讀起來要像一篇文章，不是一份報表。中文和 English 混排的時候，字的大小、粗細和行距要像同一個人寫的；標點（，、。：；「」）不能把一行撐得鬆鬆的。
+
+## 三種做法
+
+| 做法 | 第一次 | 之後 | 資料變了怎麼辦 |
+|---|---|---|---|
+| 不快取 | 420 ms | 420 ms | 立刻看到 |
+| 代理層快取 60 秒 | 420 ms | **3 ms** | 最多等 60 秒 |
+| build 成靜態檔 | 0 ms | 0 ms | 要重新 build |
+
+## 怎麼做
+
+1. 在 \`router.js\` 幫 GET 加上 \`Cache-Control: public, max-age=60\`。
+2. 反向代理看到這個標頭就把回應留 60 秒，期間不再往後面送。
+3. 後台存檔時打一次 \`/api/purge\`，不用等 60 秒。
+
+\`\`\`js
+// router.js
+function cached(handler, seconds = 60) {
+  return async (req, res) => {
+    res.setHeader('Cache-Control', \`public, max-age=\${seconds}\`);
+    return handler(req, res); // 0O 1lI |{}[]() => != === ──┼──
+  };
+}
+\`\`\`
+
+- **省下來的**：53 個站一天約 18 萬次請求，九成五不用再進 Node。
+- **要小心的**：登入後的頁面不能快取，網址裡帶 \`?token=\` 的也不行。
+  - 判斷方式：有 \`Cookie\` 或 \`Authorization\` 就直接略過。
+
+> 一句話：內容不常變、每個人看到的都一樣，就讓代理層回，不要叫醒 Node。
+
+要我先在 reels-site 上試，量一天再決定要不要全部套用嗎？`;
+
+const HOUR = 3600000;
+// Projects for the picker: real folders (a work tile needs one), under the demo's own data.
+const project = (name) => { const dir = path.join(dataDir, 'code', name); fs.mkdirSync(dir, { recursive: true }); return dir; };
+const PROJECTS = [['webshop', 0.4, 31], ['reports', 5, 12], ['members', 26, 86], ['notes', 72, 4], ['landing-page', 200, 9]]
+  .map(([name, hours, count]) => ({ cwd: project(name), name, at: Date.now() - hours * HOUR, count }));
+const quiet = ['missing', 'login', 'empty'].includes(flavour);
+const home = os.homedir();
+const withIds = (items, tag) => items.map((item, i) => ({ era: 0, ...item, id: `${tag}${i}` }));
+/** One conversation as the demo starts with it: its saved state, and how the workspace remembers it. */
+function seedConv(id, { name, slot, chat, items, turns, baggage, era = 0, at = Date.now(), unreadAt = 0, cwd = home }) {
+  // A chat has been talked in, so its conclusion can be taken to a project.
+  const state = { cwd, chat, sessionId: chat ? crypto.randomUUID() : null, started: chat, turns, baggage, lastMsgId: '', era, blockedUntilTurn: 0, baton: '', items };
+  fs.mkdirSync(path.join(dataDir, 'convs'), { recursive: true });
+  fs.writeFileSync(path.join(dataDir, 'convs', `${id}.json`), JSON.stringify(state));
+  const last = items.map((item) => item.kind).lastIndexOf('user');
+  const answer = items.slice(last + 1).find((item) => item.kind === 'text');
+  return [id, { name, title: '', slot, at, unreadAt, sessionIds: [], summary: { cwd, chat, turns, baggage, level: baggage >= 200000 ? 'yellow' : 'ok',
+    relay: '', era, relayAt: 250000, sessionId: '', empty: false, said: last === -1 ? '' : items[last].text,
+    reply: answer ? answer.text.split('\n')[0].replace(/\*\*|`/g, '') : '', waiting: false } }];
+}
+
+if (!quiet) {
+  const convs = Object.fromEntries([
+    seedConv('c-web', { name: '部署一直失敗', slot: 0, chat: false, cwd: project('webshop'), items: seedItems(), turns: 14, baggage: 92000, era: 1 }),
+    seedConv('c-sse', { name: 'SSE 還是 WebSocket', slot: 1, chat: true, turns: 1, baggage: 7400,
+      items: withIds([user('推訊息給瀏覽器，SSE 跟 WebSocket 選哪個'), say(CHAT_REPLY)], 's') }),
+    seedConv('c-sql', { name: '這個 SQL 為什麼跑三秒', slot: 2, chat: false, cwd: project('reports'), turns: 12, baggage: 214000,
+      items: withIds([user('這個 SQL 為什麼跑三秒'), tool('Bash', 'EXPLAIN ANALYZE SELECT …', 'Seq Scan on orders  (actual time=3104.2)'), say(SQL_REPLY)], 'q') }),
+    seedConv('c-readme', { name: '把 README 寫得像人話', slot: 3, chat: true, turns: 6, baggage: 31000, at: Date.now() - 20 * 60000, unreadAt: Date.now() - 3 * 60000,
+      items: withIds([user('幫我把 README 寫得像人話'), say('**改好了，開頭三行就講完它是什麼、給誰用、怎麼開始。**原本的安裝步驟移到後面。')], 'r') }),
+    seedConv('c-login', { name: '登入改成 email 連結', slot: 4, chat: false, cwd: project('members'), turns: 86, baggage: 188000, at: Date.now() - 5 * HOUR,
+      items: withIds([user('把登入改成用 email 連結，不要密碼'), say('**做完了，舊的密碼登入還留著當備用。**寄信走原本的寄信服務，連結 15 分鐘失效。')], 'l') }),
+  ]);
+  const typeOnly = Object.fromEntries([seedConv('c-type', { name: '首頁要不要加快取', slot: 0, chat: true, turns: 3, baggage: 21000,
+    items: withIds([user('首頁每次都查資料庫，要不要加快取？加在哪一層'), say(TYPE_REPLY)], 't') })]);
+  fs.writeFileSync(path.join(dataDir, 'workspace.json'), JSON.stringify(flavour === 'type'
+    ? { tiles: ['c-type'], focus: 'c-type', full: false, workDir: home, convs: typeOnly }
+    : { tiles: ['c-web', 'c-sse', 'c-sql'], focus: 'c-web', full: false, workDir: home, convs }));
+}
+
+const names = flavour === 'solo' ? [] : ['codex', 'agy'];
+const app = create({
+  dataDir,
+  relayAt: 250000,
+  spawnClaude: fakeClaude,
+  checkClaude: async () => (flavour === 'missing' || flavour === 'login' ? flavour : 'ok'),
+  detectModels: async () => ({ names, ask: sideAnswer }),
+  sessions: { list: async () => SESSIONS, load: async () => null },
+  projects: { list: async () => (flavour === 'empty' ? [] : PROJECTS) },
+});
+
+const SESSIONS = [
+  { id: '22222222-2222-4222-8222-222222222222', title: '終端機裡開的那場：圖片壓縮', cwd: path.join(os.homedir(), 'code', 'reports'), at: Date.now() - 26 * HOUR, turns: 12, baggage: 68000, level: 'ok', said: '這個 SQL 為什麼跑三秒', reply: '慢在少一個索引。' },
+  { id: '33333333-3333-4333-8333-333333333333', title: '週報草稿', cwd: path.join(os.homedir(), 'code', 'notes'), at: Date.now() - 3 * 24 * HOUR, turns: 31, baggage: 371000, level: 'red', said: '再短一點', reply: '好，砍到一百字以內了。' },
+];
+
+http.createServer(app.handler).listen(port, '127.0.0.1', () => {
+  process.stdout.write(`flaude demo: http://127.0.0.1:${port}\n`);
+});

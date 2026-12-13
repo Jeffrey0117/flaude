@@ -1,0 +1,101 @@
+/**
+ * The project picker: the folders this machine has worked in, most recent first, so starting work never
+ * needs a path typed. Type to narrow, Enter to work there; a pasted path still works. The most recent
+ * project is chosen to begin with, so Enter alone is "back to what I was doing".
+ */
+(function (root) {
+  const { escapeHtml } = root.FlaudeMd;
+  const { rowsFor, keepAt } = root.FlaudeProjects;
+  const { ago, faceOf } = root.FlaudePreview;
+  const { PICK_HINTS } = root.FlaudeKeys;
+
+  function rowHtml(row, n, chosen) {
+    const side = row.kind === 'path' || (row.home && !row.count) ? '' : `<div class="rr"><span class="ago dim">${escapeHtml(ago(row.at, Date.now()))} · ${Number(row.count)} 場</span></div>`;
+    return `<div class="row${chosen ? ' on' : ''}${row.home ? ' quiet' : ''}" role="option" data-n="${n}"><span class="face plain">${escapeHtml(row.kind === 'path' ? '+' : row.home ? '~' : faceOf(row.name))}</span>`
+      + `<div class="rb"><div class="rn">${escapeHtml(row.kind === 'path' ? '在這個資料夾做事' : row.name)}</div><div class="ru">${escapeHtml(row.cwd)}</div></div>${side}</div>`;
+  }
+
+  /** @param {{get:Function, onNotice:(message:string)=>void, onClose:()=>void}} deps */
+  function create(doc, { get, onNotice, onClose }) {
+    const $ = (id) => doc.getElementById(id);
+    const find = $('pick-find');
+    let all = [];
+    let rows = [];
+    let at = 0;
+    let loaded = false;
+    let onPick = null;
+
+    const isOpen = () => !$('pick').hidden;
+
+    function draw() {
+      rows = rowsFor(all, find.value);
+      at = Math.min(at, Math.max(0, rows.length - 1));
+      const none = !loaded ? '正在找這台電腦做過事的專案…'
+        : all.length === 0 ? '這台電腦還沒有在哪個專案裡做過事。貼上一個資料夾的路徑，就從那裡開始。' : '沒有符合的專案。貼上資料夾的路徑也可以。';
+      $('pick-rows').innerHTML = rows.length ? rows.map((row, n) => rowHtml(row, n, n === at)).join('') : `<div class="none">${none}</div>`;
+      const on = $('pick-rows').querySelector('.on');
+      if (on) on.scrollIntoView({ block: 'nearest' });
+    }
+
+    function close() {
+      if (!isOpen()) return;
+      $('pick').hidden = true;
+      onPick = null;
+      onClose();
+    }
+
+    /** @param {{title:string, onPick:(cwd:string)=>void}} what the words on the frame, and what to do with the folder chosen */
+    async function open({ title, onPick: then }) {
+      onPick = then;
+      $('pick-cap').textContent = title;
+      $('pick').hidden = false;
+      find.value = '';
+      at = 0;
+      draw();
+      find.focus();
+      try { all = (await get('/api/projects')).projects; } catch (err) { onNotice(err.message); }
+      loaded = true;
+      if (!isOpen()) return;
+      // The list from last time was on screen meanwhile: what is chosen stays the same project.
+      const chosen = rows[at] ? rows[at].cwd : '';
+      at = keepAt(rowsFor(all, find.value), chosen, at);
+      draw();
+    }
+
+    function choose() {
+      const row = rows[at];
+      const then = onPick;
+      if (!row || !then) return;
+      close();
+      then(row.cwd);
+    }
+
+    /** @returns {boolean} whether the key was the picker's: while it is up, every key is */
+    function onKey(event) {
+      if (!isOpen()) return false;
+      if (event.key === 'Escape') { if (find.value) { find.value = ''; at = 0; draw(); } else close(); return true; }
+      if (event.key === 'Enter' && !event.isComposing) { choose(); return true; }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        at = rows.length ? (at + (event.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length : 0;
+        draw();
+        return true;
+      }
+      // Typing goes to the line; an Alt key meant for the tiles behind goes nowhere.
+      return event.altKey;
+    }
+
+    find.addEventListener('input', () => { at = 0; draw(); });
+    $('pick-rows').addEventListener('click', (event) => {
+      const el = event.target.closest('.row');
+      if (!el) return;
+      at = Number(el.dataset.n);
+      choose();
+    });
+    $('pick').addEventListener('mousedown', (event) => { if (event.target === $('pick')) close(); });
+    $('pick-keys').innerHTML = PICK_HINTS.map(([keys, does]) => `<span><b>${escapeHtml(keys)}</b> ${escapeHtml(does)}</span>`).join('');
+
+    return { open, close, isOpen, onKey };
+  }
+
+  root.FlaudePick = { create };
+})(self);

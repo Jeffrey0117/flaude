@@ -1,0 +1,49 @@
+{
+  "name": "flaude",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Claude Code out of the terminal: a tiled, keyboard-driven browser front-end for your own Claude Code install. Unofficial.",
+  "license": "MIT",
+  "homepage": "https://jeffrey0117.github.io/flaude/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jeffrey0117/flaude.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Jeffrey0117/flaude/issues"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "ai",
+    "cli",
+    "terminal",
+    "browser",
+    "tiling",
+    "developer-tools"
+  ],
+  "main": "app.js",
+  "bin": {
+    "flaude": "bin/flaude.js"
+  },
+  "files": [
+    "app.js",
+    "server.js",
+    "bin",
+    "lib",
+    "public",
+    "README.md",
+    "README.zh-TW.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "stop": "node bin/flaude.js stop",
+    "demo": "node dev/demo.js",
+    "test": "node --test",
+    "site": "node site/serve.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,14 @@
+/*
+ * The faces that come with Flaude, so the page does not depend on what a machine has installed.
+ * JetBrains Mono (the face Omarchy ships with) and IBM Plex Mono, both under the SIL Open Font
+ * License: public/vendor/fonts/*-OFL.txt. Only the weights the page uses. A face is fetched only
+ * when something on the page is set in it.
+ */
+@font-face { font-family: "Flaude JetBrains Mono"; font-weight: 400; font-display: swap; src: url(/vendor/fonts/JetBrainsMono-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Flaude JetBrains Mono"; font-weight: 500; font-display: swap; src: url(/vendor/fonts/JetBrainsMono-Medium.woff2) format("woff2"); }
+@font-face { font-family: "Flaude JetBrains Mono"; font-weight: 600; font-display: swap; src: url(/vendor/fonts/JetBrainsMono-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: "Flaude JetBrains Mono"; font-weight: 700; font-display: swap; src: url(/vendor/fonts/JetBrainsMono-Bold.woff2) format("woff2"); }
+@font-face { font-family: "Flaude Plex Mono"; font-weight: 400; font-display: swap; src: url(/vendor/fonts/IBMPlexMono-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Flaude Plex Mono"; font-weight: 500; font-display: swap; src: url(/vendor/fonts/IBMPlexMono-Medium.woff2) format("woff2"); }
+@font-face { font-family: "Flaude Plex Mono"; font-weight: 600; font-display: swap; src: url(/vendor/fonts/IBMPlexMono-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: "Flaude Plex Mono"; font-weight: 700; font-display: swap; src: url(/vendor/fonts/IBMPlexMono-Bold.woff2) format("woff2"); }

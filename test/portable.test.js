@@ -1,0 +1,136 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { summarize, transcriptItems, typedText, createSessions } = require('../lib/sessions');
+const { codexArgs, agyArgs, findCodex, lastError } = require('../lib/models');
+const { readAuthStatus } = require('../lib/claude');
+const { createOthers } = require('../lib/others');
+const { checkSessionId, checkCwd } = require('../lib/http');
+
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+const user = (content, extra = {}) => ({ type: 'user', cwd: 'C:\\proj', message: { role: 'user', content }, ...extra });
+const say = (id, content, tokens) => ({ type: 'assistant', cwd: 'C:\\proj',
+  message: { id, content, usage: tokens ? { input_tokens: 5, cache_read_input_tokens: tokens } : undefined } });
+
+// Shapes taken from a real transcript (claude 2.1.346).
+const ROWS = [
+  user('<local-command-caveat>not typed</local-command-caveat>', { isMeta: true }),
+  user('<command-name>/model</command-name>'),
+  user('幫我看一下部署為什麼失敗\n第二行'),
+  say('m1', [{ type: 'thinking', thinking: '' }], 60000),
+  say('m1', [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'pm2 logs', description: 'Read the logs' } }], 60000),
+  user([{ type: 'tool_result', tool_use_id: 't1', content: 'EADDRINUSE', is_error: true }]),
+  say('m2', [{ type: 'text', text: '**port 被佔了**。' }], 61000),
+  user([{ type: 'text', text: '<system-reminder>hook</system-reminder>' }, { type: 'text', text: '那怎麼辦' }]),
+  { ...say('m9', [{ type: 'text', text: 'subagent talk' }], 999999), isSidechain: true },
+  say('m3', [{ type: 'text', text: '換一個 port。' }], 62000),
+  user('（這一句是 Flaude 自動送的，不是使用者說的。）請寫一根接力棒'),
+];
+
+test('sessions: only what a person typed counts as typed', () => {
+  assert.equal(typedText(ROWS[0]), '');
+  assert.equal(typedText(ROWS[1]), '');
+  assert.equal(typedText(ROWS[2]), '幫我看一下部署為什麼失敗\n第二行');
+  assert.equal(typedText(ROWS[5]), '');
+  assert.equal(typedText(ROWS[7]), '那怎麼辦');
+  assert.equal(typedText(ROWS[10]), '');
+});
+
+test('sessions: summary — title is the first thing typed, turns and baggage as the status line counts them', () => {
+  assert.deepEqual(summarize(ROWS), { title: '幫我看一下部署為什麼失敗', cwd: 'C:\\proj', turns: 3, baggage: 62005, level: 'ok' });
+  assert.deepEqual(summarize([]), { title: '', cwd: '', turns: 0, baggage: 0, level: 'ok' });
+});
+
+test('sessions: a transcript becomes the items of the page, tool results attached, subagents and relay sentences left out', () => {
+  const items = transcriptItems(ROWS);
+  assert.deepEqual(items.map((it) => it.kind), ['user', 'tool', 'text', 'user', 'text']);
+  assert.deepEqual([items[1].name, items[1].summary, items[1].result, items[1].isError], ['Bash', 'Read the logs', 'EADDRINUSE', true]);
+  assert.deepEqual([items[2].text, items[2].first], ['**port 被佔了**。', true]);
+  assert.equal(items[4].first, true);
+  assert.equal(new Set(items.map((it) => it.id)).size, items.length);
+});
+
+test('sessions: list reads the projects folder, newest first, and load returns one by id', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-sess-'));
+  const id1 = '11111111-1111-4111-8111-111111111111';
+  const id2 = '22222222-2222-4222-8222-222222222222';
+  fs.mkdirSync(path.join(dir, 'C--proj'));
+  const write = (id, rows, when) => {
+    const file = path.join(dir, 'C--proj', `${id}.jsonl`);
+    fs.writeFileSync(file, `{"type":"mode","mode":"normal"}\n${rows.map((r) => JSON.stringify(r)).join('\n')}\n{"broken`);
+    fs.utimesSync(file, when, when);
+  };
+  write(id1, ROWS, new Date('2026-12-01T00:00:00Z'));
+  write(id2, [user('比較新的對話'), say('x1', [{ type: 'text', text: '好' }], 300000)], new Date('2026-12-02T00:00:00Z'));
+  fs.writeFileSync(path.join(dir, 'C--proj', 'notes.jsonl'), 'not a session');
+  const sessions = createSessions({ dir });
+  const list = await sessions.list();
+  assert.deepEqual(list.map((s) => [s.id, s.title, s.turns, s.level]), [[id2, '比較新的對話', 1, 'yellow'], [id1, '幫我看一下部署為什麼失敗', 3, 'ok']]);
+  assert.deepEqual((await sessions.list()).map((s) => s.id), [id2, id1], 'the cached second read gives the same list');
+  const loaded = await sessions.load(id1);
+  assert.deepEqual([loaded.cwd, loaded.turns, loaded.baggage, loaded.items.length], ['C:\\proj', 3, 62005, 5]);
+  assert.equal(await sessions.load('33333333-3333-4333-8333-333333333333'), null);
+  assert.equal(await sessions.load('..\\..\\secret'), null);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('models: both callers are read-only by construction', () => {
+  const codex = codexArgs('C:\\proj', 'out.txt');
+  assert.deepEqual(codex.slice(0, 3), ['exec', '-s', 'read-only']);
+  assert.ok(codex.includes('approval_policy="never"'));
+  assert.equal(codex[codex.length - 1], '-');
+  const agy = agyArgs('x'.repeat(50000), 90000);
+  assert.deepEqual(agy.slice(2, 6), ['--mode', 'plan', '--print-timeout', '90s']);
+  assert.deepEqual(JSON.parse(agy[agy.indexOf('--settings') + 1]), { permissions: { allow: ['read_file'] } });
+  assert.ok(agy[1].length < 32000, 'the prompt must fit on a Windows command line');
+  [codex, agy].forEach((args) => ['--dangerously-skip-permissions', '--yolo', 'danger-full-access'].forEach((flag) => assert.equal(args.includes(flag), false)));
+});
+
+test('models: the reason a CLI gave for not answering is its last error line', () => {
+  assert.equal(lastError('workdir: C:\\x\nERROR: first\nuser\nhi\nERROR: You’ve hit your usage limit. Try again at 1:06 PM.\n'), 'You’ve hit your usage limit. Try again at 1:06 PM.');
+  assert.equal(lastError('all good'), '');
+  assert.equal(lastError(undefined), '');
+});
+
+test('models: codex that is not installed is simply absent', () => {
+  assert.equal(findCodex({ PATH: os.tmpdir() }), null);
+});
+
+test('others: with no other model installed nothing is asked and there are no columns', async () => {
+  const events = [];
+  const others = createOthers({ emit: (type, data) => events.push(data) });
+  others.setModels({ names: [], ask: async () => 'never' });
+  others.ask({ forId: 'i1', sentence: 'q', recent: [], baton: '', cwd: '.' });
+  await tick();
+  assert.deepEqual([others.names(), others.snapshot(), events], [[], {}, []]);
+});
+
+test('others: a model that returns nothing shows 沒有回答; clear() empties the columns', async () => {
+  const others = createOthers({ emit: () => {} });
+  others.setModels({ names: ['agy'], ask: async () => '' });
+  others.ask({ forId: 'i1', sentence: 'q', recent: [], baton: '', cwd: '.' });
+  for (let i = 0; i < 6; i += 1) await tick();
+  assert.deepEqual([others.snapshot().agy.status, others.snapshot().agy.text], ['none', '沒有回答']);
+  others.setModels({ names: ['agy'], ask: async () => { throw new Error('You’ve hit your usage limit.'); } });
+  others.ask({ forId: 'i2', sentence: 'q', recent: [], baton: '', cwd: '.' });
+  for (let i = 0; i < 6; i += 1) await tick();
+  assert.deepEqual([others.snapshot().agy.status, others.snapshot().agy.why], ['none', 'You’ve hit your usage limit.'], 'the CLI\'s own reason is kept');
+  others.clear();
+  assert.deepEqual([others.snapshot().agy.status, others.snapshot().agy.text], ['idle', '']);
+});
+
+test('setup: `claude auth status` output → ok / login; anything unreadable does not block', () => {
+  assert.equal(readAuthStatus('{"loggedIn":true,"authMethod":"claude.ai"}'), 'ok');
+  assert.equal(readAuthStatus('{"loggedIn":false}'), 'login');
+  assert.equal(readAuthStatus('unknown command'), 'ok');
+  assert.equal(readAuthStatus(''), 'ok');
+});
+
+test('http: session ids must be uuids; ~ means the home folder', () => {
+  assert.equal(checkSessionId({ id: '11111111-1111-4111-8111-111111111111' }).ok, true);
+  assert.equal(checkSessionId({ id: '../x' }).ok, false);
+  assert.equal(checkSessionId({}).ok, false);
+  assert.deepEqual(checkCwd({ cwd: '~' }), { ok: true, value: os.homedir() });
+});

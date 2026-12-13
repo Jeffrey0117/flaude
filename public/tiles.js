@@ -1,0 +1,215 @@
+/**
+ * The tiled workspaces on the page: which tiles there are, on which workspace, in what order, which one
+ * is focused, and where each one sits. The order and the focus within a workspace are the page's to
+ * change (it tells the server, which remembers them); tiles appearing, going away and moving between
+ * workspaces, and which workspace is in front, come from the server.
+ *
+ * Every open tile stays on the page whether its workspace is in front or not, so an answer keeps
+ * streaming into it and what is typed in its line stays there.
+ */
+(function (root) {
+  const { arrange, firstFor, neighbour, swapped, placeOf } = root.FlaudeLayout;
+  const { at, allTiles, step, bar: barOf, modeOf, withMode, nextLayout, nextCols } = root.FlaudeSpaces;
+  const { escapeHtml } = root.FlaudeMd;
+  const GAP = 10;
+  const AWAY = { x: 0, y: 0, w: 0, h: 0, hidden: true };
+
+  /**
+   * @param {{post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void}} deps
+   */
+  function create(doc, { post, onNotice, onFocus, onDid, onDismiss }) {
+    const holder = doc.getElementById('tiles');
+    const bar = doc.getElementById('spaces');
+    const vacant = doc.createElement('div');
+    vacant.id = 'vacant';
+    vacant.hidden = true;
+    holder.appendChild(vacant);
+    let tiles = {};
+    let spaces = {};
+    let modes = {};
+    // The column at the left edge of each left-to-right workspace: where its row has been slid to.
+    let firsts = {};
+    let space = 1;
+    let order = [];
+    let focus = '';
+    let full = false;
+    let setup = 'ok';
+    let convs = {};
+    let held = {};
+    let welcome = { done: {}, off: true };
+    // The workspace last asked for, until the server says it is in front: a second key pressed before then counts from it.
+    let aim = 0;
+
+    const box = () => ({ w: holder.clientWidth, h: holder.clientHeight });
+    const mode = () => modeOf(modes, space);
+    const rects = () => arrange(order.length, box(), { focus: Math.max(0, order.indexOf(focus)), full, ...mode(), first: firsts[space] || 0 });
+    // While a sheet is up the keyboard is the sheet's: a tile does not take it back.
+    const sheetUp = () => Boolean(doc.querySelector('.veil:not([hidden])'));
+    const inset = (rect) => ({ ...rect, x: rect.x + GAP / 2, y: rect.y + GAP / 2, w: rect.w - GAP, h: rect.h - GAP });
+    // What the page itself has moved on the workspace in front, laid over what the server last said.
+    const local = () => (order.length ? { ...spaces, [space]: { tiles: order, focus, full } } : spaces);
+
+    const LAYOUT_NAMES = { tiling: () => '平鋪', scroll: (cols) => `左右排，一個畫面 ${cols} 欄` };
+
+    /**
+     * The workspaces at the top, as Omarchy's bar has them: one to five always, an empty one faint, a dot
+     * where something waits; the one being looked at shows its layout (a square tiles, a circle scrolls).
+     */
+    function drawBar() {
+      const html = barOf(local(), space, convs, modes).map((one) => {
+        const classes = ['ws', one.current ? 'on' : '', one.occupied || one.current ? '' : 'empty', one.dot].filter(Boolean).join(' ');
+        const says = one.current ? `工作區 ${one.n}：${LAYOUT_NAMES[one.layout](one.cols)}（點一下或 Alt+L 換排法）` : `工作區 ${one.n}（Alt+${one.n}）`;
+        const shows = one.current ? `<i class="glyph g-${one.layout}" aria-hidden="true"></i>` : one.n;
+        return `<button type="button" class="${classes}" data-n="${one.n}" title="${says}" aria-label="${says}">${shows}</button>`;
+      }).join('');
+      if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+    }
+
+    function draw() {
+      firsts = { ...firsts, [space]: firstFor(firsts[space] || 0, order.indexOf(focus), order.length, mode().cols) };
+      holder.classList.toggle('row', mode().layout === 'scroll');
+      const placed = rects();
+      order.forEach((id, i) => {
+        tiles[id].setRect(inset(placed[i]));
+        tiles[id].setPlace(placeOf(order, id));
+        tiles[id].setFocused(id === focus);
+      });
+      Object.keys(tiles).filter((id) => !order.includes(id)).forEach((id) => { tiles[id].setRect(AWAY); tiles[id].setFocused(false); });
+      vacant.hidden = order.length > 0;
+      if (order.length === 0) vacant.innerHTML = `<p class="lead">工作區 ${escapeHtml(String(space))} 是空的。</p><p><kbd>Alt+Enter</kbd> 開一個聊天，<kbd>Alt+U</kbd> 從清單拿一場過來。</p>`;
+      drawBar();
+    }
+
+    function tell() {
+      post('/api/layout', { space, tiles: order, focus, full, visible: doc.visibilityState === 'visible' }).catch((err) => onNotice(err.message));
+    }
+
+    function setFocus(id, { say = true } = {}) {
+      if (!tiles[id] || !order.includes(id)) return;
+      const changed = id !== focus;
+      focus = id;
+      draw();
+      if (!sheetUp()) tiles[id].focus();
+      if (changed) { onFocus(id); if (say) tell(); }
+    }
+
+    function ensure(id) {
+      if (tiles[id]) return;
+      const tile = root.FlaudeTile.create(doc, id, { post, onNotice, onFocus: (which) => setFocus(which), onDid, onDismiss });
+      tile.setWelcome(welcome);
+      tiles = { ...tiles, [id]: tile };
+      holder.appendChild(tile.el);
+      tile.setSetup(setup);
+      if (convs[id]) tile.setSummary(convs[id]);
+      if (held[id]) tile.setItems(held[id]);
+      const { [id]: used, ...rest } = held;
+      held = rest;
+    }
+
+    /** @param {{space:number, spaces:object, setup:string}} workspace as the server has it */
+    function apply(workspace) {
+      setup = workspace.setup || setup;
+      spaces = workspace.spaces || {};
+      modes = workspace.modes || {};
+      space = workspace.space || 1;
+      if (aim === space) aim = 0;
+      const open = allTiles(spaces);
+      open.forEach(ensure);
+      Object.keys(tiles).filter((id) => !open.includes(id)).forEach((id) => {
+        tiles[id].remove();
+        const { [id]: gone, ...rest } = tiles;
+        tiles = rest;
+      });
+      Object.values(tiles).forEach((tile) => tile.setSetup(setup));
+      const front = at(spaces, space);
+      order = front.tiles.slice();
+      full = Boolean(front.full);
+      const moved = front.focus !== focus;
+      focus = front.focus;
+      draw();
+      if (tiles[focus] && !sheetUp()) tiles[focus].focus();
+      // An empty workspace has no line to type in: the keyboard must not stay in a tile that is out of sight.
+      if (!focus && doc.activeElement && holder.contains(doc.activeElement)) doc.activeElement.blur();
+      if (moved) onFocus(focus);
+    }
+
+    function setConv(summary) {
+      convs = { ...convs, [summary.id]: summary };
+      if (tiles[summary.id]) tiles[summary.id].setSummary(summary);
+      drawBar();
+    }
+
+    function setItems(conv, items) {
+      if (tiles[conv]) tiles[conv].setItems(items);
+      else held = { ...held, [conv]: items };
+    }
+
+    function move(dir) {
+      if (!focus) return;
+      const from = order.indexOf(focus);
+      setFocus(order[neighbour(rects(), from, dir)]);
+    }
+
+    function swap(dir) {
+      if (!focus) return;
+      const from = order.indexOf(focus);
+      const to = neighbour(rects(), from, dir);
+      if (to === from) return;
+      order = swapped(order, from, to);
+      draw();
+      tell();
+    }
+
+    function toggleFull() {
+      if (!focus) return;
+      full = !full;
+      draw();
+      tell();
+    }
+
+    const say = (url, body) => post(url, body).then(() => onNotice(''), (err) => onNotice(err.message));
+    /** The change shows at once and names its workspace: a second press, or one right after Alt+2, counts from it. */
+    function setMode(change) {
+      const n = aim || space;
+      const patch = change(modeOf(modes, n));
+      if (!patch) return;
+      modes = withMode(modes, n, patch);
+      draw();
+      say('/api/mode', { n, ...patch });
+    }
+    const toggleLayout = () => setMode((now) => ({ layout: nextLayout(now.layout) }));
+    /** Alt+D: 1, 2 or 3 columns to a screen, on a left-to-right workspace only. */
+    const cycleCols = () => setMode((now) => {
+      if (now.layout === 'scroll') return { cols: nextCols(now.cols) };
+      onNotice('左右排的工作區才能選幾欄（Alt+L 換排法）');
+      return null;
+    });
+    const goSpace = (n) => { if (n === (aim || space)) return; aim = n; post('/api/space', { n }).catch((err) => { aim = 0; onNotice(err.message); }); };
+
+    // The holder changes size with the window and when the side columns fold or open.
+    new ResizeObserver(draw).observe(holder);
+    doc.addEventListener('visibilitychange', tell);
+    bar.addEventListener('click', (event) => {
+      const mark = event.target.closest('.ws');
+      if (!mark) return;
+      if (Number(mark.dataset.n) === space) toggleLayout();
+      else goSpace(Number(mark.dataset.n));
+    });
+
+    return {
+      apply, setConv, setItems, move, swap, toggleFull, toggleLayout, cycleCols, tell, goSpace,
+      stepSpace: (dir) => goSpace(step(local(), aim || space, dir)),
+      sendTo: (n) => { if (focus && n !== space) say('/api/move', { id: focus, n }); },
+      onItem: (conv, item) => { if (tiles[conv]) tiles[conv].onItem(item); },
+      onDelta: (conv, id, text) => { if (tiles[conv]) tiles[conv].onDelta(id, text); },
+      focused: () => tiles[focus] || null,
+      focusId: () => focus,
+      setWelcome: (next) => { welcome = next; Object.values(tiles).forEach((tile) => tile.setWelcome(next)); },
+      drafts: () => Object.keys(tiles).map((id) => tiles[id].draft()),
+      setDrafts: (drafts) => drafts.forEach((draft) => { if (tiles[draft.id]) tiles[draft.id].setDraft(draft); }),
+      refocus: () => { if (tiles[focus]) tiles[focus].focus(); },
+    };
+  }
+
+  root.FlaudeTiles = { create };
+})(self);

@@ -1,0 +1,176 @@
+# Flaude
+
+**Claude Code, out of the black window.** The same Claude, several conversations at once, and far less of your quota burned.
+
+[繁體中文](README.zh-TW.md) · [Website and live demo](https://jeffrey0117.github.io/flaude/en/)
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.png">
+  <img src="assets/hero-dark.png" alt="Flaude: three conversations tiled in a browser, work in a project on the left, a chat at the top right">
+</picture>
+
+```
+npx github:Jeffrey0117/flaude
+```
+
+Then open <http://127.0.0.1:4497>. No API key: it drives the Claude Code that is already logged in on your machine.
+
+> Flaude is an unofficial project. It is not affiliated with, endorsed by or sponsored by Anthropic.
+> "Claude" and "Claude Code" are Anthropic's. Flaude does not provide Claude: you install Claude Code and
+> log in with your own account, and Flaude puts the same `claude` command in a browser page.
+
+## Thirty seconds of it
+
+![Opening tiles, a streamed answer, the list, palettes, and taking a chat to work](assets/demo.gif)
+
+Recorded from the demo that ships in this repository (`npm run demo`): canned conversations, no Claude involved.
+The same demo runs live on [the website](https://jeffrey0117.github.io/flaude/en/).
+
+## Six reasons
+
+1. **Several at once.** One tile, one conversation. While this one runs, you move to the next and ask
+   something else. A dot lights up when an answer lands.
+2. **Chat costs a tenth.** A chat tile carries none of your rules, skills or MCP tools: about 7k tokens for
+   the first message, versus 80k and up in a rule-heavy terminal session. Measured on the author's setup;
+   yours will differ.
+3. **One key from talk to work.** After a dozen turns of talk, Alt+G carries about four hundred characters of
+   conclusion into your project. Not the whole conversation.
+4. **Long conversations renew themselves.** When a conversation gets heavy, Flaude has Claude write a baton
+   and carries on in a fresh one. Nothing breaks on screen; you see the number at the top drop.
+5. **ChatGPT and Gemini answer alongside.** If you have the `codex` or `agy` CLI installed, the same sentence
+   gets three answers, each on its own login, the other two read-only.
+6. **Good enough to leave open all day.** Replies set like an article, pasted images, rendered math,
+   12 palettes in light and dark, and the keyboard for everything.
+
+| | |
+|---|---|
+| ![The list of every conversation](assets/list.png) | ![The first-run welcome](assets/welcome.png) |
+| Alt+U: every conversation, answer one without opening it | The first minute: five things to try, ticked off as you do them |
+
+## Chat vs work
+
+```
+┌─ chat ─────────────────┐            ┌─ work ──────────────────┐
+│ no rules, no tools     │   Alt+G    │ your rules, hooks, MCP  │
+│ reads files, searches  │ ─────────▶ │ edits files, runs cmds  │
+│ ~7k a sentence         │  ~400 ch.  │ 80k+ a sentence         │
+└────────────────────────┘            └─────────────────────────┘
+```
+
+Think in a chat tile. When you know what you want, Alt+G has the chat write its own handoff, you pick a
+project, and a work tile opens there with the handoff as its first sentence. The chat stays where it was.
+
+## Keys
+
+Alt is the main key (a web page never receives Super). `?` shows this sheet in the app.
+
+| Key | Does |
+|---|---|
+| Alt+Enter | a new chat tile |
+| Alt+Shift+Enter | pick a project and open a work tile in its folder |
+| Alt+G | take this chat's conclusion to work in a project |
+| Alt+U (or Ctrl+K) | the list: every conversation; Tab answers one without opening it |
+| Alt+← ↑ ↓ → | move to the tile in that direction |
+| Alt+Shift+← ↑ ↓ → | swap with the tile in that direction |
+| Alt+W | close the tile (the conversation stays in the list) |
+| Alt+M | this tile full size, and back |
+| Alt+1 … 9 | go to a workspace |
+| Alt+Shift+1 … 9 | take this tile to that workspace |
+| Alt+] / Alt+[ | next / previous workspace that holds something |
+| Alt+L | this workspace's layout: tiling / left to right |
+| Alt+D | columns to a screen when left to right: 1, 2, 3 |
+| Alt+O | fold / unfold the codex and agy columns |
+| Alt+T | next palette (Shift goes back) |
+| Alt+Y | typeface and size |
+| Enter / Shift+Enter | send (also while Claude is answering: it queues) / new line |
+| ↑ in an empty line | bring back the last sentence |
+| Ctrl+V | paste an image |
+| Esc | drop the quote; with none, stop Claude |
+
+The interface is in Traditional Chinese for now. Claude answers in the language you write in.
+
+## How it works
+
+1. A small Node server on `127.0.0.1` starts one `claude` process per conversation
+   (`claude -p` with stream-json in and out) and relays its rows to the page over server-sent events.
+2. A work tile is that process in your project folder, exactly as in the terminal. A chat tile starts it
+   without your settings, skills and MCP servers, in an empty folder, with read-only tools.
+3. The page is plain JavaScript with no build step. Zero npm dependencies; KaTeX and two fonts are vendored.
+
+## Requirements
+
+- Node.js 20 or newer
+- Claude Code (`npm install -g @anthropic-ai/claude-code`), logged in (`claude auth login`)
+- Optional, for the extra columns: OpenAI's `codex` CLI and Google's Antigravity CLI `agy`, each logged in.
+  Without them there is simply one column.
+- Windows, macOS or Linux. Developed on Windows; path and process handling for macOS and Linux are covered by
+  tests. Please open an issue if something breaks.
+
+## Running it
+
+```
+npx github:Jeffrey0117/flaude          # in this terminal; Ctrl+C stops it
+npx github:Jeffrey0117/flaude start    # in the background; output goes to ~/.flaude/flaude.log
+npx github:Jeffrey0117/flaude stop     # stops the one started in the background
+```
+
+Or clone it: `git clone https://github.com/Jeffrey0117/flaude && cd flaude && npm start`. There is nothing to install.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `FLAUDE_PORT` | 4497 | the port |
+| `FLAUDE_DATA_DIR` | `~/.flaude` | where the workspace, conversations, batons and the log are kept |
+| `FLAUDE_RELAY_AT` | 250000 | baggage (tokens) at which a conversation is relayed; `0` turns it off |
+| `FLAUDE_LOOKUP_HOOKS` | none | optional lookup hooks for chat tiles, see below |
+
+**Lookup hooks (optional).** A chat tile starts without your Claude Code hooks. If you have scripts written as
+`UserPromptSubmit` hooks that print useful context (a project's status, relevant notes), list them in
+`FLAUDE_LOOKUP_HOOKS` (separated like `PATH`) or in `~/.flaude/lookup-hooks.json` (a JSON array of paths).
+Flaude runs them before each chat sentence and puts what they print in front of it. With none, the sentence
+goes as typed.
+
+## FAQ
+
+**Do I need an API key?** No. Flaude never uses one. It runs your logged-in `claude` command, on the same
+quota you use in the terminal.
+
+**Is this official?** No. It is an unofficial open-source front-end and is not affiliated with Anthropic.
+
+**Does it send my code anywhere?** Flaude itself listens on `127.0.0.1` only and makes no network requests of its own. It
+starts your own Claude Code, so what leaves your machine is what Claude Code itself sends. If `codex` or `agy`
+is installed, each sentence (with the last few turns) is also given to them through their own CLIs.
+
+**Can I expose the port to other machines?** Do not. The Claude it starts can run commands on your machine,
+in `auto` permission mode, and there is no login in front of it.
+
+**Where is my data?** In `~/.flaude` (which tiles are open, each conversation's items, batons as plain
+text). Claude Code keeps its own transcripts where it always does; conversations started in the terminal show
+up in Flaude's list too.
+
+**Why is my number not 7k?** The first chat message carries Claude Code's own system prompt and little else.
+What a work conversation carries depends on your rules, skills and MCP servers.
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+```
+npm test         # node --test, no dependencies
+npm run demo     # a Flaude with a canned Claude on http://127.0.0.1:4498: for working on the page without spending quota
+npm run site     # builds the website into _site and serves it on http://127.0.0.1:4496/flaude/
+```
+
+- `app.js` exports `create(opts)` and never listens or reads the environment; `server.js` does that.
+- `lib/workspace.js` every conversation and which tiles are open · `lib/conversation.js` one conversation and
+  its queue · `lib/relay.js` the relay · `lib/handoff.js` taking a chat to work · `lib/rows.js` reading
+  claude's stream-json · `lib/sessions.js`, `lib/projects.js` existing conversations and projects.
+- Pure logic shared by the page and the tests lives in `public/*.js` as UMD files (`md.js`, `layout.js`,
+  `keys.js`, `spaces.js`, ...). Model output is always escaped before it is formatted.
+- Tests come first, files stay small, nothing is mutated in place. Design notes: `docs/design.md`.
+- The website is `site/`: its text is in `site/text/zh.json` and `site/text/en.json`, and its live demo is the
+  real `public/` front-end with `lib/` running in the page behind a canned Claude.
+
+## Licence
+
+[MIT](LICENSE). Vendored: KaTeX (MIT), JetBrains Mono and IBM Plex Mono (SIL OFL 1.1); their licences are in
+`public/vendor/`.

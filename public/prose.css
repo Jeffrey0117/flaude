@@ -1,0 +1,107 @@
+/*
+ * Flaude — what a conversation reads like. A terminal's letters, an article's order: the first
+ * paragraph is the conclusion and larger, bold is the accent colour, a closing question has its own.
+ * Marks (> ●) hang in a gutter on the left, so the words themselves line up down the page.
+ */
+.thread { padding-left: 1.7em; }
+.msg { position: relative; margin: 0 0 .2em; transition: opacity .8s; }
+.msg.old { opacity: .5; }
+
+/* What the person said: the prompt mark, then their words. */
+.msg.user { margin: 2.2em 0 .9em; font-weight: 600; line-height: 1.7; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.user::before { content: ">"; position: absolute; left: -1.7em; color: var(--tc, var(--accent)); }
+.thread > .msg.user:first-child, #peek > .msg.user:first-child { margin-top: .6em; }
+.msg.user .quoted { display: block; margin-bottom: .35em; padding-left: 10px; border-left: 1px solid var(--faint); font-weight: 400; font-size: calc(13px * var(--z)); color: var(--dim); max-height: 4.9em; overflow: hidden; }
+.msg.user.queued, .msg.user.unsent { color: var(--dim); }
+.msg.user.queued::before, .msg.user.unsent::before { color: var(--faint); }
+.msg.user.queued::after { content: "排隊中"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--faint); }
+.msg.user.unsent::after { content: "沒送出"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--red); }
+.msg.user .shots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: .6em; }
+.msg.user .shots img { display: block; max-width: 180px; max-height: 120px; border: 1px solid var(--line); }
+
+/* Where Claude starts to answer. */
+.msg.text.first::before { content: "●"; position: absolute; left: -1.7em; top: .12em; color: var(--tc, var(--accent)); font-size: .8em; line-height: 2.6; }
+
+.msg.error { margin: .8em 0; color: var(--red); font-size: calc(13px * var(--z)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.error::before { content: "✗"; position: absolute; left: -1.7em; }
+
+/* A relay, a stop: a rule with a few words set into it. */
+.msg.line { display: flex; align-items: center; gap: 14px; margin: 2em 0 2em -1.7em; color: var(--dim); font-size: calc(12px * var(--z)); }
+.msg.line::before, .msg.line::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.msg.line .drop { color: var(--accent); font-weight: 600; }
+
+/* Tool calls: one quiet line that opens. */
+.msg.toolrow { margin: 0; }
+.tool { color: var(--dim); font-size: calc(12.5px * var(--z)); line-height: 1.85; }
+.tool summary { display: flex; gap: .8em; align-items: baseline; cursor: pointer; list-style: none; }
+.tool summary::-webkit-details-marker { display: none; }
+.tool summary::before { content: "▸"; position: absolute; left: -1.75em; color: var(--faint); }
+.tool[open] summary::before { content: "▾"; }
+.tool summary:hover { color: var(--mid); }
+.tool .tn { flex: none; color: var(--mid); }
+.tool .ts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool.bad .tn { color: var(--red); }
+.tool pre { margin: 4px 0 10px; max-height: 280px; font-size: calc(12px * var(--z)); }
+.msg.toolrow + .msg.text { margin-top: .8em; }
+.msg.text + .msg.toolrow { margin-top: .4em; }
+
+/* One block of a reply. */
+.blk { position: relative; margin: 0 0 .9em; overflow-wrap: anywhere; }
+.blk p, .blk h3, .blk blockquote { margin: 0; }
+.blk p.lead { font-size: calc(1.22rem * var(--z)); line-height: 1.62; margin-bottom: .15em; }
+.blk h3 { font-size: calc(1rem * var(--z)); font-weight: 700; margin-top: 1.7em; }
+.blk h3::before { content: "# "; color: var(--faint); font-weight: 400; }
+.blk blockquote { padding-left: 12px; border-left: 1px solid var(--faint); color: var(--mid); }
+.blk strong { color: var(--accent); font-weight: 600; }
+.blk .ask { color: var(--ask); }
+.blk a { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
+.blk a:hover { text-decoration-color: currentColor; }
+.blk code { font: inherit; background: var(--soft); padding: .08em .4em; }
+
+.b-li { display: flex; gap: .7em; margin-bottom: .25em; }
+.b-li + .blk:not(.b-li) { margin-top: .9em; }
+.b-li .mk { flex: none; min-width: 1.2em; color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
+.b-li .lb { flex: 1; min-width: 0; }
+.b-li .sub { color: var(--mid); padding-left: 1.2em; position: relative; }
+.b-li .sub.dot::before { content: "–"; position: absolute; left: 0; color: var(--faint); }
+
+pre { margin: 0; padding: 11px 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--soft) 55%, transparent); overflow: auto; font: calc(12.5px * var(--z))/1.32 var(--mono); white-space: pre; tab-size: 2; }
+pre code, .blk pre code { font: inherit; background: none; padding: 0; }
+/* The line height at which JetBrains Mono's box-drawing letters meet, so a drawn table or tree has no gaps; and no ligatures (the font shorthand above brings them back). */
+pre, .hello .logo { font-variant-ligatures: none; }
+.b-code { margin: 1em 0 1.1em; }
+
+/* Formulas: MathML from KaTeX, in the system's math face. One on its own line is centred and may scroll sideways. */
+math { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math; font-size: 1.14em; }
+.b-math { margin: 1.1em 0 1.2em; }
+.b-math .math { overflow-x: auto; overflow-y: hidden; padding: .3em 0; }
+.b-math math { font-size: 1.3em; }
+.math.raw { color: var(--mid); white-space: pre-wrap; }
+
+/* A table drawn as a terminal draws one: every cell in its box. */
+.tw { overflow-x: auto; margin: .3em 0 .4em; }
+table { border-collapse: collapse; font-size: calc(13px * var(--z)); line-height: 1.6; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 14px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-weight: 500; color: var(--dim); white-space: nowrap; }
+
+/* Actions that exist only while the pointer is on the block. */
+.re, .cp { position: absolute; top: 0; opacity: 0; font-size: calc(12px * var(--z)); line-height: 2.4; color: var(--dim); white-space: nowrap; transition: opacity .12s; }
+.re { left: 100%; padding-left: 16px; }
+.cp { right: 8px; top: 5px; line-height: 1.8; padding: 0 6px; background: var(--bg); }
+.b-code .re { top: auto; bottom: 0; }
+.blk:hover > .re, .blk:hover > .cp, .re:focus-visible, .cp:focus-visible { opacity: 1; }
+.re:hover, .cp:hover { color: var(--accent); }
+
+/* Where there is no margin beside the text (a narrow tile, a side column), the reply action sits under the block. */
+.side .thread { padding-left: 0; }
+.side .blk p.lead { font-size: inherit; line-height: inherit; }
+.side .blk { margin-bottom: .8em; }
+.side .msg.text.first::before, .side .msg.error::before { content: none; }
+.side .re { left: auto; right: 0; top: 100%; padding: 0; line-height: 1.25; }
+.side pre { font-size: calc(12px * var(--z)); padding: 9px 11px; }
+.side table { font-size: calc(12.5px * var(--z)); }
+@container chat (max-width: 60rem) {
+  .re { left: auto; right: 0; top: 100%; padding: 0; line-height: 1.25; }
+  .b-code .re { top: 100%; bottom: auto; }
+}
+.tile.small .blk p.lead { font-size: calc(1.1rem * var(--z)); }

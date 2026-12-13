@@ -1,0 +1,28 @@
+{
+  "repo": 1,
+  "name": "flaude",
+  "what": "Claude Code in a browser page instead of the terminal: a tiled workspace of conversations driven from the keyboard, lean chat tiles and work tiles in a project folder with a one-key handoff between them, a list of every conversation, other models alongside, and conversations that relay themselves before they get heavy. Unofficial; MIT. The website with a live demo is built from site/.",
+  "kind": "app",
+  "status": "building",
+  "work": {
+    "guide": "README.md",
+    "run": "npm start",
+    "test": "npm test",
+    "demo": "npm run demo",
+    "site": "npm run site"
+  },
+  "offers": [
+    {
+      "id": "start",
+      "what": "Start Flaude in the background on this machine and print its address. Use to open the page without keeping a terminal window.",
+      "how": "cli",
+      "cli": "node bin/flaude.js start"
+    },
+    {
+      "id": "stop",
+      "what": "Stop the Flaude that was started in the background, by its own process id.",
+      "how": "cli",
+      "cli": "node bin/flaude.js stop"
+    }
+  ]
+}

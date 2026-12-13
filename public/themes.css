@@ -1,0 +1,91 @@
+/*
+ * Palettes, named after Omarchy's themes. One aesthetic, many colours:
+ *   --desk  behind the tiles      --bg    a tile            --soft  code, the chosen row
+ *   --fg    words                 --mid   quieter words     --dim   labels     --faint  marks, rules in use
+ *   --line  frames and rules      --accent bold, the focus  --ask   a closing question
+ *   --ts / --tl  saturation and lightness of a tile's own colour (its hue comes from its slot)
+ */
+:root, [data-theme="tokyo-night"] {
+  color-scheme: dark;
+  --desk: #13141c; --bg: #1a1b26; --soft: #24283b; --line: #2f3449; --faint: #4a5173;
+  --fg: #c0caf5; --mid: #a9b1d6; --dim: #7982a9;
+  --accent: #7aa2f7; --ask: #bb9af7; --red: #f7768e; --yellow: #e0af68; --green: #9ece6a;
+  --ts: 72%; --tl: 70%;
+}
+[data-theme="catppuccin"] {
+  color-scheme: dark;
+  --desk: #11111b; --bg: #1e1e2e; --soft: #2a2b3d; --line: #353748; --faint: #585b70;
+  --fg: #cdd6f4; --mid: #bac2de; --dim: #9399b2;
+  --accent: #89b4fa; --ask: #f5c2e7; --red: #f38ba8; --yellow: #f9e2af; --green: #a6e3a1;
+  --ts: 72%; --tl: 74%;
+}
+[data-theme="gruvbox"] {
+  color-scheme: dark;
+  --desk: #1d2021; --bg: #282828; --soft: #32302f; --line: #45403d; --faint: #665c54;
+  --fg: #ebdbb2; --mid: #d5c4a1; --dim: #a89984;
+  --accent: #fabd2f; --ask: #8ec07c; --red: #fb4934; --yellow: #fabd2f; --green: #b8bb26;
+  --ts: 55%; --tl: 66%;
+}
+[data-theme="everforest"] {
+  color-scheme: dark;
+  --desk: #232a2e; --bg: #2d353b; --soft: #343f44; --line: #475258; --faint: #5f6c6a;
+  --fg: #d3c6aa; --mid: #c2b89e; --dim: #9da9a0;
+  --accent: #a7c080; --ask: #e69875; --red: #e67e80; --yellow: #dbbc7f; --green: #a7c080;
+  --ts: 45%; --tl: 68%;
+}
+[data-theme="nord"] {
+  color-scheme: dark;
+  --desk: #242933; --bg: #2e3440; --soft: #353c4a; --line: #434c5e; --faint: #56607a;
+  --fg: #e5e9f0; --mid: #d8dee9; --dim: #9aa5ba;
+  --accent: #88c0d0; --ask: #b48ead; --red: #d08770; --yellow: #ebcb8b; --green: #a3be8c;
+  --ts: 45%; --tl: 70%;
+}
+[data-theme="rose-pine"] {
+  color-scheme: dark;
+  --desk: #12101a; --bg: #191724; --soft: #211f2f; --line: #2e2b40; --faint: #524f67;
+  --fg: #e0def4; --mid: #c8c5dd; --dim: #908caa;
+  --accent: #ebbcba; --ask: #c4a7e7; --red: #eb6f92; --yellow: #f6c177; --green: #9ccfd8;
+  --ts: 60%; --tl: 74%;
+}
+[data-theme="kanagawa"] {
+  color-scheme: dark;
+  --desk: #16161d; --bg: #1f1f28; --soft: #272732; --line: #33334a; --faint: #54546d;
+  --fg: #dcd7ba; --mid: #c8c093; --dim: #9a9684;
+  --accent: #7e9cd8; --ask: #a48fc7; --red: #e46876; --yellow: #e6c384; --green: #98bb6c;
+  --ts: 50%; --tl: 68%;
+}
+[data-theme="matte-black"] {
+  color-scheme: dark;
+  --desk: #0a0a0a; --bg: #121212; --soft: #1c1c1c; --line: #2c2c2c; --faint: #4a4a4a;
+  --fg: #d0d0d0; --mid: #b4b4b4; --dim: #8a8a8d;
+  --accent: #ffc107; --ask: #e68e0d; --red: #d35f5f; --yellow: #ffc107; --green: #9bb56b;
+  --ts: 55%; --tl: 66%;
+}
+[data-theme="catppuccin-latte"] {
+  color-scheme: light;
+  --desk: #dce0e8; --bg: #eff1f5; --soft: #e2e5ec; --line: #c5c9d5; --faint: #a5a9b8;
+  --fg: #4c4f69; --mid: #5c5f77; --dim: #7c7f93;
+  --accent: #1e66f5; --ask: #8839ef; --red: #d20f39; --yellow: #b8730a; --green: #40a02b;
+  --ts: 62%; --tl: 42%;
+}
+[data-theme="rose-pine-dawn"] {
+  color-scheme: light;
+  --desk: #efe6dc; --bg: #faf4ed; --soft: #f2e9e1; --line: #dcd3cc; --faint: #b9b3c4;
+  --fg: #575279; --mid: #6a6589; --dim: #797593;
+  --accent: #286983; --ask: #907aa9; --red: #b4637a; --yellow: #c57f1a; --green: #56949f;
+  --ts: 48%; --tl: 44%;
+}
+[data-theme="flexoki-light"] {
+  color-scheme: light;
+  --desk: #f0eee1; --bg: #fffcf0; --soft: #f2f0e5; --line: #d5d3c8; --faint: #b7b5ac;
+  --fg: #100f0f; --mid: #403e3c; --dim: #6f6e69;
+  --accent: #205ea6; --ask: #a02f6f; --red: #af3029; --yellow: #ad8301; --green: #66800b;
+  --ts: 62%; --tl: 38%;
+}
+[data-theme="everforest-light"] {
+  color-scheme: light;
+  --desk: #efebd4; --bg: #fdf6e3; --soft: #f4f0d9; --line: #ddd8be; --faint: #bdc3af;
+  --fg: #4f5b62; --mid: #5c6a72; --dim: #829181;
+  --accent: #6c8b00; --ask: #d6621a; --red: #e03c3a; --yellow: #b98900; --green: #6c8b00;
+  --ts: 50%; --tl: 40%;
+}

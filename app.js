@@ -1,0 +1,261 @@
+/**
+ * Flaude: a browser front-end for Claude Code. create(opts) builds the request handler and
+ * everything behind it; it does not listen and does not read process.env — server.js does that.
+ */
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { createStore } = require('./lib/store');
+const { createOthers } = require('./lib/others');
+const { createWorkspace } = require('./lib/workspace');
+const { createSessions } = require('./lib/sessions');
+const { createProjects } = require('./lib/projects');
+const { spawnClaude, checkClaude } = require('./lib/claude');
+const { createScout } = require('./lib/chat');
+const { detectModels } = require('./lib/models');
+const { RELAY_AT } = require('./lib/baggage');
+const { checkImages, createShelf } = require('./lib/images');
+const { pageStamp } = require('./lib/stamp');
+const { sendJson, serveStatic, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry } = require('./lib/http');
+
+const HEARTBEAT_MS = 25000;
+const STAMP_MS = 4000;
+const SEND_BODY = 60 * 1024 * 1024;
+const SETUP_HELP = {
+  missing: '這台電腦還沒裝 Claude Code',
+  login: 'Claude Code 還沒登入',
+};
+
+/**
+ * @param {object} opts
+ * @param {string} opts.dataDir where workspace.json, convs/ and batons/ are kept
+ * @param {number} [opts.relayAt] baggage (tokens) at which a conversation is relayed; 0 turns relay off
+ * @param {string} [opts.homeDir] the folder work starts in until one has been chosen
+ * @param {string[]} [opts.chatHooks] hook scripts run before each chat sentence (a project lookup, a memory picker)
+ * @param {number} [opts.batonTimeoutMs] [opts.askTimeoutMs] [opts.idleMs] timing, shortened in tests
+ * @param {string} [opts.publicDir] [opts.stampMs] where the page's files are and how often they are looked at, changed in tests
+ * @param {Function} [opts.spawnClaude] [opts.checkClaude] [opts.detectModels] [opts.sessions] replaced in tests
+ * @returns {{handler:(req, res)=>void, close:()=>void, ready:Promise<void>}}
+ */
+function create(opts) {
+  const publicDir = opts.publicDir || path.join(__dirname, 'public');
+  const store = createStore(opts.dataDir);
+  const homeDir = opts.homeDir || os.homedir();
+  // Chat conversations run in their own empty folder, so no project's CLAUDE.md or settings come along.
+  const chatDir = path.join(opts.dataDir, 'chat');
+  fs.mkdirSync(chatDir, { recursive: true });
+  const check = opts.checkClaude || checkClaude;
+  const shelf = createShelf();
+  let clients = [];
+  let checking = null;
+  let setup = 'checking';
+
+  function emit(type, data) {
+    const frame = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
+    clients.forEach((res) => res.write(frame));
+  }
+
+  const others = createOthers({ emit, timeoutMs: opts.askTimeoutMs, resting: store.loadRest(), onRest: store.saveRest });
+  const optional = (key) => (opts[key] ? { [key]: opts[key] } : {});
+  const workspace = createWorkspace({
+    spawnClaude: opts.spawnClaude || spawnClaude,
+    emit,
+    store,
+    others,
+    sessions: opts.sessions || createSessions(),
+    saveBaton: store.saveBaton,
+    relayAt: opts.relayAt === undefined ? RELAY_AT : opts.relayAt,
+    homeDir,
+    chatDir,
+    keepImage: shelf.put,
+    scout: opts.scout || createScout({ hooks: opts.chatHooks || [], home: homeDir }),
+    ...optional('batonTimeoutMs'),
+    ...optional('handoffTimeoutMs'),
+    ...optional('idleMs'),
+  });
+  // The chat folder is Flaude's own, not somewhere to work.
+  const projects = opts.projects || createProjects({ exclude: [chatDir], home: homeDir });
+
+  /** Looks for Claude Code again; several callers at once share one look. */
+  function refreshSetup() {
+    if (!checking) {
+      checking = Promise.resolve().then(() => check()).catch(() => 'ok').then((status) => {
+        checking = null;
+        setup = status;
+        workspace.setSetup(status);
+        return status;
+      });
+    }
+    return checking;
+  }
+
+  const ready = Promise.all([
+    refreshSetup(),
+    Promise.resolve().then(() => (opts.detectModels || detectModels)()).catch(() => ({ names: [], ask: async () => '' }))
+      .then((models) => { others.setModels(models); workspace.announce(); }),
+  ]).then(() => undefined);
+
+  const heartbeat = setInterval(() => clients.forEach((res) => res.write(': ping\n\n')), HEARTBEAT_MS);
+  heartbeat.unref();
+
+  // The page's files change under a running server (a merge): open tabs are told, and load themselves again.
+  let stamp = pageStamp(publicDir);
+  function lookAtPage() {
+    const next = pageStamp(publicDir);
+    if (next === stamp) return;
+    stamp = next;
+    emit('stamp', { stamp });
+  }
+  const watching = setInterval(() => { if (clients.length > 0) lookAtPage(); }, opts.stampMs || STAMP_MS);
+  watching.unref();
+  const snapshot = () => { lookAtPage(); return { ...workspace.snapshot(), stamp }; };
+
+  function openEvents(req, res) {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+    res.write(`event: snapshot\ndata: ${JSON.stringify(snapshot())}\n\n`);
+    clients = clients.concat(res);
+    req.on('close', () => {
+      clients = clients.filter((other) => other !== res);
+      // With no page left, nobody is looking: answers that come in from now on are unread.
+      workspace.setWatched(clients.length > 0);
+    });
+    // Reloading the page is how a beginner says "I installed it / I logged in, look again".
+    if (setup !== 'ok') refreshSetup();
+  }
+
+  async function send(res, body) {
+    const target = checkTarget(body, 'conv');
+    const checked = checkSend(body, others.names());
+    const images = checkImages(body.images);
+    const bad = [target, checked, images].find((one) => !one.ok);
+    if (bad) return sendJson(res, 400, { error: bad.error });
+    const status = setup === 'ok' ? 'ok' : await refreshSetup();
+    if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
+    const sent = await workspace.send(target.value, { ...checked.value, images: images.value });
+    return sent.error ? sendJson(res, 404, { error: sent.error }) : sendJson(res, 202, { id: sent.id, conv: sent.conv });
+  }
+
+  /** 帶去做事: a chat's conclusion becomes the first sentence of a work conversation in a project. */
+  async function carry(res, body) {
+    const checked = checkCarry(body);
+    if (!checked.ok) return sendJson(res, 400, { error: checked.error });
+    const status = setup === 'ok' ? 'ok' : await refreshSetup();
+    if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
+    const made = await workspace.handoff(checked.value.id, checked.value.cwd);
+    return made.error ? sendJson(res, 409, { error: made.error }) : sendJson(res, 200, { id: made.id });
+  }
+
+  function newTile(res, body) {
+    if (body.cwd === undefined) return sendJson(res, 200, { id: workspace.newTile({ work: body.work === true }) });
+    const checked = checkCwd(body);
+    if (!checked.ok) return sendJson(res, 400, { error: checked.error });
+    return sendJson(res, 200, { id: workspace.newTile({ cwd: checked.value }) });
+  }
+
+  /** The routes that take one conversation (or session) and do one thing with it. */
+  async function onTarget(res, body, act) {
+    const target = checkTarget(body);
+    if (!target.ok) return sendJson(res, 400, { error: target.error });
+    const done = await act(target.value);
+    if (done && done.error) return sendJson(res, 404, { error: done.error });
+    return done === false ? sendJson(res, 404, { error: '找不到這場對話' }) : sendJson(res, 200, done === true ? { ok: true } : done);
+  }
+
+  function rename(res, body) {
+    const checked = checkName(body);
+    if (!checked.ok) return sendJson(res, 400, { error: checked.error });
+    return workspace.rename(checked.value.id, checked.value.name) ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: '找不到這場對話' });
+  }
+
+  function layout(res, body) {
+    const checked = checkLayout(body);
+    if (!checked.ok) return sendJson(res, 400, { error: checked.error });
+    return sendJson(res, 200, { ok: workspace.setLayout(checked.value) });
+  }
+
+  function space(res, body) {
+    const n = checkSpace(body);
+    if (!n.ok) return sendJson(res, 400, { error: n.error });
+    return sendJson(res, 200, { ok: workspace.goSpace(n.value) });
+  }
+
+  function mode(res, body) {
+    const wanted = checkMode(body);
+    if (!wanted.ok) return sendJson(res, 400, { error: wanted.error });
+    return sendJson(res, 200, { ok: workspace.setMode(wanted.value) });
+  }
+
+  function move(res, body) {
+    const target = checkTarget(body);
+    const n = checkSpace(body);
+    const bad = [target, n].find((one) => !one.ok);
+    if (bad) return sendJson(res, 400, { error: bad.error });
+    return workspace.moveTile(target.value, n.value) ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: '這場對話沒有開著' });
+  }
+
+  async function post(req, res, pathname) {
+    if (!String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 415, { error: '只收 JSON' });
+    const body = await readJson(req, pathname === '/api/send' ? SEND_BODY : undefined);
+    if (pathname === '/api/send') return send(res, body);
+    if (pathname === '/api/new') return newTile(res, body);
+    if (pathname === '/api/open') return onTarget(res, body, workspace.open);
+    if (pathname === '/api/fork') return onTarget(res, body, workspace.fork);
+    if (pathname === '/api/close') return onTarget(res, body, (id) => workspace.close(id));
+    if (pathname === '/api/read') return onTarget(res, body, (id) => workspace.markRead(id));
+    if (pathname === '/api/stop') return onTarget(res, body, (id) => ({ stopped: workspace.stop(id) }));
+    if (pathname === '/api/rename') return rename(res, body);
+    if (pathname === '/api/layout') return layout(res, body);
+    if (pathname === '/api/space') return space(res, body);
+    if (pathname === '/api/move') return move(res, body);
+    if (pathname === '/api/mode') return mode(res, body);
+    if (pathname === '/api/handoff') return carry(res, body);
+    return sendJson(res, 404, { error: '沒有這個功能' });
+  }
+
+  function image(res, id) {
+    const found = /^[0-9a-f]{18}$/.test(id) ? shelf.get(id) : null;
+    if (!found) { sendJson(res, 404, { error: '這張圖不在了' }); return; }
+    res.writeHead(200, { 'Content-Type': found.type, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'" });
+    res.end(found.buffer);
+  }
+
+  async function peek(res, id) {
+    if (!checkTarget({ id }).ok) { sendJson(res, 400, { error: '對話代號不對' }); return; }
+    sendJson(res, 200, await workspace.peek(id));
+  }
+
+  function get(res, url) {
+    const { pathname, searchParams } = url;
+    if (pathname === '/api/state') { sendJson(res, 200, snapshot()); return Promise.resolve(); }
+    if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
+    if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
+    if (pathname === '/api/projects') return projects.list().then((found) => sendJson(res, 200, { projects: found }));
+    if (pathname === '/api/image') { image(res, searchParams.get('id') || ''); return Promise.resolve(); }
+    if (pathname === '/') lookAtPage();
+    if (!serveStatic(res, publicDir, pathname, stamp)) sendJson(res, 404, { error: '沒有這一頁' });
+    return Promise.resolve();
+  }
+
+  function handler(req, res) {
+    if (!isLocalRequest(req)) { sendJson(res, 403, { error: '只收本機的請求' }); return; }
+    const url = new URL(req.url, 'http://127.0.0.1');
+    const fail = (err) => { if (!res.headersSent) sendJson(res, 400, { error: err.message }); };
+    if (req.method === 'GET' && url.pathname === '/events') { openEvents(req, res); return; }
+    if (req.method === 'GET') { get(res, url).catch(fail); return; }
+    if (req.method === 'POST') { post(req, res, url.pathname).catch(fail); return; }
+    sendJson(res, 404, { error: '沒有這一頁' });
+  }
+
+  function close() {
+    clearInterval(heartbeat);
+    clearInterval(watching);
+    workspace.shutdown();
+    clients.forEach((res) => res.end());
+    clients = [];
+  }
+
+  return { handler, close, ready };
+}
+
+module.exports = { create };

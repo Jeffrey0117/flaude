@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="flaude-stamp" content="">
+  <title>Flaude</title>
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/themes.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/prose.css">
+</head>
+<body>
+  <header id="bar">
+    <nav id="spaces" aria-label="工作區"></nav>
+    <time id="clock"></time>
+    <span id="status"><span id="models"></span><span id="theme"></span></span>
+  </header>
+  <main id="desk">
+    <div id="tiles" aria-label="對話"></div>
+    <aside id="sides" aria-label="其他模型" hidden></aside>
+  </main>
+  <footer id="foot">
+    <span id="hints"></span>
+    <span id="note" role="status"></span>
+  </footer>
+  <div id="list" class="veil" hidden>
+    <div id="sheet" class="sheet" role="dialog" aria-label="所有對話">
+      <span class="cap">對話</span>
+      <div id="rows-side">
+        <div class="line"><span class="prompt">/</span><input id="find" type="text" spellcheck="false" autocomplete="off" aria-label="找對話"></div>
+        <div id="rows" role="listbox"></div>
+      </div>
+      <div id="peek-side">
+        <div id="peek-head"></div>
+        <div id="peek" tabindex="-1"></div>
+        <div class="line"><span class="prompt">&gt;</span><textarea id="say" rows="1" placeholder="Tab 到這裡，說下一句，Enter 直接送" aria-label="對選到的對話說"></textarea></div>
+      </div>
+      <span class="cap foot" id="list-keys"></span>
+    </div>
+  </div>
+  <div id="pick" class="veil" hidden>
+    <div class="sheet" role="dialog" aria-label="選一個專案">
+      <span class="cap" id="pick-cap"></span>
+      <div class="line"><span class="prompt">/</span><input id="pick-find" type="text" spellcheck="false" autocomplete="off" placeholder="找一個專案，或貼上資料夾的路徑" aria-label="找專案"></div>
+      <div id="pick-rows" role="listbox"></div>
+      <span class="cap foot" id="pick-keys"></span>
+    </div>
+  </div>
+  <div id="help" class="veil" hidden>
+    <div class="sheet" role="dialog" aria-label="按鍵">
+      <span class="cap">按鍵</span>
+      <div id="help-body"></div>
+    </div>
+  </div>
+  <div id="type" class="veil" hidden>
+    <div class="sheet" role="dialog" aria-label="字體">
+      <span class="cap">字體</span>
+      <div id="type-side">
+        <div id="type-faces" role="listbox"></div>
+        <div id="type-foot"><span class="dim">大小</span> <span id="type-size"></span></div>
+      </div>
+      <div id="type-preview"></div>
+      <span class="cap foot"><span><b>↑↓</b> 字體</span><span><b>←→</b> 大小</span><span><b>0</b> 預設大小</span><span><b>Enter</b> 就用這個</span><span><b>Esc</b> 還原</span></span>
+    </div>
+  </div>
+  <script src="/vendor/katex.min.js"></script>
+  <script src="/md.js"></script>
+  <script src="/layout.js"></script>
+  <script src="/spaces.js"></script>
+  <script src="/fonts.js"></script>
+  <script src="/projects.js"></script>
+  <script src="/welcome.js"></script>
+  <script src="/keys.js"></script>
+  <script src="/palette.js"></script>
+  <script src="/preview.js"></script>
+  <script src="/reload.js"></script>
+  <script src="/view.js"></script>
+  <script src="/tile.js"></script>
+  <script src="/tiles.js"></script>
+  <script src="/sides.js"></script>
+  <script src="/list.js"></script>
+  <script src="/pick.js"></script>
+  <script src="/help.js"></script>
+  <script src="/type.js"></script>
+  <script src="/client.js"></script>
+</body>
+</html>

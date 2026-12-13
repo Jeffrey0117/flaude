@@ -1,0 +1,108 @@
+/* Flaude's site, in Flaude's own look: one typeface, thin frames with their titles on the frame, the palettes of the app. */
+:root {
+  --mono: "Flaude JetBrains Mono", "Sarasa Mono TC", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 4rem; }
+body {
+  margin: 0; background: var(--desk); color: var(--fg); font: 15px/1.8 var(--mono);
+  -webkit-font-smoothing: antialiased; font-variant-ligatures: none; text-autospace: normal;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 4px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); }
+p { margin: 0 0 1em; }
+.note { color: var(--dim); font-size: 13px; }
+
+#top {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 22px; padding: 6px 18px;
+  background: color-mix(in srgb, var(--desk) 88%, transparent); backdrop-filter: blur(6px); font-size: 13px;
+}
+#top .brand { color: var(--fg); font-weight: 700; }
+#top nav { display: flex; gap: 18px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+#top nav a { color: var(--dim); }
+#top nav a:hover { color: var(--fg); text-decoration: none; }
+#top .right { display: flex; gap: 18px; white-space: nowrap; }
+#palette { color: var(--dim); }
+#palette:hover { color: var(--fg); }
+
+main, footer { width: min(1180px, 100% - 36px); margin: 0 auto; }
+.hero { padding: 5vh 0 4vh; }
+.kicker { color: var(--dim); font-size: 13px; margin-bottom: 1.4em; }
+h1 { margin: 0; font-size: clamp(30px, 5.2vw, 58px); line-height: 1.25; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+.sub { margin: .7em 0 1.8em; font-size: clamp(17px, 2.1vw, 23px); color: var(--accent); text-wrap: balance; }
+.then { color: var(--dim); font-size: 13px; margin-top: .9em; }
+
+.cmd {
+  display: inline-flex; align-items: center; gap: 12px; max-width: 100%; padding: 10px 14px;
+  background: var(--bg); border: 1px solid var(--line);
+}
+.cmd .prompt { color: var(--green); }
+.cmd code { font: inherit; color: var(--fg); overflow-x: auto; white-space: nowrap; }
+.copy { color: var(--dim); border-left: 1px solid var(--line); padding-left: 12px; }
+.copy:hover { color: var(--accent); }
+
+/* A frame with its title standing on the top edge, as every tile and sheet in Flaude has. */
+.frame { position: relative; margin: 0 0 56px; padding: 30px 28px 22px; background: var(--bg); border: 1px solid var(--line); }
+.cap {
+  position: absolute; top: -.9em; left: 14px; margin: 0; padding: 0 .6em; background: var(--bg); color: var(--accent);
+  font-size: 13px; font-weight: 500; line-height: 1.8;
+}
+.cap.foot { top: auto; bottom: -.9em; left: auto; right: 14px; }
+.frame.live { padding: 14px 0 12px; border-color: var(--accent); margin-bottom: 14px; background: var(--desk); }
+.frame.live .cap { background: var(--desk); }
+.live iframe { display: block; width: 100%; height: min(74vh, 760px); min-height: 520px; border: 0; background: var(--desk); }
+.live .shot { display: none; width: 100%; height: auto; }
+.hint { color: var(--dim); font-size: 13px; margin: 0 0 56px; }
+.hint.narrow { display: none; }
+
+.lead { max-width: 46rem; margin: 0 0 64px; font-size: 16px; }
+.lead p:first-child { color: var(--ask); }
+
+.why { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 44px; }
+.why .rt { margin-bottom: .9em; color: var(--mid); }
+.why .n { color: var(--faint); margin-right: .7em; }
+.why b { color: var(--fg); font-weight: 600; }
+.fig { margin: 0 0 .5em; padding: 12px 14px; overflow-x: auto; background: var(--desk); color: var(--mid); font: 13px/1.45 var(--mono); }
+.fig.big { margin: 1.2em 0; color: var(--fg); }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 .5em; padding: 12px 14px; background: var(--desk); font-size: 13px; }
+.swatch { color: var(--dim); }
+.swatch:hover { color: var(--fg); }
+.swatch.on { color: var(--accent); }
+.swatch.on::before { content: "> "; }
+
+.legend { margin: 0; padding: 0; list-style: none; color: var(--mid); }
+.legend li { margin-bottom: .6em; padding-left: 1.4em; text-indent: -1.4em; }
+.legend li::before { content: "- "; color: var(--faint); }
+
+.todo { list-style: none; margin: 0; padding: 0; }
+.todo .tick { color: var(--dim); margin-right: .9em; }
+.steps { margin: 0 0 1em; padding-left: 1.6em; }
+.steps li { margin-bottom: .7em; }
+.steps .cmd { display: flex; width: fit-content; margin-top: .5em; }
+
+dl { margin: 0; }
+.keys { display: grid; grid-template-columns: max-content 1fr; gap: 4px 28px; }
+.keys dt { color: var(--accent); white-space: nowrap; }
+.keys dd { margin: 0; color: var(--mid); }
+.faq dt { color: var(--fg); font-weight: 600; }
+.faq dt::before { content: "? "; color: var(--ask); }
+.faq dd { margin: .2em 0 1.3em; color: var(--mid); max-width: 52rem; }
+
+footer { padding: 8px 0 60px; }
+footer .cta { font-weight: 600; }
+
+@media (max-width: 860px) {
+  #top nav { display: none; }
+  #top .right { margin-left: auto; }
+  .why { grid-template-columns: minmax(0, 1fr); }
+  .frame { padding: 26px 16px 16px; }
+  .keys { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .keys dd { margin-bottom: .7em; }
+  /* The live Flaude is driven from a keyboard and needs room: a narrow screen gets its picture. */
+  .live iframe { display: none; }
+  .live .shot { display: block; }
+  .hint.wide, .live .cap:not(.foot) { display: none; }
+  .hint.narrow { display: block; }
+}

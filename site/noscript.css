@@ -1,0 +1,5 @@
+/* Without script the live Flaude cannot run: its picture stands in. */
+.live iframe { display: none; }
+.live .shot { display: block; }
+.hint.wide, #palette, .live .cap:not(.foot) { display: none; }
+.hint.narrow { display: block; }

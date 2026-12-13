@@ -1,0 +1,107 @@
+{
+  "lang": "en",
+  "title": "Flaude: Claude Code, out of the black window",
+  "description": "The same Claude, several conversations at once, and far less of your quota burned. No API key: it runs on the Claude login you already have.",
+  "nav": { "why": "Six reasons", "modes": "Chat vs work", "install": "Install", "keys": "Keys", "faq": "FAQ", "other": "繁體中文", "palette": "Palette Alt+T" },
+  "hero": {
+    "kicker": "A browser front-end for Claude Code · open source · MIT",
+    "h1": "Get Claude Code out of the black window.",
+    "sub": "The same Claude. Several conversations at once. Far less quota burned.",
+    "lead": [
+      "When you use Claude Code, do you sit watching one terminal until it finishes?",
+      "Flaude turns it into a desktop. One tile, one conversation. While this one runs, you move to the next and ask something else. A dot lights up when an answer lands, like a message waiting for you.",
+      "And it knows talking is not working. Think in a chat tile, where a sentence carries about 7k tokens; saying \"hi\" in a rule-heavy terminal session carries 80k. Once you know what you want, one key takes the conclusion, and only the conclusion, into your project.",
+      "No API key. It uses the Claude login you already have. Install it, open your browser, start."
+    ],
+    "copy": "copy",
+    "copied": "copied",
+    "then": "then open http://127.0.0.1:4497",
+    "star": "Source on GitHub",
+    "note": "7k and 80k are token counts measured on the author's setup (a terminal session with many rules and tools). Yours will differ."
+  },
+  "demo": {
+    "cap": "not a picture: a live Flaude",
+    "hint": "Click inside and use it: Alt+Enter opens a tile, Alt+U the list, Alt+T the next palette, Alt+G takes a chat to work, Alt+/ shows every key. Answers are canned; there is no server behind it. The interface is in Traditional Chinese for now.",
+    "full": "Open full page",
+    "alt": "Flaude: three conversations tiled, work in a project on the left, a chat at the top right",
+    "small": "This screen is too narrow for the live demo, so here is a screenshot. Open the page on a computer to try it right here."
+  },
+  "beginner": {
+    "h2": "New to coding with AI?",
+    "body": "You want AI to help you write code, but the black window opens and you have no idea what to type. Flaude opens on one line: say something. The first time, it walks you through five things. Do them and you know how it works.",
+    "steps": ["Say something", "Open a second tile and talk about something else", "Open the list of every conversation", "Start working inside a project", "Change the palette"]
+  },
+  "why": {
+    "h2": "Six reasons",
+    "items": [
+      { "t": "Several at once.", "b": "Stop waiting for one conversation to finish before asking the next thing.", "fig": "tiles" },
+      { "t": "Chat costs a tenth.", "b": "Thinking does not drag your whole pack of rules and tools along. Save the quota for when you actually build.", "fig": "bars" },
+      { "t": "One key from talk to work.", "b": "A dozen turns of talk; four hundred characters of conclusion go to the project. Not the whole conversation.", "fig": "handoff" },
+      { "t": "Long conversations renew themselves.", "b": "Nothing breaks on screen. You only see the number at the top drop.", "fig": "relay" },
+      { "t": "ChatGPT and Gemini answer alongside.", "b": "One sentence, three answers. You are already paying for those subscriptions.", "fig": "three" },
+      { "t": "Good enough to leave open all day.", "b": "Replies set like an article, pasted images, rendered math, 12 palettes, keyboard for everything.", "fig": "palettes" }
+    ],
+    "figNotes": {
+      "tiles": "* answering   o answered, not yet read",
+      "bars": "what one sentence carries (author's setup)",
+      "handoff": "the chat stays; only the conclusion travels",
+      "relay": "same tile, a fresh conversation carries on",
+      "three": "each on its own login; the other two are read-only",
+      "palettes": "click one: the whole page follows"
+    }
+  },
+  "modes": {
+    "h2": "Chat vs work",
+    "lead": "One Claude, two ways to open it. The difference is how much every sentence has to carry.",
+    "legend": [
+      "Chat: none of your rules or tools; it can read files and search the web. Light. For thinking, asking, comparing approaches.",
+      "Work: inside a project folder, with your rules, hooks and MCP tools; it edits files and runs commands. Exactly what you get in the terminal.",
+      "Alt+G: the chat writes its own handoff and it becomes the first sentence in the project. The chat stays, so you can come back and keep thinking."
+    ]
+  },
+  "install": {
+    "h2": "One line",
+    "need": "You need Node.js 20 or newer, and Claude Code installed and logged in.",
+    "steps": [
+      "Paste this into a terminal (this once):",
+      "Open http://127.0.0.1:4497 in your browser",
+      "Say something."
+    ],
+    "more": "Running it in the background, another port, stopping it: see the README."
+  },
+  "keys": {
+    "h2": "All keyboard",
+    "lead": "Alt is your main key. These are the ones you will use; Alt+/ shows the rest.",
+    "rows": [
+      ["Alt+Enter", "a new chat tile"],
+      ["Alt+Shift+Enter", "pick a project and open a work tile in its folder"],
+      ["Alt+G", "take this chat's conclusion to work in a project"],
+      ["Alt+U", "the list: every conversation; answer one without opening it"],
+      ["Alt+← ↑ ↓ →", "move to the next tile"],
+      ["Alt+1 … 9", "workspaces"],
+      ["Alt+L", "layout: tiling / left to right"],
+      ["Alt+M", "this tile full size"],
+      ["Alt+T", "next palette"],
+      ["Alt+Y", "typeface and size"]
+    ]
+  },
+  "faq": {
+    "h2": "FAQ",
+    "items": [
+      ["Do I need an API key?", "No. Flaude drives the Claude Code that is already logged in on your machine, on the same quota you use in the terminal."],
+      ["Is this official?", "No. Flaude is an unofficial open-source project and is not affiliated with Anthropic. Claude and Claude Code are Anthropic's."],
+      ["Does it send my code anywhere?", "Flaude runs on your machine and listens on 127.0.0.1 only. It starts your own Claude Code, so what leaves your machine is what Claude Code itself sends. If codex or agy is installed, the same sentence is also given to them on their own logins; without them that column is not there."],
+      ["How is it different from the terminal?", "It is the same Claude. You get several conversations at once, chats that do not carry your whole pack of rules, long conversations that renew themselves, and replies that are easy to read."],
+      ["Which systems?", "Windows, macOS and Linux, on Node.js 20 or newer. It is developed on Windows; paths and process handling for macOS and Linux are covered by tests. Open an issue if something breaks."],
+      ["Is the interface in English?", "The interface is in Traditional Chinese for now. Claude answers in the language you write in."],
+      ["Does it cost anything?", "Flaude is free and MIT licensed. You pay only for the Claude subscription you already have."]
+    ]
+  },
+  "foot": {
+    "cta": "Install it and try",
+    "github": "GitHub",
+    "license": "MIT licence",
+    "disclaimer": "Flaude is an unofficial project. It is not affiliated with, endorsed by or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic.",
+    "fonts": "Type: JetBrains Mono and IBM Plex Mono (SIL OFL)."
+  }
+}

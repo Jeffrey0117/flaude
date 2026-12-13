@@ -1,0 +1,159 @@
+# Flaude
+
+**把 Claude Code 從黑視窗搬出來。** 一樣的 Claude，同時開好幾場，額度少燒一大半。
+
+[English](README.md) · [官網，可以直接在頁面上試](https://jeffrey0117.github.io/flaude/)
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.png">
+  <img src="assets/hero-dark.png" alt="Flaude：瀏覽器裡平鋪三場對話，左邊在專案裡做事，右上是聊天">
+</picture>
+
+```
+npx github:Jeffrey0117/flaude
+```
+
+然後打開 <http://127.0.0.1:4497>。不用 API 金鑰，用的是你電腦上已經登入的 Claude Code。
+
+> Flaude 是非官方專案，與 Anthropic 沒有關係，也沒有獲得其背書。Claude 與 Claude Code 是 Anthropic 的。
+> Flaude 不提供 Claude：你自己裝好 Claude Code、用自己的帳號登入，Flaude 只是把同一個 `claude` 指令搬到網頁上用。
+
+## 三十秒看完
+
+![開格子、串流回答、清單、換配色、把聊天帶去做事](assets/demo.gif)
+
+這是用 repo 裡附的示範站錄的（`npm run demo`）：對話是預先寫好的，沒有用到 Claude。
+同一個示範站在[官網](https://jeffrey0117.github.io/flaude/)上可以直接玩。
+
+## 六個原因
+
+1. **同時開好幾場。** 一格一場對話，這格在跑，你去下一格講別的，答完會亮一個點。不用再等一場跑完才能問下一件事。
+2. **聊天便宜十倍。** 聊天格不帶你的規則、skill 和 MCP 工具：第一句話大約 7 千 token；在規則很多的終端機對話裡是 8 萬起跳。
+   這是在作者自己的設定上量的，你的會不一樣。
+3. **一個鍵從聊到做。** 聊了十幾回合，按 Alt+G，只帶四百字左右的結論去專案，不是整場搬過去。
+4. **對話太長它自己換新的。** 對話變重的時候，Flaude 請 Claude 寫一根接力棒，換到新的一場接著做。畫面不會斷，你只會看到上面的數字掉下來。
+5. **ChatGPT 和 Gemini 在旁邊一起答。** 有裝 `codex` 或 `agy` 的話，同一句話三家同時回，各用各的登入，另外兩家只能讀。
+6. **好看到想一直開著。** 回覆排得像文章、能貼圖、能排數學式、深淺共 12 套配色、全鍵盤操作。
+
+| | |
+|---|---|
+| ![所有對話的清單](assets/list.png) | ![第一次打開的歡迎](assets/welcome.png) |
+| Alt+U：所有對話，不用打開就能回下一句 | 第一分鐘：五件事可以試，做過的會打勾 |
+
+## 聊天 vs 做事
+
+```
+┌─ chat ─────────────────┐            ┌─ work ──────────────────┐
+│ no rules, no tools     │   Alt+G    │ your rules, hooks, MCP  │
+│ reads files, searches  │ ─────────▶ │ edits files, runs cmds  │
+│ ~7k a sentence         │  ~400 ch.  │ 80k+ a sentence         │
+└────────────────────────┘            └─────────────────────────┘
+```
+
+想事情的時候開聊天格。想清楚了按 Alt+G：聊天自己把結論寫成一段交接，你選一個專案，那裡開一格做事，
+交接就是它的第一句話。聊天留在原地。
+
+## 按鍵
+
+Alt 是主鍵（網頁收不到 Super）。在 Flaude 裡按 `?` 看這張表。
+
+| 按鍵 | 做什麼 |
+|---|---|
+| Alt+Enter | 開一格新的聊天 |
+| Alt+Shift+Enter | 選一個專案，在它的資料夾裡開一格做事 |
+| Alt+G | 帶去做事：把這場聊天的結論帶到專案裡動手 |
+| Alt+U（或 Ctrl+K） | 清單：所有對話；Tab 到右邊，不用打開就能回下一句 |
+| Alt+← ↑ ↓ → | 換到旁邊那一格 |
+| Alt+Shift+← ↑ ↓ → | 跟旁邊那一格換位置 |
+| Alt+W | 關掉這一格（對話留在清單裡） |
+| Alt+M | 這一格放到最大，再按一次還原 |
+| Alt+1 … 9 | 到第幾個工作區 |
+| Alt+Shift+1 … 9 | 把這一格帶到那個工作區 |
+| Alt+] / Alt+[ | 下一個 / 上一個有東西的工作區 |
+| Alt+L | 這個工作區換排法：平鋪 / 左右排 |
+| Alt+D | 左右排的時候，一個畫面排幾欄：1、2、3 |
+| Alt+O | 收起 / 打開旁邊的 codex、agy |
+| Alt+T | 換配色（加 Shift 往回） |
+| Alt+Y | 字體和大小 |
+| Enter / Shift+Enter | 送出（Claude 還在答也可以送，會排隊）/ 換行 |
+| ↑（輸入列是空的） | 叫回上一句 |
+| Ctrl+V | 貼上圖片 |
+| Esc | 取消引用；沒有引用時停下 Claude |
+
+介面目前是繁體中文。Claude 會用你跟它說話的語言回答。
+
+## 它怎麼運作
+
+1. 一個只聽 `127.0.0.1` 的小 Node 伺服器，每場對話開一個 `claude` 程序（`claude -p`，進出都是 stream-json），
+   把它的輸出用 server-sent events 送到網頁。
+2. 做事的格子就是在你專案資料夾裡的那個程序，跟終端機裡一模一樣。聊天的格子開它的時候不帶你的設定、skill 和
+   MCP 伺服器，在一個空資料夾裡，只給唯讀的工具。
+3. 網頁是原生 JavaScript，沒有打包步驟。沒有任何 npm 依賴；KaTeX 和兩套字體放在 repo 裡。
+
+## 需要什麼
+
+- Node.js 20 以上
+- Claude Code（`npm install -g @anthropic-ai/claude-code`），而且已經登入（`claude auth login`）
+- 想要旁邊多兩欄的話：OpenAI 的 `codex` CLI、Google 的 Antigravity CLI `agy`，各自登入。沒裝就是乾淨的一欄。
+- Windows、macOS、Linux。是在 Windows 上開發的，macOS 和 Linux 的路徑和程序處理有測試涵蓋；遇到問題請開 issue。
+
+## 怎麼開
+
+```
+npx github:Jeffrey0117/flaude          # 在這個終端機裡跑，Ctrl+C 停掉
+npx github:Jeffrey0117/flaude start    # 背景執行，輸出寫到 ~/.flaude/flaude.log
+npx github:Jeffrey0117/flaude stop     # 停掉背景那一個
+```
+
+或是 clone 下來：`git clone https://github.com/Jeffrey0117/flaude && cd flaude && npm start`。沒有要安裝的套件。
+
+| 設定 | 預設 | 意思 |
+|---|---|---|
+| `FLAUDE_PORT` | 4497 | 埠號 |
+| `FLAUDE_DATA_DIR` | `~/.flaude` | 桌面、每場對話、接力棒、log 放哪裡 |
+| `FLAUDE_RELAY_AT` | 250000 | 行李（token）到多少就接力；`0` 是不接力 |
+| `FLAUDE_LOOKUP_HOOKS` | 沒有 | 聊天格用的查詢 hook，可以不設，見下面 |
+
+**查詢 hook（可以不設）。** 聊天格開的時候不帶你的 Claude Code hook。如果你有寫成 `UserPromptSubmit` hook、
+會印出有用背景的腳本（專案現況、相關筆記），把它們列在 `FLAUDE_LOOKUP_HOOKS`（跟 `PATH` 一樣的分隔方式），
+或寫在 `~/.flaude/lookup-hooks.json`（一個路徑的 JSON 陣列）。Flaude 會在每句聊天送出前跑它們，
+把印出來的東西放在那句話前面。沒設就照你打的送。
+
+## 問答
+
+**要 API 金鑰嗎？** 不用，Flaude 完全不用它。它跑的是你已經登入的 `claude` 指令，額度跟你在終端機裡用是同一份。
+
+**這是官方的嗎？** 不是。它是非官方的開源前端，跟 Anthropic 沒有關係。
+
+**我的程式碼會被送到哪裡？** Flaude 自己只聽 `127.0.0.1`，自己不發任何網路請求。它替你開的是你自己的
+Claude Code，會送出去的就是 Claude Code 本來會送的那些。有裝 `codex` 或 `agy` 的話，每一句話（加上最後幾段對話）
+也會透過它們自己的 CLI 給它們。
+
+**可以把這個埠開給別台機器嗎？** 不要。它開的 Claude 能在你的電腦上執行指令（權限模式是 `auto`），前面沒有登入。
+
+**我的資料放在哪？** `~/.flaude`（哪幾格開著、每場對話的內容、看得懂的純文字接力棒）。Claude Code 自己的對話紀錄
+照舊放在它原本的地方；你在終端機裡開的對話也會出現在 Flaude 的清單裡。
+
+**為什麼我的數字不是 7 千？** 聊天的第一句話只背 Claude Code 自己的系統提示。做事的對話背多少，看你的規則、skill 和 MCP 伺服器有多少。
+
+## 一起改
+
+歡迎開 issue 和 pull request。
+
+```
+npm test         # node --test，零依賴
+npm run demo     # 一個接假 Claude 的 Flaude，在 http://127.0.0.1:4498：改畫面用，不花額度
+npm run site     # 把官網建到 _site，開在 http://127.0.0.1:4496/flaude/
+```
+
+- `app.js` 匯出 `create(opts)`，不 listen、不讀環境變數；那是 `server.js` 的事。
+- `lib/workspace.js` 所有對話和哪幾格開著 · `lib/conversation.js` 一場對話與排隊 · `lib/relay.js` 接力 ·
+  `lib/handoff.js` 帶去做事 · `lib/rows.js` 讀 claude 的 stream-json · `lib/sessions.js`、`lib/projects.js` 既有的對話和專案。
+- 網頁和測試共用的純邏輯放在 `public/*.js`（UMD：`md.js`、`layout.js`、`keys.js`、`spaces.js`…）。模型輸出一律先跳脫再套格式。
+- 先寫測試、檔案保持小、不就地修改物件。設計筆記：`docs/design.md`。
+- 官網在 `site/`：文字在 `site/text/zh.json` 和 `site/text/en.json`；上面那個能玩的示範，是真的 `public/` 前端，
+  加上在網頁裡跑的 `lib/` 和一個假的 Claude。
+
+## 授權
+
+[MIT](LICENSE)。附帶的第三方檔案：KaTeX（MIT）、JetBrains Mono 與 IBM Plex Mono（SIL OFL 1.1），授權條款在 `public/vendor/`。

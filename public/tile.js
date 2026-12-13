@@ -1,0 +1,382 @@
+/**
+ * One tile: one conversation, with its own thread, its own line to type in and its own counters.
+ * The frame carries the title in its top edge, as a TUI's does; the label on the bottom edge has the
+ * name and the tile's place, filled in when the tile is the focused one.
+ */
+(function (root) {
+  const { createList, wan, baseName } = root.FlaudeView;
+  const { hueOf } = root.FlaudePalette;
+  const { escapeHtml } = root.FlaudeMd;
+  const { typedOf } = root.FlaudePreview;
+  const { STEPS, showing } = root.FlaudeWelcome;
+  const PIC_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+  const MAX_PICS = 8;
+  const MAX_PIC_BYTES = 5 * 1024 * 1024;
+  const SMALL = 560;
+  const LOGO = [
+    ' ___ _                _',
+    '| __| |__ _ _  _ __| |___',
+    '| _|| / _` | || / _` / -_)',
+    '|_| |_\\__,_|\\_,_\\__,_\\___|',
+  ].join('\n');
+  const SETUP = {
+    missing: ['這台電腦還沒裝 Claude Code。', '在終端機執行 <code>npm install -g @anthropic-ai/claude-code</code>，裝好後重新整理這一頁。'],
+    login: ['Claude Code 還沒登入。', '在終端機執行 <code>claude auth login</code>，登入後重新整理這一頁。'],
+  };
+  const HTML = '<div class="frame">'
+    + '<div class="meter" aria-hidden="true"><i></i></div>'
+    + '<header class="th"><span class="where"><b class="kind"></b><span class="wn"></span></span><span class="st"></span><span class="turns"></span><span class="bag" title="行李：每說一句，Claude 要重讀的份量。太重的時候會自己接力到新的一場。"></span></header>'
+    + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div>'
+    + '<div class="pulse" role="status" hidden><span class="spin"></span> <span class="pw"></span> <span class="secs"></span></div></div></div>'
+    + '<div class="box"><div class="col">'
+    + '<div class="quote" hidden><span class="qt"></span><button class="qd" type="button" title="Esc">不回這句</button></div>'
+    + '<div class="pics" hidden></div>'
+    + '<div class="line"><span class="prompt">&gt;</span><textarea rows="1" aria-label="訊息" placeholder="說點什麼"></textarea></div>'
+    + '</div></div></div>'
+    + '<div class="label"><i class="dot"></i><span class="nm"></span><span class="pl"></span></div>';
+
+  const mark = (n) => `[圖${n}]`;
+
+  /** The first minute: what this is in a sentence, and a few things to try that tick off as they are done. */
+  function welcomeHtml(welcome) {
+    const steps = STEPS.map((step) => `<li class="${welcome.done[step.id] ? 'done' : ''}"><span class="tick">${welcome.done[step.id] ? '[x]' : '[ ]'}</span>`
+      + `<span class="td">${escapeHtml(step.does)}</span><kbd>${escapeHtml(step.keys)}</kbd></li>`).join('');
+    return `<pre class="logo" aria-hidden="true">${LOGO.replace(/</g, '&lt;')}</pre>`
+      + '<p class="lead">用鍵盤跟 Claude 說話、做事，一格是一場對話。</p>'
+      + `<p class="dim">試試這幾件事，做過的會打勾：</p><ul class="todo">${steps}</ul>`
+      + '<p class="dim">先在聊天裡想清楚（輕、便宜），有結論再按 <kbd>Alt+G</kbd> 帶去專案裡動手。</p>'
+      + '<p class="dim">都做過就不再出現。<button type="button" class="wx">不用了，收起來</button></p>';
+  }
+
+  /** An empty tile says what kind it is, in one line. */
+  function helloHtml(summary, setup, welcome) {
+    const trouble = SETUP[setup];
+    if (trouble) return `<p class="lead">${trouble[0]}</p><p>${trouble[1]}</p>`;
+    if (summary && !summary.chat) {
+      return `<p>做事：在 <b>${escapeHtml(baseName(summary.cwd))}</b> 這個資料夾裡動手，帶著你的規則和工具。說要做什麼就開始。</p>`;
+    }
+    if (showing(welcome)) return welcomeHtml(welcome);
+    return '<p>聊天：輕、便宜，只能讀檔和上網查。有結論再按 <kbd>Alt+G</kbd> 帶去專案裡做事。</p>';
+  }
+
+  /**
+   * @param {{post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void}} deps
+   */
+  function create(doc, id, { post, onNotice, onFocus, onDid, onDismiss }) {
+    const el = doc.createElement('section');
+    el.className = 'tile';
+    el.dataset.id = id;
+    el.innerHTML = HTML;
+    const q = (selector) => el.querySelector(selector);
+    const input = q('textarea');
+    const scroller = q('.scroll');
+    const list = createList(q('.thread'));
+    let summary = null;
+    let setup = 'ok';
+    let welcome = { done: {}, off: true };
+    let items = {};
+    let order = [];
+    let pics = [];
+    let quote = null;
+    let sending = false;
+    let dirty = {};
+    let frame = 0;
+    let busySince = 0;
+    let timer = 0;
+
+    const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120;
+    const toBottom = () => { scroller.scrollTop = scroller.scrollHeight; };
+
+    /**
+     * The line under the thread while Claude is at work, with the seconds: between sending and the first
+     * word (a chat looks things up first) there is nothing else on the page to say it was heard.
+     */
+    function drawPulse() {
+      const busy = Boolean(summary) && summary.mode !== 'idle';
+      if (busy && !busySince) busySince = Date.now();
+      if (!busy) busySince = 0;
+      if (busy && !timer) timer = setInterval(drawPulse, 1000);
+      if (!busy && timer) { clearInterval(timer); timer = 0; }
+      q('.pulse').hidden = !busy;
+      if (!busy) return;
+      const last = items[order[order.length - 1]];
+      const words = summary.mode === 'relay' ? '正在接力到新的一場…' : summary.mode === 'pack' ? '正在整理要帶去做事的重點…' : !last || last.kind === 'user' ? 'Claude 正在想…' : last.kind === 'tool' ? 'Claude 正在做事…' : 'Claude 正在輸入…';
+      if (q('.pw').textContent !== words) q('.pw').textContent = words;
+      q('.secs').textContent = `${Math.round((Date.now() - busySince) / 1000)} 秒`;
+    }
+
+    function drawChrome() {
+      if (!summary) return;
+      const busy = summary.mode !== 'idle';
+      el.style.setProperty('--h', hueOf(summary.slot).toFixed(1));
+      // A work tile says so, filled in its colour, with the project's name: nobody has to wonder which kind a tile is.
+      const project = summary.chat ? '' : baseName(summary.cwd);
+      q('.kind').textContent = summary.chat ? '' : '做事';
+      q('.wn').textContent = summary.chat ? '聊天' : project;
+      q('.where').title = summary.chat ? '聊天：輕、便宜，不帶規則和工具，只能讀檔和上網查' : `做事：在 ${summary.cwd} 裡動手`;
+      el.classList.toggle('work', !summary.chat);
+      const failed = summary.relay === 'failed' ? '接力失敗，留在原本的對話' : '';
+      const relaying = summary.mode === 'relay' ? '接力中' : '';
+      q('.st').textContent = [failed, relaying, summary.queued ? `排隊 ${summary.queued}` : ''].filter(Boolean).join(' · ');
+      q('.st').className = `st${failed ? ' bad' : ''}`;
+      q('.turns').textContent = summary.turns ? `${summary.turns} 回合` : '';
+      q('.bag').textContent = summary.baggage > 0 ? `行李 ${wan(summary.baggage)}` : '';
+      q('.bag').className = `bag${summary.level === 'ok' ? '' : ` ${summary.level}`}`;
+      const fill = Math.min(1, summary.baggage / (summary.relayAt > 0 ? summary.relayAt : 350000));
+      q('.meter i').style.width = `${(fill * 100).toFixed(1)}%`;
+      q('.meter').className = `meter${summary.level === 'ok' ? '' : ` ${summary.level}`}`;
+      drawPulse();
+      q('.nm').textContent = project && summary.name !== project ? `${project} › ${summary.name}` : summary.name;
+      el.classList.toggle('busy', busy);
+      el.classList.toggle('unread', summary.unreadAt > 0);
+      drawHello();
+    }
+
+    function drawHello() {
+      const empty = order.length === 0;
+      q('.hello').hidden = !empty;
+      const html = empty ? helloHtml(summary, setup, welcome) : '';
+      if (q('.hello').dataset.html !== html) { q('.hello').innerHTML = html; q('.hello').dataset.html = html; }
+    }
+
+    function drawItem(itemId) {
+      const stick = nearBottom();
+      list.draw(items[itemId], summary ? summary.era : 0);
+      if (stick) toBottom();
+    }
+
+    function flush() {
+      frame = 0;
+      const ids = Object.keys(dirty);
+      dirty = {};
+      ids.forEach(drawItem);
+    }
+
+    function setSummary(next) {
+      const eraChanged = summary && next.era !== summary.era;
+      summary = next;
+      if (eraChanged) list.setEra(next.era);
+      drawChrome();
+    }
+
+    function setItems(all) {
+      items = Object.fromEntries(all.map((item) => [item.id, item]));
+      order = all.map((item) => item.id);
+      list.drawAll(all, summary ? summary.era : 0);
+      drawHello();
+      toBottom();
+    }
+
+    function onItem(item) {
+      if (!items[item.id]) order = order.concat(item.id);
+      items = { ...items, [item.id]: item };
+      drawItem(item.id);
+      drawPulse();
+      if (order.length === 1) drawHello();
+    }
+
+    function onDelta(itemId, text) {
+      const item = items[itemId];
+      if (!item) return;
+      items = { ...items, [itemId]: { ...item, text: item.text + text } };
+      dirty = { ...dirty, [itemId]: true };
+      if (!frame) frame = requestAnimationFrame(flush);
+    }
+
+    function fit() {
+      input.style.height = 'auto';
+      input.style.height = `${Math.min(input.scrollHeight, Math.max(120, el.clientHeight * 0.4))}px`;
+    }
+
+    /** @param {null|{text:string, source:string}} next the block being answered, from this thread or a side column */
+    function setQuote(next, quiet = false) {
+      quote = next;
+      q('.quote').hidden = !quote;
+      q('.qt').textContent = quote ? (quote.source ? `${quote.source}：` : '') + quote.text : '';
+      if (quote && !quiet) input.focus();
+    }
+
+    function drawPics() {
+      const holder = q('.pics');
+      holder.hidden = pics.length === 0;
+      holder.textContent = '';
+      pics.forEach((pic) => {
+        const chip = doc.createElement('span');
+        chip.className = 'pic';
+        const img = doc.createElement('img');
+        img.src = pic.url;
+        img.alt = '';
+        const name = doc.createElement('b');
+        name.textContent = `圖${pic.n}`;
+        chip.append(img, name);
+        holder.appendChild(chip);
+      });
+      // The chips take room from the thread: keep its end in view.
+      if (pics.length > 0) toBottom();
+    }
+
+    function setPics(next) {
+      pics.filter((pic) => !next.includes(pic)).forEach((pic) => URL.revokeObjectURL(pic.url));
+      pics = next;
+      drawPics();
+    }
+
+    function insertAtCaret(text) {
+      const from = input.selectionStart;
+      input.value = input.value.slice(0, from) + text + input.value.slice(input.selectionEnd);
+      input.selectionStart = from + text.length;
+      input.selectionEnd = from + text.length;
+      fit();
+    }
+
+    /** A pasted picture stands in the line as [圖1]; taking the mark out of the line takes the picture out. */
+    function addPic(file) {
+      if (!PIC_TYPES.includes(file.type)) { onNotice('只收 png、jpg、gif、webp 的圖'); return; }
+      if (file.size > MAX_PIC_BYTES) { onNotice('圖片太大（一張最多 5 MB）'); return; }
+      if (pics.length >= MAX_PICS) { onNotice(`一句最多 ${MAX_PICS} 張圖`); return; }
+      const n = pics.reduce((most, pic) => Math.max(most, pic.n), 0) + 1;
+      insertAtCaret(mark(n));
+      pics = pics.concat({ n, type: file.type, data: '', url: URL.createObjectURL(file) });
+      drawPics();
+      const reader = new FileReader();
+      reader.onload = () => {
+        const data = String(reader.result).split(',')[1] || '';
+        pics = pics.map((pic) => (pic.n === n ? { ...pic, data } : pic));
+      };
+      reader.readAsDataURL(file);
+      onNotice('');
+    }
+
+    function onPaste(event) {
+      const found = Array.from(event.clipboardData ? event.clipboardData.items : [])
+        .filter((entry) => entry.kind === 'file' && entry.type.startsWith('image/')).map((entry) => entry.getAsFile()).filter(Boolean);
+      if (found.length === 0) return;
+      event.preventDefault();
+      found.forEach(addPic);
+    }
+
+    /** The sentence as it is sent: only the pictures whose mark is still in it, numbered again from 1 in the order they stand. */
+    function outgoing(typed) {
+      const used = pics.filter((pic) => typed.includes(mark(pic.n)))
+        .sort((a, b) => typed.indexOf(mark(a.n)) - typed.indexOf(mark(b.n)));
+      const held = used.reduce((text, pic, i) => text.split(mark(pic.n)).join(`\u0000${i + 1}\u0000`), typed);
+      return { text: held.replace(/\u0000(\d+)\u0000/g, '[圖$1]').trim(), used };
+    }
+
+    async function send() {
+      const typed = input.value;
+      if (!typed.trim() || sending) return;
+      const { text, used } = outgoing(typed);
+      if (used.some((pic) => !pic.data)) { onNotice('圖片還在讀，再按一次 Enter'); return; }
+      const heldQuote = quote;
+      const body = { conv: id, text, ...(heldQuote ? { quote: heldQuote.text, source: heldQuote.source } : {}),
+        ...(used.length ? { images: used.map(({ type, data }) => ({ type, data })) } : {}) };
+      // Clear right away so a second Enter cannot send the same sentence twice.
+      sending = true;
+      const heldPics = pics;
+      input.value = '';
+      pics = [];
+      drawPics();
+      setQuote(null);
+      fit();
+      try {
+        await post('/api/send', body);
+        heldPics.forEach((pic) => URL.revokeObjectURL(pic.url));
+        onNotice('');
+        onDid('say');
+      } catch (err) {
+        onNotice(err.message);
+        // Put back what was typed, unless something new has been typed meanwhile.
+        if (!input.value) { input.value = typed; pics = heldPics; drawPics(); setQuote(heldQuote); fit(); }
+      }
+      sending = false;
+    }
+
+    function lastSent() {
+      const last = order.slice().reverse().find((key) => items[key].kind === 'user');
+      return last ? typedOf(items[last].text) : '';
+    }
+
+    function onKey(event) {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        send();
+      } else if (event.key === 'ArrowUp' && input.value === '') {
+        const last = lastSent();
+        if (!last) return;
+        event.preventDefault();
+        input.value = last;
+        fit();
+      }
+    }
+
+    /** Esc: first an open quote, then the answer in progress. */
+    function escape() {
+      if (quote) { setQuote(null); return; }
+      if (summary && summary.mode === 'chat') post('/api/stop', { id }).catch((err) => onNotice(err.message));
+    }
+
+    async function copy(button, text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = '已複製';
+      } catch { button.textContent = '複製不了'; }
+      setTimeout(() => { button.textContent = '複製'; }, 1400);
+    }
+
+    function onClick(event) {
+      const button = event.target.closest('.re, .cp');
+      if (button) {
+        const text = list.blockAt(button);
+        if (!text) return;
+        if (button.classList.contains('cp')) copy(button, text);
+        else setQuote({ text, source: '' });
+        return;
+      }
+      if (event.target.closest('.qd')) { setQuote(null); input.focus(); }
+      if (event.target.closest('.wx')) { onDismiss(); input.focus(); }
+    }
+
+    // A tile out of sight has no height to scroll in: what it was following is picked up again when it comes back.
+    let following = true;
+    function setRect(rect) {
+      const back = el.hidden && !rect.hidden;
+      if (!el.hidden && rect.hidden) following = nearBottom();
+      el.hidden = rect.hidden;
+      if (back && following) requestAnimationFrame(toBottom);
+      el.style.left = `${rect.x}px`;
+      el.style.top = `${rect.y}px`;
+      el.style.width = `${rect.w}px`;
+      el.style.height = `${rect.h}px`;
+      el.classList.toggle('small', rect.w < SMALL);
+      // A column slid off the screen keeps its place in the row; it is only out of sight and out of reach.
+      el.classList.toggle('off', Boolean(rect.off));
+    }
+
+    input.addEventListener('keydown', onKey);
+    input.addEventListener('input', () => { fit(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); });
+    input.addEventListener('paste', onPaste);
+    input.addEventListener('focus', () => onFocus(id));
+    el.addEventListener('mousedown', () => onFocus(id));
+    el.addEventListener('click', onClick);
+    // A picture the server no longer has (it was restarted) leaves its [圖1] in the sentence and nothing else.
+    el.addEventListener('error', (event) => { if (event.target.tagName === 'IMG') event.target.hidden = true; }, true);
+
+    return {
+      el, id, setSummary, setItems, onItem, onDelta, setQuote, escape, setRect,
+      setSetup: (status) => { setup = status; drawHello(); },
+      setWelcome: (next) => { welcome = next; drawHello(); },
+      setPlace: (place) => { q('.pl').textContent = place; },
+      setFocused: (on) => el.classList.toggle('focused', on),
+      focus: () => { if (doc.activeElement !== input) input.focus({ preventScroll: true }); },
+      summary: () => summary,
+      // What stands in the line right now, and putting it back after the page has loaded itself again.
+      draft: () => ({ id, text: input.value, quote, pics: pics.length }),
+      setDraft: (draft) => { input.value = draft.text; setQuote(draft.quote, true); fit(); },
+      remove: () => { setPics([]); cancelAnimationFrame(frame); clearInterval(timer); el.remove(); },
+    };
+  }
+
+  root.FlaudeTile = { create };
+})(self);

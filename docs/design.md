@@ -172,13 +172,23 @@ or a session uuid) · `/api/close` { id } · `/api/send` { conv, text, quote?, s
 Fork: a new conversation started with `claude --resume <id> --fork-session` in the first one's folder
 and mode; its session id is read from the init row.
 
-A tab catches up by itself: the page is served with a stamp of the files under `public/` (names, sizes,
-change times; `lib/stamp.js`) in `<meta name="flaude-stamp">`. The server looks at the files every few
-seconds while a tab is connected, sends `stamp` { stamp } when it changes, and puts the stamp in every
-`snapshot` (so a tab that reconnects to a restarted server hears it too). A tab whose own stamp is not the
+The server serves what it started with: the page's files are read into memory once, at start
+(`lib/page.js`), and the stamp is of what they hold. A merge that changes `public/` under a running
+server changes nothing a tab sees; an old server never hands out a newer front end. The stamp is in
+`<meta name="flaude-stamp">` and in every `snapshot`, so a tab that reconnects to a restarted server
+hears the new one. (Working on the page itself therefore needs a restart to see a change.) A tab whose own stamp is not the
 server's reloads itself (`public/reload.js`), but only when no key was pressed for 3 s, no input method
 is open, no pasted picture is waiting and no sheet is up; what stands in the tiles' lines (and a quoted
 block) is carried across in sessionStorage. It reloads at most once per stamp.
+
+Is anything at work: `GET /api/busy` → { atWork, queued, asking, resting, convs: [{ id, name, mode,
+queued, asking }] } (a conversation counts while its turn runs or a sentence waits its turn); `flaude
+status` prints it (`--json` for a program; exit 3 when not running). `flaude stop` and `flaude restart`
+do not cut work off: they ask `POST /api/rest`, which refuses (409, with the count) while anything is at
+work, and otherwise makes the server turn away whatever begins work (503 `restarting`) for 30 s, in
+which the stop comes; so no sentence is taken and then lost. They wait (`--wait <seconds>`, default
+600; exit 2 and nothing stopped when it runs out) unless `--now`. Against an older server without the
+route the count is made from `/api/list` (`lib/resting.js`).
 
 Which models are resting until when is kept in `rest.json`, so a restart does not ask them again early.
 
@@ -500,6 +510,26 @@ A new day starts with what the last day left unfinished, each line saying which 
 before is Alt+Y away, read-only.
 
 Not built: asking Claude to split a big line into smaller ones (the sheet stayed simpler without it).
+
+## The door (other programs)
+
+A chat bot already owns a person's phone; a script wants to start work and wait. Neither should be built
+into Flaude, and neither should drive the page's own API, which changes with the page and trusts whatever
+is on this machine. So there is a second way in, `/door/v1/`, described in docs/door.md and written to be
+depended on: a version in the path, plain names, a client in examples/ that the tests run through.
+
+- It is the same workspace. A conversation started at the door is a kept conversation as the list
+  and the day's hand-outs make them: no tile, in the inbox, openable at the page. Nothing is a copy.
+- The token (`door.token` in the data folder, 32 random bytes, made on first start) is the whole of who
+  may use it: a program that can read the data folder can already read every conversation in it. It is
+  compared in constant time, taken only from the Authorization header, and never logged.
+- A program at the door is the person, not more than the person: a conversation's permission mode is
+  what it was, and what claude asks becomes a `waiting` event the program answers or passes on.
+- Events are the page's, retold as six (lib/doorevents.js): the answer as it comes, a turn finished,
+  waiting on the person, all quiet, the four-hour check, and hello with the time this Flaude started, by
+  which a program that reconnects knows it was started again. The stream has no replay: a program
+  reads the inbox on connecting.
+- "Quiet" counts Flaude's own conversations. Sessions in a terminal are in the list and not in this.
 
 ## Not done
 

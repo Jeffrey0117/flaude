@@ -17,16 +17,21 @@ const { createScout } = require('./lib/chat');
 const { detectModels } = require('./lib/models');
 const { RELAY_AT } = require('./lib/baggage');
 const { checkImages, createShelf } = require('./lib/images');
-const { pageStamp } = require('./lib/stamp');
+const { loadPage } = require('./lib/page');
+const { countBusy, HOLD_MS } = require('./lib/resting');
 const { createLookRoutes } = require('./lib/lookroutes');
 const { createWorkRoutes } = require('./lib/workroutes');
 const { createFiles } = require('./lib/files');
 const { createToday } = require('./lib/today');
 const { createDayRoutes } = require('./lib/dayroutes');
-const { sendJson, serveStatic, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry } = require('./lib/http');
+const { createDoor } = require('./lib/door');
+const { readToken } = require('./lib/doortoken');
+const { version } = require('./package.json');
+const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
-const STAMP_MS = 4000;
+// What begins work: turned away while the server is about to be stopped, so no sentence is taken and then cut off.
+const BEGINS_WORK = /^\/(api\/(send|start|fork|takeover|handoff|day\/hand)|door\/v1\/(say|start|day\/hand))$/;
 // How often the sessions running outside are looked at: with a page open, and with none (as the U panel: 3 s and 20 s).
 const FLEET_MS = 3000;
 const FLEET_AWAY = 7;
@@ -46,7 +51,7 @@ const SETUP_HELP = {
  * @param {string[]} [opts.chatHooks] hook scripts run before each chat sentence (a project lookup, a memory picker)
  * @param {number} [opts.batonTimeoutMs] [opts.askTimeoutMs] [opts.idleMs] timing, shortened in tests
  * @param {string} [opts.themesDir] the themes Flaude comes with; a person's own are in the data folder
- * @param {string} [opts.publicDir] [opts.stampMs] where the page's files are and how often they are looked at, changed in tests
+ * @param {string} [opts.publicDir] where the page's files are, changed in tests
  * @param {Function} [opts.spawnClaude] [opts.checkClaude] [opts.detectModels] [opts.sessions] [opts.running] [opts.takeover] [opts.files] replaced in tests
  * @param {number} [opts.fleetMs] how often the sessions running outside Flaude are looked at
  * @returns {{handler:(req, res)=>void, close:()=>void, ready:Promise<void>}}
@@ -67,10 +72,13 @@ function create(opts) {
 
   // The day's board hears what the page hears: a turn that ends is an answer to a line, and time at work.
   let today = null;
+  let door = null;
   function emit(type, data) {
     const frame = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
     clients.forEach((res) => res.write(frame));
     if (today && type !== 'day') today.onEvent(type, data);
+    // Other programs hear of it through the door, in the door's own few events.
+    if (door) door.onEvent(type, data);
   }
 
   const others = createOthers({ emit, timeoutMs: opts.askTimeoutMs, resting: store.loadRest(), onRest: store.saveRest });
@@ -117,6 +125,7 @@ function create(opts) {
   const work = createWorkRoutes({ workspace, files: opts.files || createFiles(), models: () => others.names(), setupError });
   today = createToday({ store, workspace, others, emit, ...optional('now') });
   const day = createDayRoutes({ today, setupError, checkFolder: (cwd) => checkCwd({ cwd }) });
+  door = createDoor({ token: readToken(opts.dataDir), version, started: Date.now(), workspace, today, day, projects, setupError, checkFolder: (cwd) => checkCwd({ cwd }) });
 
   const ready = Promise.all([
     refreshSetup(),
@@ -124,20 +133,24 @@ function create(opts) {
       .then((models) => { others.setModels(models); workspace.announce(); }),
   ]).then(() => undefined);
 
-  const heartbeat = setInterval(() => clients.forEach((res) => res.write(': ping\n\n')), HEARTBEAT_MS);
+  const heartbeat = setInterval(() => { clients.forEach((res) => res.write(': ping\n\n')); door.ping(); }, HEARTBEAT_MS);
   heartbeat.unref();
 
-  // The page's files change under a running server (a merge): open tabs are told, and load themselves again.
-  let stamp = pageStamp(publicDir);
-  function lookAtPage() {
-    const next = pageStamp(publicDir);
-    if (next === stamp) return;
-    stamp = next;
-    emit('stamp', { stamp });
+  // The page is what its files held when this server started (lib/page.js); a tab with another stamp loads itself again.
+  const page = loadPage(publicDir, PAGE_FILES);
+  const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp });
+
+  // About to be stopped: nothing new is begun. Said by `flaude stop` only when nothing is at work; forgotten if the stop never comes.
+  let restingUntil = 0;
+  const resting = () => Date.now() < restingUntil;
+  const busy = () => ({ ...countBusy(workspace.summaries()), resting: resting() });
+  function rest(res, body) {
+    if (body.off === true) { restingUntil = 0; return sendJson(res, 200, { ok: true }); }
+    const now = busy();
+    if (now.convs.length > 0) return sendJson(res, 409, { ok: false, ...now });
+    restingUntil = Date.now() + HOLD_MS;
+    return sendJson(res, 200, { ok: true });
   }
-  const watching = setInterval(() => { if (clients.length > 0) lookAtPage(); }, opts.stampMs || STAMP_MS);
-  watching.unref();
-  const snapshot = () => { lookAtPage(); return { ...workspace.snapshot(), day: today.bar(), stamp }; };
 
   // Sessions in a terminal are read from Claude Code's own files; with no page open, a look now and then is enough.
   let looks = 0;
@@ -252,6 +265,7 @@ function create(opts) {
   async function post(req, res, pathname) {
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 415, { error: '只收 JSON' });
     const body = await readJson(req, BIG[pathname]);
+    if (pathname === '/api/rest') return rest(res, body);
     if (look.post(res, pathname, body)) return undefined;
     const worked = work.post(res, pathname, body);
     if (worked) return worked;
@@ -291,6 +305,7 @@ function create(opts) {
   function get(res, url) {
     const { pathname, searchParams } = url;
     if (pathname === '/api/state') { sendJson(res, 200, snapshot()); return Promise.resolve(); }
+    if (pathname === '/api/busy') { sendJson(res, 200, busy()); return Promise.resolve(); }
     if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
     if (pathname === '/api/projects') return projects.list().then((found) => sendJson(res, 200, { projects: found }));
@@ -299,8 +314,7 @@ function create(opts) {
     const worked = work.get(res, url);
     if (worked) return worked;
     if (pathname === '/api/day') return day.handle('GET', pathname, searchParams).then((made) => sendJson(res, made.status, made.json));
-    if (pathname === '/') lookAtPage();
-    if (!serveStatic(res, publicDir, pathname, stamp)) sendJson(res, 404, { error: '沒有這一頁' });
+    if (!serveStatic(res, page, pathname)) sendJson(res, 404, { error: '沒有這一頁' });
     return Promise.resolve();
   }
 
@@ -308,6 +322,8 @@ function create(opts) {
     if (!isLocalRequest(req)) { sendJson(res, 403, { error: '只收本機的請求' }); return; }
     const url = new URL(req.url, 'http://127.0.0.1');
     const fail = (err) => { if (!res.headersSent) sendJson(res, 400, { error: err.message }); };
+    if (req.method === 'POST' && resting() && BEGINS_WORK.test(url.pathname)) { sendJson(res, 503, { error: 'Flaude 正在重新啟動，這句話還沒送出，等它回來再送一次', restarting: true }); return; }
+    if (door.handle(req, res, url)) return;
     if (req.method === 'GET' && url.pathname === '/events') { openEvents(req, res); return; }
     if (req.method === 'GET') { get(res, url).catch(fail); return; }
     if (req.method === 'POST') { post(req, res, url.pathname).catch(fail); return; }
@@ -316,9 +332,9 @@ function create(opts) {
 
   function close() {
     clearInterval(heartbeat);
-    clearInterval(watching);
     clearInterval(fleet);
     workspace.shutdown();
+    door.close();
     clients.forEach((res) => res.end());
     clients = [];
   }

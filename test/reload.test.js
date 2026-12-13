@@ -4,7 +4,6 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
-const { pageStamp } = require('../lib/stamp');
 const { shouldReload, packDrafts, readDrafts, QUIET_MS } = require('../public/reload.js');
 const { create } = require('../app');
 const md = require('../public/md.js');
@@ -13,25 +12,6 @@ const { createOthers } = require('../lib/others');
 const { createStore } = require('../lib/store');
 
 const tmp = (tag) => fs.mkdtempSync(path.join(os.tmpdir(), `flaude-${tag}-`));
-
-test('the page stamp changes when a file of the page changes, and only then', () => {
-  const dir = tmp('stamp');
-  fs.mkdirSync(path.join(dir, 'vendor'));
-  fs.writeFileSync(path.join(dir, 'a.js'), 'one');
-  fs.writeFileSync(path.join(dir, 'vendor', 'k.js'), 'k');
-  const first = pageStamp(dir);
-  assert.match(first, /^[0-9a-f]{12}$/);
-  assert.equal(pageStamp(dir), first);
-  fs.writeFileSync(path.join(dir, 'a.js'), 'one, changed');
-  const second = pageStamp(dir);
-  assert.notEqual(second, first);
-  fs.writeFileSync(path.join(dir, 'vendor', 'k.js'), 'k, changed');
-  const third = pageStamp(dir);
-  assert.notEqual(third, second);
-  fs.writeFileSync(path.join(dir, 'new.css'), '');
-  assert.notEqual(pageStamp(dir), third);
-  assert.equal(pageStamp(path.join(dir, 'not-there')), '');
-});
 
 test('a tab that is behind reloads itself, but not in the middle of something', () => {
   const behind = { loaded: 'aaa', current: 'bbb', reloadedFor: '', pics: 0, composing: false, sheetOpen: false, idleMs: QUIET_MS };
@@ -73,36 +53,6 @@ function ask(server, pathname) {
     }).on('error', reject);
   });
 }
-
-test('the page is served with its stamp, and the server says when the stamp has changed', async () => {
-  const publicDir = tmp('public');
-  fs.cpSync(path.join(__dirname, '..', 'public'), publicDir, { recursive: true });
-  const app = create({ dataDir: tmp('data'), publicDir, stampMs: 20, checkClaude: async () => 'ok',
-    detectModels: async () => ({ names: [], ask: async () => '' }), sessions: { list: async () => [], load: async () => null },
-    spawnClaude: () => ({ pid: 0, send: () => {}, interrupt: () => {}, close: () => {} }) });
-  const server = http.createServer(app.handler);
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  try {
-    const stamp = pageStamp(publicDir);
-    const html = await ask(server, '/');
-    assert.ok(html.includes(`<meta name="flaude-stamp" content="${stamp}">`));
-    assert.equal(JSON.parse(await ask(server, '/api/state')).stamp, stamp);
-
-    const seen = [];
-    const req = http.get({ host: '127.0.0.1', port: server.address().port, path: '/events' }, (res) => res.on('data', (chunk) => seen.push(String(chunk))));
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    fs.writeFileSync(path.join(publicDir, 'style.css'), '/* changed */');
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    req.destroy();
-    const next = pageStamp(publicDir);
-    assert.notEqual(next, stamp);
-    assert.ok(seen.join('').includes(`event: stamp\ndata: ${JSON.stringify({ stamp: next })}`));
-    assert.equal(seen.join('').split('event: stamp').length, 2, 'said once, not on every look');
-  } finally {
-    app.close();
-    server.close();
-  }
-});
 
 test('a formula with a bar in it stays in its table cell', () => {
   const html = md.render('| 式子 | 意思 |\n|---|---|\n| $|x| \\le 1$ | 絕對值 |\n| `a | b` | 管線 |').html;

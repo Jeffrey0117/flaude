@@ -1,7 +1,7 @@
 {
   "repo": 1,
   "name": "flaude",
-  "what": "Claude Code in a browser page instead of the terminal: a tiled workspace of conversations driven from the keyboard, lean chat tiles and work tiles in a project folder with a one-key handoff between them, a list of every conversation (those still running in a terminal included, with their live state; one conversation is never run in two places), a sheet for the day (the outcomes to get done, handed out to the AIs, with time at work measured), other models alongside, conversations that relay themselves before they get heavy, and themes, wallpapers and bar items a person adds as folders and small files (docs/themes.md). Unofficial; MIT. The website with a live demo is built from site/.",
+  "what": "Claude Code in a browser page instead of the terminal: tiled conversations driven from the keyboard, lean chats beside work in a project, a board for the day, and a door for other programs.",
   "kind": "app",
   "status": "building",
   "work": {
@@ -29,6 +29,109 @@
       "what": "Open a tile to work in a folder: Flaude is started in the background if it is not running, a work conversation is opened on that folder and the page is brought up (FLAUDE_NO_BROWSER leaves the browser alone).",
       "how": "cli",
       "cli": "node bin/flaude.js <folder>"
+    },
+    {
+      "id": "door_inbox",
+      "what": "List the conversations of a running Flaude with their state (asking, busy, unread, idle) and the first paragraph of each latest answer. Use to see what needs the person. The bearer token is the line in door.token in the data folder; every door route is in docs/door.md.",
+      "how": "http",
+      "http": {
+        "method": "GET",
+        "path": "/door/v1/inbox",
+        "auth": "bearer"
+      }
+    },
+    {
+      "id": "door_start",
+      "what": "Start a conversation in the background with its first sentence: work in a project (by name or folder) or, without one, a lean chat. Use to give Claude a job from another program; the answer comes as events or by reading the conversation.",
+      "how": "http",
+      "http": {
+        "method": "POST",
+        "path": "/door/v1/start",
+        "auth": "bearer",
+        "params": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "project": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "door_say",
+      "what": "Say the next sentence in a conversation, with pictures or text files if wanted. Use to carry on a conversation from another program.",
+      "how": "http",
+      "http": {
+        "method": "POST",
+        "path": "/door/v1/say",
+        "auth": "bearer",
+        "params": {
+          "type": "object",
+          "required": [
+            "conv",
+            "text"
+          ],
+          "properties": {
+            "conv": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "door_conversation",
+      "what": "Read one conversation: its state, the whole latest answer, and the question Claude is waiting on (a permission, options, a plan), which POST /door/v1/answer answers.",
+      "how": "http",
+      "http": {
+        "method": "GET",
+        "path": "/door/v1/conversation",
+        "auth": "bearer",
+        "params": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "door_day",
+      "what": "Read today's board: the outcomes to get done, who has each, their states and the time at work. Lines are added, handed out and finished with POST /door/v1/day/add, hand, done.",
+      "how": "http",
+      "http": {
+        "method": "GET",
+        "path": "/door/v1/day",
+        "auth": "bearer"
+      }
+    },
+    {
+      "id": "door_events",
+      "what": "A server-sent event stream of what happens: an answer as it is written, a turn finished, a conversation waiting on the person, all quiet, the four-hour check. Use to push notices instead of polling.",
+      "how": "http",
+      "http": {
+        "method": "GET",
+        "path": "/door/v1/events",
+        "auth": "bearer"
+      }
     }
   ]
 }

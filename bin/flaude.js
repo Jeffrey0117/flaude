@@ -2,7 +2,10 @@
 /**
  * flaude            start in this window (Ctrl+C stops it)
  * flaude start      start in the background; output goes to <data>/flaude.log
- * flaude stop       stop the one started in the background (by its own process id)
+ * flaude status     is it running, and is anything at work in it (--json for a program)
+ * flaude stop       stop the one started in the background (by its own process id); waits for work to end first
+ * flaude restart    the same, then start again on the same port
+ *                   --now: do not wait   --wait <seconds>: how long to wait at most (default 600)
  * flaude .          (or any folder) open a tile to work in that folder, starting Flaude in the background if it is not running
  */
 const { spawn } = require('child_process');
@@ -40,16 +43,68 @@ function start() {
   process.stdout.write(`\n${mark.text(true)}\n\nflaude: http://127.0.0.1:${port}\nlog: ${log}\n`);
 }
 
-function stop() {
+const args = process.argv.slice(3);
+const flag = (name) => args.includes(name);
+const waitMs = (() => { const at = args.indexOf('--wait'); const n = at < 0 ? 600 : Number(args[at + 1]); return (Number.isFinite(n) && n >= 0 ? n : 600) * 1000; })();
+
+/** One call to the running server; what it answered, whatever the status. */
+function asker(port) {
+  return (route, body) => fetch(`http://127.0.0.1:${port}${route}`, body === undefined ? { signal: AbortSignal.timeout(5000) }
+    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })
+    .then(async (res) => ({ status: res.status, body: await res.json().catch(() => ({})) }));
+}
+
+async function status() {
+  const { countBusy, busyLine } = require(path.join(root, 'lib', 'resting.js'));
+  const running = readPid();
+  if (!running || !isAlive(running.pid)) {
+    process.stdout.write(flag('--json') ? `${JSON.stringify({ running: false })}\n` : 'flaude is not running\n');
+    process.exitCode = 3;
+    return;
+  }
+  const ask = asker(running.port);
+  // An older server has no /api/busy: its list says the same.
+  const busy = await ask('/api/busy').then((seen) => (seen.status === 200 ? seen.body
+    : ask('/api/list').then((list) => ({ ...countBusy(list.body.rows || []), resting: false }))), () => null);
+  if (flag('--json')) { process.stdout.write(`${JSON.stringify({ running: true, pid: running.pid, port: running.port, ...(busy || { unreachable: true }) })}\n`); return; }
+  process.stdout.write(`flaude: http://127.0.0.1:${running.port} (pid ${running.pid})\n${busy ? busyLine(busy) : 'it does not answer'}\n`);
+}
+
+/** @returns {Promise<boolean>} whether nothing of it is running any more */
+async function stop() {
+  const { stopWhenQuiet } = require(path.join(root, 'lib', 'resting.js'));
   const running = readPid();
   if (!running || !isAlive(running.pid)) {
     process.stdout.write('flaude is not running\n');
     fs.rmSync(pidFile, { force: true });
-    return;
+    return true;
   }
-  process.kill(running.pid);
-  fs.rmSync(pidFile, { force: true });
-  process.stdout.write(`flaude stopped (pid ${running.pid})\n`);
+  const done = await stopWhenQuiet({ ask: asker(running.port), atOnce: flag('--now'), waitMs, now: Date.now,
+    say: (line) => process.stdout.write(`${line}\n`), sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    stopNow: () => { process.kill(running.pid); fs.rmSync(pidFile, { force: true }); } });
+  if (done.stopped) { process.stdout.write(`flaude stopped (pid ${running.pid})\n`); return true; }
+  process.stdout.write('still at work: nothing was stopped (--now stops at once)\n');
+  process.exitCode = 2;
+  return false;
+}
+
+/** Stopped as above, started on the port it had, and looked at until it answers. */
+async function restart() {
+  const was = readPid();
+  if (!(await stop())) return;
+  if (was && was.port && !process.env.FLAUDE_PORT && !process.env.KE_PORT) process.env.FLAUDE_PORT = String(was.port);
+  const port = process.env.FLAUDE_PORT || process.env.KE_PORT || 4497;
+  const ask = asker(port);
+  // The port is free a moment after the old one is gone.
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  start();
+  for (let tries = 0; tries < 40; tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const up = await ask('/api/state').then((seen) => seen.status === 200, () => false);
+    if (up) { process.stdout.write('flaude is back up\n'); return; }
+  }
+  process.stdout.write('flaude was started but does not answer yet: see the log\n');
+  process.exitCode = 1;
 }
 
 const isFolder = (given) => { try { return fs.statSync(given).isDirectory(); } catch { return false; } };
@@ -80,8 +135,10 @@ function here(folder) {
 if (command === 'run') require(path.join(root, 'server.js'));
 else if (command === 'start') start();
 else if (command === 'stop') stop();
+else if (command === 'restart') restart();
+else if (command === 'status') status();
 else if (isFolder(command)) here(command);
 else {
-  process.stdout.write('usage: flaude [start|stop|<folder>]\n');
+  process.stdout.write('usage: flaude [start|stop|restart|status|<folder>]\n');
   process.exitCode = 1;
 }

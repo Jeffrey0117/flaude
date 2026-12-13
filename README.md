@@ -118,6 +118,18 @@ The format, with complete examples, is one page: [docs/themes.md](docs/themes.md
 
 ![An empty workspace is a desktop: the wallpaper the theme draws, the time, the day](assets/desktop.png)
 
+## From another program
+
+Flaude has a door for other programs on the same machine: a small HTTP API with a token from the data
+folder. A chat bot can bring your conversations to your phone, a script can start work in a project and
+wait for the answer, a widget can show today's board. It reads the inbox, a conversation and the day,
+says a sentence (with pictures or text files), starts and stops conversations, answers what Claude asks,
+and sends events as things happen. A program at the door can do what you can do at the page and no more:
+permissions are still asked.
+
+The description is one page, [docs/door.md](docs/door.md), with a working client in plain Node:
+[examples/door-client.js](examples/door-client.js).
+
 ## How it works
 
 1. A small Node server on `127.0.0.1` starts one `claude` process per conversation

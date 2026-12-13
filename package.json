@@ -32,6 +32,8 @@
     "bin",
     "lib",
     "public",
+    "examples",
+    "docs",
     "themes",
     "README.md",
     "README.zh-TW.md",

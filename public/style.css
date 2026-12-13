@@ -30,7 +30,8 @@ kbd { font: inherit; color: var(--mid); }
 body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--desk) 64%, transparent); }
 
 /* The desk: tiles on the left, the other models' column on the right. */
-#desk { flex: 1; min-height: 0; display: flex; padding: 3px 5px 9px; }
+/* The room over the tiles is the tile titles': they stand on the frame's top edge and must not touch the bar. */
+#desk { flex: 1; min-height: 0; display: flex; padding: 8px 5px 9px; }
 #tiles { flex: 1; min-width: 0; position: relative; overflow: hidden; }
 /* Left to right: the row of columns slides; a column off the screen goes out of reach once it has left. */
 #tiles.row .tile { transition: left .22s cubic-bezier(.2, .8, .2, 1), width .22s cubic-bezier(.2, .8, .2, 1); }
@@ -41,18 +42,39 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 /* A frame with its title set into the top edge. */
 .tile { position: absolute; }
 .frame { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); }
+/* The thread ends under the title, not behind it. */
+.tile .frame { padding-top: .75em; }
 /* Every tile's frame has a little of its own colour; the focused one has all of it. */
 .tile .frame { border-color: color-mix(in srgb, var(--tc) 38%, var(--line)); }
 .tile.focused .frame { border-color: var(--tc); box-shadow: 0 0 0 1px var(--tc); }
 .tile:not(.focused) .scroll { opacity: .8; transition: opacity .2s; }
-.th { position: absolute; top: -.9em; left: 10px; right: 10px; z-index: 2; display: flex; gap: 2px; font-size: calc(12px * var(--z)); line-height: 1.8; color: var(--dim); white-space: nowrap; pointer-events: none; }
+/*
+ * Two notches cut into the top edge, as a sheet's name is: at the left what the tile is (its kind and
+ * place), at the right its figures (state, model, permission mode, turns, baggage). Each is one unbroken
+ * piece of the tile's background between ┫ and ┣, so the frame never runs through the words; the words
+ * are --mid and --dim, never --faint, so they read in every theme.
+ */
+.th { position: absolute; top: -.8em; left: 12px; right: 12px; z-index: 2; display: flex; font-size: calc(12px * var(--z)); line-height: 1.6; color: var(--mid); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 /* Only the place name gives way when the frame is narrow: a status word is never cut. */
-.th > span { flex: none; background: var(--bg); padding: 0 .55em; }
+.th > span { flex: none; background: var(--bg); }
 .th > span:empty { display: none; }
-.th .where { flex: 0 1 auto; min-width: 0; color: var(--tc); margin-right: auto; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
+.th .where { flex: 0 1 auto; min-width: 0; color: var(--tc); font-weight: 600; margin-right: auto; padding: 0 .3em; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
+.th .where::before, .th .where::after, .th::before, .th::after { color: color-mix(in srgb, var(--tc) 38%, var(--line)); font-weight: 600; }
+.tile.focused .th .where::before, .tile.focused .th .where::after, .tile.focused .th::before, .tile.focused .th::after { color: var(--tc); }
+.th .where::before { content: "┫ "; }
+.th .where::after { content: " ┣"; }
+/* The figures: the header's own two marks open and close their notch (set in order round them), a middle dot stands between two. */
+.th > span { order: 2; }
+.th .where { order: 0; }
+.th::before, .th::after { flex: none; background: var(--bg); }
+.th::before { content: "┫"; order: 1; padding: 0 .6em 0 .3em; }
+.th::after { content: "┣"; order: 3; padding: 0 .3em 0 .6em; }
+.th:not(:has(> span:not(.where):not(:empty)))::before, .th:not(:has(> span:not(.where):not(:empty)))::after { content: none; }
+.th > span:not(.where):not(:empty) ~ span:not(:empty)::before { content: "·"; margin: 0 .55em; color: var(--faint); }
 .side .th .where { color: var(--mid); }
+.side .th .where::before, .side .th .where::after { color: var(--line); }
 /* A work tile wears its kind, filled in its colour, before the project's name. */
-.kind { margin-right: .6em; padding: 0 .45em; background: var(--tc); color: var(--bg); font-weight: 600; }
+.kind { margin-right: .6em; padding: .05em .45em; background: var(--tc); color: var(--bg); font-weight: 600; }
 .kind:empty { display: none; }
 .th .bag.yellow { color: var(--yellow); }
 .th .bag.red, .th .st.bad { color: var(--red); }
@@ -64,9 +86,15 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 .meter.yellow i { background: var(--yellow); }
 .meter.red i { background: var(--red); }
 
-.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 0 6px; outline: none; container: chat / inline-size; }
-.col { max-width: 50rem; margin: 0 auto; padding: 0 22px; }
-.tile.small .col { padding: 0 14px; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 0 6px; outline: none; container: chat / inline-size; }
+/*
+ * Width, as a terminal window has it: nothing is centred. The thread starts a small gutter from the
+ * tile's left edge and the line to type in starts on the same edge. Running words stop at --measure
+ * (prose.css) so a lone tile on a wide screen is still read and not scanned; what is drawn (a table,
+ * code, a diff, a rule) may have the whole tile.
+ */
+.col { padding: 0 20px; }
+.tile.small .col { padding: 0 12px; }
 
 /* An empty tile. */
 .hello { padding: 4vh 0 0 1.7em; color: var(--mid); max-width: 36rem; }
@@ -100,7 +128,7 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 
 /* The line to type in. */
 /* The room under the line is the label's: it sits on the bottom edge from the inside, so it never covers a neighbour. */
-.box { flex: none; border-top: 1px solid var(--line); padding: 9px 0 32px; }
+.box { flex: none; border-top: 1px solid var(--line); padding: 10px 0 19px; }
 .line { display: flex; gap: .7em; align-items: flex-start; }
 .prompt { flex: none; width: 1em; color: var(--faint); font-weight: 700; user-select: none; }
 .tile.focused .prompt, .sheet .prompt { color: var(--tc); }
@@ -110,29 +138,42 @@ textarea, input[type="text"] {
   background: transparent; color: var(--fg); font: inherit; caret-color: var(--tc, var(--accent));
 }
 textarea { overflow-y: auto; }
-::placeholder { color: var(--faint); opacity: 1; }
-.quote { display: flex; gap: 12px; align-items: baseline; margin: 0 0 6px 1.7em; padding-left: 10px; border-left: 1px solid var(--tc); font-size: calc(13px * var(--z)); color: var(--dim); }
-.quote .qt { flex: 1; min-width: 0; max-height: 3.4em; overflow: hidden; white-space: pre-wrap; }
-.quote .qd { flex: none; font-size: calc(12px * var(--z)); color: var(--dim); }
-.quote .qd:hover { color: var(--fg); }
+::placeholder { color: color-mix(in srgb, var(--dim) 70%, var(--bg)); opacity: 1; }
+/*
+ * What is being answered: one line over the prompt, on the prompt's own two columns. A half block in
+ * the tile's colour stands where the > will, the words start where the typing starts and are cut with
+ * an ellipsis; the way out follows the words (not the far edge) with its key in a keycap.
+ */
+.quote { display: flex; gap: .7em; align-items: baseline; margin: 0 0 3px; color: var(--mid); }
+.quote::before { content: "▌"; flex: none; width: 1em; color: var(--tc); }
+.quote .qt { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: calc(13px * var(--z)); }
+.quote .qd { flex: none; margin-left: .6em; font-size: calc(11.5px * var(--z)); color: var(--dim); white-space: nowrap; }
+.quote .qd::before { content: "Esc"; margin-right: .6em; padding: .1em .5em; border: 1px solid var(--line); border-bottom-width: 2px; color: var(--mid); font-size: calc(10.5px * var(--z)); }
+.quote .qd:hover, .quote .qd:focus-visible { color: var(--fg); }
+.quote .qd:hover::before, .quote .qd:focus-visible::before { border-color: var(--tc); color: var(--tc); }
 .pics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px 1.7em; }
 .pic { display: inline-flex; align-items: center; gap: 8px; padding: 3px 9px 3px 3px; border: 1px solid var(--line); font-size: calc(12px * var(--z)); color: var(--mid); }
 .pic img { display: block; width: 44px; height: 44px; object-fit: cover; }
 .pic b { font-weight: 500; }
 
-/* The label on the middle of the bottom edge: the name and the tile's place, filled in when focused. */
+/*
+ * The label in the middle of the bottom edge: the name and the tile's place, seated in a notch of the
+ * frame as the title is at the top. A square chip, outlined; filled in when focused. The ring in the
+ * tile's background is the notch. It stands mostly inside the frame, so it never reaches a neighbour.
+ */
 .label {
-  position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 3;
-  display: flex; align-items: center; gap: 8px; max-width: 72%; height: 20px; padding: 0 12px;
-  border: 1px solid var(--tc); border-radius: 10px; background: var(--bg); color: var(--tc);
+  position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); z-index: 3;
+  display: flex; align-items: center; gap: .7em; max-width: 72%; height: 19px; padding: 0 .9em;
+  border: 1px solid color-mix(in srgb, var(--tc) 55%, var(--line)); background: var(--bg); color: var(--tc);
+  box-shadow: -7px 0 0 var(--bg), 7px 0 0 var(--bg);
   font-size: calc(11.5px * var(--z)); line-height: 1; white-space: nowrap;
 }
-.tile.focused .label { background: var(--tc); color: var(--bg); }
+.tile.focused .label { border-color: var(--tc); background: var(--tc); color: var(--bg); }
 .label .nm { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .label .pl { flex: none; opacity: .75; font-variant-numeric: tabular-nums; }
-.label .dot { flex: none; display: none; width: 7px; height: 7px; border-radius: 50%; }
+.label .dot { flex: none; display: none; width: 7px; height: 7px; }
 /* An answer not yet read says so on the label, and a click there reads it. */
-.label .ub { display: none; margin-right: -6px; padding: 1px 7px; border-radius: 8px; background: var(--green); color: var(--bg); font-size: calc(10.5px * var(--z)); font-weight: 600; line-height: 1.4; }
+.label .ub { display: none; align-self: stretch; align-content: center; margin-right: calc(-.9em - 1px); padding: 0 .7em; background: var(--green); color: var(--bg); font-size: calc(10.5px * var(--z)); font-weight: 600; line-height: 1; }
 .tile.unread .label .ub { display: block; }
 .tile.unread.busy .label .ub { display: none; }
 .tile.unread .label .dot { display: block; background: var(--green); }
@@ -154,27 +195,43 @@ textarea { overflow-y: auto; }
  * at the left, the clock in the middle, status at the right, no background of its own. One to five are always there, an empty one faint; the one being
  * looked at shows its layout instead of its number: a square tiles, a circle scrolls.
  */
-#bar { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; height: 27px; padding: 5px 16px 0; font-size: calc(12px * var(--z)); color: var(--dim); white-space: nowrap; }
-.bg { display: flex; align-items: center; gap: 18px; min-width: 0; }
+/*
+ * A status bar in Waybar's manner. Every item, whichever it is and wherever bar.json puts it, is a
+ * module with the same room either side, and a hairline stands between two that are shown (a hidden
+ * or empty one leaves no gap and no line). Three strengths only: --fg for the clock and for what
+ * wants the person, --mid for what is being said, --dim for what is idle. One filled thing: the
+ * unread count. Figures are tabular, so nothing shifts as a digit changes.
+ */
+#bar { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1.6em; height: 30px; padding: 0 17px; font-size: calc(12px * var(--z)); line-height: 1.5; color: var(--mid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bg { display: flex; align-items: center; min-width: 0; overflow: hidden; }
 #bar-right { justify-content: flex-end; }
+.bg > * { flex: none; margin: 0; padding: 0 .95em; }
+.bg > :first-child { padding-left: 0; }
+.bg > :last-child { padding-right: 0; }
+.bg > :empty { display: none; }
+.bg > :not([hidden], :empty) ~ :not([hidden], :empty) { border-left: 1px solid var(--faint); }
 /* An item a person made. */
-.bi { color: var(--mid); overflow: hidden; text-overflow: ellipsis; }
+.bi { flex: 0 1 auto; color: var(--mid); overflow: hidden; text-overflow: ellipsis; }
 .bi.can { cursor: pointer; }
 .bi.can:hover { color: var(--fg); }
-#spaces { flex: none; display: flex; gap: 1px; margin-left: -.5em; }
-.ws { position: relative; width: 1.9em; color: var(--mid); font-variant-numeric: tabular-nums; line-height: 1.6; text-align: center; }
-.ws.empty { opacity: .5; }
+#spaces { flex: none; display: flex; gap: 1px; margin-left: -.6em; }
+.ws { position: relative; width: 2em; color: var(--mid); line-height: 1.6; text-align: center; }
+.ws.empty { color: var(--dim); opacity: .7; }
 .ws:hover { color: var(--fg); opacity: 1; }
 .glyph { display: inline-block; width: .66em; height: .66em; background: var(--accent); }
 .glyph.g-scroll { border-radius: 50%; }
 .ws.unread::after, .ws.busy::after { content: ""; position: absolute; top: 2px; right: 1px; width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
 .ws.busy::after { background: var(--yellow); animation: blink 1.1s ease-in-out infinite; }
-#clock { color: var(--mid); font-variant-numeric: tabular-nums; }
-/* How many answers wait and how many conversations are at work, tiles or not. */
-#inbox-lamp { display: flex; align-items: center; gap: .55em; }
+#clock { color: var(--fg); font-weight: 600; }
+/* The day's figures grow from 3m to 10h05: the room is kept, so the clock beside them stays where it is. */
+#day-lamp { min-width: 11ch; text-align: left; }
+/* How many answers wait and how many conversations are at work, tiles or not. Unread is the bar's one filled thing. */
+#inbox-lamp { flex: none; display: flex; align-items: center; gap: .6em; }
 #inbox-lamp[hidden] { display: none; }
-#inbox-lamp::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); animation: blink 1.1s ease-in-out infinite; }
-#inbox-lamp.unread { color: var(--fg); }
+#inbox-lamp::before { content: ""; flex: none; width: 7px; height: 7px; background: var(--yellow); animation: blink 1.1s ease-in-out infinite; }
+#inbox-lamp.unread { margin: 0 .95em 0 0; padding: 0 .8em; border: 0; background: color-mix(in srgb, var(--green) 22%, transparent); color: var(--fg); font-weight: 600; line-height: 1.7; }
+#inbox-lamp.unread:last-child { margin-right: 0; }
+#inbox-lamp.unread + * { border-left: 0; padding-left: 0; }
 #inbox-lamp.unread::before { background: var(--green); animation: none; }
 
 /* The key line at the foot, as a TUI has. */
@@ -197,10 +254,15 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .hint b, #list-keys b { color: var(--mid); font-weight: 500; }
 #note { margin-left: auto; color: var(--red); overflow: hidden; text-overflow: ellipsis; }
 #note.quiet { color: var(--green); }
-#models { display: flex; gap: 14px; }
+/* The other models: dim while they have nothing to say, the working colour while they answer, green when an answer stands. */
+#models { display: flex; color: var(--dim); }
+.mb { padding: 0 .95em; }
+.mb:first-child { padding-left: 0; }
+.mb:last-child { padding-right: 0; }
+.mb + .mb { border-left: 1px solid var(--faint); }
 .mb.done { color: var(--green); }
 .mb.running, .mb.waiting { color: var(--yellow); }
-#theme { color: var(--faint); }
+#theme { color: var(--dim); }
 
 /* Sheets: the list and the keys. */
 .veil { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: color-mix(in srgb, var(--desk) 72%, transparent); }
@@ -346,8 +408,9 @@ body.pictured #desk-hint kbd { color: var(--fg); }
   #peek-side { display: none; }
   #rows-side { border-right: 0; }
   #hints .hint:nth-child(n+3) { display: none; }
-  #theme { display: none; }
-  #bar { overflow: hidden; }
+  #theme, #limits, #models { display: none; }
+  #day-lamp { min-width: 0; }
+  #bar { overflow: hidden; gap: 1em; }
   #type .sheet { grid-template-columns: minmax(0, 1fr); }
   #help-body { columns: 1; }
   #type-side { border-right: 0; border-bottom: 1px solid var(--line); }
@@ -391,12 +454,13 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .tile { --rule-c: var(--tc); }
 
 /* Working in a tile as in a terminal: the permission mode in the title, the menu over the line, the one confirm. */
-.th .pm { pointer-events: auto; cursor: pointer; color: var(--dim); }
+.th .pm { pointer-events: auto; cursor: pointer; color: var(--mid); }
 .th .pm:hover { color: var(--fg); }
 .th .pm.on { color: var(--yellow); font-weight: 600; }
-.th .mdl { color: var(--faint); }
+.th .mdl { color: var(--dim); }
 .tile.small .th .mdl { display: none; }
-.menu { margin: 0 0 8px 1.7em; border: 1px solid var(--line); background: var(--bg); max-height: 15.5em; overflow: hidden; font-size: calc(13px * var(--z)); }
+.tile.small .th .st:empty + .mdl + .pm::before { content: none; }
+.menu { margin: 0 0 8px 1.7em; max-width: var(--measure, none); border: 1px solid var(--line); background: var(--bg); max-height: 15.5em; overflow: hidden; font-size: calc(13px * var(--z)); }
 .menu .mi { display: flex; gap: 1em; align-items: baseline; padding: .12em .7em; cursor: pointer; white-space: nowrap; }
 .menu .mi b { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--fg); }
 .menu .mi span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
@@ -438,7 +502,7 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #day-state:not(:empty) { padding-bottom: 6px; }
 #day .line { flex: none; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
 #day-say { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: none; color: var(--fg); font: inherit; line-height: 1.5; }
-#day-lamp { border: 0; background: none; font: inherit; cursor: pointer; margin-left: 1.2em; }
+#day-lamp { background: none; font: inherit; cursor: pointer; }
 #day-lamp:hover { color: var(--fg); }
 #day-lamp.due { color: var(--yellow); }
 #day-time .db { border: 0; background: none; padding: 0; }

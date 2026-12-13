@@ -204,7 +204,7 @@
     function setQuote(next, quiet = false) {
       quote = next;
       q('.quote').hidden = !quote;
-      q('.qt').textContent = quote ? (quote.source ? `${quote.source}：` : '') + quote.text : '';
+      q('.qt').textContent = quote ? (quote.source ? `${quote.source}：` : '') + (root.FlaudePreview ? root.FlaudePreview.plain(quote.text) : quote.text) : '';
       if (quote && !quiet) input.focus();
     }
 

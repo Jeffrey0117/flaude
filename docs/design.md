@@ -12,7 +12,7 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 - **Tiles.** A new tile is a chat (lean). A tile can also be work in a folder, or a past conversation
   opened again. Closing a tile closes nothing but the tile: the conversation stays in the list. Each
   tile has a colour of its own (slots step round the colour wheel by the golden angle)
-  and a label on its bottom edge with its name and place ("2/3"), filled in
+  and a label seated in its bottom edge with its name and place ("2/3"), filled in
   when focused.
 - **Layout.** Dwindle, as Hyprland's default: the first tile takes half, the rest keep halving what
   is left, side by side when the remaining area is wider than tall, stacked otherwise. Under 700 px
@@ -406,6 +406,48 @@ prints the three-row mark, uncoloured, above its address. `assets/list.png` and 
 and `assets/demo.gif` (the wordmark on an empty workspace, the welcome, a streamed answer, the theme
 menu, the inbox with Tab to the unread one and a reply sent without opening it, a chat taken to work;
 28 s, 2.7 MB) are taken from the demo.
+
+## Width, the input area and the bar (2026-12-13)
+
+The brief, from daily use on a 1900 px screen with one tile: the conversation was an 870 px column in
+the middle of the tile with 500 px of nothing either side; the quote over the line and the bar looked
+unfinished. All of it is CSS (`public/style.css`, `public/prose.css`); the page's markup is as it was.
+
+- **Nothing is centred.** A tile is a terminal window: the thread starts one small gutter (20 px, 12 px
+  in a small tile) from the tile's left edge, with the marks (`>` `●` `▸`) hanging in a 1.7 em column,
+  and the line to type in, the quote, the menu and the pictures stand on the same two columns.
+- **Running words stop at the measure, drawn things do not.** `--measure` is 124 columns of the face
+  (about 72 Chinese letters at the usual size). Tried at 1900 px with 110, 124 and 140: at 110 a
+  line ends near 1020 px and a lone tile still reads as a column with the right half empty; at 140 the
+  larger first paragraph runs to 1300 px, some 80 Chinese letters, a long way back to the next line; 124
+  (a line of about 1200 px) is the one kept. A judgement by eye, on one screen. Paragraphs, list items, headings, what the
+  person said and a question from Claude stop there. A table, a formula, a diff, a tool's output and a
+  rule may run to the tile's edge; a code block is as wide as the measure and grows only when its own
+  lines are longer. In two, three or four tiles and in the left-to-right layout every tile is narrower
+  than the measure, so nothing changes there but the gutter.
+- **The relay rule** has its notch near the left edge, where the words begin, and runs out to the right.
+- **The quote** is one line over the prompt: a half block `▌` in the tile's colour stands in the
+  prompt's column, the words start where typing starts, Markdown's marks are taken off
+  (`FlaudePreview.plain`, the one change in JavaScript) and a long quote is cut with an ellipsis. The
+  way out follows the words, not the far edge, with its key in a keycap.
+- **The tile's label** is a square chip seated in the bottom edge, outlined, filled when focused, with
+  the frame cut either side of it. It reaches 3 px below the frame; the title reaches 10 px above its
+  own; the gap between tiles is 12 px, so the two never meet.
+- **The tile's title** is two notches in the top edge, each one unbroken piece of the tile's background
+  between `┫` and `┣`: at the left the kind and the place, at the right the figures (state, model,
+  permission mode, turns, baggage) with a middle dot between two. The words are `--mid` and `--dim`,
+  never `--faint`. The thread ends under the title, and the desk leaves 8 px over the tiles so the
+  title does not touch the bar.
+- **The bar** is a status bar in Waybar's manner, 30 px. Every item, whichever it is and wherever
+  `bar.json` puts it, has the same room either side and a hairline between it and the next one shown;
+  a hidden or empty item leaves neither gap nor line. Three strengths: `--fg` for the clock and for
+  what wants the person, `--mid` for what is being said, `--dim` for what is idle (codex and agy at
+  rest, the theme's name). One filled thing: the unread count. Figures are tabular and the day's
+  figures keep their room, so the clock does not move as they change. Under 760 px the limits, the
+  models and the theme's name give way; the unread count never does.
+
+Looked at in all twelve themes (`polish-themes.png`), with one, two, three and four tiles, left to
+right, and at 620 px.
 
 ## Against the terminal: what a day in Claude Code needs, and what a tile has
 

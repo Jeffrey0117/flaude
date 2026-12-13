@@ -173,3 +173,19 @@ test('preview: the list is ordered unread, at work, open, closed, other sessions
   assert.equal(rank(rows[4]), 0);
   assert.deepEqual(rows.map((r) => r.id)[0], 'ext', 'the rows given are not reordered in place');
 });
+
+test('page: a tile reads as a terminal window: nothing centred, running words stop at the measure', () => {
+  const read = (name) => require('fs').readFileSync(require('path').join(__dirname, '..', 'public', name), 'utf8');
+  const col = /^\.col \{([^}]*)\}/m.exec(read('style.css'))[1];
+  assert.ok(!/max-width|margin:\s*0 auto/.test(col), col);
+  const prose = read('prose.css');
+  assert.match(prose, /--measure: \d+ch;/);
+  assert.match(prose, /\.thread \.blk[^{]*\{ max-width: var\(--measure\); \}/);
+  // What is drawn may have the whole tile.
+  assert.match(prose, /\.thread \.b-table[^{]*\{ max-width: none; \}/);
+});
+
+test('page: the quote over the line is one plain line: Markdown marks are taken off', () => {
+  assert.equal(plain('- PM2 的清單裡沒有它，所以 `pm2 delete` 清不掉。\n  - 清單上看起來一切正常'), 'PM2 的清單裡沒有它，所以 pm2 delete 清不掉。');
+  assert.match(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'tile.js'), 'utf8'), /plain\(quote\.text\)/);
+});

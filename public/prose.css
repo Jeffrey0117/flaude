@@ -3,7 +3,18 @@
  * paragraph is the conclusion and larger, bold is the accent colour, a closing question has its own.
  * Marks (> ●) hang in a gutter on the left, so the words themselves line up down the page.
  */
+/*
+ * The measure: how far running words go before they turn. 124 columns of the face (about 72 Chinese
+ * letters at the usual size): as wide as a roomy terminal, and still a line the eye can find the start
+ * of again. Paragraphs, list items, headings and what the person said stop there; a table, code, a
+ * diff, a tool's output and a rule may run to the tile's edge.
+ */
+.tile, .side, #peek { --measure: 124ch; }
 .thread { padding-left: 1.7em; }
+.thread .blk, .thread .msg.user, .thread .msg.error, .thread .msg.askrow { max-width: var(--measure); }
+.thread .b-table, .thread .b-math { max-width: none; }
+/* Code is as wide as the measure, and wider only when its own lines are. */
+.thread .b-code { width: fit-content; min-width: min(100%, var(--measure)); max-width: 100%; }
 .msg { position: relative; margin: 0 0 .2em; transition: opacity .8s; }
 .msg.old { opacity: .5; }
 
@@ -28,7 +39,9 @@
 
 /* A relay, a stop: a rule with a few words set into it. */
 .msg.line { display: flex; align-items: center; gap: 0; margin: 2.2em 0 2.2em -1.7em; color: var(--mid); font-size: calc(12px * var(--z)); }
+/* The notch stands near the left edge, where the words of the thread begin, and the rule runs out to the right. */
 .msg.line::before, .msg.line::after { content: ""; flex: 1; height: 4px; background: var(--rule-in); }
+.msg.line::before { flex: 0 0 1.7em; }
 .msg.line::after { background: var(--rule-out); }
 .msg.line > span::before { content: "┫ "; color: var(--rule-c, var(--accent)); }
 .msg.line > span::after { content: " ┣"; color: var(--rule-c, var(--accent)); }
@@ -88,26 +101,19 @@ table { border-collapse: collapse; font-size: calc(13px * var(--z)); line-height
 th, td { padding: 5px 14px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 
-/* Actions that exist only while the pointer is on the block. */
+/* Actions that exist only while the pointer is on the block: the reply action sits under its block's right end, in any width. */
 .re, .cp { position: absolute; top: 0; opacity: 0; font-size: calc(12px * var(--z)); line-height: 2.4; color: var(--dim); white-space: nowrap; transition: opacity .12s; }
-.re { left: 100%; padding-left: 16px; }
+.re { right: 0; top: 100%; line-height: 1.25; }
 .cp { right: 8px; top: 5px; line-height: 1.8; padding: 0 6px; background: var(--bg); }
-.b-code .re { top: auto; bottom: 0; }
 .blk:hover > .re, .blk:hover > .cp, .re:focus-visible, .cp:focus-visible { opacity: 1; }
 .re:hover, .cp:hover { color: var(--accent); }
 
-/* Where there is no margin beside the text (a narrow tile, a side column), the reply action sits under the block. */
 .side .thread { padding-left: 0; }
 .side .blk p.lead { font-size: inherit; line-height: inherit; }
 .side .blk { margin-bottom: .8em; }
 .side .msg.text.first::before, .side .msg.error::before { content: none; }
-.side .re { left: auto; right: 0; top: 100%; padding: 0; line-height: 1.25; }
 .side pre { font-size: calc(12px * var(--z)); padding: 9px 11px; }
 .side table { font-size: calc(12.5px * var(--z)); }
-@container chat (max-width: 60rem) {
-  .re { left: auto; right: 0; top: 100%; padding: 0; line-height: 1.25; }
-  .b-code .re { top: 100%; bottom: auto; }
-}
 .tile.small .blk p.lead { font-size: calc(1.1rem * var(--z)); }
 
 /* A change to a file: what goes out in red, what comes in in green, as a terminal prints a diff. */

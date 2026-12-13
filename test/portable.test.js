@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { summarize, transcriptItems, typedText, createSessions } = require('../lib/sessions');
+const { summarize, lastExchange, transcriptItems, typedText, createSessions } = require('../lib/sessions');
 const { codexArgs, agyArgs, findCodex, lastError } = require('../lib/models');
 const { readAuthStatus } = require('../lib/claude');
 const { createOthers } = require('../lib/others');
@@ -36,6 +36,43 @@ test('sessions: only what a person typed counts as typed', () => {
   assert.equal(typedText(ROWS[5]), '');
   assert.equal(typedText(ROWS[7]), '那怎麼辦');
   assert.equal(typedText(ROWS[10]), '');
+});
+
+// A session that other sessions write to (shapes from a teammate's transcript, claude 2.1.x): none of these was typed by a person.
+const PEER = 'Another Claude session sent a message: <teammate-message teammate_id="lead">{"type":"idle_notification"}</teammate-message>';
+const DELIVERED = [
+  user(PEER),
+  user('把清單改成收件匣'),
+  say('p1', [{ type: 'text', text: '好，開始做。' }], 1000),
+  user(PEER, { isMeta: true, turnOrigin: 'peer', promptSource: 'system' }),
+  user('<task-notification>\n<task-id>b1</task-id></task-notification>', { turnOrigin: 'task_notification', promptSource: 'system' }),
+  user('背景工作跑完了，結果如下', { turnOrigin: 'task_notification', promptSource: 'system' }),
+  user('This session is being continued from a previous conversation that ran out of context.', { isCompactSummary: true, isVisibleInTranscriptOnly: true }),
+  user('Stop hook feedback:\n- 還沒跑測試'),
+  user('  \n<system-reminder>not typed</system-reminder>'),
+  user(PEER),
+  say('p2', [{ type: 'text', text: '收到，繼續。' }], 2000),
+];
+
+test('sessions: a turn delivered by a machine is not what the person asked: not the question, not the preview, not the title', () => {
+  DELIVERED.forEach((row, i) => { if (row.type === 'user') assert.equal(typedText(row), i === 1 ? '把清單改成收件匣' : '', `row ${i}`); });
+  assert.equal(summarize(DELIVERED).title, '把清單改成收件匣');
+  assert.deepEqual(lastExchange(DELIVERED), { said: '把清單改成收件匣', reply: '好，開始做。' });
+  assert.deepEqual(transcriptItems(DELIVERED).map((it) => [it.kind, it.text]),
+    [['user', '把清單改成收件匣'], ['text', '好，開始做。'], ['text', '收到，繼續。']]);
+  // Nothing typed is in the file (it was cut off, or never held it): Claude Code's own note of the last prompt stands in.
+  const noted = { type: 'last-prompt', lastPrompt: '修一下亂碼' };
+  const only = [user(PEER), say('p3', [{ type: 'text', text: '在看了。' }], 500), noted];
+  assert.equal(summarize(only).title, '修一下亂碼');
+  assert.deepEqual(lastExchange(only), { said: '修一下亂碼', reply: '在看了。' });
+  // A person may well type about hooks: only the harness's own hook names mark a turn as its.
+  assert.equal(typedText(user('React hook error: Invalid hook call')), 'React hook error: Invalid hook call');
+  assert.equal(typedText(user('PreToolUse:Bash hook error: blocked')), '');
+  assert.equal(typedText(user('SessionStart hook additional context: x')), '');
+  // That note is held to the same rule, and what was really typed comes before it.
+  assert.equal(summarize([user(PEER), { type: 'last-prompt', lastPrompt: PEER }]).title, '');
+  assert.equal(summarize(DELIVERED.concat(noted)).title, '把清單改成收件匣');
+  assert.equal(lastExchange(DELIVERED.concat(noted)).said, '把清單改成收件匣');
 });
 
 test('sessions: summary — title is the first thing typed, turns and baggage as the status line counts them', () => {
@@ -79,6 +116,10 @@ test('sessions: list reads the projects folder, newest first, and load returns o
   const few = createSessions({ dir, limit: 1 });
   assert.deepEqual((await few.list()).map((s) => s.id), [id2]);
   assert.deepEqual((await few.list({ keep: [id3, id1] })).map((s) => s.id), [id2, id1, id3]);
+  // One that only other sessions wrote to is named by Claude Code's note of the last prompt, wherever "type" stands in that line.
+  const id4 = '55555555-5555-4555-8555-555555555555';
+  write(id4, [user(PEER), say('q2', [{ type: 'text', text: '在看了。' }], 500), { sessionId: id4, type: 'last-prompt', lastPrompt: '修一下亂碼' }], new Date('2026-12-03T00:00:00Z'));
+  assert.deepEqual((await sessions.list()).map((s) => [s.title, s.said, s.reply])[0], ['修一下亂碼', '修一下亂碼', '在看了。']);
   fs.rmSync(dir, { recursive: true });
 });
 

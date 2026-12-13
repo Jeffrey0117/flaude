@@ -28,6 +28,12 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   to claude with the sentence as a base64 `image` content block ahead of the text (verified against
   claude 2.1.346 in a lean chat and a full conversation; the lean tool list needs nothing more).
   png/jpeg/gif/webp, 5 MB each, 8 a sentence, checked at the HTTP boundary by type and first bytes.
+  What a terminal conversation's file calls a user turn is often not the person's: tool results,
+  notes, subagents, summaries after compaction, another session's message, a task notice, what a hook
+  said. `typedText` (lib/sessions.js) drops them by the row's own marks and, for rows without any, by
+  how the text begins (a tag, or a harness preamble); the title, the preview and the question on show
+  are the last thing really typed, with Claude Code's `last-prompt` note standing in when the file
+  holds none.
   A request body that is not UTF-8 (a shell on another code page posting a Chinese sentence) is
   turned away with 400 instead of being kept as broken letters.
   Kept in memory for the thread's previews only; never written to disk.

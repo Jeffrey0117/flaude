@@ -18,9 +18,10 @@
 
   /**
    * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void,
-   *   kept?:{read:()=>string, write:(text:string)=>void}} deps  `kept` is a note that outlives a reload of the page
+   *   offers?:{names:()=>Promise<string[]|null>, carry:(id:string)=>void},
+   *   kept?:{read:()=>string, write:(text:string)=>void}} deps  `offers`: the 帶去做事 button under a chat's answer (public/offer.js);  `kept` is a note that outlives a reload of the page
    */
-  function create(doc, { get, post, onNotice, onFocus, onDid, onDismiss, memory, kept = { read: () => '', write: () => {} } }) {
+  function create(doc, { get, post, onNotice, onFocus, onDid, onDismiss, memory, offers, kept = { read: () => '', write: () => {} } }) {
     const holder = doc.getElementById('tiles');
     const bar = doc.getElementById('spaces');
     const vacant = doc.getElementById('vacant');
@@ -130,7 +131,7 @@
 
     function ensure(id) {
       if (tiles[id]) return;
-      const tile = root.FlaudeTile.create(doc, id, { get, post, onNotice, onFocus: (which) => setFocus(which), onDid, onDismiss, memory });
+      const tile = root.FlaudeTile.create(doc, id, { get, post, onNotice, onFocus: (which) => setFocus(which), onDid, onDismiss, memory, offers });
       tile.setWelcome(welcome);
       tiles = { ...tiles, [id]: tile };
       holder.appendChild(tile.el);

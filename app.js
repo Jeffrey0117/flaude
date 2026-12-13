@@ -12,6 +12,7 @@ const { createSessions } = require('./lib/sessions');
 const { createRunning } = require('./lib/running');
 const { createTakeover } = require('./lib/takeover');
 const { createProjects } = require('./lib/projects');
+const { projectNamed, writeChatPrompt } = require('./lib/chatprompt');
 const { spawnClaude, checkClaude } = require('./lib/claude');
 const { createScout } = require('./lib/chat');
 const { detectModels } = require('./lib/models');
@@ -36,6 +37,8 @@ const { ico } = require('./lib/ico');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry, isConvId } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
+// How often the chat prompt's list of project names is written again.
+const PROMPT_MS = 10 * 60 * 1000;
 // A page's stamp as a tab may say it (lib/page.js makes twelve hex digits).
 const STAMP = /^[0-9a-f]{1,64}$/;
 // What begins work: turned away while the server is about to be stopped, so no sentence is taken and then cut off.
@@ -103,8 +106,11 @@ function create(opts) {
   const others = createOthers({ emit, timeoutMs: opts.askTimeoutMs, resting: store.loadRest(), onRest: store.saveRest });
   const optional = (key) => (opts[key] ? { [key]: opts[key] } : {});
   const running = opts.running || createRunning();
+  // A chat is started with the chat prompt and the names of the projects (lib/chatprompt.js), kept fresh below.
+  let chatPrompt = '';
+  const startClaude = opts.spawnClaude || spawnClaude;
   const workspace = createWorkspace({
-    spawnClaude: opts.spawnClaude || spawnClaude,
+    spawnClaude: (how) => startClaude(how.lean && chatPrompt ? { ...how, promptFile: chatPrompt } : how),
     emit,
     store,
     others,
@@ -126,6 +132,10 @@ function create(opts) {
   });
   // The chat folder is Flaude's own, not somewhere to work.
   const projects = opts.projects || createProjects({ exclude: [chatDir], home: homeDir, nearby: true });
+  const namePrompt = () => writeChatPrompt(opts.dataDir, projects).then((file) => { chatPrompt = file; });
+  namePrompt();
+  const naming = setInterval(namePrompt, PROMPT_MS);
+  naming.unref();
 
   /** Looks for Claude Code again; several callers at once share one look. */
   function refreshSetup() {
@@ -275,7 +285,10 @@ function create(opts) {
 
   /** 帶去做事: a chat's conclusion becomes the first sentence of a work conversation in a project. */
   async function carry(res, body) {
-    const checked = checkCarry(body);
+    // A project by name (the button under a chat's answer): only one on this machine's list of projects.
+    const named = typeof body.project === 'string' ? projectNamed(await projects.list().catch(() => []), body.project) : null;
+    if (named === '') return sendJson(res, 409, { error: '這個名字不在這台電腦的專案清單裡，請從清單選', unknown: true });
+    const checked = checkCarry(named ? { id: body.id, cwd: named } : body);
     if (!checked.ok) return sendJson(res, 400, { error: checked.error });
     const status = setup === 'ok' ? 'ok' : await refreshSetup();
     if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
@@ -416,6 +429,7 @@ function create(opts) {
     clearInterval(heartbeat);
     clearInterval(timekeeper);
     clearInterval(fleet);
+    clearInterval(naming);
     workspace.shutdown();
     door.close();
     clients.forEach((res) => res.end());

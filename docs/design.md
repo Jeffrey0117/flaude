@@ -138,7 +138,7 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 |---|---|---|
 | Alt+Enter | new chat tile | Super+Return |
 | Alt+Shift+Enter | the project picker: Enter opens a work tile in that project's folder | |
-| Alt+G | take this chat to work ("帶去做事"): pick a project, the chat's handoff becomes the first sentence of a new work tile there | |
+| Alt+G | take this chat to work ("帶去做事"): pick a project, the chat's handoff becomes the first sentence of a new work tile there; while the chat's latest answer offers a project (its button), straight there | |
 | Alt+W | close the tile (the conversation stays in the list) | Super+W |
 | Alt+← ↑ ↓ → | focus the tile in that direction | Super+arrows |
 | Alt+Shift+← ↑ ↓ → | swap with the tile in that direction | Super+Shift+arrows |
@@ -320,6 +320,20 @@ it and enjoy it." The answer is in the product, not in a manual.
   conversation opens there with the handoff as its first sentence, shown as any sentence the person said.
   The chat stays. Only a chat that has been talked in and is not answering can be taken; a handoff that is
   empty or takes longer than 90 seconds leaves the chat as it was, with a plain message.
+- **The answer offers it as a button (2026-12-14).** The chat is started with the names of this machine's
+  projects (names only, at most 60, the ones Claude has been used in; `lib/chatprompt.js` writes the prompt
+  with them into the data folder, again every ten minutes). When the talk ends in work to do, its answer ends
+  with one line on its own: `帶去做事：webshop` (or `帶去做事：` when no project fits). Not recognised, it still
+  reads as a sentence; recognised (`public/offer.js`: the last line, outside a code block, one folder name),
+  it is not shown as words but as a button `帶去 webshop 做事  Alt+G`. Only the chat's latest answer, written
+  and with nothing after it, has a live button; earlier ones are shown spent. The click, and Alt+G while that
+  button is live, do what Alt+G → pick → Enter does with the project already chosen: `POST /api/handoff`
+  with `{id, project}`, the server looks the name up in `projects.list()` (not the home folder, never a path)
+  and refuses anything else, and on that refusal the page opens the ordinary picker. A name the page does not find in
+  the list reads `帶去做事` and opens the picker too. The line is never carried: the hand-off drops it if the
+  chat ends its hand-off with it. Nothing goes without the click or the key. Measured once: asked to add a
+  line to a project's README, the chat answered two sentences ending `帶去做事：offer-probe`, and one click
+  opened the work tile there with the hand-off, which made the change.
 - **The numbers, once, where it happens.** The work tile begins with one quiet line: 從聊天帶來 · 聊了 12
   回合、行李 3 萬，只帶 400 字過來. The chat gets 已帶到 <project> 做事. No banners.
 - **Welcome** (`public/welcome.js`). While it has not been finished or dismissed, an empty chat tile shows one

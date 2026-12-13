@@ -15,8 +15,8 @@
     // Said at once, in words: the server is not there, and what was typed is still in the line.
     const res = await fetch(url, options).catch(() => { throw Object.assign(new Error('連不到 Flaude（它沒在跑）。打的字還在，等它回來再按一次 Enter'), { offline: true }); });
     const data = await res.json().catch(() => ({}));
-    // busy: it is at work somewhere else, and asking once more is the second yes.
-    if (!res.ok) throw Object.assign(new Error(data.error || '沒有成功'), { busy: data.busy === true });
+    // busy: it is at work somewhere else, and asking once more is the second yes. unknown: no such project here.
+    if (!res.ok) throw Object.assign(new Error(data.error || '沒有成功'), { busy: data.busy === true, unknown: data.unknown === true });
     return data;
   }
   const HELD_KEY = 'flaude.outbox';
@@ -74,7 +74,13 @@
   });
   // What was typed in each line, for the up arrow (public/recall.js).
   const memory = self.FlaudeRecall.store({ get, post, storage: { getItem: (key) => local(key), setItem: (key, value) => setLocal(key, value) } });
-  const tiles = self.FlaudeTiles.create(document, { get, post, memory, kept: { read: () => tabKept(FIRSTS_KEY), write: (text) => setTabKept(FIRSTS_KEY, text) }, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
+  // The projects' names, for the 帶去做事 button: fetched when a button needs them, kept a minute.
+  let named = { at: 0, names: null };
+  const projectNames = () => (Date.now() - named.at < 60000 ? Promise.resolve(named.names)
+    : get('/api/projects').then((found) => { named = { at: Date.now(), names: found.projects.filter((row) => !row.home).map((row) => row.name.toLowerCase()) }; return named.names; }));
+  const offers = { names: projectNames, // The press that reached the button focused its tile first (mousedown), so it is Alt+G there.
+    carry: () => carry() };
+  const tiles = self.FlaudeTiles.create(document, { get, post, memory, offers, kept: { read: () => tabKept(FIRSTS_KEY), write: (text) => setTabKept(FIRSTS_KEY, text) }, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
     onDid: (step) => did(step), onDismiss: () => setWelcome(Welcome.dismiss(welcome)) });
   const list = self.FlaudeList.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus() });
   const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => (day.isOpen() ? document.getElementById('day-say').focus() : tiles.refocus()) });
@@ -272,6 +278,21 @@
       return;
     }
     if (!summary.turns) { help.setNotice('先聊幾句，再帶去做事'); return; }
+    // The chat's latest answer offers a project by name: straight there; one the server does not know opens the picker.
+    const offer = tile.offer();
+    const go = (known) => {
+      const plan = self.FlaudeOffer.carryPlan(summary, offer, known || []);
+      if (plan.kind !== 'project') { pickCarry(summary); return; }
+      post('/api/handoff', { id: summary.id, project: plan.name }).then(done, (err) => (err.unknown ? pickCarry(summary) : failed(err)));
+    };
+    if (offer && offer.name) projectNames().then(go, () => go([]));
+    else go([]);
+  }
+
+  /** Alt+G's picker: where a chat's conclusion goes, the work it came from offered first. */
+  function pickCarry(summary) {
+    const done = () => { help.setNotice(''); did('work'); };
+    const failed = (err) => help.setNotice(err.message);
     const from = summary.fromWork ? tiles.summaryOf(summary.fromWork) : null;
     pick.open({ title: `把「${summary.name}」的結論帶到哪裡做事`, back: from ? { id: from.id, name: from.name, cwd: from.cwd } : null,
       onPick: (cwd, row) => post('/api/handoff', row.kind === 'back' ? { id: summary.id, back: true } : { id: summary.id, cwd }).then(done, failed) });

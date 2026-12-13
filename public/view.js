@@ -9,6 +9,7 @@
   const { render, escapeHtml, carriedOf } = root.FlaudeMd;
   const { askHtml, diffHtml, diffLines } = root.FlaudeAsking;
   const { agentHtml } = root.FlaudeAgents;
+  const { offerOf, offerHtml } = root.FlaudeOffer;
   // An edit this short is shown open: it is read faster than it is clicked.
   const OPEN_LINES = 16;
   // The plan Claude Code writes to its own folder is shown as the plan it then asks about, not twice.
@@ -103,8 +104,11 @@
     if (item.kind === 'tool') return { className: `msg toolrow${item.asked ? ' asked' : ''}`, parts: null, html: toolHtml(item), blocks: [] };
     if (item.kind === 'line') return { className: 'msg line', parts: null, html: lineHtml(item), blocks: [] };
     if (item.kind === 'error') return { className: 'msg error', parts: null, html: escapeHtml(item.text), blocks: [] };
-    const out = render(item.text, { lead: Boolean(item.first), ask: true });
-    return { className: `msg text${item.first ? ' first' : ''}`, parts: out.parts, html: '', blocks: out.blocks };
+    // An answer ending in `帶去做事：<project>` shows that line as a button, not as words (public/offer.js).
+    const offer = offerOf(item.text);
+    const out = render(offer ? offer.body : item.text, { lead: Boolean(item.first), ask: true });
+    const parts = offer ? out.parts.concat(offerHtml(offer, false)) : out.parts;
+    return { className: `msg text${item.first ? ' first' : ''}`, parts, html: '', blocks: out.blocks };
   }
 
   /** Replace only the children whose html differs from last time. */

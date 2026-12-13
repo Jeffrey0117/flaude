@@ -84,7 +84,8 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 .meter.yellow i { background: var(--yellow); }
 .meter.red i { background: var(--red); }
 
-.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 0 6px; outline: none; container: chat / inline-size; }
+/* A tile scrolls down and never sideways: code, a table and a formula scroll inside their own box. */
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 0 6px; outline: none; container: chat / inline-size; }
 /*
  * Width, as a terminal window has it: nothing is centred. The thread starts a small gutter from the
  * tile's left edge and the line to type in starts on the same edge. Running words stop at --measure
@@ -347,7 +348,7 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #peek-head .pm { flex: none; margin-left: auto; font-size: calc(12px * var(--z)); color: var(--dim); }
 #peek-head .bag.yellow { color: var(--yellow); }
 #peek-head .bag.red { color: var(--red); }
-#peek { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 22px 10px calc(22px + 1.7em); outline: none; }
+#peek { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px 22px 10px calc(22px + 1.7em); outline: none; }
 #say { max-height: 9em; }
 
 /* The project picker: one column of rows, in the list's own style. */

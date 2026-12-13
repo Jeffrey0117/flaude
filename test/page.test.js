@@ -185,6 +185,23 @@ test('page: a tile reads as a terminal window: nothing centred, running words st
   assert.match(prose, /\.thread \.b-table[^{]*\{ max-width: none; \}/);
 });
 
+test('page: a long question turns inside its card, and a tile never scrolls sideways', () => {
+  const read = (name) => require('fs').readFileSync(require('path').join(__dirname, '..', 'public', name), 'utf8');
+  const prose = read('prose.css');
+  const rules = (selector) => prose.split('\n').filter((line) => line.startsWith(`${selector} {`)).join('\n');
+  // The question may shrink to the card and break anywhere; a flex item that may not shrink is one unbroken line.
+  const question = rules('.ask .aq b');
+  assert.ok(!/flex:\s*none|flex-shrink:\s*0|nowrap/.test(question), question);
+  assert.match(question, /min-width: 0/);
+  assert.match(question, /overflow-wrap: anywhere/);
+  // What stands beside it (2 / 3, a command) gives way first and keeps a few letters.
+  assert.match(rules('.ask .as'), /flex: 1 1 0; min-width: \d+ch/);
+  // A line that is too long anyway is cut at the tile's edge: the thread is not pushed off to the left.
+  const style = read('style.css');
+  assert.match(/^\.scroll \{([^}]*)\}/m.exec(style)[1], /overflow-x: hidden/);
+  assert.match(/^#peek \{([^}]*)\}/m.exec(style)[1], /overflow-x: hidden/);
+});
+
 test('page: the quote over the line is one plain line: Markdown marks are taken off', () => {
   assert.equal(plain('- PM2 的清單裡沒有它，所以 `pm2 delete` 清不掉。\n  - 清單上看起來一切正常'), 'PM2 的清單裡沒有它，所以 pm2 delete 清不掉。');
   assert.match(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'tile.js'), 'utf8'), /plain\(quote\.text\)/);

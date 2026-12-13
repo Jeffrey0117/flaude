@@ -131,8 +131,10 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .msg.askrow { margin: .5em 0; }
 .ask.open { padding: .7em 1em .5em; border: 1px solid var(--tc, var(--accent)); background: color-mix(in srgb, var(--tc, var(--accent)) 6%, transparent); }
 .ask .aq { display: flex; gap: .9em; align-items: baseline; margin-bottom: .4em; }
-.ask .aq b { color: var(--fg); font-weight: 600; }
-.ask .as { color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The question is as wide as its words and turns at the card's edge; what stands beside it gives way first. */
+.ask .aq b { flex: 0 1 auto; min-width: 0; color: var(--fg); font-weight: 600; overflow-wrap: anywhere; }
+.ask .as { flex: 1 1 0; min-width: 6ch; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask .ao, .ask .cut { overflow-wrap: anywhere; }
 .ask pre { margin: 0 0 .5em; max-height: 200px; overflow: auto; font-size: calc(12.5px * var(--z)); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ask .plan { max-height: 46vh; overflow: auto; margin: 0 0 .6em; padding-left: .9em; border-left: 1px solid var(--line); }
 .ask .ao { list-style: none; margin: 0; padding: 0; }
@@ -150,7 +152,6 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .ask.done.no .said { color: var(--red); }
 .tool .hw { margin: 2px 0 8px; color: var(--red); white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg.toolrow.asked { display: none; }
-.ask .aq b { flex: none; }
 .ask .cut { margin: 0 0 .5em; color: var(--red); font-weight: 600; }
 /* A link to a file on this machine: its name; the path is on hover and a click copies it. */
 .fl { border-bottom: 1px dotted var(--dim); cursor: copy; }
@@ -177,3 +178,12 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .agent .steps .tn { flex: none; color: var(--mid); }
 .agent .steps .ts { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent .none { margin: 2px 0 6px; }
+
+/* 帶去做事 under a chat's answer (public/offer.js): the live one is the accent; spent ones are quiet text. */
+.offerp { margin: .6em 0 0; }
+.offer { display: inline-flex; gap: .9em; align-items: baseline; padding: 3px 10px; font: inherit; font-size: calc(13px * var(--z));
+  color: var(--dim); background: none; border: 1px solid var(--faint); border-radius: 3px; cursor: default; }
+.offer kbd { font: inherit; font-size: .9em; color: var(--faint); }
+.offer.live { color: var(--tc, var(--accent)); border-color: var(--tc, var(--accent)); cursor: pointer; }
+.offer.live kbd { color: var(--dim); }
+.offer.live:hover { background: color-mix(in srgb, var(--tc, var(--accent)) 12%, transparent); }

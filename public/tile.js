@@ -59,7 +59,7 @@
   /**
    * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void}} deps
    */
-  function create(doc, id, { get, post, onNotice, onFocus, onDid, onDismiss, memory }) {
+  function create(doc, id, { get, post, onNotice, onFocus, onDid, onDismiss, memory, offers = { names: () => Promise.resolve(null), carry: () => {} } }) {
     const el = doc.createElement('section');
     el.className = 'tile';
     el.dataset.id = id;
@@ -173,12 +173,25 @@
       summary = next;
       if (eraChanged) list.setEra(next.era);
       drawChrome();
+      drawOffer();
+    }
+
+    /** The chat's latest answer, when it offers to take the work to a project and nothing has followed it. */
+    const offerNow = () => root.FlaudeOffer.liveOffer(order.map((key) => items[key]), summary);
+
+    // Only the live button can be pressed; a name not among this machine's projects reads as the plain 帶去做事.
+    function drawOffer() {
+      const live = offerNow();
+      const thread = q('.thread');
+      root.FlaudeOffer.markOffers(thread, live ? live.id : '', null);
+      if (live && live.name) offers.names().then((known) => root.FlaudeOffer.markOffers(thread, live.id, known), () => {});
     }
 
     function setItems(all) {
       items = Object.fromEntries(all.map((item) => [item.id, item]));
       order = all.map((item) => item.id);
       list.drawAll(all, summary ? summary.era : 0);
+      drawOffer();
       drawHello();
       drawPlaceholder();
       toBottom();
@@ -188,6 +201,7 @@
       if (!items[item.id]) order = order.concat(item.id);
       items = { ...items, [item.id]: item };
       drawItem(item.id);
+      drawOffer();
       drawPulse();
       if (item.kind === 'ask' || item.kind === 'user') drawPlaceholder();
       if (order.length === 1) drawHello();
@@ -395,6 +409,7 @@
         if (text) copy(button, text);
         return;
       }
+      if (event.target.closest('.offer.live')) { offers.carry(id); return; }
       if (event.target.closest('.ub')) { post('/api/read', { id }).catch((err) => onNotice(err.message)); input.focus(); }
       if (event.target.closest('.qd')) { setQuote(null); input.focus(); }
       if (event.target.closest('.cd')) { setCarry(null); input.focus(); }
@@ -436,6 +451,7 @@
       setFocused: (on) => el.classList.toggle('focused', on),
       focus: () => { if (doc.activeElement !== input) input.focus({ preventScroll: true }); },
       summary: () => summary,
+      offer: offerNow,
       // What stands in the line right now, and putting it back after the page has loaded itself again.
       // Pictures of a draft set aside while an earlier sentence is looked at (↑) are still waiting.
       draft: () => ({ id, text: input.value, quote, pics: pics.length + (draftPics ? draftPics.length : 0) }),

@@ -278,9 +278,8 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .sheet { position: relative; background: var(--bg); border: 1px solid var(--accent); box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px color-mix(in srgb, var(--accent) 38%, var(--bg)), 0 24px 80px color-mix(in srgb, #000 35%, transparent); }
 .cap { position: absolute; top: -.9em; left: 12px; z-index: 2; padding: 0 .2em; background: var(--bg); color: var(--accent); font-size: calc(12px * var(--z)); line-height: 1.8; }
 /* The name of a sheet sits in a notch cut into its frame. */
-.cap:not(.foot)::before { content: "┫ "; }
-.cap:not(.foot)::after { content: " ┣"; }
-.cap:not(.foot) { font-weight: 600; letter-spacing: .04em; }
+.cap:not(.foot) { padding: 0 .6em; }
+.cap:not(.foot) { font-weight: 500; }
 /* The keys of a sheet are its last line, inside the frame, above nothing: a rule over them as a TUI's status line has. */
 .sheet:has(> .cap.foot) { padding-bottom: 2.1em; }
 .cap.foot { top: auto; bottom: 0; left: 0; right: 0; display: flex; justify-content: flex-end; align-items: center; gap: 16px; height: 2.1em; padding: 0 14px; border-top: 1px solid var(--line); background: none; color: var(--dim); line-height: 1; white-space: nowrap; overflow: hidden; }
@@ -319,7 +318,7 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #inbox { flex: none; padding: 9px 16px 2px; color: var(--mid); font-size: calc(12px * var(--z)); }
 /* A tray's name and how many lie in it, then a rule that thins out. */
 .tray { display: flex; align-items: center; gap: .7em; padding: 10px 14px 3px 14px; color: var(--dim); font-size: calc(11.5px * var(--z)); }
-.tray::before { content: "┣"; color: var(--accent); }
+.tray::before { content: "▪"; color: var(--accent); }
 .tray::after { content: ""; flex: 1; height: 4px; background: var(--rule-out); }
 .tray b { color: var(--mid); font-weight: 600; margin-left: -.2em; }
 .mr { flex: none; color: var(--green); font-size: calc(12px * var(--z)); }
@@ -386,7 +385,7 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #help dd { margin: 0; color: var(--mid); }
 #help h3 { margin: 0 0 .5em; font-size: calc(12px * var(--z)); font-weight: 500; color: var(--dim); }
 #help h3 { display: flex; align-items: center; gap: .7em; color: var(--mid); }
-#help h3::before { content: "┣"; color: var(--accent); }
+#help h3::before { content: "▪"; color: var(--accent); }
 #help h3::after { content: ""; flex: 1; height: 4px; background: var(--rule-out); }
 
 /* The type panel: faces on the left, the same words in the chosen face on the right. */
@@ -450,7 +449,7 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 
 /*
  * Rules. One vocabulary everywhere: a double rule, heavy over light, that is strong at the notch
- * holding its words and thins out to nothing at its far end; the notch is cut with ┫ and ┣. The
+ * holding its words and thins out to nothing at its far end; the notch has no marks round it. The
  * colour is the theme's accent (a tile's own colour inside a tile). Grand at the edges, calm in
  * the middle: the words themselves stay quiet.
  */

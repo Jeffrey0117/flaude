@@ -14,7 +14,7 @@
       return `<div class="row${chosen ? ' on' : ''}" role="option" data-n="${n}"><span class="face plain">↩</span>`
         + `<div class="rb"><div class="rn">帶回原本那一格：${escapeHtml(row.name)}</div><div class="ru">${escapeHtml(row.cwd)} · 同一場對話接著做，不另開</div></div></div>`;
     }
-    const side = row.kind === 'path' || (row.home && !row.count) ? '' : `<div class="rr"><span class="ago dim">${escapeHtml(ago(row.at, Date.now()))} · ${Number(row.count)} 場</span></div>`;
+    const side = row.kind === 'path' || (!row.at && !row.count) ? '' : `<div class="rr"><span class="ago dim">${escapeHtml(ago(row.at, Date.now()))} · ${Number(row.count)} 場</span></div>`;
     return `<div class="row${chosen ? ' on' : ''}${row.home ? ' quiet' : ''}" role="option" data-n="${n}"><span class="face plain">${escapeHtml(row.kind === 'path' ? '+' : row.home ? '~' : faceOf(row.name))}</span>`
       + `<div class="rb"><div class="rn">${escapeHtml(row.kind === 'path' ? '在這個資料夾做事' : row.name)}</div><div class="ru">${escapeHtml(row.cwd)}</div></div>${side}</div>`;
   }

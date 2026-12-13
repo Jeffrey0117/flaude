@@ -121,7 +121,7 @@ function create(opts) {
     ...optional('idleMs'),
   });
   // The chat folder is Flaude's own, not somewhere to work.
-  const projects = opts.projects || createProjects({ exclude: [chatDir], home: homeDir });
+  const projects = opts.projects || createProjects({ exclude: [chatDir], home: homeDir, nearby: true });
 
   /** Looks for Claude Code again; several callers at once share one look. */
   function refreshSetup() {

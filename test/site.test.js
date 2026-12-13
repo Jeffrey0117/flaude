@@ -49,7 +49,7 @@ test('site page: every word is in the document itself, and it says plainly that 
   assert.ok(!/<script(?![^>]*src=)/.test(html), 'no inline script: the words do not depend on one');
   // The wordmark stands at the top, and a section break is the rule with a notch, never a bare line of dashes.
   assert.ok(html.indexOf('class="marks"') > 0 && html.indexOf('class="marks"') < html.indexOf('<h1>'));
-  assert.ok(html.includes(`┫ ${zh.features.inbox.label} ┣`) && !/<hr/.test(html));
+  assert.ok(html.includes(`<span>${zh.features.inbox.label}</span>`) && !/<hr/.test(html));
   // The install line stands on the page to be copied, and the manual is the repository's own guide.
   assert.ok(html.includes(`data-copy="${COMMAND}"`) && html.includes(`${REPO}/blob/master/README.zh-TW.md`));
   // The theme menu is in the page, shut, with a row for every theme it was given, each drawn in its own colours.

@@ -43,8 +43,7 @@
 .msg.line::before, .msg.line::after { content: ""; flex: 1; height: 4px; background: var(--rule-in); }
 .msg.line::before { flex: 0 0 1.7em; }
 .msg.line::after { background: var(--rule-out); }
-.msg.line > span::before { content: "┫ "; color: var(--rule-c, var(--accent)); }
-.msg.line > span::after { content: " ┣"; color: var(--rule-c, var(--accent)); }
+.msg.line > span { padding: 0 .6em; }
 .msg.line .drop { color: var(--accent); font-weight: 600; }
 
 /* Tool calls: one quiet line that opens. */

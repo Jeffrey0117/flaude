@@ -78,7 +78,7 @@ function render(t, { base, otherHref, repo, command, themes, demoLang }) {
   const cols = (list) => `<div class="cols">${list.map(([title, body]) => `<div><h3>${e(title)}</h3><p>${e(body)}</p></div>`).join('')}</div>`;
   /** A section opens with the notched rule and its name, then the heading, one sentence, and the way on. */
   const section = (id, part, href, body, cls = '') => `<section id="${id}"${cls ? ` class="${cls}"` : ''}><div class="wrap">
-  <div class="rule" aria-hidden="true"><span>┫ ${e(part.label)} ┣</span></div>
+  <div class="rule" aria-hidden="true"><span>${e(part.label)}</span></div>
   <div class="head"><div><h2>${e(part.h2)}</h2>${part.sub ? `<p class="sub">${e(part.sub)}</p>` : ''}</div>${href ? more(href, part.link) : ''}</div>
   ${body}
 </div></section>`;
@@ -167,7 +167,7 @@ ${section('faq', t.faq, '', `<dl class="faq">${faq}</dl>`)}
   <p class="small">${e(t.foot.fonts)}</p>
 </div></footer>
 <div class="veil" id="look" hidden><div class="sheet" role="dialog" aria-label="${e(t.themes.label)}">
-  <h2 class="cap">┫ ${e(t.themes.label)} ┣</h2>
+  <h2 class="cap">${e(t.themes.label)}</h2>
   <ul>${rows}</ul>
   <p class="foot">${e(t.themes.hint)}</p>
 </div></div>

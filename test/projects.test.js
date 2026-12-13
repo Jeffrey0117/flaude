@@ -314,3 +314,18 @@ test('projects: a folder that is not a full path is listed as it is, never looke
   const list = await createProjects({ dir, exists: () => true, home: 'Z:\\h', tmp: 'Z:\\t' }).list();
   assert.deepEqual(list.filter((project) => !project.home).map((project) => project.cwd), [path.join('some', 'folder')]);
 });
+
+test('projects: with nearby, a folder beside a used project can be picked though Claude never ran in it', async () => {
+  const fsx = require('fs'); const osx = require('os'); const pathx = require('path');
+  const base = fsx.mkdtempSync(pathx.join(osx.tmpdir(), 'flaude-near-'));
+  const kept = pathx.join(base, 'code'); const dir = pathx.join(base, 'transcripts');
+  ['used', 'never', '.hidden', 'node_modules'].forEach((name) => fsx.mkdirSync(pathx.join(kept, name), { recursive: true }));
+  fsx.mkdirSync(pathx.join(dir, 'slug'), { recursive: true });
+  fsx.writeFileSync(pathx.join(dir, 'slug', '11111111-1111-4111-8111-111111111111.jsonl'), `${JSON.stringify({ cwd: pathx.join(kept, 'used') })}\n`);
+  const { createProjects: make } = require('../lib/projects');
+  const opts = { dir, home: pathx.join(base, 'home'), tmp: pathx.join(base, 'tmp') };
+  const names = async (extra) => (await make({ ...opts, ...extra }).list()).map((row) => row.name);
+  assert.deepEqual((await names({ nearby: true })).slice(0, 2), ['used', 'never']);
+  assert.ok(!(await names({ nearby: true })).includes('.hidden') && !(await names({ nearby: true })).includes('node_modules'));
+  assert.ok(!(await names({})).includes('never'));
+});

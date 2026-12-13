@@ -101,12 +101,13 @@ table { border-collapse: collapse; font-size: calc(13px * var(--z)); line-height
 th, td { padding: 5px 14px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 
-/* Actions that exist only while the pointer is on the block: the reply action sits under its block's right end, in any width. */
-.re, .cp { position: absolute; top: 0; opacity: 0; font-size: calc(12px * var(--z)); line-height: 2.4; color: var(--dim); white-space: nowrap; transition: opacity .12s; }
-.re { right: 0; top: 100%; line-height: 1.25; }
-.cp { right: 8px; top: 5px; line-height: 1.8; padding: 0 6px; background: var(--bg); }
-.blk:hover > .re, .blk:hover > .cp, .re:focus-visible, .cp:focus-visible { opacity: 1; }
-.re:hover, .cp:hover { color: var(--accent); }
+/* The copy action of a code block exists only while the pointer is on it. */
+.cp { position: absolute; right: 8px; top: 5px; opacity: 0; padding: 0 6px; font-size: calc(12px * var(--z)); line-height: 1.8; color: var(--dim); white-space: nowrap; background: var(--bg); transition: opacity .12s; }
+.blk:hover > .cp, .cp:focus-visible { opacity: 1; }
+.cp:hover { color: var(--accent); }
+/* Asking about a passage: the small button that stands by a selection (public/askabout.js). */
+#ask-about { position: fixed; z-index: 60; padding: 1px 8px; font-size: calc(12px * var(--z)); line-height: 1.7; color: var(--bg); background: var(--accent); white-space: nowrap; cursor: pointer; }
+#ask-about:hover { background: var(--fg); }
 
 .side .thread { padding-left: 0; }
 .side .blk p.lead { font-size: inherit; line-height: inherit; }

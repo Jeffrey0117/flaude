@@ -23,7 +23,7 @@
     + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div>'
     + '<div class="pulse" role="status" hidden><span class="spin"></span> <span class="pw"></span> <span class="secs"></span></div></div></div>'
     + '<div class="box"><div class="col">'
-    + '<div class="quote" hidden><span class="qt"></span><button class="qd" type="button" title="Esc">不回這句</button></div>'
+    + '<div class="quote" hidden><span class="qt"></span><button class="qd" type="button" title="Esc">不引用</button></div>'
     + '<div class="carry" hidden><span class="ct"></span><button class="cd" type="button" title="Esc">不帶了</button></div>'
     + '<div class="pics" hidden></div>'
     + '<div class="line"><span class="prompt">&gt;</span><textarea rows="1" aria-label="訊息" placeholder="說點什麼"></textarea></div>'
@@ -203,7 +203,7 @@
       input.style.height = `${Math.min(input.scrollHeight, Math.max(120, el.clientHeight * 0.4))}px`;
     }
 
-    /** @param {null|{text:string, source:string}} next the block being answered, from this thread or a side column */
+    /** @param {null|{text:string, source:string}} next the passage being asked about, selected in this thread or in a side column (public/askabout.js) */
     function setQuote(next, quiet = false) {
       quote = next;
       q('.quote').hidden = !quote;
@@ -386,12 +386,10 @@
 
     function onClick(event) {
       if (work.onClick(event)) return;
-      const button = event.target.closest('.re, .cp');
+      const button = event.target.closest('.cp');
       if (button) {
         const text = list.blockAt(button);
-        if (!text) return;
-        if (button.classList.contains('cp')) copy(button, text);
-        else setQuote({ text, source: '' });
+        if (text) copy(button, text);
         return;
       }
       if (event.target.closest('.ub')) { post('/api/read', { id }).catch((err) => onNotice(err.message)); input.focus(); }

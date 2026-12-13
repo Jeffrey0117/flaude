@@ -118,6 +118,8 @@ function render(t, { base, otherHref, repo, command, themes, demoLang }) {
 <meta property="og:title" content="${e(t.title)}">
 <meta property="og:description" content="${e(t.description)}">
 <meta property="og:image" content="${base}assets/hero-dark.png">
+<link rel="icon" type="image/svg+xml" href="${base}favicon.svg">
+<link rel="alternate icon" href="${base}favicon.ico" sizes="32x32">
 <link rel="stylesheet" href="${base}demo/fonts.css">
 <link rel="stylesheet" href="${base}demo/themes.css">
 <link rel="stylesheet" href="${base}site.css">

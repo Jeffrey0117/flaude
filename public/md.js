@@ -1,6 +1,6 @@
 /**
  * Markdown for Flaude: split a reply into blocks (paragraph, list item, table, code, heading, quote),
- * turn each block into ONE html element, and build the "回這句" quote. Runs in the browser and in node tests.
+ * turn each block into ONE html element, and build the quote a sentence is sent with. Runs in the browser and in node tests.
  *
  * Safety rule: every piece of model text is escaped FIRST, formatting is applied to the escaped text.
  */
@@ -244,14 +244,13 @@
   }
 
   function blockHtml(block, index, opts) {
-    const button = opts.reply === false ? '' : `<button class="re" type="button" data-i="${index}">回這句</button>`;
-    return `<div class="blk b-${block.type}" data-i="${index}">${innerHtml(block, index, opts)}${button}</div>`;
+    return `<div class="blk b-${block.type}" data-i="${index}">${innerHtml(block, index, opts)}</div>`;
   }
 
   /**
    * @param {string} text model output
-   * @param {{lead?:boolean, ask?:boolean, reply?:boolean}} [options] lead: enlarge the first paragraph;
-   *   ask: colour a closing question; reply: add the "回這句" button (default true).
+   * @param {{lead?:boolean, ask?:boolean}} [options] lead: enlarge the first paragraph;
+   *   ask: colour a closing question.
    * @returns {{parts:string[], html:string, blocks:Array}} parts[i] is exactly one element for blocks[i],
    *   so a page can replace only the blocks that changed while a reply streams in.
    */
@@ -259,7 +258,6 @@
     const opts = options || {};
     const blocks = splitBlocks(text);
     const parts = blocks.map((block, i) => blockHtml(block, i, {
-      reply: opts.reply,
       lead: Boolean(opts.lead) && i === 0 && block.type === 'p',
       ask: Boolean(opts.ask) && i === blocks.length - 1,
     }));

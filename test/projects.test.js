@@ -112,7 +112,7 @@ test('keys: Alt+G takes a chat to work; the sheet is grouped by what one wants t
   // The foot names the key that asks the other models only where there are any; the way to all keys stays last.
   assert.deepEqual(hintsFor([]), HINTS);
   const withModels = hintsFor(['codex', 'agy']);
-  assert.ok(withModels.some(([keys, does]) => keys === 'Alt+I' && does === '問 codex、agy'));
+  assert.ok(withModels.some(([keys, does]) => keys === 'Alt+I' && does === '第二意見'));
   assert.deepEqual(withModels[withModels.length - 1], HINTS[HINTS.length - 1]);
   // The foot is one row: the key takes the place of the layout's, it does not push the last one off the page.
   assert.equal(withModels.length, HINTS.length);

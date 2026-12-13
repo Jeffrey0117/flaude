@@ -109,7 +109,7 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
     the closing line itself has it taken out, so what follows the fence is always the person's. On the
     page the fence is not shown: the bubble says `帶了 codex 的看法` above the person's own words.
   - Nobody asked for the focused tile: no columns stand beside it, and the foot of the page names the key
-    (`Alt+I 問 codex、agy`, in the place of the layout key, only where one of them is installed).
+    (`Alt+I 第二意見`, in the place of the layout key, only where one of them is installed).
   - The claude that Flaude starts runs with `OTHER_MODELS_FANOUT=0` (`lib/claude.js`): a personal hook
     that hands every sentence to the other models would otherwise do the same work a second time, and
     undo "Enter asks Claude only".
@@ -140,6 +140,7 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | Alt+Y | the type panel | Super+Y, the font menu |
 | ? (not typing), Alt+/ | the key sheet | Super+K |
 | Enter / Shift+Enter / ↑ / Esc / Ctrl+V | send / new line / last sentence / stop or drop the quote / paste a picture | |
+| select text, then Alt+Q | the selection becomes the quote of the line it belongs to | |
 
 In the list the keyboard is in the line from the start: type and Enter says it to the chosen
 conversation without opening it · Enter with nothing typed opens it as a tile · ↑ ↓ choose · Tab the
@@ -667,3 +668,29 @@ depended on: a version in the path, plain names, a client in examples/ that the 
   key sheet, the welcome, the relay line and the handoff are the real code. Pasted pictures are not kept in
   the demo. On a narrow screen or without JavaScript a screenshot stands in.
 - **Pictures** in `assets/` are taken from that demo: fake data only.
+
+## Asking about a passage
+
+There are no buttons that follow the pointer over paragraphs (a `回這句` link used to appear at the end
+of each one). Instead: select any text in an answer and a small button stands by the end of the
+selection, `問 AI`; the button, or Alt+Q, makes the selection the quote of the line it belongs to, with
+the caret ready for the question (`public/askabout.js`).
+
+- In a tile the quote is the tile's own quote line (the existing `.quote` element). From a side column
+  it goes to the focused tile, with the column's name as its source. In the list's right side it is put
+  into the line as `> ` lines with the caret after them; sent, it reads as a quote like any other.
+- Both ends of the selection must lie in the same place (one tile's thread, one column, the list's
+  right side); a selection anywhere else shows nothing.
+- The button comes when the pointer is let go, never while the selection is being dragged out, and it
+  never takes focus (the selection has to outlive the press).
+- A code block keeps its `複製`, the one action that still shows on hover.
+
+## The tab's icon
+
+The block F of the wordmark (the same pixels, `test/favicon.test.js` compares them) on the theme's
+ground, drawn as plain rectangles (`public/favicon.js`). The page redraws it in the colours of the
+theme in use, as a blob (the page's CSP has no `data:`), and puts a small block in the corner while
+answers wait unread, as the tab's title counts them. Before the page has run, and for a browser that
+asks for `/favicon.ico` whatever the page says, the server gives the same picture in Tokyo Night's
+colours: `/favicon.svg`, and an `.ico` holding a PNG that `lib/ico.js` paints with nothing but node's
+zlib. The site's build writes both files beside its pages.

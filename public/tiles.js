@@ -216,6 +216,8 @@
       onItem: (conv, item) => { if (tiles[conv]) tiles[conv].onItem(item); },
       onDelta: (conv, id, text) => { if (tiles[conv]) tiles[conv].onDelta(id, text); },
       focused: () => tiles[focus] || null,
+      /** The tile an element of the page belongs to. */
+      at: (el) => Object.values(tiles).find((tile) => tile.el === el) || null,
       focusId: () => focus,
       summaryOf: (id) => convs[id] || null,
       setWelcome: (next) => { welcome = next; Object.values(tiles).forEach((tile) => tile.setWelcome(next)); },

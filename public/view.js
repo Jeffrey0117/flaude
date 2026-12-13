@@ -100,7 +100,7 @@
     if (item.kind === 'tool') return { className: `msg toolrow${item.asked ? ' asked' : ''}`, parts: null, html: toolHtml(item), blocks: [] };
     if (item.kind === 'line') return { className: 'msg line', parts: null, html: lineHtml(item), blocks: [] };
     if (item.kind === 'error') return { className: 'msg error', parts: null, html: escapeHtml(item.text), blocks: [] };
-    const out = render(item.text, { lead: Boolean(item.first), ask: true, reply: item.reply });
+    const out = render(item.text, { lead: Boolean(item.first), ask: true });
     return { className: `msg text${item.first ? ' first' : ''}`, parts: out.parts, html: '', blocks: out.blocks };
   }
 
@@ -114,7 +114,7 @@
     Array.from(node.children).slice(parts.length).forEach((extra) => extra.remove());
   }
 
-  /** Keeps one element per item inside `container`; remembers each item's blocks for "回這句" and "複製". */
+  /** Keeps one element per item inside `container`; remembers each item's blocks for "複製". */
   function createList(container, { askState } = {}) {
     let nodes = {};
     let drawn = {};
@@ -151,7 +151,7 @@
       });
     }
 
-    /** The raw text of the block a "回這句" or "複製" button belongs to, or '' */
+    /** The raw text of the block a "複製" button belongs to, or '' */
     function blockAt(button) {
       const holder = button.closest('[data-id]');
       const view = holder ? drawn[holder.dataset.id] : null;

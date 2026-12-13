@@ -20,8 +20,7 @@
   const isBusy = (col) => col.status === 'running' || col.status === 'waiting';
   const seconds = (col) => (col.since > 0 ? `${Math.max(0, Math.round((Date.now() - col.since) / 1000))} 秒` : '');
 
-  /** @param {{onQuote:(quote:{text:string, source:string})=>void}} deps */
-  function create(doc, { onQuote }) {
+  function create(doc) {
     const holder = doc.getElementById('sides');
     const badge = doc.getElementById('models');
     let names = [];
@@ -109,12 +108,11 @@
     }
 
     function onClick(event) {
-      const button = event.target.closest('.re, .cp');
+      const button = event.target.closest('.cp');
       const side = button ? button.closest('.side') : null;
       if (!side) return;
       const text = panels[side.dataset.col].list.blockAt(button);
       if (!text) return;
-      if (button.classList.contains('re')) { onQuote({ text, source: side.dataset.col }); return; }
       navigator.clipboard.writeText(text).then(() => { button.textContent = '已複製'; }, () => { button.textContent = '複製不了'; });
       setTimeout(() => { button.textContent = '複製'; }, 1400);
     }

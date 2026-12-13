@@ -71,6 +71,7 @@
       { keys: 'Shift+Enter', does: '換行' },
       { keys: 'Ctrl+V', does: '貼上圖片，會變成 [圖1]' },
       { keys: '↑ ↓', does: '叫回打過的字，一次往回一句；↓ 回到正在打的（清單和今天裡是 Ctrl+↑ ↓）' },
+      { keys: '選字，Alt+Q', does: '選一段回覆裡的字，按旁邊的「問 AI」或 Alt+Q：它變成引用，接著打你要問的' },
       { keys: 'Esc', does: '停下 Claude，或取消引用' },
     ] },
     { title: '問其他模型', rows: [
@@ -145,7 +146,7 @@
    * in the place of the layout's: the foot is one row, and the way to all keys stays at its end.
    */
   const hintsFor = (models) => (models && models.length
-    ? HINTS.map((hint) => (hint[0] === 'Alt+L' ? ['Alt+I', `問 ${models.join('、')}`] : hint)) : HINTS);
+    ? HINTS.map((hint) => (hint[0] === 'Alt+L' ? ['Alt+I', '第二意見'] : hint)) : HINTS);
 
   const PICK_HINTS = [['↑↓', '選'], ['Enter', '就在這裡'], ['打字', '找專案，或貼上資料夾路徑'], ['Esc', '離開']];
 

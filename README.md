@@ -102,6 +102,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Enter / Shift+Enter | send (also while Claude is answering: it queues) / new line |
 | ↑ in an empty line | bring back the last sentence |
 | Ctrl+V | paste an image |
+| select text, Alt+Q | ask about a passage: the selection becomes the quote, type your question under it (or click `問 AI` by the selection) |
 | Esc | drop the quote; with none, stop Claude |
 
 The interface is in Traditional Chinese for now. Claude answers in the language you write in.

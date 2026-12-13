@@ -29,12 +29,19 @@ const { createDayRoutes } = require('./lib/dayroutes');
 const { createDoor } = require('./lib/door');
 const { readToken } = require('./lib/doortoken');
 const { version } = require('./package.json');
+const Favicon = require('./public/favicon.js');
+const { ico } = require('./lib/ico');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry, isConvId } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
 // What begins work: turned away while the server is about to be stopped, so no sentence is taken and then cut off.
 const BEGINS_WORK = /^\/(api\/(send|resend|start|fork|takeover|handoff|day\/hand)|door\/v1\/(say|start|day\/hand))$/;
 const MAX_ITEM_ID = 60;
+// The tab's icon before the page has drawn its own in the theme's colours, and for a browser that asks for an .ico.
+const ICONS = {
+  '/favicon.svg': { type: 'image/svg+xml', body: Favicon.svg(Favicon.DEFAULT) },
+  '/favicon.ico': { type: 'image/x-icon', body: ico(32, Favicon.paint(Favicon.DEFAULT)) },
+};
 const MAX_DRAFT = 100000;
 // How often the sessions running outside are looked at: with a page open, and with none (as the U panel: 3 s and 20 s).
 const FLEET_MS = 3000;
@@ -354,6 +361,11 @@ function create(opts) {
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
     if (pathname === '/api/projects') return projects.list().then((found) => sendJson(res, 200, { projects: found }));
     if (pathname === '/api/image') { image(res, searchParams.get('id') || ''); return Promise.resolve(); }
+    if (ICONS[pathname]) {
+      res.writeHead(200, { 'Content-Type': ICONS[pathname].type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" });
+      res.end(ICONS[pathname].body);
+      return Promise.resolve();
+    }
     if (look.get(res, url)) return Promise.resolve();
     const worked = work.get(res, url);
     if (worked) return worked;

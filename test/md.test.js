@@ -62,14 +62,15 @@ test('render: first paragraph is the lead, closing question is coloured, bold is
   assert.equal((html.match(/class="lead"/g) || []).length, 1);
 });
 
-test('render: one element per block, each with a reply button; list items keep their marker', () => {
+test('render: one element per block and no button on a paragraph; list items keep their marker', () => {
   const { parts, blocks } = md.render('- a\n  - 子 **項**\n- b\n\n3) c');
   assert.equal(parts.length, blocks.length);
   assert.equal(parts[0], '<div class="blk b-li" data-i="0"><span class="mk">•</span><div class="lb">a<div class="sub dot">子 <strong>項</strong></div></div>'
-    + '<button class="re" type="button" data-i="0">回這句</button></div>');
+    + '</div>');
   assert.match(parts[2], /<span class="mk">3\.<\/span><div class="lb">c<\/div>/);
   parts.forEach((part) => assert.match(part, /^<div class="blk b-\w+" data-i="\d+">.*<\/div>$/s));
-  assert.doesNotMatch(md.render('- a', { reply: false }).html, /button/);
+  // Asking about a passage is done by selecting it (public/askabout.js), not by a button that follows the pointer.
+  assert.doesNotMatch(md.render('- a\n\n一段話').html, /button/);
 });
 
 test('render: a code block carries a copy action; while streaming only the last part changes', () => {

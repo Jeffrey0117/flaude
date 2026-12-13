@@ -45,6 +45,7 @@
     let draft = null;
     let peeked = { id: '', items: [] };
     let peekFrame = 0;
+    let peekShown = '';
     let timers = [];
     let order = kept(KEEP.order) === 'busy' ? 'busy' : 'unread';
     let side = ['left', 'right'].includes(kept(KEEP.side)) ? kept(KEEP.side) : '';
@@ -102,10 +103,15 @@
       const row = chosen();
       $('peek-head').innerHTML = headHtml(row, row && justIn === row.id);
       const mine = row && row.kind === 'draft' ? [{ id: 'd', kind: 'line', text: draftNote(row) }] : row && peeked.id === row.id ? peeked.items : [];
+      // Nothing new to show: what stands there is left alone, so a selection in it (to ask about, to copy) is not wiped
+      // by the list looking again every second.
+      const shown = `${row ? row.id : ''}|${JSON.stringify(mine)}`;
+      if (shown === peekShown && !peeked.fresh) return;
+      peekShown = shown;
       const el = $('peek');
       const near = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
       const was = el.scrollTop;
-      peekList.drawAll(mine.map((item) => ({ ...item, reply: false })), 0);
+      peekList.drawAll(mine, 0);
       // What was just said stands at the top; an answer being written is followed down while its end is in view.
       // One read to its end before opens at its end.
       const through = row && mine.length > 0 && readThrough[row.id] === signOf(mine);
@@ -508,7 +514,20 @@
     });
     $('list').addEventListener('mousedown', (event) => { if (event.target === $('list') && !side) close(); });
 
+    /** A passage selected in the answer at the right: it goes into the line as a quote, the caret after it. */
+    function quote(text) {
+      if (naming) return;
+      const lines = String(text).split('\n').map((line) => `> ${line}`).join('\n');
+      const typed = say.value.split('\n').filter((line) => !line.startsWith('> ')).join('\n').replace(/^\n+/, '');
+      say.value = `${lines}\n\n${typed}`;
+      say.dispatchEvent(new Event('input', { bubbles: true }));
+      stash();
+      say.focus();
+      say.setSelectionRange(say.value.length, say.value.length);
+    }
+
     return {
+      quote,
       open, close, isOpen, onKey, onConv, toggle: () => (isOpen() ? close() : open()),
       /** Words for a row's line, from outside the list (a sentence a page that went away was still sending). */
       drafts: () => drafts,

@@ -58,8 +58,14 @@
     el.title = shown.title;
     el.className = `bi${shown.level ? ` ${shown.level}` : ''}`;
   }
-  const sides = self.FlaudeSides.create(document, {
-    onQuote: (quote) => { const tile = tiles.focused(); if (tile) tile.setQuote(quote); },
+  const sides = self.FlaudeSides.create(document);
+  // Select text in an answer, then 問 AI (or Alt+Q): it becomes the quote of the line it belongs to.
+  self.FlaudeAskAbout.create(document, {
+    onAsk(area, text) {
+      if (area.kind === 'list') { list.quote(text); return; }
+      const tile = area.kind === 'side' ? tiles.focused() : tiles.at(area.el);
+      if (tile) tile.setQuote({ text, source: area.kind === 'side' ? area.source : '' });
+    },
   });
   // What was typed in each line, for the up arrow (public/recall.js).
   const memory = self.FlaudeRecall.store({ get, post, storage: { getItem: (key) => local(key), setItem: (key, value) => setLocal(key, value) } });
@@ -145,7 +151,9 @@
   }
   let restored = false;
 
-  /** The bar's lamp and the tab's title: how many answers wait unread, how many conversations are at work, tiles or not. */
+  const favicon = self.FlaudeFavicon.create(document);
+
+  /** The bar's lamp, the tab's title and its icon: how many answers wait unread, how many conversations are at work, tiles or not. */
   function showInbox(counts) {
     const { unread = 0, busy = 0 } = counts || {};
     const lamp = document.getElementById('inbox-lamp');
@@ -153,6 +161,7 @@
     lamp.className = `bi can${unread ? ' unread' : ' busy'}`;
     lamp.textContent = [unread ? `${unread} 封新回覆` : '', busy ? `${busy} 個在跑` : ''].filter(Boolean).join(' · ');
     document.title = unread ? `(${unread}) Flaude` : 'Flaude';
+    favicon.setUnread(unread);
   }
   document.getElementById('inbox-lamp').addEventListener('click', () => perform({ name: 'list' }));
 

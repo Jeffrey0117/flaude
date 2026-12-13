@@ -12,6 +12,8 @@ const fs = require('fs');
 const path = require('path');
 const { render } = require('./page');
 const { createThemes } = require('../lib/themes');
+const { ico } = require('../lib/ico');
+const Favicon = require('../public/favicon.js');
 
 const ROOT = path.join(__dirname, '..');
 const REPO = 'https://github.com/Jeffrey0117/flaude';
@@ -94,6 +96,9 @@ function build({ out }) {
   fs.writeFileSync(path.join(out, 'site.css'), fs.readFileSync(path.join(__dirname, 'site.css'), 'utf8') + lightDefault(themes));
   ['site.js', 'noscript.css'].forEach((file) => fs.copyFileSync(path.join(__dirname, file), path.join(out, file)));
   if (fs.existsSync(path.join(ROOT, 'assets'))) copyDir(path.join(ROOT, 'assets'), path.join(out, 'assets'));
+  // The tab's icon, for the site and (beside its page) for the demo.
+  [out, demo].forEach((dir) => fs.writeFileSync(path.join(dir, 'favicon.svg'), Favicon.svg(Favicon.DEFAULT)));
+  fs.writeFileSync(path.join(out, 'favicon.ico'), ico(32, Favicon.paint(Favicon.DEFAULT)));
   // Pages would otherwise run the files through Jekyll.
   fs.writeFileSync(path.join(out, '.nojekyll'), '');
   return out;

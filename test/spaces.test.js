@@ -148,7 +148,7 @@ test('workspace: closing the only tile of a workspace leaves it empty while anot
   assert.deepEqual([after.space, after.tiles.length], [2, 1]);
 });
 
-test('workspace: an answer on a workspace not being looked at is unread, and looking at it reads it', async () => {
+test('workspace: an answer on a workspace not being looked at is unread; going there later does not read it, marking does', async () => {
   const t = setup();
   t.ws.setLayout({ space: 1, tiles: ['c-s1'], focus: 'c-s1', full: false, visible: true });
   await t.ws.send('c-s1', { text: '問' });
@@ -156,6 +156,8 @@ test('workspace: an answer on a workspace not being looked at is unread, and loo
   t.reply(t.procs[0], '答');
   assert.ok(t.ws.snapshot().convs['c-s1'].unreadAt > 0);
   t.ws.goSpace(1);
+  assert.ok(t.ws.snapshot().convs['c-s1'].unreadAt > 0);
+  t.ws.markRead('c-s1');
   assert.equal(t.ws.snapshot().convs['c-s1'].unreadAt, 0);
 });
 

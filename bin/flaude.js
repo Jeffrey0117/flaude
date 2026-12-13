@@ -10,6 +10,7 @@ const os = require('os');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
+const mark = require(path.join(root, 'public', 'mark.js'));
 const dataDir = process.env.FLAUDE_DATA_DIR || process.env.KE_DATA_DIR || path.join(os.homedir(), '.flaude');
 const pidFile = path.join(dataDir, 'flaude.pid');
 const command = process.argv[2] || 'run';
@@ -35,7 +36,7 @@ function start() {
   const child = spawn(process.execPath, [path.join(root, 'server.js')], { detached: true, windowsHide: true, stdio: ['ignore', out, out] });
   child.unref();
   const port = process.env.FLAUDE_PORT || process.env.KE_PORT || 4497;
-  process.stdout.write(`flaude: http://127.0.0.1:${port}\nlog: ${log}\n`);
+  process.stdout.write(`\n${mark.text(true)}\n\nflaude: http://127.0.0.1:${port}\nlog: ${log}\n`);
 }
 
 function stop() {

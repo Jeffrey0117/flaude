@@ -76,7 +76,7 @@
       ["Alt+Enter", "a new chat tile"],
       ["Alt+Shift+Enter", "pick a project and open a work tile in its folder"],
       ["Alt+G", "take this chat's conclusion to work in a project"],
-      ["Alt+U", "the list: every conversation; answer one without opening it"],
+      ["Alt+U", "the list: every conversation, unread first; type and Enter answers one without opening it, Tab jumps to the next unread"],
       ["Alt+← ↑ ↓ →", "move to the next tile"],
       ["Alt+1 … 9", "workspaces"],
       ["Alt+L", "layout: tiling / left to right"],

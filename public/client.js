@@ -38,9 +38,13 @@
     welcome = next;
     try { localStorage.setItem(WELCOME_KEY, JSON.stringify(welcome)); } catch { /* shown now, not remembered */ }
     tiles.setWelcome(welcome);
+    document.body.classList.toggle('first-run', Welcome.showing(welcome));
   }
   function did(step) { setWelcome(Welcome.did(welcome, step)); }
   tiles.setWelcome(welcome);
+  // An empty desktop on the first run carries the wordmark over its clock.
+  document.getElementById('vacant').insertAdjacentHTML('afterbegin', self.FlaudeMark.html());
+  document.body.classList.toggle('first-run', Welcome.showing(welcome));
   /** @returns {Promise<boolean>} whether it went through */
   const run = (url, body) => post(url, body).then(() => { help.setNotice(''); return true; }, (err) => { help.setNotice(err.message); return false; });
 
@@ -86,8 +90,20 @@
   }
   let restored = false;
 
+  /** The bar's lamp and the tab's title: how many answers wait unread, how many conversations are at work, tiles or not. */
+  function showInbox(counts) {
+    const { unread = 0, busy = 0 } = counts || {};
+    const lamp = document.getElementById('inbox-lamp');
+    lamp.hidden = !unread && !busy;
+    lamp.className = `bi can${unread ? ' unread' : ' busy'}`;
+    lamp.textContent = [unread ? `${unread} 封新回覆` : '', busy ? `${busy} 個在跑` : ''].filter(Boolean).join(' · ');
+    document.title = unread ? `(${unread}) Flaude` : 'Flaude';
+  }
+  document.getElementById('inbox-lamp').addEventListener('click', () => perform({ name: 'list' }));
+
   const handlers = {
     snapshot(data) {
+      showInbox(data.inbox);
       Object.values(data.convs).forEach(tiles.setConv);
       Object.keys(data.items).forEach((conv) => tiles.setItems(conv, data.items[conv]));
       sides.setAll(data.others || {});
@@ -105,6 +121,7 @@
     item(data) { tiles.onItem(data.conv, data.item); list.onItem(data.conv, data.item); },
     delta(data) { tiles.onDelta(data.conv, data.id, data.text); list.onDelta(data.conv, data.id, data.text); },
     other: sides.onColumn,
+    inbox: showInbox,
   };
 
   function connect() {
@@ -149,6 +166,7 @@
     else if (action.name === 'work') startWork();
     else if (action.name === 'carry') carry();
     else if (action.name === 'close' && focused) run('/api/close', { id: focused });
+    else if (action.name === 'read' && focused) run('/api/read', { id: focused });
     else if (action.name === 'focus') tiles.move(action.dir);
     else if (action.name === 'swap') tiles.swap(action.dir);
     else if (action.name === 'space') tiles.goSpace(action.n);

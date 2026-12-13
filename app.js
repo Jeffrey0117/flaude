@@ -9,6 +9,7 @@ const { createStore } = require('./lib/store');
 const { createOthers } = require('./lib/others');
 const { createWorkspace } = require('./lib/workspace');
 const { createSessions } = require('./lib/sessions');
+const { createRunning } = require('./lib/running');
 const { createProjects } = require('./lib/projects');
 const { spawnClaude, checkClaude } = require('./lib/claude');
 const { createScout } = require('./lib/chat');
@@ -21,6 +22,9 @@ const { sendJson, serveStatic, readJson, isLocalRequest, checkSend, checkCwd, ch
 
 const HEARTBEAT_MS = 25000;
 const STAMP_MS = 4000;
+// How often the sessions running outside are looked at: with a page open, and with none (as the U panel: 3 s and 20 s).
+const FLEET_MS = 3000;
+const FLEET_AWAY = 7;
 const SEND_BODY = 60 * 1024 * 1024;
 const WALL_BODY = 15 * 1024 * 1024;
 const BIG = { '/api/send': SEND_BODY, '/api/wallpaper': WALL_BODY };
@@ -38,7 +42,8 @@ const SETUP_HELP = {
  * @param {number} [opts.batonTimeoutMs] [opts.askTimeoutMs] [opts.idleMs] timing, shortened in tests
  * @param {string} [opts.themesDir] the themes Flaude comes with; a person's own are in the data folder
  * @param {string} [opts.publicDir] [opts.stampMs] where the page's files are and how often they are looked at, changed in tests
- * @param {Function} [opts.spawnClaude] [opts.checkClaude] [opts.detectModels] [opts.sessions] replaced in tests
+ * @param {Function} [opts.spawnClaude] [opts.checkClaude] [opts.detectModels] [opts.sessions] [opts.running] replaced in tests
+ * @param {number} [opts.fleetMs] how often the sessions running outside Flaude are looked at
  * @returns {{handler:(req, res)=>void, close:()=>void, ready:Promise<void>}}
  */
 function create(opts) {
@@ -68,6 +73,7 @@ function create(opts) {
     store,
     others,
     sessions: opts.sessions || createSessions(),
+    running: opts.running || createRunning(),
     saveBaton: store.saveBaton,
     relayAt: opts.relayAt === undefined ? RELAY_AT : opts.relayAt,
     homeDir,
@@ -115,6 +121,14 @@ function create(opts) {
   watching.unref();
   const snapshot = () => { lookAtPage(); return { ...workspace.snapshot(), stamp }; };
 
+  // Sessions in a terminal are read from Claude Code's own files; with no page open, a look now and then is enough.
+  let looks = 0;
+  const fleet = setInterval(() => {
+    looks += 1;
+    if (clients.length > 0 || looks % FLEET_AWAY === 0) workspace.tick();
+  }, opts.fleetMs || FLEET_MS);
+  fleet.unref();
+
   function openEvents(req, res) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     res.write(`event: snapshot\ndata: ${JSON.stringify(snapshot())}\n\n`);
@@ -137,7 +151,26 @@ function create(opts) {
     const status = setup === 'ok' ? 'ok' : await refreshSetup();
     if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
     const sent = await workspace.send(target.value, { ...checked.value, images: images.value });
-    return sent.error ? sendJson(res, 404, { error: sent.error }) : sendJson(res, 202, { id: sent.id, conv: sent.conv });
+    // 409: it is alive in a terminal, and one conversation is never run in two places.
+    return sent.error ? sendJson(res, /終端機/.test(sent.error) ? 409 : 404, { error: sent.error }) : sendJson(res, 202, { id: sent.id, conv: sent.conv });
+  }
+
+  /** From the list: a conversation begun with its first sentence (no tile), or a fork asked its first thing at once. */
+  async function begin(res, body, forking) {
+    const target = forking ? checkTarget(body) : { ok: true };
+    const sentence = forking && body.text === undefined ? { ok: true, value: null } : checkSend(body, others.names());
+    const bad = [target, sentence].find((one) => !one.ok);
+    if (bad) return sendJson(res, 400, { error: bad.error });
+    const status = !sentence.value || setup === 'ok' ? 'ok' : await refreshSetup();
+    if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
+    const made = forking ? await workspace.fork(target.value, sentence.value) : await workspace.begin(sentence.value);
+    return made.error ? sendJson(res, 404, { error: made.error }) : sendJson(res, 200, made);
+  }
+
+  /** The list says which conversation is chosen in it; '' when it is put away. */
+  function watch(res, body) {
+    const fine = body.id === '' || checkTarget(body).ok;
+    return fine ? sendJson(res, 200, { ok: workspace.setChosen(body.id) }) : sendJson(res, 400, { error: '對話代號不對' });
   }
 
   /** 帶去做事: a chat's conclusion becomes the first sentence of a work conversation in a project. */
@@ -205,7 +238,9 @@ function create(opts) {
     if (pathname === '/api/send') return send(res, body);
     if (pathname === '/api/new') return newTile(res, body);
     if (pathname === '/api/open') return onTarget(res, body, workspace.open);
-    if (pathname === '/api/fork') return onTarget(res, body, workspace.fork);
+    if (pathname === '/api/fork') return begin(res, body, true);
+    if (pathname === '/api/start') return begin(res, body, false);
+    if (pathname === '/api/watch') return watch(res, body);
     if (pathname === '/api/close') return onTarget(res, body, (id) => workspace.close(id));
     if (pathname === '/api/read') return onTarget(res, body, (id) => workspace.markRead(id));
     if (pathname === '/api/stop') return onTarget(res, body, (id) => ({ stopped: workspace.stop(id) }));
@@ -257,6 +292,7 @@ function create(opts) {
   function close() {
     clearInterval(heartbeat);
     clearInterval(watching);
+    clearInterval(fleet);
     workspace.shutdown();
     clients.forEach((res) => res.end());
     clients = [];

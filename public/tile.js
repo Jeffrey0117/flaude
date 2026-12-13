@@ -13,12 +13,6 @@
   const MAX_PICS = 8;
   const MAX_PIC_BYTES = 5 * 1024 * 1024;
   const SMALL = 560;
-  const LOGO = [
-    ' ___ _                _',
-    '| __| |__ _ _  _ __| |___',
-    '| _|| / _` | || / _` / -_)',
-    '|_| |_\\__,_|\\_,_\\__,_\\___|',
-  ].join('\n');
   const SETUP = {
     missing: ['這台電腦還沒裝 Claude Code。', '在終端機執行 <code>npm install -g @anthropic-ai/claude-code</code>，裝好後重新整理這一頁。'],
     login: ['Claude Code 還沒登入。', '在終端機執行 <code>claude auth login</code>，登入後重新整理這一頁。'],
@@ -33,7 +27,7 @@
     + '<div class="pics" hidden></div>'
     + '<div class="line"><span class="prompt">&gt;</span><textarea rows="1" aria-label="訊息" placeholder="說點什麼"></textarea></div>'
     + '</div></div></div>'
-    + '<div class="label"><i class="dot"></i><span class="nm"></span><span class="pl"></span></div>';
+    + '<div class="label"><i class="dot"></i><span class="nm"></span><span class="pl"></span><button type="button" class="ub" title="這個回覆還沒讀。點一下標為已讀（Alt+A）">未讀</button></div>';
 
   const mark = (n) => `[圖${n}]`;
 
@@ -41,7 +35,7 @@
   function welcomeHtml(welcome) {
     const steps = STEPS.map((step) => `<li class="${welcome.done[step.id] ? 'done' : ''}"><span class="tick">${welcome.done[step.id] ? '[x]' : '[ ]'}</span>`
       + `<span class="td">${escapeHtml(step.does)}</span><kbd>${escapeHtml(step.keys)}</kbd></li>`).join('');
-    return `<pre class="logo" aria-hidden="true">${LOGO.replace(/</g, '&lt;')}</pre>`
+    return root.FlaudeMark.html()
       + '<p class="lead">用鍵盤跟 Claude 說話、做事，一格是一場對話。</p>'
       + `<p class="dim">試試這幾件事，做過的會打勾：</p><ul class="todo">${steps}</ul>`
       + '<p class="dim">先在聊天裡想清楚（輕、便宜），有結論再按 <kbd>Alt+G</kbd> 帶去專案裡動手。</p>'
@@ -334,6 +328,7 @@
         else setQuote({ text, source: '' });
         return;
       }
+      if (event.target.closest('.ub')) { post('/api/read', { id }).catch((err) => onNotice(err.message)); input.focus(); }
       if (event.target.closest('.qd')) { setQuote(null); input.focus(); }
       if (event.target.closest('.wx')) { onDismiss(); input.focus(); }
     }

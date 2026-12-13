@@ -92,17 +92,68 @@
     return first ? first.toUpperCase() : '·';
   }
 
-  /** 0 unread · 1 at work · 2 open · 3 closed · 4 a session Flaude has not been used with */
+  const atWork = (row) => row.mode === 'chat' || row.mode === 'relay' || row.mode === 'pack';
+
+  /**
+   * 0 unread · 1 at work · 2 read: a tile, in the background with its process still there, or alive in a terminal · 3 closed · 4 a session no longer running
+   * that Flaude has not been used with. A session in a terminal is ranked by its state like any other.
+   */
   function rank(row) {
-    if (row.kind === 'session') return 4;
     if (row.unreadAt > 0) return 0;
-    if (row.mode === 'chat' || row.mode === 'relay') return 1;
-    return row.open ? 2 : 3;
+    if (atWork(row)) return 1;
+    if (row.kind === 'session') return row.live ? 2 : 4;
+    return row.open || row.alive ? 2 : 3;
   }
 
-  function sortRows(rows) {
-    return rows.slice().sort((a, b) => (rank(a) - rank(b)) || ((b.unreadAt || 0) - (a.unreadAt || 0)) || ((b.at || 0) - (a.at || 0)));
+  /** @param {string} [first] 'busy' sets the ones at work above the unread ones (the U panel's S) */
+  function sortRows(rows, first) {
+    const swap = first === 'busy' ? [1, 0, 2, 3, 4] : [0, 1, 2, 3, 4];
+    const place = (row) => swap[rank(row)];
+    return rows.slice().sort((a, b) => (place(a) - place(b)) || ((b.unreadAt || 0) - (a.unreadAt || 0)) || ((b.at || 0) - (a.at || 0)));
   }
 
-  return { plain, typedOf, previewOf, underline, ago, faceOf, rank, sortRows };
+  const TRAYS = [['unread', '沒讀的'], ['busy', '在跑'], ['read', '讀過的'], ['closed', '已關閉的對話']];
+
+  /** Which tray of the list a row lies in. */
+  function trayOf(row) {
+    return ['unread', 'busy', 'read', 'closed', 'closed'][rank(row)];
+  }
+
+  /** The list as trays, each with its name and its rows in order; an empty tray is left out. */
+  function trays(rows, first) {
+    const sorted = sortRows(rows, first);
+    const order = first === 'busy' ? [TRAYS[1], TRAYS[0], TRAYS[2], TRAYS[3]] : TRAYS;
+    return order.map(([name, title]) => ({ name, title, rows: sorted.filter((row) => trayOf(row) === name) })).filter((tray) => tray.rows.length > 0);
+  }
+
+  /** How many answers wait unread, and how many conversations are at work. */
+  function inboxOf(rows) {
+    return { unread: rows.filter((row) => row.unreadAt > 0).length, busy: rows.filter((row) => !(row.unreadAt > 0) && atWork(row)).length };
+  }
+
+  /** The line over the list: how much waits. */
+  function inboxLine(rows) {
+    const { unread, busy } = inboxOf(rows);
+    const bits = [unread ? `${unread} 封新回覆` : '', busy ? `${busy} 個在跑` : ''].filter(Boolean);
+    return bits.length ? `收件匣 · ${bits.join(' · ')}` : '收件匣 · 沒有新回覆';
+  }
+
+  /** The small word at the right of a row: how long ago its unread answer came, or where it is. */
+  function tagOf(row, now) {
+    if (row.unreadAt > 0) return ago(row.unreadAt, now);
+    if (atWork(row)) return '在跑';
+    if (row.live || row.outside) return '終端機';
+    if (row.open) return `工作區 ${Number(row.space) || 1}`;
+    return row.alive ? '背景' : ago(row.at, now);
+  }
+
+  /** Tab: the next answer not yet read after the chosen row, going round the list; '' when there is none. */
+  function nextUnread(rows, chosenId) {
+    const at = rows.findIndex((row) => row.id === chosenId);
+    const round = rows.slice(at + 1).concat(rows.slice(0, Math.max(0, at)));
+    const found = round.find((row) => row.unreadAt > 0);
+    return found ? found.id : '';
+  }
+
+  return { plain, typedOf, previewOf, underline, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxLine, tagOf, nextUnread, atWork };
 });

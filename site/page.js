@@ -2,6 +2,8 @@
  * The site's one page, as a function of its text: every word a visitor reads comes from site/text/<lang>.json,
  * and the page is whole without JavaScript. The figures are drawn in ASCII, the same in every language.
  */
+const Mark = require('../public/mark.js');
+
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const FIGURES = {
@@ -27,7 +29,7 @@ const FIGURES = {
   relay: [
     'baggage  310k ──┐',
     '                └──▶  90k',
-    '─────────── relayed ───────────',
+    Mark.rule('relayed', 31),
   ],
   three: [
     '┌─ Claude ──────┐┌─ codex ─┐┌─ agy ───┐',
@@ -90,6 +92,7 @@ function render(t, { base, otherHref, repo, command, palettes, demoLang }) {
 </header>
 <main>
 <section class="hero">
+  ${Mark.html()}
   <p class="kicker">${e(t.hero.kicker)}</p>
   <h1>${e(t.hero.h1)}</h1>
   <p class="sub">${e(t.hero.sub)}</p>

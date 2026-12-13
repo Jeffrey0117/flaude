@@ -149,13 +149,13 @@ test('docs: the theme and the bar written out in docs/themes.md are ones Flaude 
   assert.equal(made.ok, true);
   assert.deepEqual([made.value.dark, made.value.wallpaper, made.value.font, made.value.vars.ts], [true, 'skyline', 'plex', '72%']);
   assert.ok(STYLES.every((style) => block('toml').includes(style)), 'every drawing is named');
-  assert.deepEqual(JSON.parse(block('json')), { left: ['workspaces'], center: ['clock'], right: ['models', 'theme'] });
+  assert.deepEqual(JSON.parse(block('json')), { left: ['workspaces'], center: ['clock'], right: ['inbox', 'models', 'theme'] });
 });
 
 test('bar file: with nothing in the data folder the bar is the one Flaude comes with', () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-bar-'));
   const bar = createBarFile({ dataDir });
-  assert.deepEqual(bar.read(), { left: ['workspaces'], center: ['clock'], right: ['models', 'theme'], scripts: [], note: '' });
+  assert.deepEqual(bar.read(), { left: ['workspaces'], center: ['clock'], right: ['inbox', 'models', 'theme'], scripts: [], note: '' });
   fs.writeFileSync(path.join(dataDir, 'bar.json'), JSON.stringify({ left: ['clock', 'weather'], right: ['workspaces'] }));
   fs.mkdirSync(path.join(dataDir, 'bar'));
   fs.writeFileSync(path.join(dataDir, 'bar', 'weather.js'), '// mine');
@@ -165,6 +165,6 @@ test('bar file: with nothing in the data folder the bar is the one Flaude comes 
   ['../bar', 'missing', 'Not Ok', ''].forEach((name) => assert.equal(bar.scriptFile(name), '', name));
   fs.writeFileSync(path.join(dataDir, 'bar.json'), '{ not json');
   const broken = bar.read();
-  assert.deepEqual([broken.left, broken.center, broken.right], [['workspaces'], ['clock'], ['models', 'theme']]);
+  assert.deepEqual([broken.left, broken.center, broken.right], [['workspaces'], ['clock'], ['inbox', 'models', 'theme']]);
   assert.ok(broken.note.length > 0);
 });

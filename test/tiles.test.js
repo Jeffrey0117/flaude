@@ -128,7 +128,7 @@ test('closing the last tile leaves a fresh chat; a tile nothing was said in is f
   assert.equal((await t.ws.list()).rows.some((r) => r.id === 'c-1'), false);
 });
 
-test('unread: a turn that ends where nobody is looking is unread until its tile is focused', async () => {
+test('unread: a turn that ends where nobody is looking is unread; the one in the focused tile was seen to end', async () => {
   const t = setup();
   t.ws.newTile({});
   t.ws.setLayout({ tiles: ['c-1', 'c-2'], focus: 'c-2', full: false, visible: true });
@@ -140,7 +140,7 @@ test('unread: a turn that ends where nobody is looking is unread until its tile 
   assert.ok(snap.convs['c-1'].unreadAt > 0);
   assert.equal(snap.convs['c-2'].unreadAt, 0);
   t.ws.setLayout({ tiles: ['c-1', 'c-2'], focus: 'c-1', full: false, visible: true });
-  assert.equal(t.ws.snapshot().convs['c-1'].unreadAt, 0);
+  assert.ok(t.ws.snapshot().convs['c-1'].unreadAt > 0, 'the focus reads nothing (the U panel\'s rule)');
 });
 
 test('unread: a hidden page reads nothing; marking and saying the next thing both read', async () => {

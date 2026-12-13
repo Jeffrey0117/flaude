@@ -1,39 +1,68 @@
 /**
- * Alt+U: every conversation as a chat list. A round face in the conversation's colour, its name, and
- * under it how its answer begins; a dot and how long ago when the answer has not been read. Beside
- * the list, the chosen one's last exchange and a line to say the next thing without opening it.
+ * Alt+U: every conversation as a chat list, set out as the U panel's is. Trays (unread, at work,
+ * read, closed), a face that shows its state, and under each name how its answer begins. Beside the
+ * list, the chosen one's last exchange; under that the line, where the keyboard is from the start:
+ * what is typed is said to the chosen conversation without opening it.
  */
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
   const { createList, wan, baseName } = root.FlaudeView;
-  const { underline, ago, faceOf, sortRows } = root.FlaudePreview;
+  const { underline, faceOf, trays, tagOf, nextUnread, atWork, inboxLine } = root.FlaudePreview;
   const { hueOf } = root.FlaudePalette;
-  const { listActionOf, LIST_HINTS } = root.FlaudeKeys;
+  const { listActionOf, prefixActionOf, LIST_HINTS, PREFIX_HINT } = root.FlaudeKeys;
   const looksLikePath = (text) => /^(~|\.{1,2}[\\/]|[a-zA-Z]:[\\/]|[\\/])/.test(text.trim());
   const FIND_HINT = '找一場對話，或貼上資料夾路徑在那裡做事';
   const NAME_HINT = '新的名字，Enter 確定（空的就用回原本的）';
+  const REFRESH_MS = 3000;
+  const LIVE_MS = 1000;
+  const KEEP = { order: 'flaude.listOrder', side: 'flaude.listSide', drafts: 'flaude.listDrafts' };
+  const kept = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
+  const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* used now, not remembered */ } };
+  const readDrafts = () => { try { const got = JSON.parse(kept(KEEP.drafts) || '{}'); return got && typeof got === 'object' ? got : {}; } catch { return {}; } };
+
+  /** What the line says before anything is typed: what Enter will do with this row. */
+  function sayHint(row, sending) {
+    if (sending) return '送出中…';
+    if (!row) return '';
+    if (row.kind === 'draft') return row.fork ? '接著想聊什麼？　留空按 Enter 改開成一格' : '第一句要問什麼？　留空按 Enter 改開成一格';
+    if (row.kind === 'new') return '按 Enter 在這個資料夾開一格做事';
+    if (row.live || row.outside) return '它正開在終端機裡，這裡只能看。Alt+B 分一場出來聊';
+    return '跟它說…　留空按 Enter 打開成一格';
+  }
 
   function rowHtml(row, n, chosen) {
+    const on = chosen ? ' on' : '';
     if (row.kind === 'new') {
-      return `<div class="row${chosen ? ' on' : ''}" role="option" data-n="${n}"><span class="face plain">+</span>`
+      return `<div class="row${on}" role="option" data-n="${n}"><span class="face plain">+</span>`
         + `<div class="rb"><div class="rn">在這個資料夾做事</div><div class="ru">${escapeHtml(row.cwd)}</div></div></div>`;
     }
+    if (row.kind === 'draft') {
+      return `<div class="row draft${on}" role="option" data-n="${n}"><span class="face plain">${row.fork ? '⑂' : '+'}</span>`
+        + `<div class="rb"><div class="rn">${escapeHtml(row.name)}</div><div class="ru">還沒開始</div></div></div>`;
+    }
     const unread = row.unreadAt > 0;
-    const busy = row.mode === 'chat' || row.mode === 'relay';
-    const side = unread ? `<span class="ago">${ago(row.unreadAt, Date.now())}</span><i class="dot"></i>`
-      : `<span class="ago dim">${row.open ? `工作區 ${Number(row.space) || 1}` : ago(row.at, Date.now())}</span>`;
-    return `<div class="row${chosen ? ' on' : ''}${unread ? ' unread' : ''}${busy ? ' busy' : ''}" role="option" data-n="${n}">`
-      + `<span class="face${row.kind === 'session' ? ' plain' : ''}">${escapeHtml(faceOf(row.name))}</span>`
+    const busy = atWork(row);
+    const tag = tagOf(row, Date.now());
+    const side = unread ? `<span class="ago">${escapeHtml(tag)}</span><i class="dot"></i>` : `<span class="ago dim">${escapeHtml(tag)}</span>`;
+    const quiet = row.kind === 'session' && !row.live;
+    return `<div class="row${on}${unread ? ' unread' : ''}${busy ? ' busy' : ''}" role="option" data-n="${n}">`
+      + `<span class="face${quiet ? ' plain' : ''}${row.kind === 'session' && row.live ? ' term' : ''}">${escapeHtml(faceOf(row.name))}</span>`
       + `<div class="rb"><div class="rn">${escapeHtml(row.name)}</div><div class="ru">${escapeHtml(underline(row))}</div></div>`
       + `<div class="rr">${side}</div></div>`;
   }
 
   function headHtml(row) {
-    if (!row || row.kind === 'new') return '';
+    if (!row || row.kind === 'new' || row.kind === 'draft') return row && row.kind === 'draft' ? `<span class="pn">${escapeHtml(row.name)}</span>` : '';
     const where = row.chat ? '聊天' : baseName(row.cwd);
-    const bits = [where, row.turns ? `${row.turns} 回合` : '', row.baggage ? `<span class="bag ${escapeHtml(row.level || 'ok')}">行李 ${wan(row.baggage)}</span>` : '']
-      .filter(Boolean).join(' · ');
-    return `<span class="pn">${escapeHtml(row.name)}</span><span class="pm">${bits}</span>`;
+    const bits = [row.live || row.outside ? '終端機' : '', where, row.turns ? `${row.turns} 回合` : '',
+      row.baggage ? `<span class="bag ${escapeHtml(row.level || 'ok')}">行李 ${wan(row.baggage)}</span>` : ''].filter(Boolean).join(' · ');
+    const read = row.unreadAt > 0 ? '<button type="button" class="mr" id="mark-read">✓ 標為已讀</button>' : '';
+    return `<span class="pn">${escapeHtml(row.name)}</span>${read}<span class="pm">${bits}</span>`;
+  }
+
+  function draftNote(row) {
+    return row.fork ? `從「${row.from}」分出來的新對話：那邊聊過的它都記得，從這裡各走各的，原本那個不受影響。在下面打第一句話，按 Enter 就在背景開始。`
+      : '新對話。在下面打第一句話，按 Enter 就在背景開始。';
   }
 
   /**
@@ -47,36 +76,70 @@
     let all = [];
     let rows = [];
     let chosenId = '';
+    let before = '';
     let naming = false;
+    let prefix = false;
+    let sending = false;
+    let armed = '';
+    let draft = null;
     let peeked = { id: '', items: [] };
     let peekFrame = 0;
+    let timers = [];
+    let order = kept(KEEP.order) === 'busy' ? 'busy' : 'unread';
+    let side = ['left', 'right'].includes(kept(KEEP.side)) ? kept(KEEP.side) : '';
+    let drafts = readDrafts();
 
     const isOpen = () => !$('list').hidden;
     const chosen = () => rows.find((row) => row.id === chosenId) || rows[0] || null;
+    // The server counts an answer as seen to end only for the conversation chosen here, so it is told whenever that changes.
+    let toldId = null;
+    function tell() {
+      const id = isOpen() && chosenId !== 'draft' && chosenId !== 'new' ? chosenId : '';
+      if (id === toldId) return;
+      toldId = id;
+      post('/api/watch', { id }).catch(() => { toldId = null; });
+    }
 
     function build() {
       const typed = naming ? '' : find.value.trim();
       const needle = typed.toLowerCase();
       const fresh = looksLikePath(typed) ? [{ kind: 'new', id: 'new', cwd: typed }] : [];
-      const found = looksLikePath(typed) ? [] : sortRows(all)
+      const found = looksLikePath(typed) ? [] : all
         .filter((row) => !needle || row.name.toLowerCase().includes(needle) || String(row.cwd || '').toLowerCase().includes(needle)
           || underline(row).toLowerCase().includes(needle));
-      rows = fresh.concat(found);
-      if (!rows.some((row) => row.id === chosenId)) chosenId = rows.length ? rows[0].id : '';
+      const laid = trays(found, order);
+      rows = fresh.concat(laid.flatMap((tray) => tray.rows), draft ? [draft] : []);
+      // The chosen one fell out of what is shown: the next one is chosen, and the line goes with its own conversation.
+      if (!rows.some((row) => row.id === chosenId)) {
+        stash();
+        chosenId = rows.length ? rows[0].id : '';
+        if (!naming) say.value = drafts[chosenId] || '';
+      }
+      return laid;
     }
 
     function drawPeek() {
       peekFrame = 0;
       const row = chosen();
       $('peek-head').innerHTML = headHtml(row);
-      const mine = row && peeked.id === row.id ? peeked.items : [];
+      const mine = row && row.kind === 'draft' ? [{ id: 'd', kind: 'line', text: draftNote(row) }] : row && peeked.id === row.id ? peeked.items : [];
+      const el = $('peek');
+      const near = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+      const was = el.scrollTop;
       peekList.drawAll(mine.map((item) => ({ ...item, reply: false })), 0);
-      $('peek').scrollTop = 0;
+      // What was just said stands at the top; an answer being written is followed down while its end is in view.
+      el.scrollTop = peeked.fresh ? 0 : near && row && atWork(row) ? el.scrollHeight : was;
+      peeked = { ...peeked, fresh: false };
     }
 
     function draw() {
-      build();
-      $('rows').innerHTML = rows.length ? rows.map((row, n) => rowHtml(row, n, row.id === chosenId)).join('') : '<div class="none">沒有符合的對話</div>';
+      const laid = build();
+      let n = rows[0] && rows[0].kind === 'new' ? 1 : 0;
+      const first = n ? rowHtml(rows[0], 0, rows[0].id === chosenId) : '';
+      const parts = laid.map((tray) => `<div class="tray">${escapeHtml(tray.title)} <b>${tray.rows.length}</b></div>`
+        + tray.rows.map((row) => { n += 1; return rowHtml(row, n - 1, row.id === chosenId); }).join(''));
+      const last = draft ? rowHtml(draft, rows.length - 1, draft.id === chosenId) : '';
+      $('rows').innerHTML = rows.length ? first + parts.join('') + last : '<div class="none">沒有符合的對話</div>';
       // A face takes its conversation's colour; set through the style object, which the page's policy allows.
       $('rows').querySelectorAll('.row').forEach((el) => {
         const row = rows[Number(el.dataset.n)];
@@ -84,24 +147,41 @@
       });
       const on = $('rows').querySelector('.on');
       if (on) on.scrollIntoView({ block: 'nearest' });
+      $('inbox').textContent = inboxLine(all);
+      tell();
       $('peek-head').innerHTML = headHtml(chosen());
+      say.placeholder = sayHint(chosen(), sending);
+      $('list-keys').innerHTML = prefix ? `<span>${escapeHtml(PREFIX_HINT(order))}</span>`
+        : LIST_HINTS.map(([keys, does]) => `<span><b>${escapeHtml(keys)}</b> ${escapeHtml(does)}</span>`).join('');
     }
 
     async function loadPeek() {
       const row = chosen();
-      if (!row || row.kind === 'new') { peeked = { id: '', items: [] }; drawPeek(); return; }
-      if (peeked.id !== row.id) { peeked = { id: row.id, items: [] }; drawPeek(); }
+      if (!row || row.kind === 'new' || row.kind === 'draft') { peeked = { id: row ? row.id : '', items: [], fresh: true }; drawPeek(); return; }
+      if (peeked.id !== row.id) { peeked = { id: row.id, items: [], fresh: true }; drawPeek(); }
       try {
         const got = await get(`/api/peek?id=${encodeURIComponent(row.id)}`);
-        if (chosenId === row.id) { peeked = { id: row.id, items: got.items }; drawPeek(); }
+        if (chosenId === row.id) { peeked = { id: row.id, items: got.items, fresh: peeked.fresh }; drawPeek(); }
       } catch (err) { onNotice(err.message); }
+    }
+
+    /** What stands in the line belongs to the conversation it was typed for. */
+    function stash() {
+      if (!chosenId || naming) return;
+      const { [chosenId]: old, ...rest } = drafts;
+      drafts = say.value ? { ...rest, [chosenId]: say.value } : rest;
+      keep(KEEP.drafts, JSON.stringify(drafts));
     }
 
     function choose(id) {
       if (id === chosenId) return;
+      stash();
       chosenId = id;
+      armed = '';
+      say.value = drafts[id] || '';
       draw();
       loadPeek();
+      tell();
     }
 
     async function refresh() {
@@ -113,23 +193,38 @@
       } catch (err) { onNotice(err.message); }
     }
 
+    /** A session in a terminal writes only to its record: while it is the one on show and at work, the record is read every second. */
+    function followLive() {
+      const row = chosen();
+      if (row && (row.kind === 'session' || row.outside) && atWork(row)) loadPeek();
+    }
+
     function close() {
       if (!isOpen()) return;
+      stash();
+      timers.forEach(clearInterval);
+      timers = [];
       $('list').hidden = true;
       naming = false;
+      prefix = false;
+      draft = null;
+      tell();
       onClose();
     }
 
     function open() {
       $('list').hidden = false;
+      $('list').dataset.side = side;
       naming = false;
+      prefix = false;
       find.value = '';
       find.placeholder = FIND_HINT;
-      say.value = '';
       chosenId = '';
       draw();
-      find.focus();
-      refresh();
+      say.value = drafts[chosenId] || '';
+      say.focus();
+      refresh().then(() => { say.value = drafts[chosenId] || say.value; tell(); });
+      timers = [setInterval(() => { if (!naming && !sending) refresh(); }, REFRESH_MS), setInterval(followLive, LIVE_MS)];
     }
 
     /** Runs something on the server and shows what went wrong, if anything. @returns {Promise<object|null>} its answer, or null */
@@ -140,26 +235,47 @@
     async function openChosen() {
       const row = chosen();
       if (!row) return;
-      const done = row.kind === 'new' ? await run('/api/new', { cwd: row.cwd }) : await run('/api/open', { id: row.id });
+      const done = row.kind === 'new' ? await run('/api/new', { cwd: row.cwd })
+        : row.kind === 'draft' ? await run(row.fork ? '/api/fork' : '/api/new', row.fork ? { id: row.fork } : {})
+          : await run('/api/open', { id: row.id });
       if (done) close();
     }
 
+    /** Enter in the line: with words, said to the chosen one where it is; with none, it is opened as a tile. */
     async function sayToChosen() {
       const row = chosen();
       const text = say.value.trim();
-      if (!row || row.kind === 'new' || !text) return;
+      if (!row || sending) return;
+      if (!text || row.kind === 'new') { openChosen(); return; }
       say.value = '';
-      const sent = await run('/api/send', { conv: row.id, text });
-      if (!sent) { say.value = text; return; }
+      stash();
+      sending = true;
+      draw();
+      const sent = row.kind === 'draft' ? await run(row.fork ? '/api/fork' : '/api/start', row.fork ? { id: row.fork, text } : { text })
+        : await run('/api/send', { conv: row.id, text });
+      sending = false;
+      // Another conversation may have been chosen while this was on its way: its line is not written over.
+      const still = chosenId === row.id;
+      if (!sent) {
+        if (still) say.value = text;
+        else { drafts = { ...drafts, [row.id]: text }; keep(KEEP.drafts, JSON.stringify(drafts)); }
+        draw();
+        return;
+      }
+      if (row.kind === 'draft') draft = null;
       // A session said to from here becomes one of Flaude's conversations, under a new id: keep it chosen.
-      chosenId = sent.conv;
-      peeked = { id: sent.conv, items: peeked.items };
+      if (still) {
+        chosenId = sent.conv || sent.id;
+        peeked = { id: chosenId, items: peeked.items, fresh: true };
+      }
       await refresh();
+      tell();
     }
 
     function startNaming() {
       const row = chosen();
       if (!row || row.kind !== 'conv') { onNotice('先打開它或對它說一句，才能改名字'); return; }
+      stash();
       naming = true;
       find.value = row.name;
       find.placeholder = NAME_HINT;
@@ -167,24 +283,55 @@
       find.select();
     }
 
-    async function finishNaming(keep) {
+    async function finishNaming(keepIt) {
       const row = chosen();
       const name = find.value;
       naming = false;
       find.value = '';
       find.placeholder = FIND_HINT;
-      if (keep && row) await run('/api/rename', { id: row.id, name });
+      say.focus();
+      if (keepIt && row) await run('/api/rename', { id: row.id, name });
       await refresh();
+    }
+
+    /** Alt+N, Alt+B: a row for a conversation that does not exist yet; the line takes the first thing to say to it. */
+    function startDraft(from) {
+      if (from && (from.kind === 'new' || from.kind === 'draft')) return;
+      stash();
+      draft = from ? { kind: 'draft', id: 'draft', fork: from.id, from: from.name, name: `${from.name} ⑂` } : { kind: 'draft', id: 'draft', name: '新對話' };
+      chosenId = 'draft';
+      say.value = '';
+      draw();
+      loadPeek();
+      say.focus();
+    }
+
+    async function closeTile(row) {
+      if (row.kind !== 'conv' || !row.open) { onNotice('它沒有開成格子，沒有東西要關'); return; }
+      if (atWork(row) && armed !== row.id) { armed = row.id; onNotice('還在跑，再按一次才關（關的是格子，對話留著）'); return; }
+      armed = '';
+      await run('/api/close', { id: row.id });
+    }
+
+    function setSide(next) {
+      side = next;
+      keep(KEEP.side, side);
+      $('list').dataset.side = side;
     }
 
     async function act(name) {
       const row = chosen();
+      if (name === 'fresh') { startDraft(null); return; }
+      if (name === 'find') { find.focus(); return; }
+      if (['left', 'right', 'middle'].includes(name)) { setSide(name === 'middle' ? '' : name); return; }
+      if (name === 'order') { order = order === 'busy' ? 'unread' : 'busy'; keep(KEEP.order, order); draw(); return; }
+      if (name === 'scroll-up' || name === 'scroll-down') { $('peek').scrollBy({ top: (name === 'scroll-up' ? -1 : 1) * $('peek').clientHeight * 0.6 }); return; }
       if (!row || row.kind === 'new') return;
+      if (row.kind === 'draft') { if (name === 'close') { draft = null; draw(); loadPeek(); } return; }
       if (name === 'rename') { startNaming(); return; }
-      if (name === 'fork') { if (await run('/api/fork', { id: row.id })) close(); return; }
-      if (row.kind !== 'conv') return;
+      if (name === 'fork') { startDraft(row); return; }
       if (name === 'read') await run('/api/read', { id: row.id });
-      if (name === 'close' && row.open) await run('/api/close', { id: row.id });
+      if (name === 'close') await closeTile(row);
       await refresh();
     }
 
@@ -194,11 +341,20 @@
       choose(rows[(at + by + rows.length) % rows.length].id);
     }
 
+    /** Tab: the next answer not yet read. Shift+Tab: back to the one that was chosen before it. */
+    function tab(back) {
+      const to = back ? before : nextUnread(rows, chosenId);
+      if (!to || !rows.some((row) => row.id === to)) { if (!back) onNotice('沒有新回覆'); return; }
+      before = chosenId;
+      choose(to);
+    }
+
     function onFindKey(event) {
       if (event.key === 'Enter' && !event.isComposing) {
         event.preventDefault();
         if (naming) finishNaming(true); else openChosen();
       } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (event.altKey) return;
         event.preventDefault();
         if (!naming) step(event.key === 'ArrowDown' ? 1 : -1);
       } else if (event.key === 'Tab' && !naming) {
@@ -208,20 +364,33 @@
     }
 
     function onSayKey(event) {
-      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); sayToChosen(); }
-      else if (event.key === 'Tab') { event.preventDefault(); find.focus(); }
+      if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sayToChosen(); }
+      else if (event.key === 'Tab') { event.preventDefault(); tab(event.shiftKey); }
+      else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); step(event.key === 'ArrowDown' ? 1 : -1); }
+      else if (event.key === '/' && !say.value) { event.preventDefault(); find.focus(); }
     }
 
     /** @returns {boolean} whether the key was the list's to take */
     function onKey(event) {
       if (!isOpen()) return false;
+      if (prefix) {
+        if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return true;
+        prefix = false;
+        const name = prefixActionOf(event);
+        draw();
+        if (name) act(name);
+        return true;
+      }
       if (event.key === 'Escape') {
         if (naming) finishNaming(false);
-        else if (doc.activeElement === say) find.focus();
-        else if (find.value) { find.value = ''; draw(); loadPeek(); }
+        else if (draft) { draft = null; draw(); loadPeek(); }
+        else if (doc.activeElement === find) { find.value = ''; say.focus(); draw(); loadPeek(); }
         else close();
         return true;
       }
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyK') { prefix = true; draw(); return true; }
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyF') { find.focus(); return true; }
       const action = listActionOf(event);
       if (action) act(action.name);
       return Boolean(action);
@@ -237,7 +406,7 @@
 
     function patchPeek(conv, change) {
       if (!isOpen() || peeked.id !== conv) return;
-      peeked = { id: conv, items: change(peeked.items) };
+      peeked = { ...peeked, id: conv, items: change(peeked.items) };
       if (!peekFrame) peekFrame = requestAnimationFrame(drawPeek);
     }
 
@@ -249,9 +418,10 @@
       if (!el) return;
       const row = rows[Number(el.dataset.n)];
       if (row.id === chosenId) openChosen(); else choose(row.id);
+      say.focus();
     });
-    $('list').addEventListener('mousedown', (event) => { if (event.target === $('list')) close(); });
-    $('list-keys').innerHTML = LIST_HINTS.map(([keys, does]) => `<b>${escapeHtml(keys)}</b> ${escapeHtml(does)}`).join('');
+    $('peek-head').addEventListener('click', (event) => { if (event.target.id === 'mark-read') act('read'); });
+    $('list').addEventListener('mousedown', (event) => { if (event.target === $('list') && !side) close(); });
 
     return {
       open, close, isOpen, onKey, onConv, toggle: () => (isOpen() ? close() : open()),
@@ -261,5 +431,5 @@
     };
   }
 
-  root.FlaudeList = { create, looksLikePath };
+  root.FlaudeList = { create, looksLikePath, sayHint };
 })(self);

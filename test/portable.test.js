@@ -73,6 +73,12 @@ test('sessions: list reads the projects folder, newest first, and load returns o
   assert.deepEqual([loaded.cwd, loaded.turns, loaded.baggage, loaded.items.length], ['C:\\proj', 3, 62005, 5]);
   assert.equal(await sessions.load('33333333-3333-4333-8333-333333333333'), null);
   assert.equal(await sessions.load('..\\..\\secret'), null);
+  // A session that is running is listed however old its record is, and before anything was typed into it.
+  const id3 = '44444444-4444-4444-8444-444444444444';
+  write(id3, [{ type: 'assistant', cwd: 'C:\\proj', message: { id: 'q1', role: 'assistant', content: [{ type: 'text', text: '在' }], usage: { input_tokens: 10 } } }], new Date('2026-11-01T00:00:00Z'));
+  const few = createSessions({ dir, limit: 1 });
+  assert.deepEqual((await few.list()).map((s) => s.id), [id2]);
+  assert.deepEqual((await few.list({ keep: [id3, id1] })).map((s) => s.id), [id2, id1, id3]);
   fs.rmSync(dir, { recursive: true });
 });
 

@@ -1,7 +1,7 @@
 {
   "repo": 1,
   "name": "flaude",
-  "what": "Claude Code in a browser page instead of the terminal: a tiled workspace of conversations driven from the keyboard, lean chat tiles and work tiles in a project folder with a one-key handoff between them, a list of every conversation, other models alongside, conversations that relay themselves before they get heavy, and themes, wallpapers and bar items a person adds as folders and small files (docs/themes.md). Unofficial; MIT. The website with a live demo is built from site/.",
+  "what": "Claude Code in a browser page instead of the terminal: a tiled workspace of conversations driven from the keyboard, lean chat tiles and work tiles in a project folder with a one-key handoff between them, a list of every conversation (those still running in a terminal included, with their live state; one conversation is never run in two places), other models alongside, conversations that relay themselves before they get heavy, and themes, wallpapers and bar items a person adds as folders and small files (docs/themes.md). Unofficial; MIT. The website with a live demo is built from site/.",
   "kind": "app",
   "status": "building",
   "work": {

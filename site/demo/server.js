@@ -103,12 +103,23 @@
     return sent.error ? bad(404, sent.error) : { status: 202, data: { id: sent.id, conv: sent.conv } };
   }
 
+  /** From the list: a conversation begun with its first sentence and no tile, or a fork asked its first thing. */
+  async function begin(body, forking) {
+    const wrong = firstBad(forking ? http.checkTarget(body) : { ok: true }, http.checkSend(body, others.names()));
+    if (wrong) return bad(400, wrong.error);
+    const sentence = { ...http.checkSend(body, others.names()).value, images: [] };
+    const made = forking ? await workspace.fork(body.id, sentence) : await workspace.begin(sentence);
+    return made.error ? bad(404, made.error) : ok(made);
+  }
+
   // The same routes as app.js, without the checks that need a disk.
   const POST = {
     '/api/send': send,
     '/api/new': async (body) => ok({ id: workspace.newTile(typeof body.cwd === 'string' && body.cwd.trim() ? { cwd: body.cwd.trim() } : { work: body.work === true }) }),
     '/api/open': (body) => onTarget(body, workspace.open),
-    '/api/fork': (body) => onTarget(body, workspace.fork),
+    '/api/fork': (body) => (body.text === undefined ? onTarget(body, workspace.fork) : begin(body, true)),
+    '/api/start': (body) => begin(body, false),
+    '/api/watch': async (body) => (body.id === '' || http.checkTarget(body).ok ? ok({ ok: workspace.setChosen(body.id) }) : bad(400, '對話代號不對')),
     '/api/close': (body) => onTarget(body, (id) => workspace.close(id)),
     '/api/read': (body) => onTarget(body, (id) => workspace.markRead(id)),
     '/api/stop': (body) => onTarget(body, (id) => ({ stopped: workspace.stop(id) })),
@@ -137,7 +148,7 @@
     '/api/projects': async () => ok({ projects: seed.projects }),
     // The themes Flaude comes with (site/build.js writes the list); a person's own need a data folder.
     '/api/themes': async () => ok(realFetch ? await (await realFetch('themes.json')).json() : { themes: [], skipped: [] }),
-    '/api/bar': async () => ok({ left: ['workspaces'], center: ['clock'], right: ['models', 'theme'], scripts: [], note: '' }),
+    '/api/bar': async () => ok({ left: ['workspaces'], center: ['clock'], right: ['inbox', 'models', 'theme'], scripts: [], note: '' }),
   };
 
   async function answer(url, options = {}) {

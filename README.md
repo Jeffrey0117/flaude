@@ -1,4 +1,4 @@
-# Flaude
+<h1><picture><source media="(prefers-color-scheme: light)" srcset="assets/wordmark-light.svg"><img src="assets/wordmark-dark.svg" alt="Flaude" width="520"></picture></h1>
 
 **Claude Code, out of the black window.** The same Claude, several conversations at once, and far less of your quota burned.
 
@@ -29,7 +29,7 @@ The same demo runs live on [the website](https://jeffrey0117.github.io/flaude/en
 ## Six reasons
 
 1. **Several at once.** One tile, one conversation. While this one runs, you move to the next and ask
-   something else. A dot lights up when an answer lands.
+   something else. An answer that lands while you are elsewhere stays marked unread until you mark it or reply; the bar counts them (`2 封新回覆 · 1 個在跑`).
 2. **Chat costs a tenth.** A chat tile carries none of your rules, skills or MCP tools: about 7k tokens for
    the first message, versus 80k and up in a rule-heavy terminal session. Measured on the author's setup;
    yours will differ.
@@ -69,7 +69,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+Enter | a new chat tile |
 | Alt+Shift+Enter | pick a project and open a work tile in its folder |
 | Alt+G | take this chat's conclusion to work in a project |
-| Alt+U (or Ctrl+K) | the list: every conversation; Tab answers one without opening it |
+| Alt+U (or Ctrl+K) | the list: every conversation in trays (unread, at work, read, closed). Type and Enter answers the chosen one without opening it; Enter alone opens it; Tab jumps to the next unread; Alt+N starts one in the background; Alt+B forks; Alt+A marks read |
 | Alt+← ↑ ↓ → | move to the tile in that direction |
 | Alt+Shift+← ↑ ↓ → | swap with the tile in that direction |
 | Alt+W | close the tile (the conversation stays in the list) |
@@ -161,7 +161,8 @@ in `auto` permission mode, and there is no login in front of it.
 
 **Where is my data?** In `~/.flaude` (which tiles are open, each conversation's items, batons as plain
 text). Claude Code keeps its own transcripts where it always does; conversations started in the terminal show
-up in Flaude's list too.
+up in Flaude's list too. One that is still running there is shown with its live state (at work / waiting) and
+can be read but not answered from Flaude: one conversation never runs in two places. Fork it (Alt+B) to carry on here.
 
 **Why is my number not 7k?** The first chat message carries Claude Code's own system prompt and little else.
 What a work conversation carries depends on your rules, skills and MCP servers.

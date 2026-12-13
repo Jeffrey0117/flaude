@@ -18,8 +18,8 @@ const ROOT = path.join(__dirname, '..');
 const REPO = 'https://github.com/Jeffrey0117/flaude';
 const COMMAND = 'npx github:Jeffrey0117/flaude';
 // What the workspace and a conversation are made of, and the request checks; the rest of lib/ needs a disk or a process.
-const CORE = ['baggage', 'rows', 'queue', 'quota', 'handoff', 'chat', 'claude', 'relay', 'store', 'http', 'conversation', 'others', 'workspace'];
-const GLOBALS = { '../public/md.js': 'FlaudeMd', '../public/preview.js': 'FlaudePreview', '../public/spaces.js': 'FlaudeSpaces' };
+const CORE = ['baggage', 'rows', 'queue', 'quota', 'handoff', 'chat', 'claude', 'relay', 'store', 'http', 'conversation', 'others', 'tidy', 'fleet', 'workspace'];
+const GLOBALS = { '../public/md.js': 'FlaudeMd', '../public/preview.js': 'FlaudePreview', '../public/spaces.js': 'FlaudeSpaces', '../public/unread.js': 'FlaudeUnread' };
 
 /** lib/ as one script: each module keeps its own require, answered by the bundle, the page's globals or the shims. */
 function bundleCore() {

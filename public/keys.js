@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   // The arrows only, as in Omarchy: there Super+L is the layout and Super+J the split, not directions.
   const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry' };
+  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry' };
   // Omarchy steps through workspaces with Super+Tab; Alt+Tab is Windows' own, so the brackets stand in.
   const STEP = { BracketRight: 1, BracketLeft: -1 };
 
@@ -32,12 +32,20 @@
     return PLAIN[code] ? { name: PLAIN[code] } : null;
   }
 
-  /** What the list adds while it is up. */
+  /** What the list adds while it is up. Alt stands in for the U panel's Ctrl, which a browser keeps for itself (Ctrl+N, Ctrl+W, Ctrl+R). */
   function listActionOf(event) {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
-    const name = { KeyR: 'rename', KeyB: 'fork', KeyA: 'read', KeyX: 'close' }[event.code];
+    const name = { KeyR: 'rename', KeyB: 'fork', KeyA: 'read', KeyX: 'close', KeyN: 'fresh', KeyS: 'order', ArrowUp: 'scroll-up', ArrowDown: 'scroll-down' }[event.code];
     return name ? { name } : null;
   }
+
+  /** Ctrl+K, then one key, as in the U panel: the rarer things, and where the list stands. Any other key goes back. */
+  function prefixActionOf(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return null;
+    return { KeyR: 'rename', KeyF: 'fork', KeyX: 'close', KeyS: 'order', KeyN: 'fresh', Slash: 'find', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'middle' }[event.code] || null;
+  }
+
+  const PREFIX_HINT = (order) => `R 改名　F 分岔出新對話　N 新對話　X 關掉它那一格　S ${order === 'busy' ? '新回覆排上面' : '在跑的排上面'}　/ 找對話　← → 靠左靠右看後面　↓ 回中間　其他鍵返回`;
 
   // By what one wants to do, the most used first in each group.
   const KEY_GROUPS = [
@@ -51,7 +59,8 @@
     { title: '格子', rows: [
       { keys: 'Alt+Enter', does: '開一格新的聊天' },
       { keys: 'Alt+← ↑ ↓ →', does: '換到旁邊那一格' },
-      { keys: 'Alt+U', does: '清單：所有對話，選一場打開（Ctrl+K 也可以）' },
+      { keys: 'Alt+U', does: '清單：所有對話，不用打開就能看、能回（Ctrl+K 也可以）' },
+      { keys: 'Alt+A', does: '這一格的回覆標為已讀（點格子下面的「未讀」也可以）' },
       { keys: 'Alt+W', does: '關掉這一格，對話留在清單裡' },
       { keys: 'Alt+M', does: '這一格放到最大，再按一次還原' },
       { keys: 'Alt+Shift+← ↑ ↓ →', does: '跟旁邊那一格換位置' },
@@ -78,21 +87,27 @@
   const KEYS = KEY_GROUPS.flatMap((group) => group.rows);
 
   const LIST_KEYS = [
-    { keys: '打字', does: '找對話；貼上資料夾路徑就在那裡做事' },
-    { keys: '↑ ↓', does: '選一場' },
-    { keys: 'Enter', does: '打開成一格' },
-    { keys: 'Tab', does: '到右邊那一行，Enter 直接送，不用打開' },
-    { keys: 'Alt+R', does: '改名字' },
-    { keys: 'Alt+B', does: '分支：從這場的全部內容開一場新的' },
+    { keys: '打字', does: '對選到的那一場說話，Enter 直接送，不用打開' },
+    { keys: 'Enter', does: '沒打字就把它打開成一格' },
+    { keys: '↑ ↓', does: '換一場' },
+    { keys: 'Tab', does: '下一個沒讀的（Shift+Tab 回剛剛那個）' },
+    { keys: 'Alt+↑ ↓', does: '捲右邊的回覆' },
     { keys: 'Alt+A', does: '標成已讀' },
-    { keys: 'Alt+X', does: '關掉它那一格' },
+    { keys: 'Alt+N', does: '新對話：打第一句，在背景開始，不開格子' },
+    { keys: 'Alt+B', does: '分岔：從這場的全部內容開一場新的' },
+    { keys: '/', does: '找對話；貼上資料夾路徑就在那裡做事' },
+    { keys: 'Alt+R', does: '改名字' },
+    { keys: 'Alt+X', does: '關掉它那一格（還在跑要按兩次）' },
+    { keys: 'Alt+S', does: '在跑的排上面 / 新回覆排上面' },
+    { keys: 'Ctrl+K', does: '再按一鍵：← → 清單靠左靠右，↓ 回中間，還有上面這些' },
   ];
 
   const HINTS = [['Alt+Enter', '新聊天'], ['Alt+Shift+Enter', '到專案做事'], ['Alt+G', '帶去做事'], ['Alt+U', '清單'], ['Alt+←→', '換格'], ['Alt+1-9', '工作區'], ['Alt+L', '排法'], ['Alt+M', '放大'], ['Alt+W', '關'], ['Alt+/', '全部按鍵']];
 
   const PICK_HINTS = [['↑↓', '選'], ['Enter', '就在這裡'], ['打字', '找專案，或貼上資料夾路徑'], ['Esc', '離開']];
 
-  const LIST_HINTS = [['Enter', '打開'], ['Tab', '說一句'], ['Alt+R', '改名'], ['Alt+B', '分支'], ['Alt+A', '已讀'], ['Alt+X', '關格'], ['Esc', '離開']];
+  // The foot names four keys only, as the U panel's does; the rest are a Ctrl+K away.
+  const LIST_HINTS = [['Enter', '回覆，沒打字就打開'], ['Tab', '下個沒讀的'], ['Alt+N', '新對話'], ['Ctrl+K', '全部按鍵']];
 
-  return { actionOf, listActionOf, KEYS, KEY_GROUPS, LIST_KEYS, HINTS, LIST_HINTS, PICK_HINTS };
+  return { actionOf, listActionOf, prefixActionOf, KEYS, KEY_GROUPS, LIST_KEYS, HINTS, LIST_HINTS, PREFIX_HINT, PICK_HINTS };
 });

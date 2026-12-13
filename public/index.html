@@ -17,7 +17,7 @@
   <header id="bar">
     <div class="bg" id="bar-left"><nav id="spaces" aria-label="工作區"></nav></div>
     <div class="bg" id="bar-center"><time id="clock"></time></div>
-    <div class="bg" id="bar-right"><span id="models"></span><span id="theme"></span></div>
+    <div class="bg" id="bar-right"><button type="button" id="inbox-lamp" class="bi" title="清單（Alt+U）" hidden></button><span id="models"></span><span id="theme"></span></div>
     <div id="bar-off" hidden></div>
   </header>
   <main id="desk">
@@ -39,12 +39,13 @@
       <span class="cap">對話</span>
       <div id="rows-side">
         <div class="line"><span class="prompt">/</span><input id="find" type="text" spellcheck="false" autocomplete="off" aria-label="找對話"></div>
+        <div id="inbox" role="status"></div>
         <div id="rows" role="listbox"></div>
       </div>
       <div id="peek-side">
         <div id="peek-head"></div>
         <div id="peek" tabindex="-1"></div>
-        <div class="line"><span class="prompt">&gt;</span><textarea id="say" rows="1" placeholder="Tab 到這裡，說下一句，Enter 直接送" aria-label="對選到的對話說"></textarea></div>
+        <div class="line"><span class="prompt">&gt;</span><textarea id="say" rows="1" aria-label="對選到的對話說"></textarea></div>
       </div>
       <span class="cap foot" id="list-keys"></span>
     </div>
@@ -95,6 +96,8 @@
   <script src="/palette.js"></script>
   <script src="/wall.js"></script>
   <script src="/bar.js"></script>
+  <script src="/unread.js"></script>
+  <script src="/mark.js"></script>
   <script src="/preview.js"></script>
   <script src="/reload.js"></script>
   <script src="/view.js"></script>

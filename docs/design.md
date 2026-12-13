@@ -17,13 +17,12 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 - **Layout.** Dwindle, as Hyprland's default: the first tile takes half, the rest keep halving what
   is left, side by side when the remaining area is wider than tall, stacked otherwise. Under 700 px
   wide, or with Alt+M, only the focused tile shows.
-- **The list (Alt+U).** Every session as a chat list: a round face in the conversation's colour with
-  the name's first letter, the name, under it how its answer begins (`正在輸入…` at work, `你：…` when
-  said and not yet answered), a dot and how long ago for an unread answer. Order: unread, at work,
-  open, closed, then other Claude Code sessions on this machine. Beside it the chosen one's last
-  exchange and a line to say the next thing without opening it.
-- **Unread.** An answer is unread when its turn ends while its tile is not the focused one of a
-  visible page. Read by: focusing its tile, saying the next thing, or marking it. Kept in
+- **The list (Alt+U).** Every session as a chat list, set out as the U panel's: see "The list, after
+  the U panel" below.
+- **Unread.** The U panel's rule: an answer is unread from the moment its turn ends, unless it was
+  seen to end (its tile the focused one of a visible page, or it the one chosen in the list). It is
+  read by marking it (Alt+A, the `未讀` badge on its tile's label, the button by its name in the
+  list) or by saying the next thing to it. Going to its tile later reads nothing. Kept in
   `workspace.json`, so it outlasts a restart.
 - **Pictures.** Ctrl+V of a picture in any line stands there as `[圖1]` with a small preview, and goes
   to claude with the sentence as a base64 `image` content block ahead of the text (verified against
@@ -104,9 +103,14 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | ? (not typing), Alt+/ | the key sheet | Super+K |
 | Enter / Shift+Enter / ↑ / Esc / Ctrl+V | send / new line / last sentence / stop or drop the quote / paste a picture | |
 
-In the list: type to find (a folder path offers work there) · ↑ ↓ choose · Enter open as a tile ·
-Tab to the say-line, Enter there sends without opening · Alt+R name · Alt+B fork · Alt+A mark read ·
-Alt+X close its tile · Esc.
+In the list the keyboard is in the line from the start: type and Enter says it to the chosen
+conversation without opening it · Enter with nothing typed opens it as a tile · ↑ ↓ choose · Tab the
+next unread, Shift+Tab back · Alt+↑ ↓ scroll the answer · Alt+A mark read · Alt+N a new conversation
+row · Alt+B fork row · / (in an empty line) or Ctrl+F find, a folder path there offers work in it ·
+Alt+R name · Alt+X close its tile (twice while it is at work) · Alt+S which tray is first ·
+Ctrl+K then one key: R F N X S /, ← → the list at that edge, ↓ back in the middle · Esc.
+Alt stands where the panel has Ctrl, because a browser keeps Ctrl+N, Ctrl+W and Ctrl+R for itself.
+Alt+A outside the list marks the focused tile read.
 
 Left alone because Chrome on Windows takes them: Alt+F, Alt+E (menu), Alt+Home,
 Alt+Space, Alt+Tab, Alt+F4. Keys are matched by `event.code`, so an input method does not change them.
@@ -117,19 +121,25 @@ Alt+Space, Alt+Tab, Alt+F4. Keys are matched by `event.code`, so an input method
 
     { space: 1..9, spaces: { [n]: { tiles: [convId], focus: convId, full: bool } },
       modes: { [n]: { layout: 'tiling'|'scroll', cols: 1|2|3 } }, workDir: string,
-      convs: { [convId]: { name, slot, at, unreadAt, sessionIds: [uuid], summary } } }
+      convs: { [convId]: { name, slot, at, unreadAt, sessionIds: [uuid], summary } },
+      outside: { [sessionUuid]: unreadAt } }   // sessions in a terminal whose turn ended unseen
 
 `<data>/convs/<convId>.json`: one conversation, the fields `state.json` had, plus `forkOf`.
 An old `state.json` becomes the first conversation; an older `workspace.json` (`tiles, focus, full` at the top) becomes workspace 1.
 
 Summary of a conversation (event `conv`, and the rows of the list):
 
-    { id, name, slot, open, unreadAt, at, chat, cwd, sessionId, turns, baggage, level, mode, relay,
+    { id, name, slot, open, alive, unreadAt, at, chat, cwd, sessionId, turns, baggage, level, mode, relay,
       era, queued, relayAt, said, reply, waiting }
+
+A row of the list is that with `kind: 'conv'` (and `outside: pid` when the conversation is also alive
+in a terminal), or `kind: 'session'` for a Claude Code session Flaude has not been used with:
+`{ id: uuid, name, cwd, at, turns, baggage, said, reply, live, pid, mode, unreadAt }`.
 
 Events (SSE): `snapshot` { setup, models, tiles, focus, full, workDir, convs, items, others } ·
 `workspace` { tiles, focus, full, setup, models, workDir } · `conv` summary · `items` { conv, items } ·
-`item` { conv, item } · `delta` { conv, id, text } · `other` { conv, name, status, text, why, note, since, forId }.
+`item` { conv, item } · `delta` { conv, id, text } · `other` { conv, name, status, text, why, note, since, forId } ·
+`inbox` { unread, busy } (every conversation, tiles or not, here or in a terminal; also in `snapshot`).
 
 A side model's `status` is `idle | waiting | running | done | none | resting`. `since` is when it began
 to wait or to answer (the column counts the seconds). `none` and `resting` carry `note`, the one grey
@@ -146,7 +156,8 @@ it has not closed yet, is shown as its source; a formula KaTeX cannot read is sh
 
 HTTP (JSON, this machine only): `POST /api/new` { cwd? | work? } · `/api/handoff` { id, cwd } · `GET /api/projects` · `/api/open` { id } (a conversation
 or a session uuid) · `/api/close` { id } · `/api/send` { conv, text, quote?, source?, images? } ·
-`/api/stop` { conv } · `/api/fork` { id } · `/api/rename` { id, name } · `/api/read` { id } ·
+`/api/stop` { conv } · `/api/fork` { id, text? } (with text: asked at once, no tile) · `/api/start` { text } (a new conversation with no tile) ·
+`/api/watch` { id | '' } (the one chosen in the list) · `/api/rename` { id, name } · `/api/read` { id } ·
 `/api/layout` { space?, tiles, focus, full, visible } · `/api/space` { n } · `/api/move` { id, n } · `/api/mode` { n?, layout?, cols? } · `GET /api/list` · `GET /api/peek?id=` ·
 `GET /api/image?id=`.
 
@@ -231,6 +242,108 @@ The person's format is documented in `docs/themes.md`; this is how it is built.
   it is served only from the data folder of this machine. A failing item is removed, never the bar.
 - The site's demo gets the built-in themes as files written by `site/build.js`; adding one's own needs
   a data folder, and the demo says so.
+
+## The list, after the U panel (2026-12-13, sixth round)
+
+The brief: "the U panel has sorted out the multi-session business; Flaude should be exactly like that."
+Read: omarchy-setup's commits since 2026-12-11, the specs of 12-11 and 12-13 (unread until marked
+read, the list as a chat list, to one side, fork from the list, answers seen as written, far),
+`SessionsPanel.qml`, `Main.qml`, `Unread.js`, `Live.js`, `helper/sessions`.
+
+| The U panel today | Flaude before | Now |
+|---|---|---|
+| A row: face, name, how the answer begins, `正在輸入…`, `你：…` | had | kept |
+| The face shows the state: ring for unread, a working ring, a square for a session with no window | a dot only | built: green ring unread, breathing yellow ring at work, square face for a session in a terminal |
+| Trays with a name and a count (沒讀的 / 在跑 / 讀過的 / 已關閉的對話); a head line `收件匣 · 2 封新回覆 · 1 個在跑` | one flat order | built (`trays`, `inboxLine` in `public/preview.js`) |
+| S: at work above unread, or the other way | no | built (Alt+S, Ctrl+K S; kept in this browser) |
+| The keyboard is in the line: typing answers the chosen session, Enter with nothing goes to it | the keyboard was in a find box; Tab went to the line | built the panel's way; find is `/` or Ctrl+F |
+| Tab: the next finished and unread; Shift+Tab: back | no | built (`nextUnread`) |
+| Alt+↑ ↓ scroll the answer, ↑ ↓ change session | ↑ ↓ only | built |
+| A draft is kept for each session | one line for all | built (kept in this browser) |
+| Ctrl+N: a new session row, asked its first thing in the background | a new tile only | built: Alt+N, `POST /api/start`, no tile |
+| Ctrl+K F: fork row, first thing asked from the line; nothing asked opens it | fork opened a tile | built: Alt+B / Ctrl+K F; a session not taken in is forked from its record and left where it is |
+| Ctrl+W on one at work asks twice | closed at once | built for Alt+X |
+| Unread until marked read or answered; read if seen to end; kept across a restart | read by focusing the tile | built: the panel's rule, the list's chosen row counts as looked at (`/api/watch`), a `未讀` badge on the tile's label and Alt+A mark it |
+| An answer is seen as it is written | own conversations streamed | kept; a session in a terminal has its record read every second while it is on show and at work (the panel's second way: a browser cannot read a terminal's screen) |
+| Sessions with no window, and at rest, in the list; woken by saying something | closed conversations listed and resumed by saying something | kept; one with no tile whose process is still there is `背景` in 讀過的 |
+| A session outlasts a reboot | conversations are files, resumed with `--resume` | had |
+| Sessions it did not start (any terminal) listed with live state | listed from their records only, no state | built: see "Sessions outside" |
+| Ctrl+K ← → the list at an edge with the desktop in view, ↓ the middle | middle only | built (Ctrl+K then an arrow; kept in this browser) |
+| Ctrl+K ↑: the list as a window of the workspace | no | not built: in a page the list at an edge does what that window is for; a list-tile would need the tiles' layout to learn a second kind of tile |
+| The bar's count; the window label's `未讀` badge | workspace dots only | built: the bar's `inbox` item (click opens the list), the tab's title `(2) Flaude`, the badge on a tile's label |
+| The foot names four keys, the rest a Ctrl+K away | seven keys in the foot | built |
+| Copy a code block, open an address from the list | had (the list draws answers as a tile does) | kept |
+| A picture pasted into the list's line | tiles only | not built this round |
+| A notification when a turn ends unseen | no | not built: a page has to ask leave first; the tab's title carries the count |
+| Ctrl+= - ] [: size and solidity | no | not needed: the browser zooms; the sheet is solid |
+| Input method and Caps Lock at the foot | no | not possible: a page cannot read the input method |
+| `far`: sessions on other machines, `@machine`, the phone, the queue | no | not built: it stands on ssh, tmux and `ct`, which this machine (Windows) does not have; the list's rows carry no machine yet |
+| An answer read off a tmux screen 3 times a second | no | not possible from a page, and not needed for Flaude's own conversations (they stream) |
+
+### Sessions outside
+
+Claude Code writes a small file for each of its processes, `<config>/sessions/<pid>.json`: `pid`,
+`sessionId`, `cwd`, `name` (the name Claude Code gave the session), `status` (`busy` / `idle`),
+`updatedAt`. The U panel's helper reads the same files. `lib/running.js` reads them and leaves out
+any whose process is gone (signal 0 only asks); `lib/fleet.js` takes away the processes this
+Flaude started itself (by pid; when claude runs behind a shell shim and the pid is the shim's, one
+holder of a session Flaude has a process on is counted as its own). What is left is "outside": a
+terminal, or another Flaude. Nothing is written, sent or signalled to those processes.
+
+- In the list such a session is a row with a square face, Claude Code's own name for it, `在跑` or
+  `終端機` at the right, and its record beside it. It is ranked by its state like any other row.
+- Its turn ending (busy, then not) makes it unread, by the panel's rules (`public/unread.js`, a
+  port of the panel's `Unread.js`), kept in `workspace.json` under `outside`; at work again, or
+  closed there, it is read. The server looks every 3 s while a page is open and every 21 s with none.
+- **One conversation is never run in two places.** Saying something to, or opening, a session that
+  is alive outside is refused with the pid (`heldNote`), before anything is started; the same for
+  one of Flaude's own conversations that was resumed in a terminal. A fork is allowed: it is a new
+  session (`--fork-session`) and the first is not touched. Seen with real processes: four terminal
+  sessions listed with their names, the one at work shown at work, a sentence to one of them refused
+  with its pid, nothing started.
+- A session that is running is listed however old its record is (`sessions.list({ keep })`).
+- Not told apart: a session waiting on a permission from one merely waiting. The files seen held
+  only `busy`, `idle` and `shell`; anything but `busy` is read as waiting, as the panel does.
+- A pid reused by another program after a crash would keep a dead session "alive" until that
+  program ends: not guarded against (the file carries `procStart`, which could be compared).
+
+## The wordmark and the rules (2026-12-13, sixth round)
+
+The brief, on the small ASCII "Flaude": "What is this! Rewrite it! And it should change colour with
+each theme"; on a line of `─`: "not grand enough".
+
+Three candidates were drawn and looked at in four themes (`logo-candidates.png`):
+
+- **A, figlet's "ANSI Shadow"** (`█` with a box-drawing outline for depth). The outline makes six
+  letters collide at this size and it is the look every CLI tool already has.
+- **B, half-block letters** (chosen). Ten pixels high, two to a row (`▀ ▄ █`), strokes three
+  columns wide; the half rows round the shoulders of A, U and D. It reads at a glance from across
+  the room, it is five rows, and nothing in it is borrowed.
+- **C, square pixels with a `░` drop shadow.** Wider than a tile (82 columns), and the shade
+  reads as noise next to text.
+
+B is `public/mark.js` (`MARK`, 64 columns; `COMPACT`, 41 columns and three rows, for a tile under
+470 px). The page sets it in the vendored JetBrains Mono whatever face is chosen, so every block is
+that face's own; `test/fonts.test.js` reads the character tables of all eight vendored files
+(`dev/cmap.js`) and fails if a glyph of the mark or of a rule is missing from any. Colour is CSS
+alone: the letters are clipped out of a sweep `--accent → --ask → --yellow`, and under them the
+same letters again, half a column right and a third of a row down, in the accent mixed into the
+background. A theme of a person's own has those three variables, so it is coloured without being
+told. The size follows the tile (`cqi`). It stands on the welcome, and over the clock of an empty
+desktop until the first minute's list is done.
+
+Rules have one vocabulary: a double rule, heavy over light, strongest at a notch cut with `┫ ┣`
+that holds the words, thinning to nothing at the far end; coloured by the theme's accent, or by
+the tile's own colour inside a tile. Used for the relay and handoff lines in a thread, the trays of
+the list, the groups of the key sheet, and the name of every sheet (set into its frame, the frame
+doubled). In text (READMEs, the site's sketches) the same rule is `╶──╼━━━━┫ relayed ┣━━━━╾──╴`
+(`FlaudeMark.rule`). The words in a notch stay quiet: grand at the edges, calm in the middle.
+
+Outside the page: the site's hero opens with the same mark (`site/page.js`, coloured by the palette in
+use); both READMEs open with it as a picture (`assets/wordmark-dark.svg` / `-light.svg`, the same pixels
+as rectangles, written by `node dev/wordmark.js`; a test fails when they are stale); `flaude start`
+prints the three-row mark, uncoloured, above its address. `assets/list.png` and `assets/welcome.png`
+were retaken from the demo; `assets/demo.gif` still shows the list and the welcome as they were.
 
 ## Not done
 

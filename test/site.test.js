@@ -42,6 +42,9 @@ test('site page: every word is in the document itself, and it says plainly that 
   assert.match(zh.foot.disclaimer, /非官方/);
   assert.match(en.foot.disclaimer, /not affiliated/);
   assert.ok(!/<script(?![^>]*src=)/.test(html), 'no inline script: the words do not depend on one');
+  // The wordmark stands at the top, and a section break is the rule with a notch, never a bare line of dashes.
+  assert.ok(html.indexOf('class="marks"') > 0 && html.indexOf('class="marks"') < html.indexOf('<h1>'));
+  assert.ok(html.includes('┫ relayed ┣') && !/─{8,} relayed/.test(html));
 });
 
 test('site build: both languages, the live demo and its files, and nothing that points at the server root', () => {
@@ -106,5 +109,15 @@ test('site demo: the real workspace runs in the page, answers from the seed, and
   const opened = await post('/api/open', { id: '33333333-3333-4333-8333-333333333333' });
   assert.equal(opened.status, 200);
   assert.equal((await get('/api/state')).convs[opened.data.id].name, 'Weekly report draft');
+  // The list's own ways: a conversation begun with no tile, a fork asked its first thing, the chosen row, the inbox.
+  const begun = await post('/api/start', { text: 'from the list' });
+  assert.equal(begun.status, 200);
+  assert.ok(!(await get('/api/state')).tiles.includes(begun.data.conv), 'no tile is opened for it');
+  assert.ok(await until(async () => (await get('/api/list')).rows.some((row) => row.id === begun.data.conv && row.unreadAt > 0)), 'its answer ends unread');
+  assert.equal((await post('/api/fork', { id: 'c-sse', text: 'and then?' })).status, 200);
+  assert.equal((await post('/api/watch', { id: 'c-sse' })).status, 200);
+  assert.equal((await post('/api/watch', { id: '' })).status, 200);
+  assert.equal((await post('/api/start', {})).status, 400);
+  assert.ok((await get('/api/list')).inbox.unread >= 2);
   events.close();
 });

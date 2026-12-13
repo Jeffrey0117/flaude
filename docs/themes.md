@@ -78,11 +78,11 @@ Omarchy. A pasted picture may be up to 10 MB. To remove one, delete its file.
 `bar.json` lists the items in three groups. This is the bar as it comes:
 
 ```json
-{ "left": ["workspaces"], "center": ["clock"], "right": ["models", "theme"] }
+{ "left": ["workspaces"], "center": ["clock"], "right": ["inbox", "models", "theme"] }
 ```
 
-Reorder them, move them between groups, or leave one out. The four built-in items are `workspaces`,
-`clock`, `models` (the other models' state) and `theme` (the theme's name). Any other name is an item
+Reorder them, move them between groups, or leave one out. The five built-in items are `workspaces`,
+`clock`, `inbox` (how many answers are unread and how many conversations are at work; a click opens the list), `models` (the other models' state) and `theme` (the theme's name). Any other name is an item
 of your own: a script `bar/<name>.js` that says where its text comes from.
 
 A complete item, `bar/open.js`, showing how many conversations there are:

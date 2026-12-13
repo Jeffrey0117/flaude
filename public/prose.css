@@ -26,8 +26,11 @@
 .msg.error::before { content: "✗"; position: absolute; left: -1.7em; }
 
 /* A relay, a stop: a rule with a few words set into it. */
-.msg.line { display: flex; align-items: center; gap: 14px; margin: 2em 0 2em -1.7em; color: var(--dim); font-size: calc(12px * var(--z)); }
-.msg.line::before, .msg.line::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.msg.line { display: flex; align-items: center; gap: 0; margin: 2.2em 0 2.2em -1.7em; color: var(--mid); font-size: calc(12px * var(--z)); }
+.msg.line::before, .msg.line::after { content: ""; flex: 1; height: 4px; background: var(--rule-in); }
+.msg.line::after { background: var(--rule-out); }
+.msg.line > span::before { content: "┫ "; color: var(--rule-c, var(--accent)); }
+.msg.line > span::after { content: " ┣"; color: var(--rule-c, var(--accent)); }
 .msg.line .drop { color: var(--accent); font-weight: 600; }
 
 /* Tool calls: one quiet line that opens. */

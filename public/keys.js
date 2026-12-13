@@ -60,6 +60,7 @@
       { keys: 'Alt+P', does: '選一個專案，把這一條交到那裡做' },
       { keys: 'Alt+M', does: '換誰做：Claude，或只查不改的其他模型' },
       { keys: '今天裡 Alt+H', does: '同一條再交給一場新的對話' },
+      { keys: 'Alt+S', does: '這一條太大：請 Claude 拆成幾個小的；回來後 Alt+S 一條一條收下，Alt+Shift+S 不要' },
       { keys: 'Alt+O', does: '把負責這一條的對話打開成一格' },
       { keys: 'Alt+D', does: '完成（由你說了算），再按一次改回來' },
       { keys: 'Alt+↑ ↓', does: '調順序' },

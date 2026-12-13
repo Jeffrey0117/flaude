@@ -288,3 +288,81 @@ test('the list: one where Claude waits for an answer says so, not that it is run
   assert.equal(tagOf({ ...waiting, asking: 0 }, 0), '在跑', 'nothing asked: it is only at work');
   assert.equal(trayOf(waiting), 'busy', 'it stays in the tray of those at work');
 });
+
+test('a round a restart cut off, that the claude it was said to finished by itself: its answer is read from Claude\'s record', async () => {
+  const first = setup();
+  await first.ws.send('c-1', { text: '做到一半的事' });
+  first.claude.procs[0].opts.onRow({ type: 'system', subtype: 'init', session_id: UUID });
+  // The server goes away here. The claude it started is still at work on the round.
+  const record = { id: UUID, cwd: os.tmpdir(), turns: 4, baggage: 80000, title: 't', ended: false,
+    items: [{ id: 'h0', kind: 'user', text: '做到一半的事', era: 0 }, { id: 'h1', kind: 'tool', name: 'Bash', summary: 'ls', era: 0 }] };
+  const loads = [];
+  const sessions = { list: async () => [], load: async (id) => { loads.push(id); return id === UUID ? record : null; } };
+  const state = { running: [live({ status: 'busy' })] };
+  let clock = 5000;
+  const events = [];
+  const ws = createWorkspace({ store: createStore(first.dataDir), emit: (type, data) => events.push({ type, data }), others: createOthers({ emit: () => {} }),
+    spawnClaude: first.claude.spawnClaude, relayAt: 250000, homeDir: 'C:\\home', chatDir: 'C:\\data\\chat', saveBaton: () => 'b.md', sessions,
+    running: { list: () => state.running }, now: () => { clock += 30000; return clock; }, keepImage: () => 'img', saveDelayMs: 0 });
+  const cutItem = () => ws.items('c-1').find((it) => it.kind === 'user');
+  assert.equal(cutItem().cut, true);
+  ws.tick();
+  await ws.recovering();
+  assert.equal(cutItem().cut, true, 'still at work elsewhere: left alone');
+  assert.deepEqual(loads, []);
+  // It is done and gone; but the record does not end with a finished answer yet.
+  state.running = [];
+  ws.tick();
+  await ws.recovering();
+  assert.equal(cutItem().cut, true);
+  record.ended = true;
+  record.items = record.items.concat({ id: 'h2', kind: 'text', text: '做完了：三個檔都改好。', era: 0 });
+  ws.tick();
+  await ws.recovering();
+  assert.equal(Boolean(cutItem().cut), false);
+  assert.deepEqual(ws.items('c-1').map((it) => [it.kind, it.text || it.name]), [['user', '做到一半的事'], ['tool', 'Bash'], ['text', '做完了：三個檔都改好。']]);
+  const row = ws.row('c-1');
+  assert.equal(row.answer, '做完了：三個檔都改好。');
+  assert.ok(row.unreadAt > 0, 'an answer that came while nobody looked is unread');
+  assert.equal(Boolean(row.lost), false);
+  assert.ok(events.some((e) => e.type === 'items' && e.data.conv === 'c-1'));
+  // Nothing more is read once it is back.
+  const read = loads.length;
+  ws.tick();
+  await ws.recovering();
+  assert.equal(loads.length, read);
+});
+
+test('a cut round whose record holds another sentence last, or no finished answer, is not touched', async () => {
+  const { createConversation } = require('../lib/conversation');
+  const saved = { cwd: os.tmpdir(), chat: false, sessionId: UUID, started: true, turns: 2, baggage: 100,
+    items: [{ id: 'i1', kind: 'user', text: '第一句', era: 0 }, { id: 'i2', kind: 'text', text: '好', era: 0 }, { id: 'i3', kind: 'user', text: '> 引用的話\n\n第二句', era: 0, cut: true }, { id: 'i4', kind: 'text', text: '做到一', era: 0 }] };
+  const make = () => createConversation({ spawnClaude: () => ({ send() {}, interrupt() {}, close() {} }), emit: () => {}, store: { load: () => saved, save: () => {} },
+    others: { ask: () => {}, snapshot: () => ({}), names: () => [], clear: () => {} }, saveBaton: () => 'b.md', relayAt: 250000, homeDir: os.tmpdir() });
+  const rec = (items, more = {}) => ({ id: UUID, cwd: os.tmpdir(), turns: 3, baggage: 500, ended: true, items: items.map((it, i) => ({ id: `h${i}`, era: 0, ...it })), ...more });
+  assert.equal(make().recover(rec([{ kind: 'user', text: '別的話' }, { kind: 'text', text: '答' }])), false);
+  assert.equal(make().recover(rec([{ kind: 'user', text: '> 引用的話\n\n第二句' }, { kind: 'text', text: '答' }], { ended: false })), false);
+  assert.equal(make().recover(rec([{ kind: 'user', text: '> 引用的話\n\n第二句' }, { kind: 'tool', name: 'Bash' }])), false);
+  assert.equal(make().recover(rec([{ kind: 'user', text: '> 引用的話\n\n第二句' }, { kind: 'text', text: '答' }], { id: OTHER })), false);
+  const conv = make();
+  assert.equal(conv.recover(rec([{ kind: 'user', text: '第一句' }, { kind: 'text', text: '好' }, { kind: 'user', text: '> 引用的話\n\n第二句' }, { kind: 'text', text: '做到一半的全文' }])), true);
+  const items = conv.snapshot().items;
+  assert.deepEqual(items.map((it) => it.text), ['第一句', '好', '> 引用的話\n\n第二句', '做到一半的全文'], 'the half answer gives way to the whole one');
+  assert.equal(items[2].id, 'i3');
+  assert.equal(Boolean(items[2].cut), false);
+  assert.equal(new Set(items.map((it) => it.id)).size, 4);
+  assert.deepEqual([conv.snapshot().state.turns, conv.lost()], [3, null]);
+  assert.equal(conv.recover(rec([{ kind: 'user', text: '> 引用的話\n\n第二句' }, { kind: 'text', text: '答' }])), false, 'only once');
+});
+
+test('sessions: a record says whether its last round ran to its end', () => {
+  const { endedTurn } = require('../lib/sessions');
+  const user = (content) => ({ type: 'user', message: { role: 'user', content } });
+  const said = (stop, content = [{ type: 'text', text: '好' }]) => ({ type: 'assistant', message: { content, stop_reason: stop } });
+  assert.equal(endedTurn([user('問'), said('end_turn')]), true);
+  assert.equal(endedTurn([user('問'), said('tool_use', [{ type: 'tool_use', id: 't', name: 'Bash' }])]), false);
+  assert.equal(endedTurn([user('問'), said('tool_use'), user([{ type: 'tool_result', tool_use_id: 't', content: 'x' }])]), false);
+  assert.equal(endedTurn([user('問'), said('end_turn'), user('又問')]), false);
+  assert.equal(endedTurn([user('問'), said('end_turn'), { type: 'assistant', isSidechain: true, message: { content: [], stop_reason: 'tool_use' } }]), true);
+  assert.equal(endedTurn([]), false);
+});

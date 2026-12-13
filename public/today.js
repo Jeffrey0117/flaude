@@ -126,6 +126,10 @@
       KeyP: (one) => one && !one.done && pick.open({ title: `把「${one.text}」交到哪個專案`, onPick: (cwd) => hand(one, { cwd }) }),
       KeyM: () => { who = Face.nextWho(who, view.models); draw(); },
       KeyH: (one) => one && !one.done && hand(one),
+      // A line too big for today: ask for smaller ones; what came back is taken (or, with Shift, not) one at a time.
+      KeyS: (one, event) => one && !one.done && ((one.parts || []).length
+        ? ask('/api/day/part', { line: one.id, take: !event.shiftKey }, { keep: true })
+        : !one.splitting && !event.shiftKey && ask('/api/day/split', { line: one.id }, { keep: true })),
       KeyO: (one) => one && one.reply && openTile(one.reply),
       KeyD: (one) => one && ask('/api/day/done', { line: one.id, done: !one.done }, { keep: true }),
       KeyX: (one) => one && ask('/api/day/remove', { line: one.id }, { keep: true }),
@@ -151,7 +155,7 @@
       if (!view.today) { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { step(event.key === 'ArrowDown' ? 1 : -1); return true; } return event.altKey || event.key === 'Enter'; }
       // Ctrl+↑ ↓ bring back what was typed in this line; the plain arrows choose a row.
       if (recall.onKey(event)) return true;
-      if (event.altKey) { if (ALT[event.code]) ALT[event.code](line()); return true; }
+      if (event.altKey) { if (ALT[event.code]) ALT[event.code](line(), event); return true; }
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { enter(); return true; }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { step(event.key === 'ArrowDown' ? 1 : -1); return true; }
       if (event.key === 'Tab') { at = Face.nextWaiting(view, at); draw(); return true; }

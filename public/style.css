@@ -311,6 +311,8 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .row.on .rn, .row.unread .rn { color: var(--fg); font-weight: 600; }
 .ru { color: var(--dim); font-size: calc(12.5px * var(--z)); }
 .row.unread .ru { color: var(--mid); }
+.dp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: calc(12.5px * var(--z)); }
+.dp.on { color: var(--fg); }
 .row.busy .ru { color: var(--yellow); animation: blink 1.4s ease-in-out infinite; }
 .rr { flex: none; display: flex; align-items: center; gap: 7px; font-size: calc(11.5px * var(--z)); color: var(--green); }
 .rr .dim { color: var(--faint); }

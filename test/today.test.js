@@ -287,3 +287,51 @@ test('today: with the machine\'s time record, the day\'s hours are that record\'
   plain.seen();
   assert.equal(plain.bar().ms, 2 * 60000);
 });
+
+test('today: a big line is split by asking Claude for smaller results, taken one at a time by the person', async () => {
+  const t = setup();
+  t.today.add('會員系統改版上線');
+  t.today.add('回完三封客戶信');
+  const asked = t.today.split('l-1');
+  assert.equal(asked.ok, true);
+  assert.match(t.procs[0].sent[0], /會員系統改版上線/);
+  assert.match(t.procs[0].sent[0], /一行一個/);
+  assert.deepEqual(t.today.split('l-1'), { error: '已經在拆了，等它回來' });
+  assert.equal(t.today.view().lines[0].splitting, true);
+  assert.deepEqual(t.today.view().lines[0].rows, [], 'the one that splits it does not own the result');
+  await t.tick();
+  t.clock.now += 20000;
+  t.reply(t.procs[0], '可以拆成這幾個：\n\n- 登入頁改成不用密碼\n- 會員資料頁搬到新版面\n* 舊帳號轉移腳本跑一次\n\n要我再拆細嗎？');
+  await t.tick();
+  const line = t.today.view().lines[0];
+  assert.deepEqual([line.splitting, line.parts], [false, ['登入頁改成不用密碼', '會員資料頁搬到新版面', '舊帳號轉移腳本跑一次']]);
+  // Taken: it becomes a line of its own, right under the one it came from. Not wanted: it goes.
+  assert.equal(t.today.part('l-1', true).ok, true);
+  assert.deepEqual(t.today.view().lines.map((one) => one.text), ['會員系統改版上線', '登入頁改成不用密碼', '回完三封客戶信']);
+  assert.equal(t.today.part('l-1', false).ok, true);
+  assert.equal(t.today.part('l-1', true).ok, true);
+  assert.deepEqual(t.today.view().lines.map((one) => one.text), ['會員系統改版上線', '舊帳號轉移腳本跑一次', '登入頁改成不用密碼', '回完三封客戶信']);
+  assert.deepEqual(t.today.view().lines[0].parts, []);
+  assert.deepEqual(t.today.part('l-1', true), { error: '這一條沒有拆出來的東西' });
+  assert.equal(t.today.view().counts.total, 4);
+  // Kept with the day: a start in between loses neither the parts nor the lines.
+  const saved = JSON.parse(fs.readFileSync(path.join(t.dataDir, 'days', `${D}.json`), 'utf8'));
+  assert.deepEqual(saved.lines[0].parts, []);
+  assert.deepEqual(t.today.split('nope'), { error: '找不到這一條', missing: true });
+  t.today.done('l-2', true);
+  assert.deepEqual(t.today.split('l-2'), { error: '這一條已經完成了' });
+});
+
+test('today: an answer with nothing to take says so, and the line can be split again', async () => {
+  const t = setup();
+  t.today.add('回完三封客戶信');
+  t.today.split('l-1');
+  await t.tick();
+  t.clock.now += 5000;
+  t.reply(t.procs[0], '這一條已經夠小了，不用再拆。');
+  await t.tick();
+  const line = t.today.view().lines[0];
+  assert.deepEqual([line.splitting, line.parts], [false, []]);
+  assert.ok(t.today.view().events.some((event) => event.type === 'unsplit'));
+  assert.equal(t.today.split('l-1').ok, true);
+});

@@ -78,7 +78,8 @@ function create(opts) {
   const chatDir = path.join(opts.dataDir, 'chat');
   fs.mkdirSync(chatDir, { recursive: true });
   const check = opts.checkClaude || checkClaude;
-  const shelf = createShelf();
+  // The pictures of a sentence not answered yet are held in the data folder until it is (lib/images.js).
+  const shelf = createShelf({ dir: path.join(opts.dataDir, 'images') });
   const look = createLookRoutes({ builtinDir: opts.themesDir || path.join(__dirname, 'themes'), dataDir: opts.dataDir });
   let clients = [];
   let checking = null;
@@ -111,6 +112,9 @@ function create(opts) {
     homeDir,
     chatDir,
     keepImage: shelf.put,
+    holdImage: shelf.hold,
+    freeImage: shelf.free,
+    loadImage: shelf.load,
     scout: opts.scout || createScout({ hooks: opts.chatHooks || [], home: homeDir }),
     ...optional('batonTimeoutMs'),
     ...optional('handoffTimeoutMs'),

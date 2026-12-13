@@ -345,3 +345,31 @@ test('a conversation tells when it has gone quiet, once per round', () => {
   claude.reply(claude.procs[0], 'b');
   assert.equal(quiet, 1);
 });
+
+test('pictures: those of a sentence not yet answered are held in the data folder, and only until it is', () => {
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-shelf-')), 'images');
+  const shelf = createShelf({ dir });
+  const a = shelf.put({ type: 'image/png', data: PNG });
+  const b = shelf.put({ type: 'image/png', data: PNG });
+  assert.equal(fs.existsSync(dir), false, 'a picture is not written down for being pasted');
+  shelf.hold(a);
+  assert.deepEqual(fs.readdirSync(dir), [`${a}.png`]);
+  // Another server, after a restart: the held one is still there, the other is not.
+  const next = createShelf({ dir });
+  assert.deepEqual([next.get(a).type, next.get(a).buffer.toString('base64')], ['image/png', PNG]);
+  assert.equal(next.get(b), null);
+  assert.equal(next.get('../../x'), null);
+  next.free(a);
+  assert.deepEqual(fs.readdirSync(dir), []);
+  assert.equal(createShelf({ dir }).get(a), null);
+  // One held and never answered does not lie there for ever.
+  shelf.hold(b);
+  const old = Date.now() / 1000 - 9 * 24 * 3600;
+  fs.utimesSync(path.join(dir, `${b}.png`), old, old);
+  createShelf({ dir });
+  assert.deepEqual(fs.readdirSync(dir), []);
+  // Without a folder (tests, the demo) nothing is ever written.
+  const plain = createShelf();
+  plain.hold(plain.put({ type: 'image/png', data: PNG }));
+  plain.free('x');
+});

@@ -20,6 +20,7 @@
   const BLOCK_HOURS = 3;
   const CELL_MS = 30 * MIN;
   const LINE_MAX = 200;
+  const PARTS_MAX = 6;
   const MIN_RATE_MS = 6 * MIN;
   const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
   const STATE_WORDS = { new: '還沒交出去', busy: '在做', waiting: '等你', answered: '回過了', done: '完成', open: '還沒決定' };
@@ -65,6 +66,16 @@
     const mark = /^[?？]/.test(flat) ? 'decision' : /^[+＋]/.test(flat) ? 'project' : 'result';
     const text = (mark === 'result' ? flat : flat.slice(1).trim()).slice(0, LINE_MAX);
     return text ? { kind: mark, text } : null;
+  }
+
+  /**
+   * The smaller results an answer proposes: its list lines (`- `, `* `, `1. `), top level only, as lines of the day.
+   * @returns {string[]} six at most, none twice
+   */
+  function partsOf(answer) {
+    const found = String(answer || '').split('\n').map((row) => /^(?:[-*•]|\d+[.)])\s+(.*)$/.exec(row)).filter(Boolean)
+      .map((hit) => hit[1].replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().slice(0, LINE_MAX)).filter(Boolean);
+    return found.filter((one, i) => found.indexOf(one) === i).slice(0, PARTS_MAX);
   }
 
   /** Whether what was typed is more than a line keeps (its mark aside). */
@@ -258,7 +269,7 @@
     return next;
   }
 
-  return { GAP_MS, TURN_CAP_MS, CHECK_HOURS, LINE_MAX, STATE_WORDS, KIND_MARK, dateOf, isDate, startOf, endOf, prevDate, titleOf, parseLine, tooLong,
+  return { GAP_MS, TURN_CAP_MS, CHECK_HOURS, LINE_MAX, PARTS_MAX, STATE_WORDS, KIND_MARK, dateOf, isDate, startOf, endOf, prevDate, titleOf, parseLine, partsOf, tooLong,
     touch, addSpan, within, presentMs, span, stateOf, replyTo, counts, blocks, blockLine, rate, rateLine, barText, checkDue, checkSummary,
     carryOver, fromWords, moveLine };
 });

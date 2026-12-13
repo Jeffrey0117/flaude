@@ -215,3 +215,45 @@ test('the record of sends stays small while the server runs, not only at its sta
   assert.ok(fs.statSync(log.file).size <= 2600, `it grew to ${fs.statSync(log.file).size}`);
   assert.match(fs.readFileSync(log.file, 'utf8').trim().split('\n').pop(), /send c-a accepted$/);
 });
+
+test('a sentence said again goes with the pictures it was first said with', () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-sentence-'));
+  const store = createStore(dataDir).forConv('c-pic', { cwd: os.tmpdir(), chat: false });
+  const kept = {};
+  const held = [];
+  const pictures = {
+    keepImage: (image) => { const id = `p${Object.keys(kept).length + 1}`; kept[id] = image; return id; },
+    holdImage: (id) => held.push(id), freeImage: (id) => held.splice(held.indexOf(id), 1),
+    loadImage: (id) => (held.includes(id) ? kept[id] : null),
+  };
+  const make = () => {
+    const procs = [];
+    const conv = createConversation({ spawnClaude: (opts) => { const proc = { opts, replays: true, sent: [], send: (text, images, uuid) => { proc.sent.push([text, images]); proc.uuid = uuid; }, interrupt() {}, close() {} }; procs.push(proc); return proc; },
+      emit: () => {}, store, others: { ask: () => {}, snapshot: () => ({}), names: () => [], clear: () => {} }, saveBaton: () => 'b.md', relayAt: 250000, homeDir: os.tmpdir(), ...pictures });
+    return { conv, procs };
+  };
+  const PIC = { type: 'image/png', data: 'AAAA' };
+  const first = make();
+  const id = first.conv.submit({ text: '看這張圖', images: [PIC, PIC] });
+  assert.deepEqual(held, ['p1', 'p2'], 'held from the moment the sentence is taken');
+  // The server goes away before claude took it up.
+  const next = make();
+  assert.equal(next.conv.lost().id, id);
+  assert.equal(next.conv.resend(id), true);
+  assert.deepEqual(next.procs[0].sent, [['看這張圖', [PIC, PIC]]]);
+  // Answered: the pictures are not held any longer.
+  next.procs[0].opts.onRow({ type: 'user', isReplay: true, uuid: next.procs[0].uuid, message: { role: 'user', content: 'x' } });
+  next.procs[0].opts.onRow({ type: 'system', subtype: 'init', session_id: 'x' });
+  next.procs[0].opts.onRow({ type: 'assistant', message: { id: 'm1', content: [{ type: 'text', text: '看到了' }], usage: { input_tokens: 10 } } });
+  next.procs[0].opts.onRow({ type: 'result', is_error: false, result: '看到了' });
+  assert.deepEqual(held, []);
+
+  // A picture that is gone: the sentence still goes, and says what is missing.
+  const second = make();
+  const other = second.conv.submit({ text: '再一張', images: [PIC] });
+  held.length = 0;
+  const third = make();
+  assert.equal(third.conv.resend(other), true);
+  assert.deepEqual(third.procs[0].sent, [['再一張', []]]);
+  assert.ok(third.conv.snapshot().items.some((it) => it.kind === 'line' && /圖/.test(it.text)));
+});

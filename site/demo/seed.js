@@ -94,6 +94,7 @@ server.on('error', (err) => {
     sessions: [['終端機裡開的那場：圖片壓縮', '再小一點', '好，壓到 200 KB 以內了。'], ['週報草稿', '再短一點', '好，砍到一百字以內了。']],
     commits: ['fix: 部署腳本等舊版結束再啟動', 'feat: 通知頁即時更新', 'fix: 報表查詢加索引'],
     day: ['通知頁改成即時更新，上線', '回完三封客戶信', '? 會員登入要不要拿掉密碼'],
+    parts: '- 通知頁在測試站會即時更新\n- 通知頁上線到正式站\n- 上線後看一小時有沒有錯誤',
     outcome: '**結果還沒拿到，做到一半：通知頁已經會即時更新，還沒上線。**\n\n- 做完的：/events 端點、頁面接上、斷線會重連。\n- 還沒做：上線前的測試。\n\n要我現在跑測試然後上線嗎？',
     choice: '**我的建議：拿掉密碼，只留 email 連結。**\n\n- 只留連結：少一個會忘的東西；代價是每次登入要開信箱。\n- 兩個都留：最不得罪人；代價是兩套都要顧。\n\n決定由你下。',
     tools: { killed: '已終止 PID 18244', math: '公式' },
@@ -181,6 +182,7 @@ Ask first: should notifications be kept, or only pushed live?`,
     sessions: [['From the terminal: image compression', 'Smaller', 'Done, under 200 KB now.'], ['Weekly report draft', 'Shorter', 'Cut to under a hundred words.']],
     commits: ['fix: deploy waits for the old version to exit', 'feat: notifications page updates live', 'fix: index for the reports query'],
     day: ['Notifications page updates live, shipped', 'Three customer emails answered', '? Drop passwords from member login'],
+    parts: '- Notifications page updates live on staging\n- Notifications page shipped to production\n- An hour of watching for errors after shipping',
     outcome: '**Not there yet, halfway: the notifications page updates live, but it is not shipped.**\n\n- Done: the /events endpoint, the page wired to it, reconnecting after a drop.\n- Left: the tests before shipping.\n\nShall I run the tests and ship it now?',
     choice: '**My advice: drop passwords and keep the email link only.**\n\n- Link only: one thing fewer to forget; the cost is opening the inbox at every login.\n- Keep both: nobody is put out; the cost is two systems to look after.\n\nThe decision is yours.',
     tools: { killed: 'terminated PID 18244', math: 'formula' },
@@ -263,6 +265,7 @@ $$
       /** What the canned Claude says to a sentence. */
       replyTo(text) {
         const sentence = String(text);
+        if (sentence.startsWith('（把今天的一條拆小）')) return { text: t.parts, wait: 600 };
         if (sentence.startsWith('（今天要做的一個決定）')) return { text: t.choice, wait: 700 };
         if (sentence.startsWith('（今天要')) return { text: t.outcome, wait: 900 };
         if (sentence.includes('請寫一段交接')) return { text: t.handoff, wait: 2200 };

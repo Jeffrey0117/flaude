@@ -173,3 +173,13 @@ test('moving a line: up or down by one, staying inside the list', () => {
   assert.equal(ids(Day.moveLine(lines, 'a', -1)), 'abc');
   assert.equal(ids(Day.moveLine(lines, 'x', 1)), 'abc');
 });
+
+test('parts: the smaller results in an answer are its list lines, as lines of the day', () => {
+  const { partsOf, LINE_MAX } = require('../public/day.js');
+  assert.deepEqual(partsOf('可以這樣拆：\n- 第一個\n  - 不算縮排的細項\n* **第二個**\n1. 第三個\n2) 第四個\n\n其他的話'), ['第一個', '第二個', '第三個', '第四個']);
+  assert.deepEqual(partsOf('- 一樣\n- 一樣\n- '), ['一樣']);
+  assert.deepEqual(partsOf(Array.from({ length: 9 }, (_, i) => `- 第 ${i} 個`).join('\n')).length, 6);
+  assert.equal(partsOf(`- ${'長'.repeat(LINE_MAX + 20)}`)[0].length, LINE_MAX);
+  assert.deepEqual(partsOf('不用拆'), []);
+  assert.deepEqual(partsOf(''), []);
+});

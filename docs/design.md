@@ -240,9 +240,15 @@ A sentence is never lost without a word. What holds, and where:
   (`lib/store.js`): queued or unheard → `unsent` (it never arrived); the `working` one, if it had arrived
   → `cut` (its round was going). Summaries carry `lost` (that item's id, when it is the last sentence)
   and `cut`; recent conversations out of sight are looked at once at start for this.
-- Offered again with one key: `POST /api/resend` { conv, item } says it again as the same bubble (pictures
-  are not kept, so it goes without them). In the list and in a tile, Enter on an empty line does it,
-  and the line says so.
+- Offered again with one key: `POST /api/resend` { conv, item } says it again as the same bubble, with the
+  pictures it was first said with: a sentence's pictures are held in the data folder (`images/`) from the
+  moment it is taken until its round ends, and for a week at most; that is the only time a pasted picture
+  is written to disk. One that is gone is said so in a line, and the sentence goes without it. In the list
+  and in a tile, Enter on an empty line does it, and the line says so.
+- A cut round whose claude went on by itself and finished: once nothing holds the session any more, the
+  workspace looks in Claude's own record (`sessions.load`, a few times at 15 seconds, on its tick) and, only
+  when the record ends with that very sentence answered and finished (`stop_reason: end_turn`), puts the
+  answer where the half answer stood (`conversation.recover`). It arrives unread, like any answer.
 - A round claude begins by itself (a background task reporting in) puts the conversation at work and is
   saved at its end.
 - In the page: a sentence is kept in the tab's own storage from Enter until the server answers, yes or
@@ -584,6 +590,11 @@ out to the AIs and finished. So the day is a sheet of lines, one line a thing:
   waiting on the person (an unread answer or a question from Claude), answered, done. Done is the
   person's key (Alt+D), never automatic. A decision is done by writing it in one line, kept with it.
 - The order is the person's (Alt+↑↓); nothing moves by itself.
+- A line too big for a day is split with Alt+S (`POST /api/day/split`): Claude is asked in a chat, which
+  does nothing else, for two to five smaller results, one a line. Its list lines come back as the line's
+  `parts` (`Day.partsOf`, six at most) and stand under it; Alt+S takes the first as a line of its own
+  right under the one it came from, Alt+Shift+S drops it (`POST /api/day/part`). Nothing is taken
+  without the person's key, and the conversation that splits a line does not own its result.
 
 Nothing here is a second system. The conversations are in the list and the inbox like any other; a
 look-up is the side columns' machinery asked for one model; the reply goes through the same route as

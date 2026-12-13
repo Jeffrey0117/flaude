@@ -97,11 +97,20 @@ test('site demo: the day\'s board works behind the canned Claude: lines are ther
   assert.equal((await get('/api/state')).day.total, board.lines.length + 1);
   assert.equal((await post('/api/day/seen', {})).status, 200);
   assert.equal((await post('/api/day/hand', { line: '../x' })).status, 400);
+  // A line is split by the canned Claude, and a part is taken as a line of its own.
+  const big = (await get('/api/day')).lines.find((line) => !line.done).id;
+  const lineOf = async () => { const lines = (await get('/api/day')).lines; const n = lines.findIndex((line) => line.id === big); return { line: lines[n], under: lines[n + 1] }; };
+  assert.equal((await post('/api/day/split', { line: big })).status, 200);
+  assert.ok(await until(async () => (await lineOf()).line.parts.length === 3));
+  assert.equal((await post('/api/day/part', { line: big, take: true })).status, 200);
+  const taken = await lineOf();
+  assert.deepEqual([taken.line.parts.length, taken.under.text], [2, 'Notifications page updates live on staging']);
+  assert.equal((await post('/api/day/part', { line: big, take: 'yes' })).status, 400);
   // The time card and the record of a day have figures to show, made up for the demo.
   const card = await get('/api/time');
   assert.equal(card.ready, true);
   assert.ok(card.today.presentMs > 0 && card.today.projects.length > 1 && card.week.length === 7);
-  assert.equal(card.counts.total, board.lines.length + 1);
+  assert.equal(card.counts.total, board.lines.length + 2);
   const days = (await get('/api/time/days')).days;
   assert.equal(days[days.length - 1].date, card.today.date);
   const opened = (await get(`/api/time/day?date=${card.today.date}`)).record;

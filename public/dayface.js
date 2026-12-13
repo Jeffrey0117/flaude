@@ -40,13 +40,19 @@
     return all.length > 1 ? `<div class="dh">${all.map((one) => `<span>${escapeHtml(one)}</span>`).join('')}</div>` : '';
   }
 
+  /** A split under its line: being asked for, or what came back, the next one to take first. */
+  function partsHtml(line) {
+    if (line.splitting) return '<div class="ru">正在拆成幾個小的…</div>';
+    return (line.parts || []).map((part, i) => `<div class="dp${i === 0 ? ' on' : ''}">${i === 0 ? '▸' : '·'} ${escapeHtml(part)}</div>`).join('');
+  }
+
   function rowHtml(line, n, chosen) {
     const from = line.fromWords ? `<span class="df">${escapeHtml(line.fromWords)}</span>` : '';
     const under = conclusion(line);
     return `<div class="row dl st-${line.state}${chosen ? ' on' : ''}" role="option" data-n="${n}">`
       + `<span class="dk">${line.state === 'done' ? '✓' : KIND_MARK[line.kind] || KIND_MARK.result}</span>`
       + `<div class="rb"><div class="rn"><span class="dt">${escapeHtml(line.text)}</span>${from}</div>`
-      + (under ? `<div class="ru">${escapeHtml(under)}</div>` : '') + holderLines(line) + '</div>'
+      + (under ? `<div class="ru">${escapeHtml(under)}</div>` : '') + holderLines(line) + partsHtml(line) + '</div>'
       + `<div class="rr"><span class="ds">${STATE_WORDS[line.state]}</span><span class="dw">${escapeHtml(holders(line))}</span></div></div>`;
   }
 
@@ -68,6 +74,7 @@
     const name = whoName(who);
     if (!line) return '今天要拿到的結果，一行一條，Enter 寫下。開頭打 ? 是要做的決定，+ 是要開的專案';
     if (line.state === 'done') return '這一條完成了。Alt+D 改回沒完成';
+    if ((line.parts || []).length) return `拆出 ${line.parts.length} 條：Alt+S 收下 ▸ 那一條，成為今天的一條　Alt+Shift+S 不要它`;
     if (line.kind === 'decision') {
       return line.rows.length || line.looks.length ? '寫下你的決定，Enter 存（這一條就完成）'
         : `寫下你的決定，Enter 存；沒打字按 Enter：請 ${name} 把選項攤開`;
@@ -83,7 +90,8 @@
     if (!view.today) return [['Alt+Y', '再前一天'], ['Esc', '回到今天']];
     if (at === CHECK_ROW) return [['Enter', '記下'], ['↓', '看今天的每一條'], ['Esc', '先不管']];
     if (!view.lines[at]) return [['Enter', '寫下'], ['↑↓', '選'], ['Ctrl+↑', '打過的字'], ['Alt+Y', '昨天'], ['Esc', '收起來']];
-    // The foot names five; the rest (again, order, take off) are on the keys page.
+    if ((view.lines[at].parts || []).length) return [['Alt+S', '收下這一條'], ['Alt+Shift+S', '不要這一條'], ['Alt+D', '完成'], ['Tab', '下個在等你的']];
+    // The foot names five; the rest (again, order, take off, split) are on the keys page.
     return [['Alt+P', '選專案交出去'], ['Alt+M', '換誰做'], ['Alt+O', '打開成一格'], ['Alt+D', '完成'], ['Tab', '下個在等你的']];
   }
 

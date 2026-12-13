@@ -106,3 +106,16 @@ test('one key brings the day up; it is on the keys page and one of the bar\'s ow
   assert.ok(BUILT_IN.includes('day'));
   assert.ok(PRESET.center.includes('day'));
 });
+
+test('face: a line being split says so; what came back stands under it, the next one to take marked', () => {
+  const Face = require('../public/dayface.js');
+  const line = (more) => ({ id: 'l-1', kind: 'result', text: '會員系統改版上線', state: 'new', rows: [], looks: [], reply: '', ...more });
+  const view = (more) => ({ today: true, lines: [line(more)], counts: { done: 0, total: 1 } });
+  assert.match(Face.rowsHtml(view({ splitting: true }), 0), /正在拆成幾個小的/);
+  const html = Face.rowsHtml(view({ parts: ['登入頁 <b>改</b>', '搬資料頁'] }), 0);
+  assert.match(html, /class="dp on"[^>]*>[^<]*登入頁 &lt;b&gt;改&lt;\/b&gt;/);
+  assert.match(html, /class="dp"[^>]*>[^<]*搬資料頁/);
+  assert.doesNotMatch(Face.rowsHtml(view({ parts: [] }), 0), /class="dp/);
+  assert.match(Face.placeholder(view({ parts: ['登入頁'] }), 0, 'claude'), /Alt\+S 收下/);
+  assert.deepEqual(Face.keysFor(view({ parts: ['登入頁'] }), 0).slice(0, 2), [['Alt+S', '收下這一條'], ['Alt+Shift+S', '不要這一條']]);
+});

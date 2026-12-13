@@ -6,7 +6,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.png">
-  <img src="assets/hero-dark.png" alt="Flaude: three conversations tiled in a browser, work in a project on the left, a chat at the top right">
+  <img src="assets/hero-dark.png" alt="Flaude: three conversations tiled in a browser, with the theme menu open in the middle">
 </picture>
 
 ```
@@ -21,7 +21,7 @@ Then open <http://127.0.0.1:4497>. No API key: it drives the Claude Code that is
 
 ## Thirty seconds of it
 
-![Opening tiles, a streamed answer, the list, palettes, and taking a chat to work](assets/demo.gif)
+![An empty workspace with its wallpaper and clock, tiles opening with a streamed answer, the theme menu passing over palettes, the list, and taking a chat to work](assets/demo.gif)
 
 Recorded from the demo that ships in this repository (`npm run demo`): canned conversations, no Claude involved.
 The same demo runs live on [the website](https://jeffrey0117.github.io/flaude/en/).
@@ -102,6 +102,8 @@ As in Omarchy, the look is folders and small files you can add to, in Flaude's d
   a few lines of script.
 
 The format, with complete examples, is one page: [docs/themes.md](docs/themes.md).
+
+![An empty workspace is a desktop: the wallpaper the theme draws, the time, the day](assets/desktop.png)
 
 ## How it works
 

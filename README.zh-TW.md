@@ -6,7 +6,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.png">
-  <img src="assets/hero-dark.png" alt="Flaude：瀏覽器裡平鋪三場對話，左邊在專案裡做事，右上是聊天">
+  <img src="assets/hero-dark.png" alt="Flaude：瀏覽器裡平鋪三場對話，中間開著配色選單">
 </picture>
 
 ```
@@ -20,7 +20,7 @@ npx github:Jeffrey0117/flaude
 
 ## 三十秒看完
 
-![開格子、串流回答、清單、換配色、把聊天帶去做事](assets/demo.gif)
+![空工作區的桌布和時鐘、開格子和串流回答、配色選單一路換過去、清單、把聊天帶去做事](assets/demo.gif)
 
 這是用 repo 裡附的示範站錄的（`npm run demo`）：對話是預先寫好的，沒有用到 Claude。
 同一個示範站在[官網](https://jeffrey0117.github.io/flaude/)上可以直接玩。
@@ -94,6 +94,8 @@ Alt 是主鍵（網頁收不到 Super）。在 Flaude 裡按 `?` 看這張表。
 - **上面那條列是一份清單**（`bar.json`）：可以換順序、拿掉，也可以用幾行程式加一個自己的項目。
 
 格式和完整的例子在這一頁：[docs/themes.md](docs/themes.md)（英文）。
+
+![空的工作區就是桌面：這套配色自己畫的桌布、時間、日期](assets/desktop.png)
 
 ## 它怎麼運作
 

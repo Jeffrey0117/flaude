@@ -38,6 +38,8 @@
     let welcome = { done: {}, off: true };
     // The workspace last asked for, until the server says it is in front: a second key pressed before then counts from it.
     let aim = 0;
+    // The way a key has just moved the focus, until the tiles are drawn for it.
+    let travel = '';
 
     const box = () => ({ w: holder.clientWidth, h: holder.clientHeight });
     const mode = () => modeOf(modes, space);
@@ -66,7 +68,8 @@
 
     function draw() {
       // Before the server has said what is open there is no row to slide.
-      if (order.length) slideTo(firstFor(firsts[space] || 0, order.indexOf(focus), order.length, mode().cols));
+      if (order.length) slideTo(firstFor(firsts[space] || 0, order.indexOf(focus), order.length, mode().cols, travel));
+      travel = '';
       holder.classList.toggle('row', mode().layout === 'scroll');
       const placed = rects();
       // Whatever was just opened, closed, moved or focused: the pointer has not moved since, and the tile
@@ -176,6 +179,8 @@
     function move(dir) {
       if (!focus) return;
       const from = order.indexOf(focus);
+      // The way the key went: the row is placed to show what lies further that way (public/layout.js).
+      travel = dir;
       setFocus(order[neighbour(rects(), from, dir)]);
     }
 

@@ -185,14 +185,14 @@ test('a pointer resting in a tile does not take focus back when the keys moved i
   const { arrange, firstFor, tileAt, pointerTakes } = require('../public/layout.js');
   const box = { w: 1200, h: 800 };
   const place = (first) => arrange(4, box, { layout: 'scroll', cols: 2, first });
-  // [3* 4], the pointer over the right column (tile 4). Left: the row slides to [2* 3] and tile 3 is under the pointer.
-  const rest = { x: 900, y: 400 };
-  const first = firstFor(2, 1, 4, 2);
+  // [3 4*], the pointer over the left column (tile 3). Left: the row slides to [2 3*] and tile 2 is under the pointer.
+  const rest = { x: 300, y: 400 };
+  const first = firstFor(2, 2, 4, 2, 'left');
   assert.equal(first, 1);
   const home = tileAt(place(first), rest);
-  assert.equal(home, 2, 'the third tile slid under the still pointer');
-  const tremble = { x: 905, y: 406 };
-  assert.equal(pointerTakes({ anchor: rest, pos: tremble, buttons: 0, home, over: tileAt(place(first), tremble), focus: 1 }), false,
+  assert.equal(home, 1, 'the second tile slid under the still pointer');
+  const tremble = { x: 305, y: 406 };
+  assert.equal(pointerTakes({ anchor: rest, pos: tremble, buttons: 0, home, over: tileAt(place(first), tremble), focus: 2 }), false,
     'eleven pixels inside the tile it rests in: focus stays where the key put it');
   // [1* 2], the pointer over the left column (tile 1). Right: focus goes to 2 with nothing sliding.
   const left = { x: 300, y: 400 };
@@ -237,4 +237,45 @@ test('a pointer that follows the keys into the focused tile rests there: going b
   assert.equal(pointerTakes({ anchor: { x: 700, y: 100 }, pos: { x: 500, y: 100 }, buttons: 0, home, over: 0, focus: 1 }), true);
   assert.equal(restsIn({ home: 0, over: 0, focus: 1 }), 0, 'still in the tile the keys left');
   assert.equal(restsIn({ home: 0, over: -1, focus: 1 }), 0, 'between or beside the tiles');
+});
+
+// Moving with the keys looks ahead: the tile arrived at sits at the far side of the way travelled, so the one
+// the next press goes to is already in view beside it.
+const walk = (from, first, keys, count, cols) => keys.reduce((seen, dir) => {
+  const at = seen[seen.length - 1];
+  const focus = Math.max(0, Math.min(count - 1, at.focus + (dir === 'left' ? -1 : 1)));
+  return seen.concat({ focus, first: firstFor(at.first, focus, count, cols, dir) });
+}, [{ focus: from, first }]).map((one) => Array.from({ length: Math.min(count, cols) }, (_, i) => one.first + i + 1).map((n) => (n === one.focus + 1 ? `${n}*` : `${n}`)).join(' '));
+
+test('as he said it: four tiles, going left from 4, on reaching 2 it is 2 that is on the right', () => {
+  assert.deepEqual(walk(3, 2, ['left', 'left'], 4, 2).pop(), '1 2*');
+});
+
+test('as he said it: 5 is to my left, I press left, 5 will be on the right', () => {
+  assert.deepEqual(walk(5, 4, ['left'], 6, 2).pop(), '4 5*');
+});
+
+test('as he said it: on 4 with 3 at the left, I press left, 3 should be on the right', () => {
+  assert.deepEqual(walk(3, 2, ['left'], 4, 2).pop(), '2 3*');
+});
+
+test('walking with the keys: one column at a time, the next one always in view, only the focus moving at the ends', () => {
+  const lefts = (n) => Array.from({ length: n }, () => 'left');
+  const rights = (n) => Array.from({ length: n }, () => 'right');
+  assert.deepEqual(walk(3, 2, lefts(4), 4, 2), ['3 4*', '2 3*', '1 2*', '1* 2', '1* 2']);
+  assert.deepEqual(walk(0, 0, rights(4), 4, 2), ['1* 2', '2* 3', '3* 4', '3 4*', '3 4*']);
+  assert.deepEqual(walk(5, 4, lefts(5), 6, 2), ['5 6*', '4 5*', '3 4*', '2 3*', '1 2*', '1* 2']);
+  assert.deepEqual(walk(0, 0, rights(5), 6, 2), ['1* 2', '2* 3', '3* 4', '4* 5', '5* 6', '5 6*']);
+  assert.deepEqual(walk(3, 1, lefts(3), 4, 3), ['2 3 4*', '1 2 3*', '1 2* 3', '1* 2 3']);
+  assert.deepEqual(walk(0, 0, rights(3), 4, 3), ['1* 2 3', '2* 3 4', '2 3* 4', '2 3 4*']);
+  assert.deepEqual(walk(5, 3, lefts(5), 6, 3), ['4 5 6*', '3 4 5*', '2 3 4*', '1 2 3*', '1 2* 3', '1* 2 3']);
+  assert.deepEqual(walk(0, 0, rights(5), 6, 3), ['1* 2 3', '2* 3 4', '3* 4 5', '4* 5 6', '4 5* 6', '4 5 6*']);
+});
+
+test('focus that arrives any other way (the pointer, the list, a notice) slides nothing when the tile is in view', () => {
+  assert.equal(firstFor(2, 2, 4, 2), 2);
+  assert.equal(firstFor(2, 2, 4, 2, ''), 2);
+  assert.equal(firstFor(2, 0, 4, 2, ''), 0, 'out of view: the least move that shows it');
+  assert.equal(firstFor(0, 1, 2, 3, 'left'), 0, 'fewer tiles than columns: nothing to slide');
+  assert.equal(firstFor(2, 3, 4, 2, 'up'), 2, 'up and down are not along the row');
 });

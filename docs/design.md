@@ -57,11 +57,15 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   click on it changes the layout; a click on another goes there. Dots as before. The foot keeps the
   key hints and the notice.
 - **Layouts.** Each workspace is `tiling` (dwindle) or `scroll` (Hyprland's scrolling layout):
-  full-height columns in a row, `cols` (1, 2 or 3; 2 to begin with) to a screen. The strip moves
-  only as far as it must to bring the focused column fully into view (`firstFor`; Hyprland's "fit"): to
-  a tile in view, nothing moves; to one out on the left, it becomes the leftmost column (view [5 6], focus
-  5, left → [4 5]: 5 is now on the right); out on the right, the rightmost. One column at a time, never
-  empty space at an end, and the same least movement when focus arrives from the list or a notice. The
+  full-height columns in a row, `cols` (1, 2 or 3; 2 to begin with) to a screen. A key that
+  moves along the row looks ahead (`firstFor`, `AHEAD`): the column arrived at sits at the far side of
+  the way travelled, so the one the next press goes to is in view beside it. Going left it is the
+  rightmost shown ([3 4*] → [2 3*] → [1 2*] → [1* 2]), going right the leftmost ([1* 2] → [2* 3] →
+  [3* 4] → [3 4*]); at an end only the focus moves. Focus that arrives any other way (the pointer, a
+  click, the list, a notice, a tile opened or closed) moves the strip only as far as it must to bring
+  the column into view (Hyprland's "fit"): in view, nothing moves. Never empty space at an end. (Two
+  earlier rules for the keys were wrong: "fit" for the keys too kept the focused column at the edge one
+  was heading for, so the next one was never seen coming.) The
   move is a slide (off under reduced motion). (A version that turned whole screenfuls was tried and
   dropped: the tile one was on jumped to the other side.) Where each row was slid to is noted for the
   tab (session storage), so a page that loads itself again shows the same columns.

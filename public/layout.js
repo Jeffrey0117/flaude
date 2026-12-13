@@ -39,16 +39,25 @@
     return Array.from({ length: count }, (_, i) => ({ x: (i - first) * w, y: 0, w, h: box.h, hidden: false, off: i < first || i >= first + shown }));
   }
 
+  // Where the column arrived at with a key sits: at the far side of the way travelled, so the column the next press
+  // goes to is in view beside it. Going left it is the rightmost shown, going right the leftmost.
+  const AHEAD = {
+    left: (focus, shown) => focus - shown + 1,
+    right: (focus) => focus,
+  };
+
   /**
-   * The column at the left edge. The strip moves only as far as it must to bring the focused column fully into
-   * view (the "fit" way of a scrolling window manager): in view already, nothing moves; out on the left, it becomes
-   * the leftmost column; out on the right, the rightmost. No empty space at either end.
-   * @param {number} prev where the view stood
+   * The column at the left edge. A key that moves along the row looks ahead (AHEAD). Focus that arrives any other
+   * way moves the strip only as far as it must to bring the column into view (the "fit" way of a scrolling window
+   * manager): in view already, nothing moves; out on the left, it becomes the leftmost column; out on the right,
+   * the rightmost. No empty space at either end.
+   * @param {number} prev where the view stood  @param {string} [travel] 'left' or 'right' when a key moved the focus that way
    */
-  function firstFor(prev, focus, count, cols) {
+  function firstFor(prev, focus, count, cols, travel = '') {
     const shown = Math.max(1, Math.min(count, cols));
     const last = Math.max(0, count - shown);
     if (focus < 0) return clamp(prev, 0, last);
+    if (AHEAD[travel]) return clamp(AHEAD[travel](focus, shown), 0, last);
     const stood = clamp(prev, 0, last);
     if (focus < stood) return focus;
     if (focus >= stood + shown) return focus - shown + 1;

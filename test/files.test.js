@@ -3,7 +3,14 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createFiles, rank, withFolders } = require('../lib/files');
+const { createFiles, rank, withFolders, readGitList, GIT_ARGS } = require('../lib/files');
+
+test('files: git is asked for names as they are, so a name that is not ASCII is found', () => {
+  // Without -z git writes such a name quoted and escaped ("\346\226\207..."), which is no path.
+  assert.ok(GIT_ARGS.includes('-z'));
+  assert.deepEqual(readGitList('文件/說明.md\0src/a b.js\0'), ['文件/說明.md', 'src/a b.js']);
+  assert.deepEqual(readGitList(''), []);
+});
 
 const PATHS = ['README.md', 'app.js', 'lib/workspace.js', 'lib/work/notes.md', 'public/list.js', 'public/listface.js', 'test/list.test.js', 'docs/design.md'];
 

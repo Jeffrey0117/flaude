@@ -118,6 +118,7 @@ Alt 是主鍵（網頁收不到 Super）。在 Flaude 裡按 `?` 看這張表。
 npx github:Jeffrey0117/flaude          # 在這個終端機裡跑，Ctrl+C 停掉
 npx github:Jeffrey0117/flaude start    # 背景執行，輸出寫到 ~/.flaude/flaude.log
 npx github:Jeffrey0117/flaude stop     # 停掉背景那一個
+npx github:Jeffrey0117/flaude .        # 在這個資料夾開一格做事（Flaude 沒在跑就先在背景啟動）
 ```
 
 或是 clone 下來：`git clone https://github.com/Jeffrey0117/flaude && cd flaude && npm start`。沒有要安裝的套件。

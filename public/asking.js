@@ -17,7 +17,7 @@
     { id: 'plan', name: '只規劃', says: '只讀只想，寫出計畫等你說好才動手' },
   ];
   const GONE = '沒有回答';
-  const DIFF_LINES = 400;
+  const DIFF_LINES = 2000;
 
   const modeOf = (id) => MODES.find((mode) => mode.id === id) || MODES[0];
   const modeName = (id) => modeOf(id).name;
@@ -81,7 +81,11 @@
 
   // A file's last line break ends its last line; it is not one more line.
   const linesIn = (text) => (text ? text.replace(/\n$/, '').split('\n') : []);
-  const marked = (sign, text) => linesIn(text).slice(0, DIFF_LINES).map((line) => `${sign} ${line}`).join('\n');
+  function marked(sign, text) {
+    const lines = linesIn(text);
+    const more = lines.length > DIFF_LINES ? `\n… 還有 ${lines.length - DIFF_LINES} 行沒顯示` : '';
+    return lines.slice(0, DIFF_LINES).map((line) => `${sign} ${line}`).join('\n') + more;
+  }
   /** @returns {{out:number, into:number}} how many lines an edit takes out and puts in */
   const diffLines = (diff) => ({ out: linesIn(diff.del).length, into: linesIn(diff.add).length });
 
@@ -123,7 +127,8 @@
     const body = ask.diff ? diffHtml(ask.diff) : ask.detail ? `<pre>${escapeHtml(ask.detail)}</pre>` : '';
     // With a diff the file is named over it; the summary would only say the path again.
     const about = ask.diff ? '' : `<span class="as">${escapeHtml(ask.summary || '')}</span>`;
-    return `<div class="aq"><b>要讓 Claude 用 ${escapeHtml(ask.tool)} 嗎</b>${about}</div>${body}${numbered(rows)}`
+    const cut = ask.cut ? `<p class="cut">這裡沒有顯示完：全部有 ${Number(ask.cut)} 個字。允許的是全部，包括沒顯示的部分。</p>` : '';
+    return `<div class="aq"><b>要讓 Claude 用 ${escapeHtml(ask.tool)} 嗎</b>${about}</div>${body}${cut}${numbered(rows)}`
       + '<p class="ah">Enter 允許　打字再 Enter：不允許，並告訴它改怎麼做　Esc 不允許</p>';
   }
 

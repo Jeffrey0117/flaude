@@ -23,6 +23,12 @@
       "what": "Stop the Flaude that was started in the background, by its own process id.",
       "how": "cli",
       "cli": "node bin/flaude.js stop"
+    },
+    {
+      "id": "here",
+      "what": "Open a tile to work in a folder: Flaude is started in the background if it is not running, a work conversation is opened on that folder and the page is brought up (FLAUDE_NO_BROWSER leaves the browser alone).",
+      "how": "cli",
+      "cli": "node bin/flaude.js <folder>"
     }
   ]
 }

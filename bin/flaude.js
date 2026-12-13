@@ -68,7 +68,10 @@ function here(folder) {
     alive: () => fetch(`${url}/api/state`).then((res) => res.ok, () => false),
     start,
     post: (route, body) => fetch(url + route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(json),
-    show: (address) => { const [program, args] = browserCommand(process.platform, address); spawn(program, args, { detached: true, stdio: 'ignore', windowsHide: true }).unref(); },
+    show: (address) => { const [program, args] = browserCommand(process.platform, address); const opened = spawn(program, args, { detached: true, stdio: 'ignore', windowsHide: true });
+      // No way to bring a page up on this machine: the address is printed anyway.
+      opened.on('error', () => undefined);
+      opened.unref(); },
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   }).then((made) => { process.stdout.write(`flaude: a tile to work in ${path.resolve(folder)}\n${made.url}\n`); },
     (err) => { process.stderr.write(`flaude: ${err.message}\n`); process.exitCode = 1; });

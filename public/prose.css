@@ -144,3 +144,4 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .tool .hw { margin: 2px 0 8px; color: var(--red); white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg.toolrow.asked { display: none; }
 .ask .aq b { flex: none; }
+.ask .cut { margin: 0 0 .5em; color: var(--red); font-weight: 600; }

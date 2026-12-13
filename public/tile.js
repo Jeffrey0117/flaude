@@ -369,7 +369,7 @@
     }
 
     input.addEventListener('keydown', onKey);
-    const work = root.FlaudeTileWork.create(doc, { box: q('.box .col'), input, id, get, post, onNotice, fit,
+    const work = root.FlaudeTileWork.create(doc, { box: q('.box .col'), input, id, get, post, onNotice, fit, plain: () => pics.length === 0 && !quote,
       summary: () => summary, items: () => order.map((key) => items[key]), redraw: (ask) => drawItem(ask.id) });
     input.addEventListener('input', () => { fit(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); work.onInput(); });
     input.addEventListener('paste', onPaste);

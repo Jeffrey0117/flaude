@@ -9,6 +9,7 @@
   const MENU_ROWS = 8;
   const FILES_AFTER_MS = 90;
   const TAKE = '終端機那份會停，對話在這裡繼續。Enter 確定　Esc 取消';
+  const TAKE_FIRST = '終端機那份會停，對話在這裡繼續；有圖或引用的這句，接過來後再按 Enter 送。Enter 確定　Esc 取消';
   const TAKE_BUSY = '它在終端機那邊還在跑，接過來會中斷那一輪。再按一次 Enter 才接　Esc 取消';
 
   /**
@@ -18,8 +19,9 @@
    * @param {Function} deps.get  @param {Function} deps.post  @param {(message:string)=>void} deps.onNotice
    * @param {()=>object|null} deps.summary  @param {()=>Array} deps.items  @param {(item:object)=>void} deps.redraw
    * @param {()=>void} deps.fit the line's height follows its text
+   * @param {()=>boolean} deps.plain whether the line holds words only (no picture, no quote)
    */
-  function create(doc, { box, input, id, get, post, onNotice, summary, items, redraw, fit }) {
+  function create(doc, { box, input, id, get, post, onNotice, summary, items, redraw, fit, plain }) {
     const menu = doc.createElement('div');
     menu.className = 'menu';
     menu.hidden = true;
@@ -114,10 +116,17 @@
       return answering.state;
     }
 
-    async function answer(ask, send) {
+    /** @param {string} typed what the line held, if the answer used it up: put back when the answer does not go through */
+    async function answer(ask, send, typed) {
       if (posting) return;
       posting = true;
-      try { await post('/api/answer', { conv: id, ask: ask.askId, ...send }); onNotice(''); } catch (err) { onNotice(err.message); }
+      try { await post('/api/answer', { conv: id, ask: ask.askId, ...send }); onNotice(''); } catch (err) {
+        onNotice(err.message);
+        if (typed && !input.value) { input.value = typed; fit(); }
+        // The question is asked again from its beginning.
+        answering = { askId: '', state: null };
+        redraw(ask);
+      }
       posting = false;
     }
 
@@ -125,8 +134,9 @@
       const step = A.askStep(ask, stateFor(ask), pressed);
       if (!step.handled) return false;
       answering = { askId: ask.askId, state: step.state };
+      const typed = step.clear ? input.value : '';
       if (step.clear) { input.value = ''; fit(); }
-      if (step.send) answer(ask, step.send); else redraw(ask);
+      if (step.send) answer(ask, step.send, typed); else redraw(ask);
       return true;
     }
 
@@ -140,7 +150,7 @@
 
     function drawTaking() {
       confirm.hidden = !taking;
-      confirm.textContent = taking ? (taking.force ? TAKE_BUSY : TAKE) : '';
+      confirm.textContent = taking ? (taking.force ? TAKE_BUSY : plain() ? TAKE : TAKE_FIRST) : '';
     }
 
     async function take() {
@@ -164,7 +174,8 @@
       const work = summary();
       if (event.key !== 'Enter' || event.shiftKey || !work || !work.outside) return false;
       if (taking && taking.sent) return true;
-      if (!taking) { taking = { text: input.value.trim(), force: false }; drawTaking(); return true; }
+      // A sentence with a picture or a quote is sent the usual way once the conversation is here; only plain words go along.
+      if (!taking) { taking = { text: plain() ? input.value.trim() : '', force: false }; drawTaking(); return true; }
       take();
       return true;
     }

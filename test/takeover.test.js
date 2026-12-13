@@ -42,6 +42,7 @@ test('takeover: only a claude process that started when the session file says is
   assert.equal(isThatClaude(claudeInfo({ name: 'node', command: 'node C:\\npm\\claude-code\\cli.js' }), entry()), true);
   assert.equal(isThatClaude(claudeInfo({ name: 'node', command: 'node server.js' }), entry()), false, 'some other node program');
   assert.equal(isThatClaude(claudeInfo({ name: 'chrome' }), entry()), false);
+  assert.equal(isThatClaude(claudeInfo({ name: 'claude-desktop-helper' }), entry()), false, 'a program whose name only begins the same');
   assert.equal(isThatClaude(claudeInfo({ startedMs: STARTED + 3600000 }), entry()), false, 'the process id was handed to a later process');
   assert.equal(isThatClaude(claudeInfo({ startedMs: STARTED - 3600000 }), entry()), false);
   assert.equal(isThatClaude(claudeInfo(), entry({ started: 0 })), false, 'a session file that does not say when is not enough');
@@ -77,6 +78,18 @@ test('takeover: ends that one process and nothing else, after asking what it is;
   const gone = machine({});
   gone.state.list = [entry()];
   assert.deepEqual(await createTakeover(gone.deps).take({ pid: 4242, id: UUID }), { ok: true });
+});
+
+test('takeover: work that began there while the process was being looked at is not cut off without the second yes', async () => {
+  const m = machine({ 4242: claudeInfo() });
+  m.state.list = [entry()];
+  // It was idle when asked about; by the time the system has said what the process is, a sentence was typed in the terminal.
+  const probe = async (pid) => { m.state.list = [entry({ status: 'busy' })]; return m.state.procs[pid]; };
+  const take = createTakeover({ ...m.deps, probe }).take;
+  assert.deepEqual(await take({ pid: 4242, id: UUID }), { busy: true });
+  assert.deepEqual(m.state.ended, []);
+  assert.deepEqual(await take({ pid: 4242, id: UUID }, { force: true }), { ok: true });
+  assert.deepEqual(m.state.ended, [4242]);
 });
 
 test('running: a session file says when its process started', () => {
@@ -141,6 +154,28 @@ test('a conversation open in a terminal is taken over: that process is ended, an
   assert.equal(o.ws.snapshot().tiles.includes(opened.id), true);
   assert.equal(o.ws.snapshot().items[opened.id].some((item) => item.text === '在終端機裡答的'), true);
   assert.equal(o.claude.procs.length, 0, 'nothing is started until something is said');
+});
+
+test('a conversation that could not be carried on here is not ended there: no record to read, or its folder is gone', async () => {
+  const none = setup({ record: null });
+  const failed = await none.ws.takeOver(UUID, { input: { text: '接著做' } });
+  assert.match(failed.error, /找不到這場對話/);
+  assert.deepEqual(none.m.state.ended, [], 'the terminal\'s copy is still running');
+  const moved = setup({ record: { ...RECORD, cwd: path.join(os.tmpdir(), 'flaude-no-such-folder') } });
+  assert.match((await moved.ws.takeOver(UUID, {})).error, /資料夾不在了/);
+  assert.deepEqual(moved.m.state.ended, []);
+});
+
+test('taking back one of Flaude\'s own keeps the permission mode its tile was set to', async () => {
+  const t = setup();
+  t.m.state.list = [];
+  const mine = (await t.ws.takeOver(UUID, {})).id;
+  t.ws.setPermission(mine, 'manual');
+  t.m.state.procs = { 4242: claudeInfo() };
+  t.m.state.list = [entry()];
+  await t.ws.takeOver(mine, { input: { text: '接著做' } });
+  assert.equal(t.ws.snapshot().convs[mine].permMode, 'manual');
+  assert.equal(t.claude.procs[0].opts.mode, 'manual');
 });
 
 test('taking over one that is at work is asked for twice; one that cannot be ended changes nothing', async () => {

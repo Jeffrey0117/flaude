@@ -128,6 +128,7 @@ The format, with complete examples, is one page: [docs/themes.md](docs/themes.md
 npx github:Jeffrey0117/flaude          # in this terminal; Ctrl+C stops it
 npx github:Jeffrey0117/flaude start    # in the background; output goes to ~/.flaude/flaude.log
 npx github:Jeffrey0117/flaude stop     # stops the one started in the background
+npx github:Jeffrey0117/flaude .        # a tile to work in this folder (starts Flaude in the background if needed)
 ```
 
 Or clone it: `git clone https://github.com/Jeffrey0117/flaude && cd flaude && npm start`. There is nothing to install.

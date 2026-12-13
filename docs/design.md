@@ -362,8 +362,83 @@ and `assets/demo.gif` (the wordmark on an empty workspace, the welcome, a stream
 menu, the inbox with Tab to the unread one and a reply sent without opening it, a chat taken to work;
 28 s, 2.7 MB) are taken from the demo.
 
+## Against the terminal: what a day in Claude Code needs, and what a tile has
+
+Measured on 2026-12-13 against Claude Code 2.1.346, the way Flaude runs it (`claude -p --input-format
+stream-json --output-format stream-json --include-partial-messages --verbose --permission-prompt-tool
+stdio`). "Seen" means a real run showed it: the rows are quoted from those runs in
+`test/control.test.js`. Nothing in the "works in this mode" column is from memory.
+
+| In the terminal | In this mode | In a tile |
+|---|---|---|
+| Type while it works; Esc stops | yes: a user line queues, `control_request interrupt` stops | Enter queues (`排隊 n`), Esc stops. Was there. |
+| Permission prompts | yes, seen: `control_request can_use_tool` with `tool_name`, `input`, `permission_suggestions`; answered by `control_response {behavior: allow, updatedInput}` or `{behavior: deny, message}` | Drawn in the thread with the command or the diff. `1`/Enter allow, the middle number allows and takes Claude Code's offer for the rest of the session (seen: the mode became `acceptEdits`), the last number or Esc refuse, words + Enter refuse with the reason. |
+| A person's own hooks decide first | yes, seen: with allow-hooks in the settings no question arrives at all (`permission_decision.source: hook`) | Nothing to draw; the tool just runs, as in the terminal. |
+| A hook refuses | yes, seen: the result is an error `PreToolUse:Bash hook error: [command]: reason` and beside it `tool_result_meta[].refused_by: hook` | The tool's line says `被 hook 擋下`, open, with the hook's own words. |
+| Permission mode, Shift+Tab | yes, seen: `--permission-mode` at start, `control_request set_permission_mode` while it runs, `system/status` rows when Claude Code changes it itself | In the title of a work tile: 自動 / 每次問 / 改檔不問 / 只規劃. Shift+Tab or a click goes round. Kept per conversation. Skipping every check is not offered. |
+| Plan mode's approval | yes, seen: `can_use_tool` for `ExitPlanMode` with `input.plan` | The plan is drawn as text. Enter approves, words + Enter send it back. After approval Claude Code itself goes to asking every time; the tile puts back the mode it had before planning. |
+| A question with options (AskUserQuestion) | yes, seen: `can_use_tool` with `input.questions[]`; answered with `updatedInput.answers = {question: label}` | Options are numbered; a number picks, several questions go one at a time, several choices toggle and Enter sends, words + Enter answer in one's own words. |
+| `/` commands and skills | yes, seen: a line that begins with `/` is run by Claude Code (`/context`, `/usage`, `/compact`, `/clear`, `/model x`, `/effort x`); what it prints comes in `result.result` with no streamed text | `/` opens a menu from what claude lists in its answer to `control_request initialize` (178 on the test machine: commands and skills), Claude Code's own first, remembered across restarts. What a command prints is shown as the answer. A chat has no commands (`--disable-slash-commands`, on purpose). |
+| `/clear` | yes, seen: a `conversation_reset` row, then the next `init` carries a new session id | The tile follows the new id, says `已清空`, and what was above fades. |
+| `/compact`, auto-compaction | yes, seen: `system/status compacting`, then `system/compact_boundary` with the tokens before and after | `正在壓縮…`, then a line `已壓縮 · 行李 5 萬 → 1 萬`. Flaude's own relay is still there and still happens first. |
+| Model, effort | yes, seen on a subscription login: `/model sonnet`, `/effort low` answer "for this session only"; every `init` row names the model | The model is in the tile's title; change it by typing `/model`. Flaude never passes `--model` itself. Effort is not shown: no row reports it. |
+| `@file` | yes, seen: the file's content reaches the model without a Read call | `@` opens a menu of the folder's files (`git ls-files`, or a bounded walk outside a repository), Tab completes. |
+| `!command` | **no**, seen: `! echo hi` went to the model as a sentence (it ran Bash itself) | Not built. A page that runs shell lines is a different thing to guard than a page that drives claude. Nearest: say what to run; the Bash call shows as a tool line with its output. |
+| What it is doing: tools, edits | yes: `tool_use` and `tool_result` rows | One quiet line a tool; Edit and Write as a diff (`+n -m`, open when short); long output stays folded. |
+| Todo list | **no** in what was seen: the tool list `init` reports in 2.1.346 has no `TodoWrite` and no task-list tool (`Task` there starts a subagent) | Nothing to draw. If a later version lists one, it will show as tool lines. |
+| Subagents, background tasks | partly, seen: `system/background_tasks_changed {tasks}`; a subagent's own rows carry `parent_tool_use_id` | `背景 n` in the title. A subagent is one tool line with its result; its inner steps are not shown. |
+| Context size | yes: usage on every assistant row; `control_request get_context_usage` also answers (max, auto-compact threshold) | 行李 and the meter along the tile's top edge. Was there. `/context` prints Claude Code's own table. |
+| 5-hour and weekly limits | partly, seen: `rate_limit_event` with `unifiedWindows.seven_day.utilization`; the 5-hour window was not in any row seen | In the bar (`limits`), once a turn has run: `本週 37%`, and `5 小時 n%` if Claude Code reports it. `/usage` prints the rest. |
+| Resume, continue | yes: `--resume <id>` | The list has every session on the machine; saying something to one takes it in. Was there. |
+| A conversation open in another terminal | n/a | One Enter away: see "Taking a conversation over" below. |
+| Rename | Flaude's own name for its conversation | Alt+R in the list. Was there. Not written back to Claude Code's session name. |
+| MCP servers, hooks, CLAUDE.md, settings | yes: a work tile runs in the folder with the person's settings; `init` lists `mcp_servers` | They work as in the terminal. Not listed anywhere in the page. |
+| `claude` typed in a project folder | n/a | `flaude .` (or `flaude <folder>`): a tile to work there, Flaude started in the background if it is not running, the page brought up. |
+| Rewind (Esc Esc), checkpoints | not tried | Not built. Nearest: Alt+B forks the conversation as it stands. |
+| Thinking shown, transcript mode (Ctrl+O) | not in what was seen: the streams had `text` and `tool_use` blocks only, and `system/thinking_tokens` rows that count | Not shown; the line under the thread says `Claude 正在想…`. |
+| Commands that need the terminal itself | **no**: `init` lists them as `terminal_slash_commands` (`doctor`, `color`, `focus`, `send-to-project`, `reload-plugins`) | Left out of the menu. |
+| Pickers a command opens in the terminal (`/model`, `/resume`, `/config` with nothing after them) | not tried | Type the argument: `/model sonnet`. |
+
+### Taking a conversation over
+
+A conversation that is alive in a terminal is never run in two places. It used to end there ("到那邊說").
+Now the list's line and a tile on such a conversation both say `它開在終端機裡。Enter 接過來在這裡聊（打了字就一起送）
+Alt+B 分一場出來`. Enter asks once, naming what will happen (`終端機那份會停，對話在這裡繼續`); Enter again does it. If
+it is at work there the answer is a second question, as closing a busy tile is.
+
+What is ended is one process, by its process id (`lib/takeover.js`). The id comes from Claude Code's own
+`~/.claude/sessions/<pid>.json` for that session id; at the moment of ending the system is asked what that
+id is now, and it must be a claude (or a node whose command line is claude's) that started within two
+minutes before the time the file records. A process id that was given to something else since is left
+alone and said so. Never by name, never a tree. If it does not go away within four seconds nothing is
+changed. Before anything is ended Flaude checks that it could carry the conversation on (its record can
+be read, its folder is there), and after the system has answered it looks once more whether work began
+there meanwhile: if so, that is the second question, not a silent cut. Flaude knows its own claude by the process id claude reports in its answer to `initialize`
+(started through a shell shim, the id Flaude spawned is not claude's), so its own process is never the
+one taken for the terminal's.
+
+Then the conversation is resumed here: a session not yet Flaude's is taken in; one that was Flaude's and
+was carried on in a terminal is read again from its record, so what was said there is in the thread. A
+line `從終端機接過來，在這裡繼續` marks the place, and the sentence that was typed is sent.
+
+Tried for real only on claude processes started for the test (`-p` processes held open on a session, the
+same files and the same check). Not tried on an interactive terminal session, and the "at work" second
+question was not reached for real: those processes never reported `busy` in their session file.
+
+### One real piece of work done inside it
+
+A small change to Flaude itself (the list's tag `等你回答`) was made from a work tile on this repository:
+the task typed with an `@` file, the files read, a failing test added and run, the fix, the whole suite,
+the commit. Nothing needed the terminal. What was missed on the way is in the list below.
+
 ## Not done
 
+- From the table above: a `!` shell line, rewind, thinking shown, a subagent's inner steps, a drawn todo
+  list, the effort level shown, the MCP servers listed.
+- Seen while working in it: the side models are asked with every sentence of a work tile even when
+  their columns are folded; a pasted picture does not go along with a takeover (it is sent with the next
+  Enter); the busy state of a claude that is not an interactive terminal session is not in its session
+  file, so "at work there" can only be told for terminal sessions.
 - A second "ChatGPT page" look: withdrawn.
 - Dragging tiles, resizing splits.
 - The fleet (`far`): other machines' sessions are not listed.

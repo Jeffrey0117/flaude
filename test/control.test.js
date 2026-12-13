@@ -77,6 +77,19 @@ test('asks: a permission, a question with options and a plan, as the tile shows 
   assert.deepEqual([askFields(bash).summary, askFields(bash).detail, askFields(bash).always], ['Push', 'git push', '']);
 });
 
+test('asks: a command too long to show whole says so: what is allowed is all of it', () => {
+  const long = `echo start ${'x'.repeat(70000)} && rm -rf build`;
+  const [bash] = interpretRow({ type: 'control_request', request_id: 'r4', request: { subtype: 'can_use_tool', tool_name: 'Bash', input: { command: long }, tool_use_id: 't' } });
+  const shown = askFields(bash);
+  assert.equal(shown.cut, long.length);
+  assert.ok(shown.detail.length >= 60000, 'far more than a screen is kept, to scroll through');
+  const [short] = interpretRow({ type: 'control_request', request_id: 'r5', request: { subtype: 'can_use_tool', tool_name: 'Bash', input: { command: `echo ${'y'.repeat(5000)} && rm -rf build` }, tool_use_id: 't' } });
+  assert.deepEqual([askFields(short).cut, askFields(short).detail.endsWith('rm -rf build')], [undefined, true]);
+  const [write] = interpretRow({ type: 'control_request', request_id: 'r6', request: { subtype: 'can_use_tool', tool_name: 'Write', input: { file_path: 'a.txt', content: 'z'.repeat(70000) }, tool_use_id: 't' } });
+  assert.equal(askFields(write).cut, 70000);
+  assert.equal(askFields(write).diff.add.length >= 60000, true);
+});
+
 test('asks: the answer that goes back to claude, built from what it asked and never from the page', () => {
   const [write] = interpretRow(WRITE_ASK);
   assert.deepEqual(answerFor(write, { choice: 'allow' }), { response: { behavior: 'allow', updatedInput: write.input }, state: 'allowed', said: '允許' });
@@ -251,6 +264,55 @@ test('while claude asks about a tool, the tool\'s own line stands back: the ques
   t.row(proc, { ...WRITE_ASK, request_id: 'r7', request: { ...WRITE_ASK.request, tool_use_id: 'toolu_9' } });
   t.row(proc, DONE);
   assert.equal(t.items().filter((item) => item.kind === 'tool').pop().asked, false, 'a question that went away gives the line back');
+});
+
+test('a permission mode claude would not change to is not shown as changed', async () => {
+  const t = setup();
+  await t.ws.send('c-1', { text: '嗨' });
+  const proc = t.claude.procs[0];
+  t.row(proc, INIT);
+  t.ws.setPermission('c-1', 'plan');
+  assert.equal(t.ws.snapshot().convs['c-1'].permMode, 'plan');
+  t.row(proc, { type: 'control_response', response: { subtype: 'error', request_id: `c${proc.controls.length}`, error: 'not allowed here' } });
+  assert.equal(t.ws.snapshot().convs['c-1'].permMode, 'auto');
+  assert.match(t.items().filter((item) => item.kind === 'error').pop().text, /權限/);
+});
+
+test('a plan claude went into by itself, approved, goes back to the mode before it, also after a restart', async () => {
+  const t = setup();
+  t.ws.setPermission('c-1', 'manual');
+  await t.ws.send('c-1', { text: '規劃一下' });
+  const proc = t.claude.procs[0];
+  t.row(proc, { ...INIT, permissionMode: 'default' });
+  // Claude Code changes the mode itself (its EnterPlanMode tool).
+  t.row(proc, { type: 'system', subtype: 'status', status: null, permissionMode: 'plan' });
+  assert.equal(t.ws.snapshot().convs['c-1'].permMode, 'plan');
+  t.row(proc, DONE);
+  t.ws.shutdown();
+  const again = t.make();
+  await again.send('c-1', { text: '好了嗎' });
+  const next = t.claude.procs[1];
+  t.row(next, { ...INIT, permissionMode: 'plan' });
+  t.row(next, PLAN_ASK);
+  again.answer('c-1', 'r3', { choice: 'allow' });
+  assert.deepEqual(next.controls.filter((c) => c.subtype === 'set_permission_mode'), [{ subtype: 'set_permission_mode', mode: 'default' }], 'asking every time, as before the plan: never looser');
+  assert.equal(again.snapshot().convs['c-1'].permMode, 'manual');
+});
+
+test('saying no to a question stops that round: it is shown as stopped, not as an error', async () => {
+  const t = setup();
+  await t.ws.send('c-1', { text: '寫檔' });
+  const proc = t.claude.procs[0];
+  t.row(proc, INIT);
+  t.row(proc, WRITE_ASK);
+  t.ws.answer('c-1', 'r1', { choice: 'deny' });
+  // What claude reports after a refusal that interrupts (seen in a real run): an error with no words.
+  t.row(proc, { type: 'result', is_error: true, result: '' });
+  assert.deepEqual(t.items().slice(-1).map((item) => [item.kind, item.text]), [['line', '已停下']]);
+  // The next round's error is still an error.
+  await t.ws.send('c-1', { text: '再來' });
+  t.row(proc, { type: 'result', is_error: true, result: '' });
+  assert.equal(t.items().pop().kind, 'error');
 });
 
 test('Flaude closed in the middle of a question: on the next start nothing waits, and the tool\'s line is back', async () => {

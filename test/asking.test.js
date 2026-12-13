@@ -118,6 +118,15 @@ test('asking: the commands that fit, by name first; the pick goes into the line'
   assert.deepEqual(insertPick('@li', { kind: 'file', from: 0, to: 3 }, 'lib/'), { value: '@lib/', caret: 5 }, 'a folder is gone into, not finished');
 });
 
+test('asking: a question about something too long to show whole says that all of it is what would be allowed', () => {
+  const html = askHtml({ ...PERMIT, detail: 'echo start', cut: 70015 }, startState(PERMIT));
+  assert.match(html, /class="cut"/);
+  assert.match(html, /70015/);
+  assert.doesNotMatch(askHtml(PERMIT, startState(PERMIT)), /class="cut"/);
+  const many = diffHtml({ file: 'a.txt', del: '', add: Array.from({ length: 2500 }, (_, i) => `line ${i}`).join('\n') });
+  assert.match(many, /還有 500 行/);
+});
+
 test('asking: the empty line says how to answer the question that is open', () => {
   assert.match(askHint(PERMIT), /Enter 允許/);
   assert.match(askHint(PERMIT), /打字再 Enter/);

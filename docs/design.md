@@ -92,7 +92,10 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   set at line-height 1.32 so box-drawing letters meet; `text-autospace` gives Chinese next to
   Latin its gap.
 - **codex / agy.** One set of columns, showing what they said beside the focused tile; one run at a time
-  over the whole page; Alt+O folds them away. They are asked with a key, never by a sentence:
+  over the whole page; Alt+O folds them away. Both run hidden (no console window); agy is started with
+  `AGY_CLI_DISABLE_AUTO_UPDATE=true` (the word; `1` was measured not to work), because each `agy -p` otherwise starts an updater of its own in the
+  background, and that one opens a console window on Windows now and then, which nothing on our side can
+  hide. They are asked with a key, never by a sentence:
   - **Enter** asks Claude only.
   - **Alt+I** (`POST /api/others {id, text}`) asks both for their view. With words in the line they see the
     last exchange (the person's sentence cut at 1500 characters, Claude's answer at 6000) and the words

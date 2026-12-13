@@ -77,8 +77,10 @@ function setup() {
   fs.mkdirSync(path.join(projectsDir, 'C--code-webshop'), { recursive: true });
   let now = at(12, 0);
   const calls = [];
+  const seen = [];
   const git = async (cwd, args) => {
     calls.push([cwd, args[0]]);
+    seen.push(args);
     if (args[0] === 'rev-parse') return cwd.includes('webshop-fix') ? 'C:/code/webshop-fix\nC:/code/webshop/.git\n' : cwd.includes('webshop') ? 'C:/code/webshop\nC:/code/webshop/.git\n' : null;
     if (args[0] === 'config') return 'me@example.com\n';
     if (args[0] === 'log') return [`${'a'.repeat(40)}\t${Math.floor(at(9, 10) / 1000)}\tfix: deploy`, `${'b'.repeat(40)}\t${Math.floor(at(10, 0, '2026-03-09') / 1000)}\tyesterday's`].join('\n');
@@ -88,7 +90,7 @@ function setup() {
   const make = () => createWorklog({ projectsDir, dataDir, now: () => now, git, homeDir: 'C:\\Users\\me', chatDir: 'C:\\Users\\me\\.flaude\\chat', owns: (sessionId) => own.includes(sessionId) });
   const file = (name) => path.join(projectsDir, 'C--code-webshop', `${name}.jsonl`);
   const write = (name, lines, mtime) => { fs.writeFileSync(file(name), `${lines.join('\n')}\n`); if (mtime) fs.utimesSync(file(name), mtime / 1000, mtime / 1000); };
-  return { make, file, write, calls, dataDir, own, setNow: (ms) => { now = ms; } };
+  return { make, file, write, calls, args: seen, dataDir, own, setNow: (ms) => { now = ms; } };
 }
 
 test('worklog: a scan reads every transcript on the machine into days; a turn belongs to the day it began', async () => {
@@ -279,4 +281,42 @@ test('worklog: a record made before turns were told apart is read again, and wha
   assert.deepEqual(log.day(D).turns.map((turn) => turn.by), ['auto']);
   assert.equal(log.day(D).presentMs, 0);
   assert.equal(log.day('2026-03-01').presentMs, 30 * MIN);
+});
+
+test('worklog: a transcript that could not be read is read again next time, not taken as read', async () => {
+  const t = setup();
+  t.write('11111111-aaaa', [user(at(9, 0), '讀不到的那次'), reply(at(9, 10))]);
+  const log = t.make();
+  const open = fs.createReadStream;
+  fs.createReadStream = (...args) => { const stream = open(...args); process.nextTick(() => stream.destroy(Object.assign(new Error('busy'), { code: 'EACCES' }))); return stream; };
+  try { await log.scan(); } finally { fs.createReadStream = open; }
+  assert.equal(log.day(D).turns.length, 0);
+  await log.scan();
+  assert.deepEqual(log.day(D).turns.map((turn) => turn.prompt), ['讀不到的那次']);
+});
+
+test('worklog: a day that could not be written down is written the next time, and is there for the next server', async () => {
+  const t = setup();
+  t.write('11111111-aaaa', [user(at(9, 0), '寫不下去的那天'), reply(at(9, 10))]);
+  const log = t.make();
+  const put = fs.writeFileSync;
+  fs.writeFileSync = (file, ...rest) => { if (String(file).includes(D)) throw Object.assign(new Error('full'), { code: 'ENOSPC' }); return put(file, ...rest); };
+  try { await log.scan(); } finally { fs.writeFileSync = put; }
+  assert.equal(log.day(D).turns.length, 1, 'still known to this server');
+  t.write('22222222-bbbb', [user(at(8, 0, '2026-03-09'), '另一天'), reply(at(8, 5, '2026-03-09'))]);
+  await log.scan();
+  const next = t.make();
+  await next.scan();
+  assert.deepEqual(next.day(D).turns.map((turn) => turn.prompt), ['寫不下去的那天']);
+});
+
+test('worklog: a commit made on one day and moved by a rebase on a later one still counts for the day it was made', async () => {
+  const t = setup();
+  t.write('11111111-aaaa', [user(at(9, 0), '今天'), reply(at(9, 20))]);
+  const log = t.make();
+  await log.scan();
+  await log.commits(D);
+  const asked = t.args.filter((args) => args[0] === 'log').pop();
+  assert.ok(asked.some((arg) => arg.startsWith('--since=')));
+  assert.equal(asked.some((arg) => arg.startsWith('--until=')), false, 'git filters by the committer date: an end would hide a commit rebased later');
 });

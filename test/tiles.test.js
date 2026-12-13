@@ -366,7 +366,18 @@ test('pictures: those of a sentence not yet answered are held in the data folder
   shelf.hold(b);
   const old = Date.now() / 1000 - 9 * 24 * 3600;
   fs.utimesSync(path.join(dir, `${b}.png`), old, old);
+  // Only what the shelf wrote itself goes: a file of the person's own in that folder is not the shelf's to remove.
+  fs.writeFileSync(path.join(dir, 'backup.zip'), 'theirs');
+  fs.utimesSync(path.join(dir, 'backup.zip'), old, old);
   createShelf({ dir });
+  assert.deepEqual(fs.readdirSync(dir), ['backup.zip']);
+  fs.rmSync(path.join(dir, 'backup.zip'));
+  // A picture that cannot be removed (locked, say) must not bring the server down when its answer ends.
+  shelf.hold(b);
+  const rm = fs.rmSync;
+  fs.rmSync = () => { throw Object.assign(new Error('locked'), { code: 'EPERM' }); };
+  try { assert.doesNotThrow(() => shelf.free(b)); } finally { fs.rmSync = rm; }
+  shelf.free(b);
   assert.deepEqual(fs.readdirSync(dir), []);
   // Without a folder (tests, the demo) nothing is ever written.
   const plain = createShelf();

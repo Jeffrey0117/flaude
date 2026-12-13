@@ -110,5 +110,17 @@
     return { ask };
   }
 
-  return { quoteOf, placeNear, areaOf, create };
+  /**
+   * A quote put in front of what is typed in a line that holds its quote as text (the list's). Only the block this
+   * put there last time is replaced: a quote the person typed themselves stays.
+   * @param {string} draft the line now  @param {string} text what was selected  @param {string} last the block put there before, '' for none
+   * @returns {{value:string, block:string}} the line with the quote, and the block to remember
+   */
+  function intoDraft(draft, text, last) {
+    const block = String(text).split('\n').map((line) => `> ${line}`).join('\n');
+    const typed = last && (draft === last || draft.startsWith(`${last}\n`)) ? draft.slice(last.length) : draft;
+    return { value: `${block}\n\n${typed.replace(/^\n+/, '')}`, block };
+  }
+
+  return { quoteOf, placeNear, areaOf, intoDraft, create };
 });

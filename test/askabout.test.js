@@ -42,3 +42,13 @@ test('where a selection belongs: an answer in a tile, the list\'s right side, a 
   assert.equal(Ask.areaOf(el(['.box'], tile), el(['.box'], tile)), null);
   assert.equal(Ask.areaOf(null, para), null);
 });
+
+test('a quote put into a line that is typed in replaces the quote put there before, and nothing the person typed', () => {
+  const first = Ask.intoDraft('想問這段', '第一段\n第二行', '');
+  assert.deepEqual(first, { value: '> 第一段\n> 第二行\n\n想問這段', block: '> 第一段\n> 第二行' });
+  assert.equal(Ask.intoDraft(first.value, '改選這段', first.block).value, '> 改選這段\n\n想問這段');
+  // A quote of the person's own, typed as Markdown, is theirs: it stays.
+  assert.equal(Ask.intoDraft('> 客戶要求保留舊版 API\n照這個做', '另一段', '').value, '> 另一段\n\n> 客戶要求保留舊版 API\n照這個做');
+  assert.equal(Ask.intoDraft('> 客戶要求保留舊版 API', '另一段', '> 不在草稿裡的舊引用').value, '> 另一段\n\n> 客戶要求保留舊版 API');
+  assert.equal(Ask.intoDraft('', '只有引用', '').value, '> 只有引用\n\n');
+});

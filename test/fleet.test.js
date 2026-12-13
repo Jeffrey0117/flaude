@@ -341,6 +341,7 @@ test('a cut round whose record holds another sentence last, or no finished answe
     others: { ask: () => {}, snapshot: () => ({}), names: () => [], clear: () => {} }, saveBaton: () => 'b.md', relayAt: 250000, homeDir: os.tmpdir() });
   const rec = (items, more = {}) => ({ id: UUID, cwd: os.tmpdir(), turns: 3, baggage: 500, ended: true, items: items.map((it, i) => ({ id: `h${i}`, era: 0, ...it })), ...more });
   assert.equal(make().recover(rec([{ kind: 'user', text: '別的話' }, { kind: 'text', text: '答' }])), false);
+  assert.equal(make().recover(rec([{ kind: 'user', text: '不是第二句' }, { kind: 'text', text: '答' }])), false, 'another sentence that only ends the same way');
   assert.equal(make().recover(rec([{ kind: 'user', text: '> 引用的話\n\n第二句' }, { kind: 'text', text: '答' }], { ended: false })), false);
   assert.equal(make().recover(rec([{ kind: 'user', text: '> 引用的話\n\n第二句' }, { kind: 'tool', name: 'Bash' }])), false);
   assert.equal(make().recover(rec([{ kind: 'user', text: '> 引用的話\n\n第二句' }, { kind: 'text', text: '答' }], { id: OTHER })), false);

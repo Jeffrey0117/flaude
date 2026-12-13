@@ -514,12 +514,15 @@
     });
     $('list').addEventListener('mousedown', (event) => { if (event.target === $('list') && !side) close(); });
 
+    // The quote last put into each conversation's line, so the next one replaces it and nothing else.
+    let quoted = {};
     /** A passage selected in the answer at the right: it goes into the line as a quote, the caret after it. */
     function quote(text) {
       if (naming) return;
-      const lines = String(text).split('\n').map((line) => `> ${line}`).join('\n');
-      const typed = say.value.split('\n').filter((line) => !line.startsWith('> ')).join('\n').replace(/^\n+/, '');
-      say.value = `${lines}\n\n${typed}`;
+      const row = chosen();
+      const put = root.FlaudeAskAbout.intoDraft(say.value, text, row ? quoted[row.id] || '' : '');
+      if (row) quoted = { ...quoted, [row.id]: put.block };
+      say.value = put.value;
       say.dispatchEvent(new Event('input', { bubbles: true }));
       stash();
       say.focus();

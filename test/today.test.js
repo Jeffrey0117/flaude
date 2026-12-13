@@ -335,3 +335,16 @@ test('today: an answer with nothing to take says so, and the line can be split a
   assert.ok(t.today.view().events.some((event) => event.type === 'unsplit'));
   assert.equal(t.today.split('l-1').ok, true);
 });
+
+test('today: a part that cannot be a line does not block the ones after it', async () => {
+  const t = setup();
+  t.today.add('會員系統改版上線');
+  t.today.split('l-1');
+  await t.tick();
+  t.clock.now += 20000;
+  t.reply(t.procs[0], '- ?\n- 完成登入測試');
+  await t.tick();
+  assert.deepEqual(t.today.view().lines[0].parts, ['完成登入測試']);
+  assert.equal(t.today.part('l-1', true).ok, true);
+  assert.deepEqual(t.today.view().lines.map((one) => one.text), ['會員系統改版上線', '完成登入測試']);
+});

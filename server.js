@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const { create } = require('./app');
 const { lookupHooks } = require('./lib/chat');
+const { projectsDir } = require('./lib/sessions');
 
 /** FLAUDE_X, or the older KE_X name. */
 function setting(name) {
@@ -29,7 +30,7 @@ const app = create({
   batonTimeoutMs: readNumber('BATON_TIMEOUT_MS', undefined),
   askTimeoutMs: readNumber('ASK_TIMEOUT_MS', undefined),
   // Where Claude Code keeps its transcripts: the time record is read from them.
-  transcriptsDir: path.join(os.homedir(), '.claude', 'projects'),
+  transcriptsDir: projectsDir(),
   // Optional lookup hooks of the person's own; with none, a chat sentence goes as it was typed.
   chatHooks: lookupHooks({ dataDir, setting: setting('LOOKUP_HOOKS') }),
 });

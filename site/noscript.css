@@ -1,5 +1,4 @@
-/* Without script the live Flaude cannot run: its picture stands in. */
-.live iframe { display: none; }
-.live .shot { display: block; }
-.hint.wide, #palette, .live .cap:not(.foot) { display: none; }
-.hint.narrow { display: block; }
+/* Without script the live Flaude cannot run and no theme can be chosen: its picture stands in, the names are put away. */
+.live iframe, .chips, #palette, .names, #demo .more { display: none; }
+.live .shot.d { display: block; }
+.note.narrow { display: block; }

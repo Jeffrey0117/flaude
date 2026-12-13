@@ -11,7 +11,6 @@
 const fs = require('fs');
 const path = require('path');
 const { render } = require('./page');
-const { PALETTES } = require('../public/palette.js');
 const { createThemes } = require('../lib/themes');
 
 const ROOT = path.join(__dirname, '..');
@@ -86,7 +85,7 @@ function build({ out }) {
   fs.writeFileSync(path.join(demo, 'themes.css'), themes);
   fs.writeFileSync(path.join(demo, 'themes.json'), JSON.stringify(builtIn.list()));
 
-  const shared = { repo: REPO, command: COMMAND, palettes: PALETTES.map((palette) => palette.name) };
+  const shared = { repo: REPO, command: COMMAND, themes: builtIn.list().themes.map(({ name, dark }) => ({ name, dark })) };
   const text = (lang) => JSON.parse(fs.readFileSync(path.join(__dirname, 'text', `${lang}.json`), 'utf8'));
   fs.writeFileSync(path.join(out, 'index.html'), render(text('zh'), { ...shared, base: '', otherHref: 'en/', demoLang: 'zh' }));
   fs.mkdirSync(path.join(out, 'en'), { recursive: true });

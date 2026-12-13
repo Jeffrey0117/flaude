@@ -21,9 +21,14 @@ function shapeOf(value) {
 }
 const wordsOf = (value) => (typeof value === 'string' ? [value] : Object.values(value).flatMap(wordsOf));
 
-test('site text: both languages are complete, with six reasons, and keep to the house rules', () => {
+test('site text: both languages are complete, a feature is three short columns, and they keep to the house rules', () => {
   assert.deepEqual(shapeOf(en), shapeOf(zh));
-  assert.equal(zh.why.items.length, 6);
+  Object.values(zh.features).concat(zh.themes).forEach((part) => assert.equal(part.cols.length, 3, part.h2));
+  assert.equal(zh.install.cards.length, 3);
+  // One sentence or two under a heading, not a paragraph: the page is read at a glance.
+  [zh, en].forEach((t) => Object.values(t.features).concat(t.demo, t.install, t.themes, t.keys).forEach((part) => {
+    assert.ok(Array.from(part.sub).length <= (t === zh ? 70 : 130), `too long under a heading: ${part.sub}`);
+  }));
   wordsOf(zh).concat(wordsOf(en)).forEach((words) => {
     assert.ok(!/／/.test(words), `full-width slash in: ${words}`);
     assert.ok(!/\p{Extended_Pictographic}/u.test(words.replace(/[←↑↓→▶…]/g, '')), `emoji in: ${words}`);
@@ -32,9 +37,9 @@ test('site text: both languages are complete, with six reasons, and keep to the 
 });
 
 test('site page: every word is in the document itself, and it says plainly that it is unofficial', () => {
-  const html = render(zh, { base: '', otherHref: 'en/', repo: REPO, command: COMMAND, palettes: ['tokyo-night'], demoLang: 'zh' });
-  // The language code and the figures' names are for the page's maker, not its reader.
-  wordsOf(zh).filter((words) => words !== zh.lang && !(words in zh.why.figNotes)).forEach((words) => {
+  const html = render(zh, { base: '', otherHref: 'en/', repo: REPO, command: COMMAND, themes: [{ name: 'tokyo-night', dark: true }, { name: 'rose-pine-dawn', dark: false }], demoLang: 'zh' });
+  // The language code is for the page's maker, not its reader.
+  wordsOf(zh).filter((words) => words !== zh.lang).forEach((words) => {
     const shown = words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     assert.ok(html.includes(shown), `missing from the page: ${words}`);
   });
@@ -44,7 +49,17 @@ test('site page: every word is in the document itself, and it says plainly that 
   assert.ok(!/<script(?![^>]*src=)/.test(html), 'no inline script: the words do not depend on one');
   // The wordmark stands at the top, and a section break is the rule with a notch, never a bare line of dashes.
   assert.ok(html.indexOf('class="marks"') > 0 && html.indexOf('class="marks"') < html.indexOf('<h1>'));
-  assert.ok(html.includes('┫ relayed ┣') && !/─{8,} relayed/.test(html));
+  assert.ok(html.includes(`┫ ${zh.features.inbox.label} ┣`) && !/<hr/.test(html));
+  // The install line stands on the page to be copied, and the manual is the repository's own guide.
+  assert.ok(html.includes(`data-copy="${COMMAND}"`) && html.includes(`${REPO}/blob/master/README.zh-TW.md`));
+  // The theme menu is in the page, shut, with a row for every theme it was given, each drawn in its own colours.
+  assert.ok(html.includes('id="look" hidden'));
+  assert.equal((html.match(/class="tm"/g) || []).length, 2);
+  assert.ok(html.includes('class="sw" data-theme="rose-pine-dawn"'));
+  // Every link inside the page lands on a section that is there.
+  (html.match(/href="#[^"]+"/g) || []).forEach((href) => assert.ok(html.includes(`id="${href.slice(7, -1)}"`), `no section for ${href}`));
+  // House rules that are about the whole page: no person is named, and nothing is said of price.
+  assert.ok(!/作者|author|免費|訂閱|subscription|\bfree\b/i.test(html.replace(/<pre[^]*?<\/pre>/g, '')));
 });
 
 test('site build: both languages, the live demo and its files, and nothing that points at the server root', () => {

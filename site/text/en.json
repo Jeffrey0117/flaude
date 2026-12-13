@@ -1,105 +1,312 @@
 {
   "lang": "en",
   "title": "Flaude: Claude Code, out of the black window",
-  "description": "The same Claude, several conversations at once, and far less of your quota burned. No API key: it runs on the Claude login you already have.",
-  "nav": { "why": "Six reasons", "modes": "Chat vs work", "install": "Install", "keys": "Keys", "faq": "FAQ", "other": "繁體中文", "palette": "Palette Alt+T" },
+  "description": "A browser front-end for Claude Code: a desktop tiled with conversations, driven from the keyboard. Answers land in an inbox, so you stop watching it run.",
+  "readme": "README.md",
+  "anchors": {
+    "keys": "keys",
+    "how": "how-it-works",
+    "run": "running-it"
+  },
+  "nav": {
+    "demo": "Demo",
+    "features": "Features",
+    "keys": "Keys",
+    "manual": "Manual",
+    "install": "Install",
+    "other": "繁體中文",
+    "theme": "Theme",
+    "skip": "Skip to content"
+  },
   "hero": {
-    "kicker": "A browser front-end for Claude Code · open source · MIT",
-    "h1": "Get Claude Code out of the black window.",
-    "sub": "The same Claude. Several conversations at once. Far less quota burned.",
-    "lead": [
-      "When you use Claude Code, do you sit watching one terminal until it finishes?",
-      "Flaude turns it into a desktop. One tile, one conversation. While this one runs, you move to the next and ask something else. A dot lights up when an answer lands, like a message waiting for you.",
-      "And it knows talking is not working. Think in a chat tile, where a sentence carries about 7k tokens; saying \"hi\" in a rule-heavy terminal session carries 80k. Once you know what you want, one key takes the conclusion, and only the conclusion, into your project.",
-      "No API key. It uses the Claude login you already have. Install it, open your browser, start."
+    "news": "New: the list is an inbox. Reply without opening",
+    "h1": "Claude Code, out of the black window.",
+    "sub": [
+      "A desktop tiled with conversations, all keyboard.",
+      "The point is finished work, not watching it run."
     ],
+    "get": "Get Flaude",
+    "try": "Try it on this page",
     "copy": "copy",
-    "copied": "copied",
-    "then": "then open http://127.0.0.1:4497",
-    "star": "Source on GitHub",
-    "note": "7k and 80k are token counts measured on the author's setup (a terminal session with many rules and tools). Yours will differ."
+    "copied": "copied"
   },
   "demo": {
-    "cap": "not a picture: a live Flaude",
-    "hint": "Click inside and use it: Alt+Enter opens a tile, Alt+U the list, Alt+T the theme menu, Alt+G takes a chat to work, Alt+/ shows every key. Answers are canned; there is no server behind it. The interface is in Traditional Chinese for now.",
-    "full": "Open full page",
+    "label": "demo",
+    "h2": "Try it first",
+    "sub": "This is not a picture. It is the real Flaude with a canned Claude behind it. Click inside and use the keyboard.",
+    "link": "Open full page",
+    "keys": [
+      [
+        "Alt+Enter",
+        "new tile"
+      ],
+      [
+        "Alt+U",
+        "inbox"
+      ],
+      [
+        "Alt+T",
+        "themes"
+      ],
+      [
+        "Alt+G",
+        "take to work"
+      ],
+      [
+        "Alt+/",
+        "every key"
+      ]
+    ],
     "alt": "Flaude: three conversations tiled, work in a project on the left, a chat at the top right",
     "small": "This screen is too narrow for the live demo, so here is a screenshot. Open the page on a computer to try it right here."
   },
-  "beginner": {
-    "h2": "New to coding with AI?",
-    "body": "You want AI to help you write code, but the black window opens and you have no idea what to type. Flaude opens on one line: say something. The first time, it walks you through five things. Do them and you know how it works.",
-    "steps": ["Say something", "Open a second tile and talk about something else", "Open the list of every conversation", "Start working inside a project", "Change the palette"]
-  },
-  "why": {
-    "h2": "Six reasons",
-    "items": [
-      { "t": "Several at once.", "b": "Stop waiting for one conversation to finish before asking the next thing.", "fig": "tiles" },
-      { "t": "Chat costs a tenth.", "b": "Thinking does not drag your whole pack of rules and tools along. Save the quota for when you actually build.", "fig": "bars" },
-      { "t": "One key from talk to work.", "b": "A dozen turns of talk; four hundred characters of conclusion go to the project. Not the whole conversation.", "fig": "handoff" },
-      { "t": "Long conversations renew themselves.", "b": "Nothing breaks on screen. You only see the number at the top drop.", "fig": "relay" },
-      { "t": "ChatGPT and Gemini answer alongside.", "b": "One sentence, three answers. You are already paying for those subscriptions.", "fig": "three" },
-      { "t": "Good enough to leave open all day.", "b": "Replies set like an article, pasted images, rendered math, 12 palettes, keyboard for everything.", "fig": "palettes" }
+  "about": {
+    "label": "the idea",
+    "h2": "A tool should get the work finished.",
+    "body": [
+      "A terminal gives you one conversation at a time. It runs, you wait. It finishes, and you are somewhere else.",
+      "Flaude puts Claude Code in the browser: one tile, one conversation, the screen filled. While this one runs you talk to the next. Finished answers land in an inbox, and you clear them one by one, like messages.",
+      "The themes, the layout and the keys are already chosen, so it works the moment it opens. Disagree? The look is a few folders. Change all of it."
     ],
-    "figNotes": {
-      "tiles": "* answering   o answered, not yet read",
-      "bars": "what one sentence carries (author's setup)",
-      "handoff": "the chat stays; only the conclusion travels",
-      "relay": "same tile, a fresh conversation carries on",
-      "three": "each on its own login; the other two are read-only",
-      "palettes": "click one: the whole page follows"
-    }
-  },
-  "modes": {
-    "h2": "Chat vs work",
-    "lead": "One Claude, two ways to open it. The difference is how much every sentence has to carry.",
-    "legend": [
-      "Chat: none of your rules or tools; it can read files and search the web. Light. For thinking, asking, comparing approaches.",
-      "Work: inside a project folder, with your rules, hooks and MCP tools; it edits files and runs commands. Exactly what you get in the terminal.",
-      "Alt+G: the chat writes its own handoff and it becomes the first sentence in the project. The chat stays, so you can come back and keep thinking."
-    ]
+    "creed": "Do not watch the process. The result comes to you.",
+    "fact": "It is the same Claude: the Claude Code already logged in on your machine. No API key."
   },
   "install": {
+    "label": "install",
     "h2": "One line",
-    "need": "You need Node.js 20 or newer, and Claude Code installed and logged in.",
-    "steps": [
-      "Paste this into a terminal (this once):",
-      "Open http://127.0.0.1:4497 in your browser",
-      "Say something."
+    "sub": "You need Node.js 20 or newer, and Claude Code logged in. Once it runs, open http://127.0.0.1:4497.",
+    "link": "Full guide",
+    "cards": [
+      {
+        "t": "Just run it",
+        "tag": "fastest",
+        "b": "Runs in this terminal. Ctrl+C stops it."
+      },
+      {
+        "t": "In the background",
+        "tag": "always on",
+        "b": "Close the terminal and it stays. To stop it, say stop in place of start."
+      },
+      {
+        "t": "From source",
+        "tag": "to change it",
+        "b": "No packages to install. Enter the folder, npm start."
+      }
     ],
-    "more": "Running it in the background, another port, stopping it: see the README."
+    "note": "Runs on Windows, macOS and Linux."
+  },
+  "features": {
+    "inbox": {
+      "label": "inbox",
+      "h2": "The list is an inbox",
+      "sub": "Every conversation in four trays: unread, at work, read, closed. A finished answer stays unread until you have seen it.",
+      "link": "Keys in the list",
+      "alt": "The inbox: conversations in trays on the left, the chosen one's answer on the right, a line to reply below",
+      "cols": [
+        [
+          "Reply without opening",
+          "Choose one, type, Enter. Then on to the next."
+        ],
+        [
+          "Tab to the next unread",
+          "Keep pressing Tab. When the unread tray is empty, so is most of your day."
+        ],
+        [
+          "The terminal's are here too",
+          "Conversations still open in a terminal are listed, running or waiting for you. Enter takes one over."
+        ]
+      ]
+    },
+    "tiles": {
+      "label": "tiling",
+      "h2": "One tile each, the screen filled",
+      "sub": "No stacked windows, no hunting for a tab. Open a tile and the screen rearranges itself.",
+      "link": "Every key",
+      "cols": [
+        [
+          "Tiled or side by side",
+          "Alt+L changes the layout. Alt+M makes this tile full size."
+        ],
+        [
+          "Nine workspaces",
+          "Alt+1 to 9. One job to a workspace, none in the way of another."
+        ],
+        [
+          "The top bar",
+          "The time, how many are unread, how many are at work. Look up and you know."
+        ]
+      ]
+    },
+    "modes": {
+      "label": "chat and work",
+      "h2": "Talking is not working",
+      "sub": "One Claude, two ways to open it. The difference is how much each sentence has to carry.",
+      "link": "How it works",
+      "cols": [
+        [
+          "A chat tile",
+          "None of your rules or tools; it reads files and searches the web. About 7k tokens a sentence. For thinking."
+        ],
+        [
+          "A work tile",
+          "In a project folder, with your rules, hooks and MCP. It edits files and runs commands, exactly as in the terminal."
+        ],
+        [
+          "Alt+G",
+          "Press it once you know what you want. The chat writes its own handoff, and that is the first sentence in the project."
+        ]
+      ]
+    },
+    "asks": {
+      "label": "in the tile",
+      "h2": "What it asks, you answer in the tile",
+      "sub": "A permission, a plan to approve, a choice to make. All answered in that tile, with no trip back to the terminal.",
+      "link": "Keys in a tile",
+      "cols": [
+        [
+          "Answer with a number",
+          "1 allows, 2 refuses. Or type, and tell it what to do instead."
+        ],
+        [
+          "/ commands",
+          "/compact, /model, /usage, and your own skills. One slash brings the menu."
+        ],
+        [
+          "@ files",
+          "Type @ to find a file in the project, Tab to complete, and it is in your sentence."
+        ]
+      ]
+    },
+    "more": {
+      "label": "also",
+      "h2": "Also in the box",
+      "sub": "Nothing to set up. It is already there.",
+      "link": "Read the full guide",
+      "cols": [
+        [
+          "Long ones renew themselves",
+          "When a conversation gets heavy, Claude writes a baton and a fresh one carries on. Nothing breaks on screen."
+        ],
+        [
+          "Two more answer alongside",
+          "With codex or agy installed, one sentence gets three answers. Without them, one clean column."
+        ],
+        [
+          "Replies set like an article",
+          "Headings, tables, code and math, all set properly. Paste a picture with Ctrl+V and it goes along."
+        ]
+      ]
+    }
+  },
+  "figNote": "7k and 80k are token counts, measured on a setup with many rules and tools. Yours will differ.",
+  "themes": {
+    "label": "themes",
+    "h2": "Pick a theme, the whole page follows",
+    "sub": "A theme changes everything at once: tiles, the top bar, the wallpaper. Click one and this site wears it too. Or press T.",
+    "link": "Add one of your own",
+    "alt": "An empty workspace is the desktop: the wallpaper the theme draws, the time, the date",
+    "dark": "dark",
+    "light": "light",
+    "hint": "↑↓ preview · Enter keeps it · Esc puts it back",
+    "cols": [
+      [
+        "A theme is a folder",
+        "One colors.toml inside. An Omarchy theme folder works as it is."
+      ],
+      [
+        "Wallpapers follow the theme",
+        "Each theme draws a wallpaper in its own colours. Paste a picture to add one. Alt+P steps through."
+      ],
+      [
+        "The top bar is a list",
+        "Reorder or drop items in bar.json. A few lines of code add one of your own."
+      ]
+    ]
   },
   "keys": {
-    "h2": "All keyboard",
-    "lead": "Alt is your main key. These are the ones you will use; Alt+/ shows the rest.",
+    "label": "keys",
+    "h2": "Hands stay on the keyboard",
+    "sub": "Alt is the main key. These are the ones you will use.",
+    "link": "Every key",
     "rows": [
-      ["Alt+Enter", "a new chat tile"],
-      ["Alt+Shift+Enter", "pick a project and open a work tile in its folder"],
-      ["Alt+G", "take this chat's conclusion to work in a project"],
-      ["Alt+U", "the list: every conversation, unread first; type and Enter answers one without opening it, Tab jumps to the next unread"],
-      ["Alt+← ↑ ↓ →", "move to the next tile"],
-      ["Alt+1 … 9", "workspaces"],
-      ["Alt+L", "layout: tiling / left to right"],
-      ["Alt+M", "this tile full size"],
-      ["Alt+T", "theme menu, previewed live"],
-      ["Alt+Y", "typeface and size"]
+      [
+        "Alt+Enter",
+        "a new chat tile"
+      ],
+      [
+        "Alt+Shift+Enter",
+        "pick a project and open a work tile in its folder"
+      ],
+      [
+        "Alt+G",
+        "take this chat's conclusion to work in a project"
+      ],
+      [
+        "Alt+U",
+        "the inbox: every conversation, unread first"
+      ],
+      [
+        "Alt+← ↑ ↓ →",
+        "move to the next tile"
+      ],
+      [
+        "Alt+1 … 9",
+        "go to that workspace"
+      ],
+      [
+        "Alt+L",
+        "layout: tiled or side by side"
+      ],
+      [
+        "Alt+M",
+        "this tile full size"
+      ],
+      [
+        "Alt+T",
+        "the theme menu, previewed live"
+      ],
+      [
+        "Alt+P",
+        "the next wallpaper"
+      ]
     ]
   },
   "faq": {
-    "h2": "FAQ",
+    "label": "questions",
+    "h2": "Questions",
     "items": [
-      ["Do I need an API key?", "No. Flaude drives the Claude Code that is already logged in on your machine, on the same quota you use in the terminal."],
-      ["Is this official?", "No. Flaude is an unofficial open-source project and is not affiliated with Anthropic. Claude and Claude Code are Anthropic's."],
-      ["Does it send my code anywhere?", "Flaude runs on your machine and listens on 127.0.0.1 only. It starts your own Claude Code, so what leaves your machine is what Claude Code itself sends. If codex or agy is installed, the same sentence is also given to them on their own logins; without them that column is not there."],
-      ["How is it different from the terminal?", "It is the same Claude. You get several conversations at once, chats that do not carry your whole pack of rules, long conversations that renew themselves, and replies that are easy to read."],
-      ["Which systems?", "Windows, macOS and Linux, on Node.js 20 or newer. It is developed on Windows; paths and process handling for macOS and Linux are covered by tests. Open an issue if something breaks."],
-      ["Is the interface in English?", "The interface is in Traditional Chinese for now. Claude answers in the language you write in."],
-      ["Does it cost anything?", "Flaude is free and MIT licensed. You pay only for the Claude subscription you already have."]
+      [
+        "Do I need an API key?",
+        "No. It runs the Claude Code already logged in on your machine, on the same quota as the terminal."
+      ],
+      [
+        "Is this official?",
+        "No. Flaude is an unofficial open-source project and is not affiliated with Anthropic."
+      ],
+      [
+        "How is it different from the terminal?",
+        "It is the same Claude. You get several conversations at once, chats that do not carry your whole pack of rules, and an inbox for what has finished."
+      ],
+      [
+        "Which systems?",
+        "Windows, macOS and Linux, on Node.js 20 or newer. Developed on Windows; open an issue if something breaks."
+      ],
+      [
+        "Is the interface in English?",
+        "It is in Traditional Chinese for now. Claude answers in the language you write in."
+      ]
     ]
   },
   "foot": {
-    "cta": "Install it and try",
+    "tagline": "A browser front-end for Claude Code. Open source, MIT licence.",
+    "explore": "Explore",
+    "manual": "Manual",
+    "project": "Project",
+    "readme": "Guide",
+    "themesDoc": "Themes, wallpapers and the bar",
+    "design": "Design notes",
     "github": "GitHub",
+    "issues": "Report a problem",
     "license": "MIT licence",
     "disclaimer": "Flaude is an unofficial project. It is not affiliated with, endorsed by or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic.",
     "fonts": "Type: JetBrains Mono and IBM Plex Mono (SIL OFL)."

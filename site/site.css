@@ -1,124 +1,213 @@
-/* Flaude's site, in Flaude's own look: one typeface, thin frames with their titles on the frame, the palettes of the app. */
+/* Flaude's site, in Flaude's own look: one typeface, square corners, hairlines, the notched rule, the palettes of the app.
+   The page is a manual's front: a screen for the mark, then one section a subject, each with little to read. */
 :root {
   --mono: "Flaude JetBrains Mono", "Sarasa Mono TC", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", monospace;
+  --bar: 56px;
+  --gap: clamp(64px, 9vw, 104px);
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 4rem; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 16px); }
 body {
-  margin: 0; background: var(--desk); color: var(--fg); font: 15px/1.8 var(--mono);
+  margin: 0; background: var(--desk); color: var(--fg); font: 15px/1.7 var(--mono);
   -webkit-font-smoothing: antialiased; font-variant-ligatures: none; text-autospace: normal;
 }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 4px; }
+a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 ::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); }
 p { margin: 0 0 1em; }
-.note { color: var(--dim); font-size: 13px; }
+h2, h3 { margin: 0; font-weight: 600; }
+kbd { font: inherit; font-size: .87em; padding: 1px 7px; border: 1px solid var(--line); background: color-mix(in srgb, var(--soft) 60%, transparent); color: var(--fg); white-space: nowrap; }
+.wrap { width: min(69rem, 100% - 2.5rem); margin-inline: auto; }
+.note { margin: 20px 0 0; color: var(--dim); font-size: 13px; }
+.note.narrow { display: none; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 12px; top: 12px; z-index: 30; padding: 6px 12px; background: var(--accent); color: var(--desk); }
 
-#top {
-  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 22px; padding: 6px 18px;
-  background: color-mix(in srgb, var(--desk) 88%, transparent); backdrop-filter: blur(6px); font-size: 13px;
-}
-#top .brand { color: var(--fg); font-weight: 700; }
-#top nav { display: flex; gap: 18px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
-#top nav a { color: var(--dim); }
-#top nav a:hover { color: var(--fg); text-decoration: none; }
-#top .right { display: flex; gap: 18px; white-space: nowrap; }
-#palette { color: var(--dim); }
-#palette:hover { color: var(--fg); }
+.btn { display: inline-flex; align-items: center; padding: 9px 20px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--fg); font-weight: 500; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn.solid { background: var(--accent); border-color: var(--accent); color: var(--desk); font-weight: 600; }
+.btn.solid:hover { background: color-mix(in srgb, var(--accent) 86%, var(--fg)); }
 
-main, footer { width: min(1180px, 100% - 36px); margin: 0 auto; }
-.hero { padding: 5vh 0 4vh; }
+/* The bar: the mark, where to go, and on the right what the page can do. */
+#top { position: sticky; top: 0; z-index: 10; height: var(--bar); background: color-mix(in srgb, var(--desk) 86%, transparent); backdrop-filter: blur(8px); font-size: 13.5px; }
+#top .wrap { display: flex; align-items: center; gap: 28px; height: 100%; }
+#top nav { display: flex; gap: 24px; flex: 1; min-width: 0; white-space: nowrap; }
+#top nav a, #top .right > a:not(.btn), #palette { color: var(--mid); }
+#top nav a:hover, #top .right > a:not(.btn):hover, #palette:hover { color: var(--fg); }
+#top .right { display: flex; align-items: center; gap: 22px; white-space: nowrap; }
+#top .btn { padding: 5px 16px; }
+.brand { display: flex; align-items: center; }
+
 /* The wordmark, as the app draws it (public/style.css): blocks from the vendored face, the palette's own sweep, the same letters under them for depth. */
-.marks { --mark-size: clamp(6px, 1.5vw, 18px); margin: 0 0 3.2em; line-height: 0; }
+.marks { --mark-size: clamp(6px, 2.05vw, 23px); margin: 0; line-height: 0; }
 .mark { position: relative; display: inline-block; font: 700 var(--mark-size)/1.2 "Flaude JetBrains Mono", monospace; font-variant-ligatures: none; letter-spacing: 0; }
 .mark pre { margin: 0; font: inherit; white-space: pre; }
 .mark .md { position: absolute; left: .5ch; top: .3em; color: color-mix(in srgb, var(--accent) 30%, var(--bg)); }
 .mark .ms { position: relative; background: linear-gradient(100deg, var(--accent), var(--ask) 55%, var(--yellow)); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: .7px transparent; }
 .mark.narrow { display: none; }
+.mark.tiny { --mark-size: 4.6px; }
+.mark.low { --mark-size: 6px; }
+.mark.tiny .md, .mark.low .md { display: none; }
+
+/* The first screen: one piece of news, the mark, one line, two ways on. */
+.hero { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100svh - var(--bar)); padding: 40px 20px 72px; text-align: center; overflow: hidden; }
+.hero::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .6;
+  background-image: radial-gradient(circle, var(--faint) 1.1px, transparent 1.6px); background-size: 24px 24px; background-position: center;
+  -webkit-mask-image: radial-gradient(ellipse 60% 56% at 50% 46%, transparent 58%, #000 100%); mask-image: radial-gradient(ellipse 60% 56% at 50% 46%, transparent 58%, #000 100%);
+}
+.hero > * { position: relative; }
+.news { margin-bottom: clamp(36px, 7vh, 72px); padding: 4px 16px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); font-size: 13px; }
+.news::after, .more::after { content: " →"; }
+.news:hover { border-color: var(--accent); }
+h1 { margin: clamp(36px, 6vh, 60px) 0 0; font-size: clamp(21px, 2.5vw, 31px); line-height: 1.35; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
+.hero .sub { margin: 18px 0 0; color: var(--mid); }
+.hero .sub span { display: block; }
+.acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 34px 0 0; }
+
+/* A section: the notched rule with its name, a heading, one sentence, the way into the manual. */
+main > section:not(.hero) { padding: var(--gap) 0; }
+main > section:nth-of-type(odd):not(.hero) { background: color-mix(in srgb, var(--bg) 62%, var(--desk)); }
+.rule { display: flex; align-items: center; margin-bottom: 44px; color: var(--accent); font-size: 13px; line-height: 1; white-space: nowrap; }
+.rule::before, .rule::after { content: ""; height: 2px; background-repeat: no-repeat; }
+.rule::before { width: 40px; background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--line), var(--line)); background-size: 26px 2px, 100% 1px; background-position: right center, left center; }
+.rule::after { flex: 1; background-image: linear-gradient(90deg, var(--accent), var(--accent)), linear-gradient(var(--line), var(--line)); background-size: min(22%, 150px) 2px, 100% 1px; background-position: left center, left center; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 40px; margin-bottom: 44px; }
+h2 { font-size: clamp(23px, 2.5vw, 28px); line-height: 1.35; letter-spacing: -.01em; text-wrap: balance; }
+.head .sub { max-width: 37rem; margin: 10px 0 0; color: var(--mid); }
+.more { flex: none; padding-bottom: 2px; font-weight: 600; font-size: 14px; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 5px; }
+.more:hover { color: var(--accent); text-decoration-color: var(--accent); }
+
+.screen, .fig, .live { border: 1px solid var(--line); }
+.screen { display: block; width: 100%; height: auto; }
+.fig { display: grid; justify-content: safe center; margin: 0; padding: clamp(18px, 4vw, 44px) 18px; overflow-x: auto; background: var(--desk); color: var(--mid); font: clamp(8px, 2.15vw, 13px)/1.5 "Flaude JetBrains Mono", monospace; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; margin-top: 44px; }
+.head + .cols { margin-top: 0; }
+.cols > div { padding-top: 20px; border-top: 1px solid var(--line); }
+.cols h3 { font-size: 17px; }
+.cols p { margin: 10px 0 0; color: var(--mid); font-size: 14.5px; }
+
+/* The live Flaude, staged as the screen it is. */
+.live { position: relative; border-color: var(--accent); background: var(--desk); box-shadow: 0 0 0 3px var(--desk), 0 0 0 4px color-mix(in srgb, var(--accent) 38%, var(--desk)), 0 30px 90px color-mix(in srgb, #000 30%, transparent); }
+.live iframe { display: block; width: 100%; height: min(78vh, 780px); min-height: 540px; border: 0; background: var(--desk); }
+.live .shot { display: none; width: 100%; height: auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 26px 0 0; color: var(--mid); font-size: 13.5px; }
+.chips kbd { margin-right: .7em; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px 72px; align-items: start; }
+.prose p { color: var(--mid); }
+.prose p:last-child { margin: 0; }
+#about .head { margin-bottom: 26px; }
+.creed { padding: 30px 30px 26px; border: 1px solid var(--line); border-left: 2px solid var(--accent); background: color-mix(in srgb, var(--soft) 40%, transparent); }
+.creed .say { margin-bottom: 18px; font-size: 20px; line-height: 1.5; font-weight: 600; text-wrap: balance; }
+.creed p:last-child { margin: 0; color: var(--mid); font-size: 14px; }
+
+/* The ways to get it, one to a row: what it is called, what it does, the line to paste, never cut short. */
+.cards { display: grid; gap: 12px; }
+.card { display: grid; grid-template-columns: 13rem minmax(0, 1fr) minmax(0, 30rem); align-items: center; gap: 10px 28px; padding: 16px 22px; border: 1px solid var(--line); background: color-mix(in srgb, var(--soft) 30%, transparent); }
+.card h3 { display: flex; align-items: baseline; gap: 14px; font-size: 17px; }
+.card h3 span { color: var(--dim); font-size: 12px; font-weight: 400; }
+.card p { margin: 0; color: var(--mid); font-size: 14px; }
+.cmd { display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 9px 12px; background: var(--desk); border: 1px solid var(--line); font-size: 13px; }
+.cmd .prompt { color: var(--green); }
+.cmd code { flex: 1; min-width: 0; font: inherit; color: var(--fg); overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.copy { color: var(--dim); border-left: 1px solid var(--line); padding-left: 10px; white-space: nowrap; }
+.copy:hover { color: var(--accent); }
+
+/* Themes: the names to click, and each one as a small tile in its own colours. */
+.names { margin: 0 0 22px; font-size: 14px; line-height: 2; }
+.names i { margin: 0 .8em; color: var(--faint); font-style: normal; }
+.tn { color: var(--mid); }
+.tn:hover { color: var(--fg); }
+.tn.on { color: var(--accent); text-decoration: underline; text-underline-offset: 5px; }
+.minis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 44px; }
+.mini { display: block; padding: 10px 12px 14px; border: 1px solid var(--line); background: var(--bg); text-align: left; }
+.mini .mc { display: block; overflow: hidden; color: var(--accent); font-size: 11px; white-space: nowrap; text-overflow: ellipsis; }
+.mini .ml { display: block; height: 4px; margin-top: 8px; }
+.mini .q { width: 42%; background: var(--accent); }
+.mini .a { width: 88%; background: var(--fg); }
+.mini .b { width: 64%; background: var(--ask); }
+.mini .c { width: 30%; background: var(--green); }
+.mini:hover { border-color: var(--accent); }
+.mini.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+
+dl { margin: 0; }
+.keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); }
+.keys dt, .keys dd { margin: 0; padding: 11px 0; border-top: 1px solid var(--line); }
+.keys dt { padding-right: 48px; }
+.keys dd { color: var(--mid); }
+.faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; }
+.faq > div { padding: 20px 0; border-top: 1px solid var(--line); }
+.faq dt { font-weight: 600; }
+.faq dd { margin: 8px 0 0; color: var(--mid); font-size: 14.5px; }
+#faq .head { margin-bottom: 30px; }
+
+footer { padding: 64px 0 48px; border-top: 1px solid var(--line); font-size: 14px; }
+footer .wrap { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr)); gap: 40px 32px; }
+footer .about p { margin: 14px 0 18px; color: var(--mid); }
+footer .cmd { width: fit-content; }
+footer h3 { margin-bottom: 12px; color: var(--dim); font-size: 12px; font-weight: 400; }
+footer .wrap > div > a { display: block; width: fit-content; padding: 4px 0; }
+footer .wrap > div > a:hover { color: var(--accent); }
+footer .small { grid-column: 1 / -1; margin: 0; color: var(--dim); font-size: 12.5px; }
+footer .small + .small { margin-top: -30px; }
+
+/* The theme menu, as in the app: a sheet in the middle, its name in a notch, each theme with its colours. */
+.veil { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: color-mix(in srgb, var(--desk) 62%, transparent); }
+.sheet { position: relative; width: min(31rem, 94vw); background: var(--bg); border: 1px solid var(--accent); box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px color-mix(in srgb, var(--accent) 38%, var(--bg)), 0 24px 80px color-mix(in srgb, #000 35%, transparent); }
+.sheet .cap { position: absolute; top: -.85em; left: 14px; padding: 0 .5em; background: var(--bg); color: var(--accent); font-size: 13px; font-weight: 500; line-height: 1.7; letter-spacing: 0; }
+.sheet ul { margin: 0; padding: 18px 0 10px; list-style: none; max-height: min(560px, 76vh); overflow-y: auto; }
+.tm { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 18px; text-align: left; }
+.tm .ck { width: 1ch; color: var(--accent); visibility: hidden; }
+.tm.on .ck { visibility: visible; }
+.tm b { flex: 1; font-weight: 500; }
+.tm > i { color: var(--dim); font-size: 12px; font-style: normal; }
+.tm:focus-visible { outline: 0; }
+.tm.sel { background: var(--soft); box-shadow: inset 2px 0 var(--accent); }
+.sw { display: flex; border: 1px solid var(--line); }
+.sw i { width: 13px; height: 11px; }
+.sw i:nth-child(1) { background: var(--bg); }
+.sw i:nth-child(2) { background: var(--fg); }
+.sw i:nth-child(3) { background: var(--accent); }
+.sw i:nth-child(4) { background: var(--ask); }
+.sw i:nth-child(5) { background: var(--red); }
+.sw i:nth-child(6) { background: var(--yellow); }
+.sw i:nth-child(7) { background: var(--green); }
+.sheet .foot { margin: 0; padding: 10px 18px; border-top: 1px solid var(--line); color: var(--dim); font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+@media (max-width: 900px) {
+  #top nav, #top .right > a:not(.btn):not(.lang) { display: none; }
+  #top .right { margin-left: auto; gap: 16px; }
+  .head { flex-direction: column; align-items: flex-start; margin-bottom: 32px; }
+  .cols, .two, .faq, .card { grid-template-columns: minmax(0, 1fr); }
+  .card { padding: 18px; }
+  .card h3 { justify-content: space-between; }
+  .cols { gap: 28px 0; margin-top: 32px; }
+  .minis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  footer .wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  footer .about { grid-column: 1 / -1; }
+  /* The live Flaude is driven from a keyboard and needs room: a narrow screen gets its picture. */
+  .live iframe, .chips, #demo .more { display: none; }
+  .live .shot.d { display: block; }
+  :root[data-mode="light"] .live .shot.d { display: none; }
+  :root[data-mode="light"] .live .shot.l { display: block; }
+  .note.narrow { display: block; }
+}
 @media (max-width: 560px) {
   .marks { --mark-size: 3.6vw; }
   .mark.wide { display: none; }
   .mark.narrow { display: inline-block; }
-}
-.kicker { color: var(--dim); font-size: 13px; margin-bottom: 1.4em; }
-h1 { margin: 0; font-size: clamp(30px, 5.2vw, 58px); line-height: 1.25; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
-.sub { margin: .7em 0 1.8em; font-size: clamp(17px, 2.1vw, 23px); color: var(--accent); text-wrap: balance; }
-.then { color: var(--dim); font-size: 13px; margin-top: .9em; }
-
-.cmd {
-  display: inline-flex; align-items: center; gap: 12px; max-width: 100%; padding: 10px 14px;
-  background: var(--bg); border: 1px solid var(--line);
-}
-.cmd .prompt { color: var(--green); }
-.cmd code { font: inherit; color: var(--fg); overflow-x: auto; white-space: nowrap; }
-.copy { color: var(--dim); border-left: 1px solid var(--line); padding-left: 12px; }
-.copy:hover { color: var(--accent); }
-
-/* A frame with its title standing on the top edge, as every tile and sheet in Flaude has. */
-.frame { position: relative; margin: 0 0 56px; padding: 30px 28px 22px; background: var(--bg); border: 1px solid var(--line); }
-/* The rule every frame opens with: heavy by its title, thinning to nothing along the top edge. */
-.frame::before { content: ""; position: absolute; top: -1px; left: -1px; width: min(60%, 520px); height: 2px; background: linear-gradient(90deg, var(--accent), transparent); }
-.cap:not(.foot)::before { content: "┫ "; }
-.cap:not(.foot)::after { content: " ┣"; }
-.cap {
-  position: absolute; top: -.9em; left: 14px; margin: 0; padding: 0 .6em; background: var(--bg); color: var(--accent);
-  font-size: 13px; font-weight: 500; line-height: 1.8;
-}
-.cap.foot { top: auto; bottom: -.9em; left: auto; right: 14px; }
-.frame.live { padding: 14px 0 12px; border-color: var(--accent); margin-bottom: 14px; background: var(--desk); }
-.frame.live .cap { background: var(--desk); }
-.live iframe { display: block; width: 100%; height: min(74vh, 760px); min-height: 520px; border: 0; background: var(--desk); }
-.live .shot { display: none; width: 100%; height: auto; }
-.hint { color: var(--dim); font-size: 13px; margin: 0 0 56px; }
-.hint.narrow { display: none; }
-
-.lead { max-width: 46rem; margin: 0 0 64px; font-size: 16px; }
-.lead p:first-child { color: var(--ask); }
-
-.why { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 44px; }
-.why .rt { margin-bottom: .9em; color: var(--mid); }
-.why .n { color: var(--faint); margin-right: .7em; }
-.why b { color: var(--fg); font-weight: 600; }
-.fig { margin: 0 0 .5em; padding: 12px 14px; overflow-x: auto; background: var(--desk); color: var(--mid); font: 13px/1.45 var(--mono); }
-.fig.big { margin: 1.2em 0; color: var(--fg); }
-.swatches { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 .5em; padding: 12px 14px; background: var(--desk); font-size: 13px; }
-.swatch { color: var(--dim); }
-.swatch:hover { color: var(--fg); }
-.swatch.on { color: var(--accent); }
-.swatch.on::before { content: "> "; }
-
-.legend { margin: 0; padding: 0; list-style: none; color: var(--mid); }
-.legend li { margin-bottom: .6em; padding-left: 1.4em; text-indent: -1.4em; }
-.legend li::before { content: "- "; color: var(--faint); }
-
-.todo { list-style: none; margin: 0; padding: 0; }
-.todo .tick { color: var(--dim); margin-right: .9em; }
-.steps { margin: 0 0 1em; padding-left: 1.6em; }
-.steps li { margin-bottom: .7em; }
-.steps .cmd { display: flex; width: fit-content; margin-top: .5em; }
-
-dl { margin: 0; }
-.keys { display: grid; grid-template-columns: max-content 1fr; gap: 4px 28px; }
-.keys dt { color: var(--accent); white-space: nowrap; }
-.keys dd { margin: 0; color: var(--mid); }
-.faq dt { color: var(--fg); font-weight: 600; }
-.faq dt::before { content: "? "; color: var(--ask); }
-.faq dd { margin: .2em 0 1.3em; color: var(--mid); max-width: 52rem; }
-
-footer { padding: 8px 0 60px; }
-footer .cta { font-weight: 600; }
-
-@media (max-width: 860px) {
-  #top nav { display: none; }
-  #top .right { margin-left: auto; }
-  .why { grid-template-columns: minmax(0, 1fr); }
-  .frame { padding: 26px 16px 16px; }
-  .keys { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .keys dd { margin-bottom: .7em; }
-  /* The live Flaude is driven from a keyboard and needs room: a narrow screen gets its picture. */
-  .live iframe { display: none; }
-  .live .shot { display: block; }
-  .hint.wide, .live .cap:not(.foot) { display: none; }
-  .hint.narrow { display: block; }
+  .mark.tiny { --mark-size: 4px; }
+  #palette kbd { display: none; }
+  .minis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .keys { grid-template-columns: minmax(0, 1fr); }
+  .keys dd { padding-top: 0; border-top: 0; }
+  .keys dt { padding-bottom: 6px; }
+  .rule { margin-bottom: 32px; }
+  .fig { padding-inline: 8px; }
+  .cmd { gap: 8px; padding: 9px 10px; font-size: 12px; }
 }

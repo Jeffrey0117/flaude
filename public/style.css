@@ -34,8 +34,8 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 #desk { flex: 1; min-height: 0; display: flex; padding: 8px 5px 9px; }
 #tiles { flex: 1; min-width: 0; position: relative; overflow: hidden; }
 /* Left to right: the row of columns slides; a column off the screen goes out of reach once it has left. */
-#tiles.row .tile { transition: left .22s cubic-bezier(.2, .8, .2, 1), width .22s cubic-bezier(.2, .8, .2, 1); }
-#tiles.row .tile.off { visibility: hidden; transition: left .22s cubic-bezier(.2, .8, .2, 1), width .22s cubic-bezier(.2, .8, .2, 1), visibility 0s .22s; }
+#tiles.row .tile { transition: left .26s cubic-bezier(.4, 0, .2, 1), width .26s cubic-bezier(.4, 0, .2, 1); }
+#tiles.row .tile.off { visibility: hidden; transition: left .26s cubic-bezier(.4, 0, .2, 1), width .26s cubic-bezier(.4, 0, .2, 1), visibility 0s .26s; }
 #sides { flex: none; width: 23rem; display: flex; flex-direction: column; gap: 10px; padding: 5px; }
 .side { flex: 1; min-height: 0; position: relative; }
 
@@ -423,6 +423,12 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 }
 @media (max-width: 560px) { #clock { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* The one movement kept when the system asks for less: the row's slide says which way the tiles went. Windows
+   reports "less" whenever its own animation effects are off, which many people set for speed, not for comfort. */
+@media (prefers-reduced-motion: reduce) {
+  #tiles.row .tile { transition: left .26s cubic-bezier(.4, 0, .2, 1) !important; }
+  #tiles.row .tile.off { transition: left .26s cubic-bezier(.4, 0, .2, 1), visibility 0s .26s !important; }
+}
 #pick-rows .row.quiet .rn { color: var(--mid); font-weight: 400; }
 
 /*

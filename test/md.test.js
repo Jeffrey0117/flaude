@@ -112,3 +112,19 @@ test('splitBlocks: twenty thousand blank lines do not overflow the stack', () =>
   const blocks = md.splitBlocks(`A${'\n'.repeat(20000)}B`);
   assert.deepEqual(blocks.map((b) => b.raw), ['A', 'B']);
 });
+
+test('a link to a file on this machine is its name, with the path to copy; it is never a link that goes anywhere', () => {
+  const md = require('../public/md.js');
+  const said = '改在 [page.tsx](file:///C:/Users/me/app/[slug]/courses/[id]/page.tsx) 第 12 行，另見 [app/[slug]/layout.tsx](file:///C:/Users/me/app/%5Bslug%5D/layout.tsx)。';
+  const html = md.render(said).html;
+  assert.equal(html.includes('file://'), false, 'the raw address is not shown');
+  assert.equal(html.includes('<a '), false, 'and nothing navigates');
+  assert.match(html, /<span class="fl" title="C:\/Users\/me\/app\/\[slug\]\/courses\/\[id\]\/page\.tsx" data-path="C:\/Users\/me\/app\/\[slug\]\/courses\/\[id\]\/page\.tsx">page\.tsx<\/span> 第 12 行/);
+  assert.match(html, /data-path="C:\/Users\/me\/app\/\[slug\]\/layout\.tsx">app\/\[slug\]\/layout\.tsx<\/span>/);
+  const unix = md.render('[notes](file:///home/me/a%20b/notes.md)').html;
+  assert.match(unix, /data-path="\/home\/me\/a b\/notes\.md">notes<\/span>/);
+  const sly = md.render('[x](file:///C:/a%22%20onmouseover=%22alert(1)/b.txt)').html;
+  assert.equal(/onmouseover="/.test(sly), false, 'a path cannot close its own attribute');
+  assert.match(md.render('[站](https://example.com/a)').html, /<a href="https:\/\/example\.com\/a" target="_blank" rel="noopener noreferrer">站<\/a>/);
+  assert.equal(md.render('[壞](javascript:alert(1))').html.includes('<a '), false);
+});

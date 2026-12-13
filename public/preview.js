@@ -7,7 +7,7 @@
   const api = factory(node ? require('./md.js') : root.FlaudeMd);
   if (node) module.exports = api;
   else root.FlaudePreview = api;
-})(typeof self !== 'undefined' ? self : this, function ({ replaceMath }) {
+})(typeof self !== 'undefined' ? self : this, function ({ replaceMath, carriedOf }) {
   const LINE_MAX = 140;
   const NEST = 6;
   const SYMBOLS = {
@@ -50,7 +50,7 @@
 
   /** What was typed, without the quoted block put in front of it. */
   function typedOf(text) {
-    return String(text || '').split('\n').filter((line) => !line.startsWith('> ')).join('\n').trim();
+    return carriedOf(text).said.split('\n').filter((line) => !line.startsWith('> ')).join('\n').trim();
   }
 
   /**

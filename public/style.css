@@ -506,3 +506,10 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #day-lamp:hover { color: var(--fg); }
 #day-lamp.due { color: var(--yellow); }
 #day-time .db { border: 0; background: none; padding: 0; }
+
+/* What the other models said goes to Claude with the next sentence: one line above the input says so. */
+.carry { display: flex; gap: 12px; align-items: baseline; margin: 0 0 6px 1.7em; padding-left: 10px; border-left: 1px solid var(--accent); font-size: calc(13px * var(--z)); color: var(--mid); }
+.carry .ct { flex: 1; min-width: 0; }
+.carry .cd { flex: none; font-size: calc(12px * var(--z)); color: var(--dim); }
+.carry .cd:hover { color: var(--fg); }
+.msg.user .carried { display: block; margin-bottom: .25em; font-size: .82em; font-weight: 400; color: var(--accent); }

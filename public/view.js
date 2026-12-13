@@ -6,7 +6,7 @@
  * so the page does not jump and a selection or an open tool line above is left alone.
  */
 (function (root) {
-  const { render, escapeHtml } = root.FlaudeMd;
+  const { render, escapeHtml, carriedOf } = root.FlaudeMd;
   const { askHtml, diffHtml, diffLines } = root.FlaudeAsking;
   // An edit this short is shown open: it is read faster than it is clicked.
   const OPEN_LINES = 16;
@@ -25,11 +25,14 @@
 
   /** What the person sent: the block they were answering (if any) small and grey, then their words. */
   function userHtml(item) {
-    const lines = item.text.split('\n');
+    // What the other models said went to Claude with it (public/md.js); here only whose, and the person's own words.
+    const { names, said: own } = carriedOf(item.text);
+    const chip = names.length ? `<span class="carried">帶了 ${escapeHtml(names.join('、'))} 的看法</span>` : '';
+    const lines = own.split('\n');
     const cut = lines.findIndex((line) => !line.startsWith('> '));
     const quoted = lines.slice(0, cut === -1 ? lines.length : cut).map((line) => line.slice(2)).join('\n');
     const said = (cut === -1 ? [] : lines.slice(cut)).join('\n').trim();
-    return (quoted ? `<span class="quoted">${escapeHtml(quoted)}</span>` : '') + `<span class="said">${escapeHtml(said)}</span>` + picsHtml(item.images);
+    return chip + (quoted ? `<span class="quoted">${escapeHtml(quoted)}</span>` : '') + (said || !chip ? `<span class="said">${escapeHtml(said)}</span>` : '') + picsHtml(item.images);
   }
 
   /** A change to a file: what goes out and what comes in, counted in the line and shown under it. */

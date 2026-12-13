@@ -83,8 +83,26 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   (localStorage `flaude.type`), Esc restores. Ligatures are off (`=>` stays two letters); code is
   set at line-height 1.32 so box-drawing letters meet; `text-autospace` gives Chinese next to
   Latin its gap.
-- **codex / agy.** One set of columns, showing the focused tile's answers; one run at a time over the
-  whole page; Alt+O folds them away.
+- **codex / agy.** One set of columns, showing what they said beside the focused tile; one run at a time
+  over the whole page; Alt+O folds them away. They are asked with a key, never by a sentence:
+  - **Enter** asks Claude only.
+  - **Alt+I** (`POST /api/others {id, text}`) asks both for their view. With words in the line they see the
+    last exchange (the person's sentence cut at 1500 characters, Claude's answer at 6000) and the words
+    as what is about to be said; the words stay in the line. With an empty line they review Claude's last
+    answer. A new tile gives them the line alone. The instruction is fixed (`buildReviewPrompt`):
+    disagreements and gaps first, each with a file or a fact, nothing restated, one line when there is
+    nothing to add. They can only read.
+  - **Alt+C** carries what they said to Claude with the next sentence (`carry: true` on `/api/send`; an
+    empty line sends the views alone). The server takes the views from its own columns, never from the
+    page, and fences them between two fixed lines (`buildCarried` in `public/md.js`); words they were
+    asked about that are not in the sentence going out are put inside the fence too, so Claude knows
+    what they were looking at; a view that writes
+    the closing line itself has it taken out, so what follows the fence is always the person's. On the
+    page the fence is not shown: the bubble says `帶了 codex 的看法` above the person's own words.
+  - A column nobody has asked is one quiet line naming the key.
+  - The claude that Flaude starts runs with `OTHER_MODELS_FANOUT=0` (`lib/claude.js`): a personal hook
+    that hands every sentence to the other models would otherwise do the same work a second time, and
+    undo "Enter asks Claude only".
 
 ## Keys
 
@@ -103,6 +121,8 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | Alt+] / Alt+[ | next / previous workspace that holds something | Super+Tab / Super+Shift+Tab (Alt+Tab is Windows') |
 | Alt+M | the focused tile fills the page, and back | Super+F |
 | Alt+U, Ctrl+K | the list | Super+U |
+| Alt+I | ask codex and agy for their view (of the line's words, or of Claude's last answer) | |
+| Alt+C | carry their views to Claude with the next sentence | |
 | Alt+O | fold / show the codex and agy columns | |
 | Alt+T | the theme menu: previewed as the cursor moves, Enter keeps, Esc restores | theme menu |
 | Alt+Shift+T | the palette before this one, with no menu | |

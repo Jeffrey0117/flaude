@@ -35,6 +35,7 @@ const HEARTBEAT_MS = 25000;
 // What begins work: turned away while the server is about to be stopped, so no sentence is taken and then cut off.
 const BEGINS_WORK = /^\/(api\/(send|resend|start|fork|takeover|handoff|day\/hand)|door\/v1\/(say|start|day\/hand))$/;
 const MAX_ITEM_ID = 60;
+const MAX_DRAFT = 100000;
 // How often the sessions running outside are looked at: with a page open, and with none (as the U panel: 3 s and 20 s).
 const FLEET_MS = 3000;
 const FLEET_AWAY = 7;
@@ -202,7 +203,15 @@ function create(opts) {
     if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
     const sent = await workspace.send(target.value, { ...checked.value, images: images.value });
     // 409: it is alive in a terminal, and one conversation is never run in two places.
-    return sent.error ? sendJson(res, /終端機/.test(sent.error) ? 409 : 404, { error: sent.error }) : sendJson(res, 202, { id: sent.id, conv: sent.conv });
+    return sent.error ? sendJson(res, sent.nothing || /終端機/.test(sent.error) ? 409 : 404, { error: sent.error }) : sendJson(res, 202, { id: sent.id, conv: sent.conv });
+  }
+
+  /** The key that asks the other models: about what stands in the line, or about Claude's last answer. Claude is not asked. */
+  function askOthers(res, body) {
+    const draft = body.text === undefined ? '' : body.text;
+    if (!isConvId(body.id) || typeof draft !== 'string' || draft.length > MAX_DRAFT) return sendJson(res, 400, { error: '問法不對' });
+    const asked = workspace.askOthers(body.id, draft);
+    return asked.error ? sendJson(res, 409, { error: asked.error }) : sendJson(res, 200, { ok: true });
   }
 
   /** A sentence that never arrived (the list and the tile show which) is said again: the same bubble. */
@@ -305,6 +314,7 @@ function create(opts) {
     const kept = typed.handle('POST', pathname, body);
     if (kept) return sendJson(res, kept.status, kept.json);
     if (pathname === '/api/resend') return resend(res, body);
+    if (pathname === '/api/others') return askOthers(res, body);
     if (pathname === '/api/new') return newTile(res, body);
     if (pathname === '/api/open') return onTarget(res, body, workspace.open);
     if (pathname === '/api/fork') return begin(res, body, true);

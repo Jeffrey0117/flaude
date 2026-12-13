@@ -37,8 +37,9 @@ The same demo runs live on [the website](https://jeffrey0117.github.io/flaude/en
    conclusion into your project. Not the whole conversation.
 4. **Long conversations renew themselves.** When a conversation gets heavy, Flaude has Claude write a baton
    and carries on in a fresh one. Nothing breaks on screen; you see the number at the top drop.
-5. **ChatGPT and Gemini answer alongside.** If you have the `codex` or `agy` CLI installed, the same sentence
-   gets three answers, each on its own login, the other two read-only.
+5. **ChatGPT and Gemini, when you want a second view.** If you have the `codex` or `agy` CLI installed, Alt+I
+   asks them what they think of what you are about to say, or of Claude's last answer; Alt+C carries what
+   they said to Claude. Enter asks Claude only. Each on its own login, the other two read-only.
 6. **Good enough to leave open all day.** Replies set like an article, pasted images, rendered math,
    12 palettes in light and dark, and the keyboard for everything.
 
@@ -92,6 +93,8 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+] / Alt+[ | next / previous workspace that holds something |
 | Alt+L | this workspace's layout: tiling / left to right |
 | Alt+D | columns to a screen when left to right: 1, 2, 3 |
+| Alt+I | ask codex and agy for their view: of what is typed in the line, or of Claude's last answer |
+| Alt+C | carry what they said to Claude with the next sentence (Enter with nothing typed sends just that) |
 | Alt+O | fold / unfold the codex and agy columns |
 | Alt+T | the theme menu: pass over a theme and the whole page shows it, Enter keeps it, Esc puts back what was there |
 | Alt+P | next wallpaper of this theme (Shift: back to the one the theme draws) |
@@ -180,7 +183,8 @@ quota you use in the terminal.
 
 **Does it send my code anywhere?** Flaude itself listens on `127.0.0.1` only and makes no network requests of its own. It
 starts your own Claude Code, so what leaves your machine is what Claude Code itself sends. If `codex` or `agy`
-is installed, each sentence (with the last few turns) is also given to them through their own CLIs.
+is installed, they are given the last exchange (and what is typed in the line) through their own CLIs, only
+when you ask them with Alt+I.
 
 **Can I expose the port to other machines?** Do not. The Claude it starts can run commands on your machine,
 in `auto` permission mode, and there is no login in front of it.

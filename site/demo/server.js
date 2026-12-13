@@ -113,7 +113,7 @@
     const wrong = firstBad(http.checkTarget(body, 'conv'), http.checkSend(body, others.names()));
     if (wrong) return bad(400, wrong.error);
     const sent = await workspace.send(body.conv, { ...http.checkSend(body, others.names()).value, images: [] });
-    return sent.error ? bad(404, sent.error) : { status: 202, data: { id: sent.id, conv: sent.conv } };
+    return sent.error ? bad(sent.nothing ? 409 : 404, sent.error) : { status: 202, data: { id: sent.id, conv: sent.conv } };
   }
 
   /** From the list: a conversation begun with its first sentence and no tile, or a fork asked its first thing. */
@@ -130,6 +130,7 @@
     '/api/send': send,
     // What was typed is kept by the page itself here: there is no data folder.
     '/api/typed': async () => ok({ ok: true }),
+    '/api/others': async (body) => { const asked = workspace.askOthers(body.id, typeof body.text === 'string' ? body.text : ''); return asked.error ? bad(409, asked.error) : ok({ ok: true }); },
     '/api/new': async (body) => ok({ id: workspace.newTile(typeof body.cwd === 'string' && body.cwd.trim() ? { cwd: body.cwd.trim() } : { work: body.work === true }) }),
     '/api/open': (body) => onTarget(body, workspace.open),
     '/api/fork': (body) => (body.text === undefined ? onTarget(body, workspace.fork) : begin(body, true)),

@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   // The arrows only, as in Omarchy: there Super+L is the layout and Super+J the split, not directions.
   const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork', KeyJ: 'day' };
+  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork', KeyJ: 'day', KeyI: 'others', KeyC: 'bring' };
   // Omarchy steps through workspaces with Super+Tab; Alt+Tab is Windows' own, so the brackets stand in.
   const STEP = { BracketRight: 1, BracketLeft: -1 };
 
@@ -72,6 +72,11 @@
       { keys: 'Ctrl+V', does: '貼上圖片，會變成 [圖1]' },
       { keys: '↑ ↓', does: '叫回打過的字，一次往回一句；↓ 回到正在打的（清單和今天裡是 Ctrl+↑ ↓）' },
       { keys: 'Esc', does: '停下 Claude，或取消引用' },
+    ] },
+    { title: '問其他模型', rows: [
+      { keys: 'Enter', does: '只問 Claude；旁邊的 codex、agy（有裝才有）不會動' },
+      { keys: 'Alt+I', does: '問旁邊兩家的看法：輸入列有字就看「我正要這樣說」，沒字就看 Claude 上一個回答。字留在輸入列' },
+      { keys: 'Alt+C', does: '把它們的看法帶給 Claude：跟下一句一起送，不打字直接 Enter 也可以；再按一次取消' },
     ] },
     { title: 'Claude 問你的時候', rows: [
       { keys: '1 2 3', does: '按數字回答：允許、不允許，或選一個選項' },

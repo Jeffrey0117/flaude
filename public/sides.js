@@ -1,7 +1,8 @@
 /**
- * The columns beside the tiles: what codex and agy answered to the focused tile's last sentence.
- * One set of columns for the whole page; they follow the focus. Alt+O folds them away, and the foot
- * of the page still says how each one is doing.
+ * The columns beside the tiles: what codex and agy think, when they are asked (Alt+I) about what is
+ * about to be said in the focused tile or about Claude's last answer there. Enter never asks them.
+ * Alt+C carries what they said to Claude. One set of columns for the whole page; they follow the
+ * focus. Alt+O folds them away, and the foot of the page still says how each one is doing.
  *
  * A column with no answer to show says in one line what the model is doing: in line, answering (with
  * the seconds), out of quota until when, or that it did not answer this time. That is the model's
@@ -10,7 +11,9 @@
 (function (root) {
   const { createList } = root.FlaudeView;
   const { escapeHtml } = root.FlaudeMd;
-  const STATUS = { waiting: '排隊', running: '回答中', none: '沒回答', resting: '休息中' };
+  const STATUS = { waiting: '排隊', running: '回答中', none: '沒回答', resting: '休息中', done: 'Alt+C 帶給 Claude' };
+  // A column nobody has asked is quiet: one line that names the key.
+  const ASK_HINT = 'Alt+I 問它的看法';
   const SHUT_KEY = 'flaude.sides.shut';
   const TICK_MS = 1000;
   const blank = (name) => ({ name, status: 'idle', text: '', why: '', note: '', since: 0 });
@@ -43,6 +46,7 @@
     function stateHtml(name, col) {
       if (col.status === 'running') return `<span class="spin"></span> ${escapeHtml(name)} 正在回答… <span class="secs">${seconds(col)}</span>`;
       if (col.status === 'waiting') return `<span class="spin"></span> ${escapeHtml(name)} 排隊中，一次只跑一個 <span class="secs">${seconds(col)}</span>`;
+      if (col.status === 'idle') return escapeHtml(ASK_HINT);
       const note = escapeHtml(col.note || `${name} 這次沒回答`);
       return col.why ? `<details title="${escapeHtml(col.why)}"><summary>${note}</summary><pre>${escapeHtml(col.why)}</pre></details>` : note;
     }
@@ -52,7 +56,7 @@
       if (!panel) return;
       const col = column(name);
       const state = panel.el.querySelector('.state');
-      const quiet = col.status === 'none' || col.status === 'resting';
+      const quiet = col.status === 'none' || col.status === 'resting' || col.status === 'idle';
       panel.el.querySelector('.st').textContent = STATUS[col.status] || '';
       panel.el.classList.toggle('busy', isBusy(col));
       state.hidden = !isBusy(col) && !quiet;
@@ -73,8 +77,7 @@
     }
 
     function draw() {
-      // Nothing asked of them for this tile yet: no empty frames standing beside it.
-      holder.hidden = shut || !names.some((name) => column(name).status !== 'idle');
+      holder.hidden = shut || names.length === 0;
       names.forEach(drawOne);
       drawBadge();
       const busy = names.some((name) => isBusy(column(name)));
@@ -125,6 +128,11 @@
 
     return {
       setModels, onColumn, toggle,
+      names: () => names,
+      /** The models whose view of this conversation is there to be carried. */
+      done: (id) => names.filter((name) => { const col = (columns[id] && columns[id][name]) || blank(name); return col.status === 'done' && Boolean(col.text); }),
+      /** Asked just now: the columns are brought out if they were folded. */
+      show: () => { if (shut) toggle(); },
       setAll: (all) => { columns = { ...columns, ...all }; draw(); },
       setConv: (id) => { conv = id; draw(); },
     };

@@ -209,6 +209,14 @@
     inbox(counts) { showInbox(counts); watchFleet(counts); },
   };
 
+  // A file a model pointed at: a click copies its path. It is never opened from here.
+  document.addEventListener('click', (event) => {
+    const file = event.target.closest ? event.target.closest('.fl') : null;
+    if (!file) return;
+    const path = file.dataset.path || '';
+    navigator.clipboard.writeText(path).then(() => help.setNotice(`已複製路徑：${path}`, true), () => help.setNotice(path, true));
+  });
+
   function connect() {
     const source = new EventSource('/events');
     Object.keys(handlers).forEach((type) => {
@@ -247,6 +255,24 @@
   const sheetUp = () => list.isOpen() || help.isOpen() || type.isOpen() || pick.isOpen() || menu.isOpen() || day.isOpen();
 
   /** What an Alt key asks for. The list closes first when the key is about the tiles. */
+  /** Alt+I: the other models are asked what they think: of what stands in the line, or of Claude's last answer. Claude is not asked. */
+  function askOthers() {
+    const tile = tiles.focused();
+    if (!tile) return;
+    if (sides.names().length === 0) { help.setNotice('這台電腦沒有裝 codex 或 agy，沒有別的模型可以問'); return; }
+    run('/api/others', { id: tile.id, text: tile.draft().text }).then((ok) => { if (ok) { sides.show(); did('others'); } });
+  }
+
+  /** Alt+C: what they said goes to Claude with the next sentence; pressed again, it does not. */
+  function bring() {
+    const tile = tiles.focused();
+    if (!tile) return;
+    if (tile.carrying()) { tile.setCarry(null); return; }
+    const names = sides.done(tile.id);
+    if (names.length === 0) { help.setNotice('旁邊還沒有看法可以帶：先按 Alt+I 問它們'); return; }
+    tile.setCarry(names);
+  }
+
   function perform(action) {
     if (pick.isOpen() || menu.isOpen()) return;
     if (action.name === 'day') { if (!list.isOpen()) { help.close(); type.close(); day.toggle(); } return; }
@@ -274,6 +300,8 @@
     else if (action.name === 'layout') tiles.toggleLayout();
     else if (action.name === 'cols') tiles.cycleCols();
     else if (action.name === 'sides') sides.toggle();
+    else if (action.name === 'others') askOthers();
+    else if (action.name === 'bring') bring();
   }
 
   function onKey(event) {

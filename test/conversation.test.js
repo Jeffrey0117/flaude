@@ -59,8 +59,7 @@ test('a sentence goes to claude, the streamed reply becomes one item, baggage an
   assert.deepEqual(t.items().map((it) => [it.kind, it.text]), [['user', '嗨'], ['text', '你好']]);
   assert.equal(t.items()[1].first, true);
   assert.ok(t.events.some((e) => e.type === 'item' && e.data.kind === 'text'));
-  assert.equal(t.asked.length, 1);
-  assert.equal(t.asked[0].sentence, '嗨');
+  assert.deepEqual(t.asked, [], 'Enter asks Claude only; the others are asked with their own key');
 });
 
 test('replying to a block puts the quote first', () => {
@@ -113,8 +112,8 @@ test('relay: over the threshold the baton is written, saved, handed to a new con
   assert.deepEqual(kinds.slice(0, 2), [['user', 0, '很長的對話'], ['text', 0, '答案']]);
   assert.ok(kinds.some(([kind, , text]) => kind === 'line' && text === '已接力 · 行李 31 萬 → 9 萬'));
   assert.equal(t.items().some((it) => it.text === baton || it.text === '收到'), false, 'the baton rounds are not shown');
-  t.conv.submit({ text: '下一句' });
-  assert.equal(t.asked[t.asked.length - 1].baton, baton, 'codex / agy get the latest baton');
+  t.conv.askOthers('下一句');
+  assert.ok(t.asked[t.asked.length - 1].prompt.includes(baton), 'codex / agy get the latest baton');
 });
 
 test('relay does not start in the middle of a round or below the threshold', () => {
@@ -285,8 +284,8 @@ test('codex / agy only see talk from the current folder or conversation era', ()
   t.conv.submit({ text: '專案 A 的祕密' });
   t.claude.reply(t.claude.procs[0], 'A 的回答', 5000);
   t.conv.setCwd('C:\\other');
-  t.conv.submit({ text: '專案 B 的問題' });
-  assert.deepEqual(t.asked[1].recent, []);
+  t.conv.askOthers('專案 B 的問題');
+  assert.equal(/專案 A|A 的回答/.test(t.asked[0].prompt), false);
 });
 
 test('a failing save does not stop the queue', () => {

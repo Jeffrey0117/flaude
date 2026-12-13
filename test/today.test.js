@@ -95,7 +95,11 @@ test('today: handing a line out starts a conversation in the background that own
   assert.equal((await t.today.hand('l-9', {})).error, '找不到這一條');
   await t.ws.send('c-d1', { text: '在格子裡說一句' });
   await t.tick();
-  assert.equal(t.asked.length, 1, 'one that is open as a tile still gets its second opinions');
+  assert.equal(t.asked.length, 0, 'a sentence asks Claude only');
+  assert.deepEqual(t.ws.askOthers('c-d1', '這樣說對嗎'), { ok: true });
+  await t.tick();
+  assert.equal(t.asked.length, 1, 'one that is open as a tile gets its second opinions when they are asked for');
+  assert.equal(t.ws.askOthers('c-d2', 'x').error, '這場對話沒有開著');
 });
 
 test('today: a look-up handed to a side model is asked of that one alone, and its answer is kept with the line', async () => {

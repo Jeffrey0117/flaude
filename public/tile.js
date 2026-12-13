@@ -24,6 +24,7 @@
     + '<div class="pulse" role="status" hidden><span class="spin"></span> <span class="pw"></span> <span class="secs"></span></div></div></div>'
     + '<div class="box"><div class="col">'
     + '<div class="quote" hidden><span class="qt"></span><button class="qd" type="button" title="Esc">不回這句</button></div>'
+    + '<div class="carry" hidden><span class="ct"></span><button class="cd" type="button" title="Esc">不帶了</button></div>'
     + '<div class="pics" hidden></div>'
     + '<div class="line"><span class="prompt">&gt;</span><textarea rows="1" aria-label="訊息" placeholder="說點什麼"></textarea></div>'
     + '</div></div></div>'
@@ -74,6 +75,8 @@
     let order = [];
     let pics = [];
     let quote = null;
+    // Whose views (the other models') go to Claude with the next sentence; null when none do.
+    let carrying = null;
     let sending = false;
     let dirty = {};
     let frame = 0;
@@ -208,6 +211,14 @@
       if (quote && !quiet) input.focus();
     }
 
+    /** Alt+C: what the other models said beside this tile goes with the next sentence; Enter sends, even with nothing typed. */
+    function setCarry(names) {
+      carrying = names && names.length ? names.slice() : null;
+      q('.carry').hidden = !carrying;
+      q('.ct').textContent = carrying ? `帶 ${carrying.join('、')} 的看法給 Claude　Enter 送出，也可以先加一句` : '';
+      if (carrying) input.focus();
+    }
+
     function drawPics() {
       const holder = q('.pics');
       holder.hidden = pics.length === 0;
@@ -303,15 +314,16 @@
 
     async function send() {
       const typed = input.value;
-      if (!typed.trim() && !sending && pics.length === 0 && lostSentence()) { sayAgain(lostSentence()); return; }
-      if (!typed.trim() || sending) return;
+      if (!typed.trim() && !carrying && !sending && pics.length === 0 && lostSentence()) { sayAgain(lostSentence()); return; }
+      if ((!typed.trim() && !carrying) || sending) return;
       const { text, used } = outgoing(typed);
       if (used.some((pic) => !pic.data)) { onNotice('圖片還在讀，再按一次 Enter'); return; }
       // Remembered before anything is sent: whatever becomes of it, the up arrow has it.
-      recall.record(typed);
+      if (typed.trim()) recall.record(typed);
       if (used.length) sentPics = sentPics.filter((one) => one.typed !== typed.trim()).concat({ typed: typed.trim(), pics: used.map(({ n, type, data }) => ({ n, type, data })) }).slice(-SENT_PICS);
       const heldQuote = quote;
-      const body = { conv: id, text, ...(heldQuote ? { quote: heldQuote.text, source: heldQuote.source } : {}),
+      const heldCarry = carrying;
+      const body = { conv: id, text, ...(heldCarry ? { carry: true } : {}), ...(heldQuote ? { quote: heldQuote.text, source: heldQuote.source } : {}),
         ...(used.length ? { images: used.map(({ type, data }) => ({ type, data })) } : {}) };
       // Clear right away so a second Enter cannot send the same sentence twice.
       sending = true;
@@ -320,6 +332,7 @@
       pics = [];
       drawPics();
       setQuote(null);
+      setCarry(null);
       fit();
       try {
         await post('/api/send', body);
@@ -329,7 +342,7 @@
       } catch (err) {
         onNotice(err.message);
         // Put back what was typed, unless something new has been typed meanwhile.
-        if (!input.value) { input.value = typed; pics = heldPics; drawPics(); setQuote(heldQuote); fit(); }
+        if (!input.value) { input.value = typed; pics = heldPics; drawPics(); setQuote(heldQuote); setCarry(heldCarry); fit(); }
       }
       sending = false;
     }
@@ -349,6 +362,7 @@
     function escape() {
       if (work.escape()) return;
       if (quote) { setQuote(null); return; }
+      if (carrying) { setCarry(null); return; }
       if (summary && summary.mode === 'chat') post('/api/stop', { id }).catch((err) => onNotice(err.message));
     }
 
@@ -372,6 +386,7 @@
       }
       if (event.target.closest('.ub')) { post('/api/read', { id }).catch((err) => onNotice(err.message)); input.focus(); }
       if (event.target.closest('.qd')) { setQuote(null); input.focus(); }
+      if (event.target.closest('.cd')) { setCarry(null); input.focus(); }
       if (event.target.closest('.wx')) { onDismiss(); input.focus(); }
     }
 
@@ -403,7 +418,7 @@
     el.addEventListener('error', (event) => { if (event.target.tagName === 'IMG') event.target.hidden = true; }, true);
 
     return {
-      el, id, setSummary, setItems, onItem, onDelta, setQuote, escape, setRect,
+      el, id, setSummary, setItems, onItem, onDelta, setQuote, setCarry, carrying: () => carrying, escape, setRect,
       setSetup: (status) => { setup = status; drawHello(); },
       setWelcome: (next) => { welcome = next; drawHello(); },
       setPlace: (place) => { q('.pl').textContent = place; },

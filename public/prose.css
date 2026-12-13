@@ -152,3 +152,5 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .msg.toolrow.asked { display: none; }
 .ask .aq b { flex: none; }
 .ask .cut { margin: 0 0 .5em; color: var(--red); font-weight: 600; }
+/* A link to a file on this machine: its name; the path is on hover and a click copies it. */
+.fl { border-bottom: 1px dotted var(--dim); cursor: copy; }

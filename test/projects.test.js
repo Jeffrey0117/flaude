@@ -84,7 +84,7 @@ test('picker: nothing typed shows every project; typing narrows by name or folde
 
 test('welcome: each thing ticks off when it is done, and the list is gone for good once all are, or when dismissed', () => {
   const start = welcome.read('');
-  assert.deepEqual(welcome.STEPS.map((step) => step.id), ['say', 'tile', 'list', 'work', 'palette']);
+  assert.deepEqual(welcome.STEPS.map((step) => step.id), ['say', 'tile', 'list', 'work', 'others', 'palette']);
   assert.equal(welcome.showing(start), true);
   const one = welcome.did(start, 'say');
   assert.deepEqual([one.done.say, start.done.say, welcome.showing(one)], [true, undefined, true]);
@@ -92,6 +92,10 @@ test('welcome: each thing ticks off when it is done, and the list is gone for go
   assert.equal(welcome.did(one, 'nope'), one);
   const all = welcome.STEPS.reduce((state, step) => welcome.did(state, step.id), start);
   assert.equal(welcome.showing(all), false);
+  // Asking the other models needs them installed: the list is done without it.
+  const without = welcome.STEPS.filter((step) => step.id !== 'others').reduce((state, step) => welcome.did(state, step.id), start);
+  assert.equal(welcome.showing(without), false);
+  assert.equal(welcome.did(start, 'others').done.others, true);
   assert.equal(welcome.showing(welcome.read(JSON.stringify(all))), false, 'remembered');
   assert.equal(welcome.showing(welcome.dismiss(one)), false);
   assert.deepEqual(welcome.read('not json'), start);
@@ -102,10 +106,12 @@ test('welcome: each thing ticks off when it is done, and the list is gone for go
 test('keys: Alt+G takes a chat to work; the sheet is grouped by what one wants to do, in plain words', () => {
   assert.deepEqual(actionOf(key('KeyG', { altKey: true })), { name: 'carry' });
   assert.deepEqual(actionOf(key('Enter', { altKey: true, shiftKey: true })), { name: 'work' });
-  assert.deepEqual(KEY_GROUPS.map((group) => group.title), ['今天', '說話', 'Claude 問你的時候', '格子', '工作區', '做事', '外觀']);
+  assert.deepEqual(KEY_GROUPS.map((group) => group.title), ['今天', '說話', '問其他模型', 'Claude 問你的時候', '格子', '工作區', '做事', '外觀']);
+  assert.deepEqual(actionOf(key('KeyI', { altKey: true })), { name: 'others' });
+  assert.deepEqual(actionOf(key('KeyC', { altKey: true })), { name: 'bring' });
   assert.deepEqual(KEYS, KEY_GROUPS.flatMap((group) => group.rows));
-  assert.ok(KEY_GROUPS[5].rows.some((row) => row.keys === 'Alt+G'));
-  assert.ok(KEY_GROUPS[5].rows.some((row) => row.keys === 'Alt+Shift+Enter' && row.does.includes('專案')));
+  assert.ok(KEY_GROUPS[6].rows.some((row) => row.keys === 'Alt+G'));
+  assert.ok(KEY_GROUPS[6].rows.some((row) => row.keys === 'Alt+Shift+Enter' && row.does.includes('專案')));
   const words = KEYS.concat(HINTS.map(([keys, does]) => ({ keys, does }))).map((row) => row.does).join(' ');
   assert.equal(/session|token|cwd|relay|skill/i.test(words), false);
 });

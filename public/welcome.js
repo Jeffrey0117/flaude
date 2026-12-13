@@ -12,6 +12,8 @@
     { id: 'tile', does: '再開一格，同時聊第二件事', keys: 'Alt+Enter' },
     { id: 'list', does: '打開清單，看所有對話', keys: 'Alt+U' },
     { id: 'work', does: '到一個專案裡動手做事', keys: 'Alt+Shift+Enter' },
+    // Only where codex or agy is installed: the list is done without it.
+    { id: 'others', does: '問旁邊的 codex、agy 怎麼看（有裝才有）', keys: 'Alt+I，再按 Alt+C 帶給 Claude', extra: true },
     { id: 'palette', does: '換個配色', keys: 'Alt+T' },
   ];
   const START = { done: {}, off: false };
@@ -29,7 +31,7 @@
   function did(state, id) {
     if (!isStep(id) || state.done[id]) return state;
     const done = { ...state.done, [id]: true };
-    return { done, off: state.off || STEPS.every((step) => done[step.id]) };
+    return { done, off: state.off || STEPS.every((step) => step.extra || done[step.id]) };
   }
 
   const dismiss = (state) => ({ ...state, off: true });

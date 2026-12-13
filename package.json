@@ -32,6 +32,7 @@
     "bin",
     "lib",
     "public",
+    "themes",
     "README.md",
     "README.zh-TW.md",
     "LICENSE"

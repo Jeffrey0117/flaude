@@ -1,0 +1,22 @@
+# flexoki-light: a Flaude theme. The format is docs/themes.md; the first block is Omarchy's own names.
+mode = "light"
+
+background = "#fffcf0"
+foreground = "#100f0f"
+accent = "#205ea6"
+red = "#af3029"
+yellow = "#ad8301"
+green = "#66800b"
+
+# Flaude's own, each optional: worked out from the colours above when left out.
+desk = "#f0eee1"
+soft = "#f2f0e5"
+line = "#d5d3c8"
+faint = "#b7b5ac"
+mid = "#403e3c"
+dim = "#6f6e69"
+ask = "#a02f6f"
+tile_saturation = 62
+tile_lightness = 38
+
+wallpaper = "contour"

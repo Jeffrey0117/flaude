@@ -80,7 +80,8 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+L | this workspace's layout: tiling / left to right |
 | Alt+D | columns to a screen when left to right: 1, 2, 3 |
 | Alt+O | fold / unfold the codex and agy columns |
-| Alt+T | next palette (Shift goes back) |
+| Alt+T | the theme menu: pass over a theme and the whole page shows it, Enter keeps it, Esc puts back what was there |
+| Alt+P | next wallpaper of this theme (Shift: back to the one the theme draws) |
 | Alt+Y | typeface and size |
 | Enter / Shift+Enter | send (also while Claude is answering: it queues) / new line |
 | ↑ in an empty line | bring back the last sentence |
@@ -88,6 +89,19 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Esc | drop the quote; with none, stop Claude |
 
 The interface is in Traditional Chinese for now. Claude answers in the language you write in.
+
+## Make it yours
+
+As in Omarchy, the look is folders and small files you can add to, in Flaude's data folder (`~/.flaude`):
+
+- **A theme is a folder** with a `colors.toml`. Flaude comes with twelve; add your own, or copy one from
+  the theme menu (Alt+T) and edit it. An Omarchy theme folder works as it is.
+- **Wallpapers belong to a theme.** Each theme draws its own from its colours; paste or drop a picture
+  onto an empty workspace to add one, Alt+P to step through them.
+- **The bar is a list of items** in `bar.json`: reorder them, leave one out, or add one of your own with
+  a few lines of script.
+
+The format, with complete examples, is one page: [docs/themes.md](docs/themes.md).
 
 ## How it works
 

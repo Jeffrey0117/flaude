@@ -121,6 +121,8 @@
       if (wrong) return bad(400, wrong.error);
       return workspace.moveTile(body.id, body.n) ? ok({ ok: true }) : bad(404, '這場對話沒有開著');
     },
+    '/api/wallpaper': async () => bad(400, '示範站沒有地方放自己的桌布，裝起來就可以'),
+    '/api/theme/copy': async () => bad(400, '示範站沒有地方放自己的配色，裝起來就可以'),
     '/api/handoff': async (body) => {
       if (!http.isConvId(body.id) || typeof body.cwd !== 'string' || !body.cwd.trim()) return bad(400, '沒有資料夾');
       const made = await workspace.handoff(body.id, body.cwd.trim());
@@ -133,6 +135,9 @@
     '/api/list': async () => ok(await workspace.list()),
     '/api/peek': async (params) => ok(await workspace.peek(params.get('id') || '')),
     '/api/projects': async () => ok({ projects: seed.projects }),
+    // The themes Flaude comes with (site/build.js writes the list); a person's own need a data folder.
+    '/api/themes': async () => ok(realFetch ? await (await realFetch('themes.json')).json() : { themes: [], skipped: [] }),
+    '/api/bar': async () => ok({ left: ['workspaces'], center: ['clock'], right: ['models', 'theme'], scripts: [], note: '' }),
   };
 
   async function answer(url, options = {}) {

@@ -1,0 +1,22 @@
+# everforest-light: a Flaude theme. The format is docs/themes.md; the first block is Omarchy's own names.
+mode = "light"
+
+background = "#fdf6e3"
+foreground = "#4f5b62"
+accent = "#6c8b00"
+red = "#e03c3a"
+yellow = "#b98900"
+green = "#6c8b00"
+
+# Flaude's own, each optional: worked out from the colours above when left out.
+desk = "#efebd4"
+soft = "#f4f0d9"
+line = "#ddd8be"
+faint = "#bdc3af"
+mid = "#5c6a72"
+dim = "#829181"
+ask = "#d6621a"
+tile_saturation = 50
+tile_lightness = 40
+
+wallpaper = "meadow"

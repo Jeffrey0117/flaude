@@ -58,6 +58,8 @@ test('site build: both languages, the live demo and its files, and nothing that 
   const demo = read('demo', 'index.html');
   assert.ok(demo.indexOf('core.js') < demo.indexOf('server.js') && demo.indexOf('server.js') < demo.indexOf('client.js'));
   assert.match(read('site.css'), /prefers-color-scheme: light/);
+  assert.match(read('demo', 'themes.css'), /\[data-theme="rose-pine-dawn"\]/);
+  assert.equal(JSON.parse(read('demo', 'themes.json')).themes.length, 12);
 });
 
 /** The demo's own files run as the page runs them, with a browser's globals stood in. */

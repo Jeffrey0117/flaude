@@ -77,7 +77,7 @@ test('keys: Alt stands in for Super, matched by the physical key', () => {
   assert.deepEqual(actionOf(key('KeyK', { ctrlKey: true })), { name: 'list' });
   assert.deepEqual(actionOf(key('KeyM', { altKey: true })), { name: 'full' });
   assert.deepEqual(actionOf(key('KeyO', { altKey: true })), { name: 'sides' });
-  assert.deepEqual(actionOf(key('KeyT', { altKey: true })), { name: 'palette', back: false });
+  assert.deepEqual(actionOf(key('KeyT', { altKey: true })), { name: 'themes' });
   assert.deepEqual(actionOf(key('KeyT', { altKey: true, shiftKey: true })), { name: 'palette', back: true });
   assert.deepEqual(actionOf(key('Slash', { altKey: true })), { name: 'keys' });
   assert.deepEqual(actionOf(key('Digit3', { altKey: true })), { name: 'space', n: 3 });

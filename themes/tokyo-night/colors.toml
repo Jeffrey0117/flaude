@@ -1,0 +1,22 @@
+# tokyo-night: a Flaude theme. The format is docs/themes.md; the first block is Omarchy's own names.
+mode = "dark"
+
+background = "#1a1b26"
+foreground = "#c0caf5"
+accent = "#7aa2f7"
+red = "#f7768e"
+yellow = "#e0af68"
+green = "#9ece6a"
+
+# Flaude's own, each optional: worked out from the colours above when left out.
+desk = "#13141c"
+soft = "#24283b"
+line = "#2f3449"
+faint = "#4a5173"
+mid = "#a9b1d6"
+dim = "#7982a9"
+ask = "#bb9af7"
+tile_saturation = 72
+tile_lightness = 70
+
+wallpaper = "skyline"

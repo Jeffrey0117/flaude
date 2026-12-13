@@ -10,8 +10,8 @@
 (function (root) {
   const { arrange, firstFor, neighbour, swapped, placeOf } = root.FlaudeLayout;
   const { at, allTiles, step, bar: barOf, modeOf, withMode, nextLayout, nextCols } = root.FlaudeSpaces;
-  const { escapeHtml } = root.FlaudeMd;
-  const GAP = 10;
+  // Wide enough that the wallpaper is seen between the tiles.
+  const GAP = 12;
   const AWAY = { x: 0, y: 0, w: 0, h: 0, hidden: true };
 
   /**
@@ -20,10 +20,7 @@
   function create(doc, { post, onNotice, onFocus, onDid, onDismiss }) {
     const holder = doc.getElementById('tiles');
     const bar = doc.getElementById('spaces');
-    const vacant = doc.createElement('div');
-    vacant.id = 'vacant';
-    vacant.hidden = true;
-    holder.appendChild(vacant);
+    const vacant = doc.getElementById('vacant');
     let tiles = {};
     let spaces = {};
     let modes = {};
@@ -76,7 +73,6 @@
       });
       Object.keys(tiles).filter((id) => !order.includes(id)).forEach((id) => { tiles[id].setRect(AWAY); tiles[id].setFocused(false); });
       vacant.hidden = order.length > 0;
-      if (order.length === 0) vacant.innerHTML = `<p class="lead">工作區 ${escapeHtml(String(space))} 是空的。</p><p><kbd>Alt+Enter</kbd> 開一個聊天，<kbd>Alt+U</kbd> 從清單拿一場過來。</p>`;
       drawBar();
     }
 

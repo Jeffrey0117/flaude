@@ -1,0 +1,22 @@
+# nord: a Flaude theme. The format is docs/themes.md; the first block is Omarchy's own names.
+mode = "dark"
+
+background = "#2e3440"
+foreground = "#e5e9f0"
+accent = "#88c0d0"
+red = "#d08770"
+yellow = "#ebcb8b"
+green = "#a3be8c"
+
+# Flaude's own, each optional: worked out from the colours above when left out.
+desk = "#242933"
+soft = "#353c4a"
+line = "#434c5e"
+faint = "#56607a"
+mid = "#d8dee9"
+dim = "#9aa5ba"
+ask = "#b48ead"
+tile_saturation = 45
+tile_lightness = 70
+
+wallpaper = "peaks"

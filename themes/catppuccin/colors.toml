@@ -1,0 +1,22 @@
+# catppuccin: a Flaude theme. The format is docs/themes.md; the first block is Omarchy's own names.
+mode = "dark"
+
+background = "#1e1e2e"
+foreground = "#cdd6f4"
+accent = "#89b4fa"
+red = "#f38ba8"
+yellow = "#f9e2af"
+green = "#a6e3a1"
+
+# Flaude's own, each optional: worked out from the colours above when left out.
+desk = "#11111b"
+soft = "#2a2b3d"
+line = "#353748"
+faint = "#585b70"
+mid = "#bac2de"
+dim = "#9399b2"
+ask = "#f5c2e7"
+tile_saturation = 72
+tile_lightness = 74
+
+wallpaper = "drift"

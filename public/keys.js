@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   // The arrows only, as in Omarchy: there Super+L is the layout and Super+J the split, not directions.
   const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-  const PLAIN = { KeyW: 'close', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry' };
+  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry' };
   // Omarchy steps through workspaces with Super+Tab; Alt+Tab is Windows' own, so the brackets stand in.
   const STEP = { BracketRight: 1, BracketLeft: -1 };
 
@@ -23,7 +23,9 @@
     const { code, shiftKey } = event;
     if (DIRS[code]) return { name: shiftKey ? 'swap' : 'focus', dir: DIRS[code] };
     if (code === 'Enter' || code === 'NumpadEnter') return { name: shiftKey ? 'work' : 'new' };
-    if (code === 'KeyT') return { name: 'palette', back: Boolean(shiftKey) };
+    // With Shift, as it was before there was a menu: straight to the palette before this one.
+    if (code === 'KeyT' && shiftKey) return { name: 'palette', back: true };
+    if (code === 'KeyP') return { name: 'wall', own: Boolean(shiftKey) };
     if (/^Digit[1-9]$/.test(code)) return { name: shiftKey ? 'send' : 'space', n: Number(code.slice(5)) };
     if (shiftKey) return null;
     if (STEP[code]) return { name: 'step', dir: STEP[code] };
@@ -66,7 +68,8 @@
       { keys: 'Alt+G', does: '帶去做事：把這場聊天的結論帶到專案裡動手，聊天留著' },
     ] },
     { title: '外觀', rows: [
-      { keys: 'Alt+T', does: '換配色（加 Shift 往回）' },
+      { keys: 'Alt+T', does: '配色選單：邊選邊看，Enter 就用，Esc 還原' },
+      { keys: 'Alt+P', does: '換這個配色的下一張桌布（加 Shift 回到它自己畫的）' },
       { keys: 'Alt+Y', does: '字體：用看的選字體和大小' },
       { keys: 'Alt+O', does: '收起 / 打開旁邊的 codex、agy' },
       { keys: '?', does: '這張按鍵表（打字中用 Alt+/）' },

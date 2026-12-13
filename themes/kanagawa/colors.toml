@@ -1,0 +1,22 @@
+# kanagawa: a Flaude theme. The format is docs/themes.md; the first block is Omarchy's own names.
+mode = "dark"
+
+background = "#1f1f28"
+foreground = "#dcd7ba"
+accent = "#7e9cd8"
+red = "#e46876"
+yellow = "#e6c384"
+green = "#98bb6c"
+
+# Flaude's own, each optional: worked out from the colours above when left out.
+desk = "#16161d"
+soft = "#272732"
+line = "#33334a"
+faint = "#54546d"
+mid = "#c8c093"
+dim = "#9a9684"
+ask = "#a48fc7"
+tile_saturation = 50
+tile_lightness = 68
+
+wallpaper = "waves"

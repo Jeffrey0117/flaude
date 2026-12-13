@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const { render } = require('./page');
 const { PALETTES } = require('../public/palette.js');
+const { createThemes } = require('../lib/themes');
 
 const ROOT = path.join(__dirname, '..');
 const REPO = 'https://github.com/Jeffrey0117/flaude';
@@ -79,6 +80,11 @@ function build({ out }) {
   fs.writeFileSync(path.join(demo, 'fonts.css'), fs.readFileSync(path.join(ROOT, 'public', 'fonts.css'), 'utf8').replace(/url\(\//g, 'url('));
   fs.writeFileSync(path.join(demo, 'core.js'), bundleCore());
   ['seed.js', 'server.js'].forEach((file) => fs.copyFileSync(path.join(__dirname, 'demo', file), path.join(demo, file)));
+  // The themes Flaude comes with, as the server would give them: the stylesheet, and the list for the menu.
+  const builtIn = createThemes({ builtinDir: path.join(ROOT, 'themes'), dataDir: path.join(out, '.none') });
+  const themes = builtIn.css();
+  fs.writeFileSync(path.join(demo, 'themes.css'), themes);
+  fs.writeFileSync(path.join(demo, 'themes.json'), JSON.stringify(builtIn.list()));
 
   const shared = { repo: REPO, command: COMMAND, palettes: PALETTES.map((palette) => palette.name) };
   const text = (lang) => JSON.parse(fs.readFileSync(path.join(__dirname, 'text', `${lang}.json`), 'utf8'));
@@ -86,7 +92,6 @@ function build({ out }) {
   fs.mkdirSync(path.join(out, 'en'), { recursive: true });
   fs.writeFileSync(path.join(out, 'en', 'index.html'), render(text('en'), { ...shared, base: '../', otherHref: '../', demoLang: 'en' }));
 
-  const themes = fs.readFileSync(path.join(ROOT, 'public', 'themes.css'), 'utf8');
   fs.writeFileSync(path.join(out, 'site.css'), fs.readFileSync(path.join(__dirname, 'site.css'), 'utf8') + lightDefault(themes));
   ['site.js', 'noscript.css'].forEach((file) => fs.copyFileSync(path.join(__dirname, file), path.join(out, file)));
   if (fs.existsSync(path.join(ROOT, 'assets'))) copyDir(path.join(ROOT, 'assets'), path.join(out, 'assets'));

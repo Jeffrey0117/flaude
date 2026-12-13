@@ -16,11 +16,14 @@ const { detectModels } = require('./lib/models');
 const { RELAY_AT } = require('./lib/baggage');
 const { checkImages, createShelf } = require('./lib/images');
 const { pageStamp } = require('./lib/stamp');
+const { createLookRoutes } = require('./lib/lookroutes');
 const { sendJson, serveStatic, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
 const STAMP_MS = 4000;
 const SEND_BODY = 60 * 1024 * 1024;
+const WALL_BODY = 15 * 1024 * 1024;
+const BIG = { '/api/send': SEND_BODY, '/api/wallpaper': WALL_BODY };
 const SETUP_HELP = {
   missing: '這台電腦還沒裝 Claude Code',
   login: 'Claude Code 還沒登入',
@@ -33,6 +36,7 @@ const SETUP_HELP = {
  * @param {string} [opts.homeDir] the folder work starts in until one has been chosen
  * @param {string[]} [opts.chatHooks] hook scripts run before each chat sentence (a project lookup, a memory picker)
  * @param {number} [opts.batonTimeoutMs] [opts.askTimeoutMs] [opts.idleMs] timing, shortened in tests
+ * @param {string} [opts.themesDir] the themes Flaude comes with; a person's own are in the data folder
  * @param {string} [opts.publicDir] [opts.stampMs] where the page's files are and how often they are looked at, changed in tests
  * @param {Function} [opts.spawnClaude] [opts.checkClaude] [opts.detectModels] [opts.sessions] replaced in tests
  * @returns {{handler:(req, res)=>void, close:()=>void, ready:Promise<void>}}
@@ -46,6 +50,7 @@ function create(opts) {
   fs.mkdirSync(chatDir, { recursive: true });
   const check = opts.checkClaude || checkClaude;
   const shelf = createShelf();
+  const look = createLookRoutes({ builtinDir: opts.themesDir || path.join(__dirname, 'themes'), dataDir: opts.dataDir });
   let clients = [];
   let checking = null;
   let setup = 'checking';
@@ -195,7 +200,8 @@ function create(opts) {
 
   async function post(req, res, pathname) {
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 415, { error: '只收 JSON' });
-    const body = await readJson(req, pathname === '/api/send' ? SEND_BODY : undefined);
+    const body = await readJson(req, BIG[pathname]);
+    if (look.post(res, pathname, body)) return undefined;
     if (pathname === '/api/send') return send(res, body);
     if (pathname === '/api/new') return newTile(res, body);
     if (pathname === '/api/open') return onTarget(res, body, workspace.open);
@@ -232,6 +238,7 @@ function create(opts) {
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
     if (pathname === '/api/projects') return projects.list().then((found) => sendJson(res, 200, { projects: found }));
     if (pathname === '/api/image') { image(res, searchParams.get('id') || ''); return Promise.resolve(); }
+    if (look.get(res, url)) return Promise.resolve();
     if (pathname === '/') lookAtPage();
     if (!serveStatic(res, publicDir, pathname, stamp)) sendJson(res, 404, { error: '沒有這一頁' });
     return Promise.resolve();

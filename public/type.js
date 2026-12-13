@@ -28,9 +28,11 @@
     const stored = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
     let choice = readChoice(stored(), has);
     let kept = choice;
+    // A face a theme brings, shown while that theme is being looked at; '' when there is none.
+    let peeked = '';
 
     function apply() {
-      doc.documentElement.style.setProperty('--mono', stackOf(choice.face));
+      doc.documentElement.style.setProperty('--mono', stackOf(peeked || choice.face));
       doc.documentElement.style.setProperty('--z', String(zoomOf(choice.size)));
     }
 
@@ -50,6 +52,8 @@
     const isOpen = () => !$('type').hidden;
     function open() {
       kept = choice;
+      peeked = '';
+      apply();
       // The line being typed in must not hear the panel's Enter as "send".
       if (doc.activeElement && doc.activeElement !== doc.body) doc.activeElement.blur();
       $('type').hidden = false;
@@ -84,7 +88,25 @@
     $('type').addEventListener('mousedown', (event) => { if (event.target === $('type')) close(false); });
     apply();
 
-    return { isOpen, onKey, toggle: () => (isOpen() ? close(false) : open()), close: () => { if (isOpen()) close(false); } };
+    /** A theme's typeface, looked at with the theme. Faces this machine cannot show are passed over. */
+    function peekFace(id) {
+      const face = has.includes(id) ? id : '';
+      if (face === peeked) return;
+      peeked = face;
+      apply();
+    }
+
+    /** A theme was kept and it brings a typeface: that is the face now, as if chosen here. */
+    function keepFace(id) {
+      peeked = '';
+      if (has.includes(id)) {
+        choice = { ...choice, face: id };
+        try { localStorage.setItem(KEY, JSON.stringify(choice)); } catch { /* shown now, not remembered */ }
+      }
+      apply();
+    }
+
+    return { isOpen, onKey, peekFace, keepFace, toggle: () => (isOpen() ? close(false) : open()), close: () => { if (isOpen()) close(false); } };
   }
 
   root.FlaudeType = { create };

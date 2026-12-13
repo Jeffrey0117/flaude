@@ -1,0 +1,22 @@
+# catppuccin-latte: a Flaude theme. The format is docs/themes.md; the first block is Omarchy's own names.
+mode = "light"
+
+background = "#eff1f5"
+foreground = "#4c4f69"
+accent = "#1e66f5"
+red = "#d20f39"
+yellow = "#b8730a"
+green = "#40a02b"
+
+# Flaude's own, each optional: worked out from the colours above when left out.
+desk = "#dce0e8"
+soft = "#e2e5ec"
+line = "#c5c9d5"
+faint = "#a5a9b8"
+mid = "#5c5f77"
+dim = "#7c7f93"
+ask = "#8839ef"
+tile_saturation = 62
+tile_lightness = 42
+
+wallpaper = "clouds"

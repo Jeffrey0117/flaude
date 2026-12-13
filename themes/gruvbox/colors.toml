@@ -1,0 +1,22 @@
+# gruvbox: a Flaude theme. The format is docs/themes.md; the first block is Omarchy's own names.
+mode = "dark"
+
+background = "#282828"
+foreground = "#ebdbb2"
+accent = "#fabd2f"
+red = "#fb4934"
+yellow = "#fabd2f"
+green = "#b8bb26"
+
+# Flaude's own, each optional: worked out from the colours above when left out.
+desk = "#1d2021"
+soft = "#32302f"
+line = "#45403d"
+faint = "#665c54"
+mid = "#d5c4a1"
+dim = "#a89984"
+ask = "#8ec07c"
+tile_saturation = 55
+tile_lightness = 66
+
+wallpaper = "sun"

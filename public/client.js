@@ -19,6 +19,10 @@
 
   const help = self.FlaudeHelp.create(document);
   const type = self.FlaudeType.create(document, { onClose: () => tiles.refocus() });
+  const look = self.FlaudeLook.create(document, { get, post, onNotice: help.setNotice, type });
+  const menu = self.FlaudeThemeMenu.create(document, { look, post, escapeHtml: self.FlaudeMd.escapeHtml,
+    onClose: (kept) => { tiles.refocus(); if (kept) did('palette'); } });
+  self.FlaudeBar.create(document, { get, onNotice: help.setNotice });
   const sides = self.FlaudeSides.create(document, {
     onQuote: (quote) => { const tile = tiles.focused(); if (tile) tile.setQuote(quote); },
   });
@@ -60,7 +64,7 @@
 
   function catchUp() {
     const drafts = tiles.drafts();
-    const now = { loaded, current, reloadedFor: stored(RELOADED_KEY), composing, sheetOpen: list.isOpen() || help.isOpen() || type.isOpen() || pick.isOpen(),
+    const now = { loaded, current, reloadedFor: stored(RELOADED_KEY), composing, sheetOpen: sheetUp(),
       pics: drafts.reduce((sum, draft) => sum + draft.pics, 0), idleMs: Date.now() - lastKey };
     const behind = Boolean(loaded && current && loaded !== current && now.reloadedFor !== current);
     if (behind && !looking) looking = setInterval(catchUp, LOOK_MS);
@@ -128,14 +132,18 @@
       onPick: (cwd) => post('/api/handoff', { id: summary.id, cwd }).then(() => { help.setNotice(''); did('work'); }, (err) => help.setNotice(err.message)) });
   }
 
+  const sheetUp = () => list.isOpen() || help.isOpen() || type.isOpen() || pick.isOpen() || menu.isOpen();
+
   /** What an Alt key asks for. The list closes first when the key is about the tiles. */
   function perform(action) {
-    if (pick.isOpen()) return;
+    if (pick.isOpen() || menu.isOpen()) return;
     if (action.name === 'list') { help.close(); type.close(); list.toggle(); if (list.isOpen()) did('list'); return; }
     if (action.name === 'keys') { type.close(); help.toggle(); return; }
     if (action.name === 'type') { if (!list.isOpen()) { help.close(); type.toggle(); } return; }
-    if (action.name === 'palette') { help.cycle(action.back); did('palette'); return; }
-    if (list.isOpen() || help.isOpen() || type.isOpen()) return;
+    if (action.name === 'themes') { if (!list.isOpen()) { help.close(); type.close(); menu.toggle(); } return; }
+    if (action.name === 'palette') { look.cycle(action.back); did('palette'); return; }
+    if (action.name === 'wall') { look.stepWall(action.own); return; }
+    if (sheetUp()) return;
     const focused = tiles.focusId();
     if (action.name === 'new') run('/api/new', {}).then((ok) => { if (ok) did('tile'); });
     else if (action.name === 'work') startWork();
@@ -155,11 +163,11 @@
   function onKey(event) {
     const inField = /^(TEXTAREA|INPUT)$/.test(document.activeElement ? document.activeElement.tagName : '');
     if (help.isOpen() && event.key === 'Escape') { event.preventDefault(); help.close(); tiles.refocus(); return; }
-    if (list.onKey(event) || pick.onKey(event)) { event.preventDefault(); return; }
+    if (list.onKey(event) || pick.onKey(event) || menu.onKey(event)) { event.preventDefault(); return; }
     const action = actionOf(event);
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }
-    if (list.isOpen() || help.isOpen() || type.isOpen() || pick.isOpen()) return;
+    if (sheetUp()) return;
     if (event.key === '?' && !inField) { event.preventDefault(); help.toggle(); return; }
     if (event.key === 'F6') { event.preventDefault(); tiles.move(event.shiftKey ? 'left' : 'right'); return; }
     if (event.key === 'Escape') { const tile = tiles.focused(); if (tile) tile.escape(); return; }
@@ -169,11 +177,34 @@
   }
 
   // The middle of the bar, where Omarchy keeps its clock: the day and the time.
-  const clock = document.getElementById('clock');
   const clockFormat = new Intl.DateTimeFormat('zh-TW', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
-  const tick = () => { const shown = clockFormat.format(new Date()); if (clock.textContent !== shown) clock.textContent = shown; };
+  // An empty workspace is a desktop: the time large, the day under it.
+  const timeFormat = new Intl.DateTimeFormat('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const dayFormat = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' });
+  const put = (id, shown) => { const el = document.getElementById(id); if (el.textContent !== shown) el.textContent = shown; };
+  const tick = () => {
+    const now = new Date();
+    put('clock', clockFormat.format(now));
+    put('desk-clock', timeFormat.format(now));
+    put('desk-date', dayFormat.format(now));
+  };
   tick();
   setInterval(tick, 5000);
+
+  // A picture pasted or dropped where there is no tile becomes a wallpaper of the theme that is on.
+  const pictureIn = (files) => Array.from(files || []).find((file) => file.type.startsWith('image/'));
+  const onDesk = () => !tiles.focusId() && !sheetUp();
+  document.addEventListener('paste', (event) => {
+    const file = onDesk() && event.clipboardData ? pictureIn(event.clipboardData.files) : null;
+    if (file) { event.preventDefault(); look.addWall(file); }
+  });
+  document.addEventListener('dragover', (event) => { if (onDesk()) event.preventDefault(); });
+  document.addEventListener('drop', (event) => {
+    if (!onDesk()) return;
+    event.preventDefault();
+    const file = event.dataTransfer ? pictureIn(event.dataTransfer.files) : null;
+    if (file) look.addWall(file);
+  });
 
   document.addEventListener('keydown', onKey);
   document.addEventListener('keydown', () => { lastKey = Date.now(); }, true);

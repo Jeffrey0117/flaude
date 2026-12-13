@@ -32,7 +32,9 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   Kept in memory for the thread's previews only; never written to disk.
 - **Look.** One aesthetic: monospace, thin frames with the title set into the frame, box-drawing
   rules, a quiet key line at the foot. Palettes named after Omarchy's themes, dark and light; the
-  default follows the OS; Alt+T cycles; the choice is remembered. Reply typography carries over.
+  default follows the OS; Alt+T opens the theme menu; the choice is remembered. Reply typography
+  carries over. Themes, wallpapers and the bar are folders and files a person can add to: see
+  "Themes, wallpapers, the bar" below.
 - **Workspaces.** Nine, as in Hyprland; each has its own tiles, focus and fullscreen. Only occupied
   ones exist (`spaces`), plus the one in front. The bar at the top shows them (see Top bar), with
   a dot where an answer is unread (green) or a conversation is at work (yellow). Opening a conversation that is already a tile goes to its
@@ -95,7 +97,9 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | Alt+M | the focused tile fills the page, and back | Super+F |
 | Alt+U, Ctrl+K | the list | Super+U |
 | Alt+O | fold / show the codex and agy columns | |
-| Alt+T / Alt+Shift+T | next / previous palette | theme switcher |
+| Alt+T | the theme menu: previewed as the cursor moves, Enter keeps, Esc restores | theme menu |
+| Alt+Shift+T | the palette before this one, with no menu | |
+| Alt+P / Alt+Shift+P | next wallpaper of the theme / back to the one it draws | Super+Ctrl+W |
 | Alt+Y | the type panel | Super+Y, the font menu |
 | ? (not typing), Alt+/ | the key sheet | Super+K |
 | Enter / Shift+Enter / ↑ / Esc / Ctrl+V | send / new line / last sentence / stop or drop the quote / paste a picture | |
@@ -196,6 +200,37 @@ it and enjoy it." The answer is in the product, not in a manual.
   columns. The page says 對話, 行李, 資料夾, 接力; never session, token, cwd, relay.
 
 
+
+## Themes, wallpapers, the bar (2026-12-13)
+
+The person's format is documented in `docs/themes.md`; this is how it is built.
+
+- **A theme is a folder**, as in Omarchy: `colors.toml` plus `backgrounds/`. The twelve built-ins are
+  the repo's `themes/` in exactly that form; a person's are `<data>/themes/`. `lib/themes.js` reads both
+  on every request (no cache, so a new folder shows without a restart), fills in what a palette leaves
+  out (so Omarchy's own key names are enough: an Omarchy theme folder is read unchanged), and skips a
+  folder it cannot read with a reason the menu shows. `/themes.css` is generated from the folders, so
+  the page has its colours before any script runs; `public/themes.css` is gone. Once the list has
+  arrived the page also sets the variables itself, which is how a folder added after load is shown.
+- **The theme menu** (`public/thememenu.js`, state in `public/look.js`): what is shown can run ahead of
+  what is kept. Up/down show a theme, left/right step its wallpapers, typing filters, Enter keeps, Esc
+  reverts. The veil is transparent because the page behind is the thing being chosen. Under the themes:
+  copy the theme shown into the data folder, and add a picture as its wallpaper. All sheets share one
+  open/close motion (CSS only: `@starting-style` and a discrete `display` transition).
+- **Wallpapers.** `public/wall.js` holds twelve drawings on a canvas, made only of the theme's colours
+  and seeded so they do not change on resize; a theme names one (`wallpaper = "waves"`) or is given one
+  by its name. No picture file is shipped. A theme's pictures come from its own `backgrounds/` and from
+  `<data>/backgrounds/<theme>/`, where a pasted or dropped one is written (type, first bytes and size
+  checked in `lib/lookroutes.js`; 10 MB; 40 a theme). Which wallpaper a theme shows is remembered in the
+  browser, like the theme and the typeface.
+- **Tiles are opaque.** A 96% tile was tried: the wallpaper's shapes ghost behind the text. The wallpaper
+  is seen in the gaps (12 px) and on an empty workspace, which is a desktop: the time, the day, one line.
+- **The bar is items** in three groups (`public/bar.js`, `lib/barfile.js`): `<data>/bar.json` orders the
+  four built-in ones and names a person's own, each a script in `<data>/bar/` calling
+  `FlaudeBar.item({ name, text, every?, click? })`. A person's script runs with the page's own powers;
+  it is served only from the data folder of this machine. A failing item is removed, never the bar.
+- The site's demo gets the built-in themes as files written by `site/build.js`; adding one's own needs
+  a data folder, and the demo says so.
 
 ## Not done
 

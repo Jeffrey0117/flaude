@@ -1,0 +1,22 @@
+# rose-pine: a Flaude theme. The format is docs/themes.md; the first block is Omarchy's own names.
+mode = "dark"
+
+background = "#191724"
+foreground = "#e0def4"
+accent = "#ebbcba"
+red = "#eb6f92"
+yellow = "#f6c177"
+green = "#9ccfd8"
+
+# Flaude's own, each optional: worked out from the colours above when left out.
+desk = "#12101a"
+soft = "#211f2f"
+line = "#2e2b40"
+faint = "#524f67"
+mid = "#c8c5dd"
+dim = "#908caa"
+ask = "#c4a7e7"
+tile_saturation = 60
+tile_lightness = 74
+
+wallpaper = "moon"

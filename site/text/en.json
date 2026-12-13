@@ -21,7 +21,7 @@
   },
   "demo": {
     "cap": "not a picture: a live Flaude",
-    "hint": "Click inside and use it: Alt+Enter opens a tile, Alt+U the list, Alt+T the next palette, Alt+G takes a chat to work, Alt+/ shows every key. Answers are canned; there is no server behind it. The interface is in Traditional Chinese for now.",
+    "hint": "Click inside and use it: Alt+Enter opens a tile, Alt+U the list, Alt+T the theme menu, Alt+G takes a chat to work, Alt+/ shows every key. Answers are canned; there is no server behind it. The interface is in Traditional Chinese for now.",
     "full": "Open full page",
     "alt": "Flaude: three conversations tiled, work in a project on the left, a chat at the top right",
     "small": "This screen is too narrow for the live demo, so here is a screenshot. Open the page on a computer to try it right here."
@@ -81,7 +81,7 @@
       ["Alt+1 … 9", "workspaces"],
       ["Alt+L", "layout: tiling / left to right"],
       ["Alt+M", "this tile full size"],
-      ["Alt+T", "next palette"],
+      ["Alt+T", "theme menu, previewed live"],
       ["Alt+Y", "typeface and size"]
     ]
   },

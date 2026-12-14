@@ -66,8 +66,7 @@ test('site page: every word is in the document itself, and it says plainly that 
 test('site story: his lines head the page, the reasons come as scenes before the demo, and every scene has its picture', () => {
   const html = render(zh, { base: '', otherHref: 'en/', repo: REPO, command: COMMAND, themes: [], demoLang: 'zh' });
   // His own words, as he said them; the English is a translation he has to check.
-  assert.equal(zh.hero.h1, 'Claude 有了 bash 就超神，有了 html 呢');
-  assert.equal(zh.acts[2].h2, '最好的不是 bash，不是 html，是 os');
+  assert.equal(zh.hero.h1, '把 Claude Code 從黑視窗搬出來。');
   assert.equal(zh.turn.h2, '靠北，我真的要離開終端機！');
   // Whose words each headline is stands on it, and every headline that carries a mark is one the list knows.
   const at = (t, key) => key.split('.').reduce((value, part) => value[part], t);

@@ -71,7 +71,7 @@ const SCENE_SIZE = [1024, 600];
  * Whose words each headline is: 'his' is a line of the owner's, used as he said it (the English is a translation
  * for him to check); 'owner' is a plain placeholder he is to replace with a line of his own.
  */
-const COPY = { 'hero.h1': 'his', 'acts.0.h2': 'owner', 'acts.1.h2': 'owner', 'acts.2.h2': 'his', 'turn.h2': 'his' };
+const COPY = { 'hero.h1': 'his', 'acts.0.h2': 'owner', 'acts.1.h2': 'owner', 'acts.2.h2': 'owner', 'turn.h2': 'his' };
 
 /**
  * @param {object} t the page's text in one language (site/text/*.json)

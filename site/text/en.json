@@ -21,10 +21,10 @@
     "why": "Why"
   },
   "hero": {
-    "h1": "Give Claude bash and it is a god. Give it HTML, then?",
+    "h1": "Claude Code, out of the black window.",
     "sub": [
-      "Flaude puts Claude Code in the browser.",
-      "The same Claude, with a page it can show things on, and a screen of tiles for you."
+      "A desktop tiled with conversations, all keyboard.",
+      "The point is finished work, not watching it run."
     ],
     "get": "Install",
     "try": "Try it first",
@@ -76,7 +76,7 @@
     },
     {
       "label": "an OS",
-      "h2": "The best is not bash, not HTML. It is an OS.",
+      "h2": "Then treat the page as the whole computer: everything on one screen",
       "sub": "Tiles are windows, Alt is Super. Files, disk and the things you install are in it, and it is there when you are out.",
       "scenes": [
         {

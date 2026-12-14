@@ -61,7 +61,8 @@
   /**
    * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void}} deps
    */
-  function create(doc, id, { get, post, onNotice, onFocus, onDid, onDismiss, memory, offers = { names: () => Promise.resolve(null), carry: () => {} } }) {
+  function create(doc, id, { get, post, onNotice, onFocus, onDid, onDismiss, memory, offers = { names: () => Promise.resolve(null), carry: () => {} },
+    delivery = { can: () => false, send: () => {} } }) {
     const el = doc.createElement('section');
     el.className = 'tile';
     el.dataset.id = id;
@@ -72,6 +73,13 @@
     const list = createList(q('.thread'), { askState: (ask) => work.stateFor(ask), scroller, onMore: () => drawFolds(true) });
     // A finished turn's tool lines fold into one line (public/fold.js).
     const folds = root.FlaudeFold.createFolds(q('.thread'));
+    // Copy, edit and send under the answer card (public/answeredit.js); an edit never reaches the conversation.
+    const answers = root.FlaudeAnswerEdit.create(q('.thread'), {
+      textOf: (itemId) => (items[itemId] && typeof items[itemId].text === 'string' ? items[itemId].text : ''),
+      mdHtml: (text) => root.FlaudeMd.render(text, {}).html,
+      canSend: () => delivery.can(),
+      onSend: (text) => delivery.send(text),
+    });
     let summary = null;
     let setup = 'ok';
     let welcome = { done: {}, off: true };
@@ -188,12 +196,14 @@
       folds.apply(all, Boolean(summary) && summary.mode !== 'idle', force);
       // What the turn says last is its answer, drawn as a card (public/answer.js).
       root.FlaudeAnswer.mark(q('.thread'), root.FlaudeAnswer.answersOf(all));
+      answers.decorate();
       if (stick) toBottom();
     }
 
     function drawItem(itemId) {
       const stick = nearBottom();
       list.draw(items[itemId], summary ? summary.era : 0);
+      answers.decorate();
       if (stick) toBottom();
     }
 
@@ -467,6 +477,7 @@
 
     function onClick(event) {
       if (work.onClick(event)) return;
+      if (answers.onClick(event)) return;
       const button = event.target.closest('.cp');
       if (button) {
         const text = list.blockAt(button);
@@ -516,6 +527,9 @@
       setPlace: (place) => { q('.pl').textContent = place; },
       setFocused: (on) => el.classList.toggle('focused', on),
       toggleProcess: () => folds.toggleAll(),
+      /** The newest answer as it is to be used (edited, if it was), for 送去. */
+      latestAnswer: () => answers.latest(),
+      redecorate: () => answers.decorate(),
       focus: () => { if (doc.activeElement !== input) input.focus({ preventScroll: true }); },
       summary: () => summary,
       offer: offerNow,

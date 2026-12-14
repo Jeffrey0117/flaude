@@ -39,6 +39,18 @@
 /* On the card's own ground a code word and a block of code need another one to be seen. */
 .msg.text.answer .blk code { background: color-mix(in srgb, var(--fg) 9%, transparent); }
 .msg.text.answer pre, .msg.text.answer pre code { background: var(--bg); }
+/* Under the card (public/answeredit.js): quiet until the card is pointed at or the tools are in use. */
+.atools, .aedit { display: none; }
+.msg.text.answer > .atools { display: flex; justify-content: flex-end; align-items: center; gap: .9em; margin: .2em 0 .5em; color: var(--dim); font-size: .86em; opacity: .55; transition: opacity var(--t-fast) var(--ease-out); }
+.msg.text.answer:hover > .atools, .msg.text.answer > .atools:focus-within, .msg.text.answer.edited > .atools { opacity: 1; }
+.atl { color: var(--dim); }
+.atl:hover, .atl:focus-visible { color: var(--fg); }
+.aed { color: var(--accent); margin-right: auto; }
+/* An edited card shows the edit; Claude's own words stay in the page, hidden behind it. */
+.msg.text.answer.edited > :not(.aedit):not(.atools) { display: none; }
+.msg.text.answer.edited > .aedit { display: block; }
+.aedit .cp { display: none; }
+.aarea { display: block; width: 68ch; max-width: 100%; min-height: 6em; margin: .3em 0 .4em; padding: .5em .6em; font: inherit; line-height: 1.6; color: var(--fg); background: var(--bg); border: 1px solid var(--accent); border-radius: 4px; resize: vertical; }
 /* What it said on the way there: small, beside the tool lines it belongs to. */
 .tile .thread > .msg.text:not(.answer), #peek > .msg.text:not(.answer) { margin: .25em 0; color: var(--mid); font-size: calc(13px * var(--z)); }
 .tile .thread > .msg.text:not(.answer) > .blk, #peek > .msg.text:not(.answer) > .blk { margin-bottom: .3em; }

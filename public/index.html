@@ -20,7 +20,7 @@
   <header id="bar">
     <div class="bg" id="bar-left"><nav id="spaces" aria-label="工作區"></nav></div>
     <div class="bg" id="bar-center"><time id="clock"></time><button type="button" id="day-lamp" class="bi" title="今天在場多久、拿到幾個結果。點一下看時間（Alt+H）">今天</button><button type="button" id="behind" class="bi can" title="這一頁還是舊版。按一下或 Alt+R 換成新版，打到一半的字會留著" hidden>新版 · 按一下更新</button></div>
-    <div class="bg" id="bar-right"><span id="limits" class="bi" hidden></span><button type="button" id="inbox-lamp" class="bi" title="清單（Alt+U）" hidden></button><span id="models"></span><span id="theme"></span></div>
+    <div class="bg" id="bar-right"><span id="marks" aria-label="裝好的"></span><span id="limits" class="bi" hidden></span><button type="button" id="inbox-lamp" class="bi" title="清單（Alt+U）" hidden></button><span id="models"></span><span id="theme"></span></div>
     <div id="bar-off" hidden></div>
   </header>
   <main id="desk">
@@ -90,6 +90,15 @@
       <span class="cap foot" id="time-keys"></span>
     </div>
   </div>
+  <div id="kit" class="veil" hidden>
+    <div class="sheet" role="dialog" aria-label="裝在 Flaude 裡的東西" tabindex="-1">
+      <span class="cap">裝好的</span>
+      <div id="kit-rows" role="listbox"></div>
+      <div id="kit-state" role="status"></div>
+      <div class="line" id="kit-line" hidden><span class="prompt" id="kit-prompt">名字</span><input id="kit-say" type="text" spellcheck="false" autocomplete="off" aria-label="新的網站"></div>
+      <span class="cap foot" id="kit-keys"></span>
+    </div>
+  </div>
   <div id="help" class="veil" hidden>
     <div class="sheet" role="dialog" aria-label="按鍵">
       <span class="cap">按鍵</span>
@@ -142,8 +151,13 @@
   <script src="/notify.js"></script>
   <script src="/view.js"></script>
   <script src="/tilework.js"></script>
+  <script src="/answeredit.js"></script>
   <script src="/tile.js"></script>
   <script src="/spacename.js"></script>
+  <script src="/webwin.js"></script>
+  <script src="/marks.js"></script>
+  <script src="/kitsheet.js"></script>
+  <script src="/kit.js"></script>
   <script src="/tiles.js"></script>
   <script src="/sides.js"></script>
   <script src="/askabout.js"></script>

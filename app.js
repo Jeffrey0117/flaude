@@ -39,6 +39,7 @@ const { readToken } = require('./lib/doortoken');
 const { version } = require('./package.json');
 const Favicon = require('./public/favicon.js');
 const { createWorklog } = require('./lib/worklog');
+const { createInstalledRoutes } = require('./lib/installedroutes');
 const { createTimeRoutes } = require('./lib/timeroutes');
 const { ico } = require('./lib/ico');
 const { appFiles } = require('./lib/appmanifest');
@@ -242,6 +243,8 @@ function create(opts) {
   const page = loadPage(publicDir, PAGE_FILES);
   const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp });
 
+  // What is installed on this desk (lib/installed.js): its status is asked only while a page is open.
+  const installed = createInstalledRoutes({ dataDir: opts.dataDir, emit, pagesOpen: () => clients.length > 0 });
   const typed = createTyped(opts.dataDir);
   // What came of each sentence, without its words (lib/sendlog.js). The conversation asked for is remembered beside the response.
   const sendlog = createSendLog(opts.dataDir);
@@ -289,6 +292,7 @@ function create(opts) {
       // With no page left, nobody is looking: answers that come in from now on are unread.
       workspace.setWatched(clients.length > 0);
     });
+    installed.poll().catch(() => {});
     // Reloading the page is how a beginner says "I installed it / I logged in, look again".
     if (setup !== 'ok') refreshSetup();
   }
@@ -447,6 +451,8 @@ function create(opts) {
     const dayed = await day.handle('POST', pathname, body);
     if (dayed) return sendJson(res, dayed.status, dayed.json);
     if (pathname === '/api/send') return send(res, body);
+    const fitted = installed.post((status, json) => sendJson(res, status, json), pathname, body);
+    if (fitted) return fitted;
     const kept = typed.handle('POST', pathname, body);
     if (kept) return sendJson(res, kept.status, kept.json);
     if (pathname === '/api/resend') return resend(res, body);
@@ -536,6 +542,8 @@ function create(opts) {
       return Promise.resolve();
     }
     if (look.get(res, url)) return Promise.resolve();
+    const fitted = installed.get((status, json) => sendJson(res, status, json), pathname);
+    if (fitted) return fitted;
     const worked = work.get(res, url);
     if (worked) return worked;
     if (pathname === '/api/day') return day.handle('GET', pathname, searchParams).then((made) => sendJson(res, made.status, made.json));
@@ -565,6 +573,7 @@ function create(opts) {
     clearTimeout(firstNaming);
     workspace.shutdown();
     headless.stop();
+    installed.close();
     door.close();
     clients.forEach((res) => res.end());
     clients = [];

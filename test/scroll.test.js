@@ -122,7 +122,7 @@ test('keys: Alt+L changes the layout as Super+L does in Omarchy, Alt+D the colum
   assert.deepEqual(actionOf(key('KeyL', { altKey: true })), { name: 'layout' });
   assert.deepEqual(actionOf(key('KeyD', { altKey: true })), { name: 'cols' });
   assert.deepEqual(actionOf(key('KeyH', { altKey: true })), { name: 'time' }, 'H is the hours (the time sheet), not a direction');
-  assert.equal(actionOf(key('KeyK', { altKey: true })), null);
+  assert.deepEqual(actionOf(key('KeyK', { altKey: true })), { name: 'kit' }, 'K is what is installed, not a direction');
   assert.deepEqual(actionOf(key('KeyJ', { altKey: true })), { name: 'day' }, "J is the day's sheet, not a direction");
   assert.deepEqual(actionOf(key('ArrowRight', { altKey: true })), { name: 'focus', dir: 'right' });
   assert.deepEqual(actionOf(key('ArrowLeft', { altKey: true, shiftKey: true })), { name: 'swap', dir: 'left' });

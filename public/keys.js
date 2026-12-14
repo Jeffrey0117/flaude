@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   // The arrows only, as in Omarchy: there Super+L is the layout and Super+J the split, not directions.
   const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork', KeyJ: 'day', KeyI: 'others', KeyC: 'bring', KeyH: 'time', KeyR: 'update' };
+  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork', KeyJ: 'day', KeyI: 'others', KeyC: 'bring', KeyH: 'time', KeyR: 'update', KeyK: 'kit' };
   // Omarchy steps through workspaces with Super+Tab; Alt+Tab is Windows' own, so the brackets stand in.
   const STEP = { BracketRight: 1, BracketLeft: -1 };
 
@@ -120,6 +120,10 @@
       { keys: 'Alt+B', does: '分岔：從這一格的全部內容開一格新的' },
       { keys: 'Ctrl+O', does: '做完的回合，過程收成一行（測試結果留著）：全部打開，再按一次收回；點那一行只開那一段' },
       { keys: 'Enter', does: '對話開在終端機裡的時候：接過來在這裡聊（會先問一次）' },
+    ] },
+    { title: '裝好的', rows: [
+      { keys: 'Alt+K', does: '裝在 Flaude 裡的東西：Enter 打開（網站在 Flaude 旁邊開成自己的視窗，再按一次回到同一個），N 加一個網站，X 拿掉' },
+      { keys: 'Alt+K 1 … 9', does: '直接打開第幾個（上面那條列右邊的小記號，順序一樣）' },
     ] },
     { title: '外觀', rows: [
       { keys: 'Alt+T', does: '配色選單：邊選邊看，Enter 就用，Esc 還原' },

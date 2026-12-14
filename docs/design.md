@@ -144,6 +144,7 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | Alt+Shift+← ↑ ↓ → | swap with the tile in that direction | Super+Shift+arrows |
 | Alt+L | this workspace's layout: tiling / left to right | Super+L (cycle workspace layout) |
 | Alt+Shift+R | name this workspace, typed in place on the bar (Enter keeps, Esc cancels, empty clears) | (none) |
+| Alt+K | what is installed: Enter or 1-9 opens it beside Flaude, N adds a site, X twice removes | Super+Shift+letter (web apps) |
 | Alt+D | columns to a screen on a left-to-right workspace: 1, 2, 3 |  |
 | Alt+1 … Alt+9 | go to workspace n | Super+1…9 |
 | Alt+Shift+1 … Alt+Shift+9 | take the focused tile to workspace n (and follow it) | Super+Shift+1…9 |
@@ -1435,3 +1436,55 @@ kept in the workspace file (`names`, workspaces 1-9) and sent to every page with
 `1 name` (clipped with an ellipsis past 14em); the current workspace keeps its layout glyph in place of the number.
 A workspace with no name of its own whose work tiles are all in one project shows that folder's name, dimmer; chats
 do not count, and a given name always wins. The list's tag, the inbox line and desktop notices say `工作區 2 name`.
+
+## Installed things (2026-12-14)
+
+Flaude is a desktop and outside things are installed in it, Omarchy-style: one list the person curates,
+`<data>/installed.json` (`{ "things": [...] }`), shipped empty; a test copy has its own. Each entry:
+
+- `name` (unique, up to 30 characters) and `mark`: one or two characters, or `{ "path": "M..." }`, a path
+  drawn in a 16x16 box in the text colour. No emoji. Without a mark, the name's first character.
+- `open`: an http or https address. It opens as a window of its own beside Flaude (public/webwin.js).
+- `send`: `url`, `method` (POST, PUT or PATCH; POST by default), `headers`, `body` and `answer`. The body is
+  a JSON object or a plain string; in it `{text}` is the text sent and `{option:KEY}` the option chosen.
+  `answer` is a path (`data.slot`) into the receiver's JSON answer, shown on the card after sending.
+- `options`: up to three choices made before sending, each `{ key, label, choices?, from? }`. `choices`
+  are fixed `{ label, value }` pairs; `from` is a GET whose answer gives more: `list` is the path to the
+  array, `label` and `value` the fields of each item (by default `name` and `id`).
+- `status`: a GET (`url`, `headers`) whose value at `path` shows beside the mark as `say` (`{value}` is the
+  value; an array counts its items). Nothing, zero or an empty array shows nothing.
+- A header value may contain `{secret:NAME}`. The value is read from `<data>/installed-secrets.json`
+  (`{ "NAME": "..." }`) on the server at the moment a request goes out (lib/outbound.js). The page is told
+  only names, marks and choices (lib/installed.js `publicOf`), never an address or a header; nothing logs
+  a request's headers or text; a receiver that echoes a secret back has it blanked.
+
+An entry that does not read right is left out, and the sheet says which and why. The sheet adds and removes
+only simple window entries and leaves every other entry in the file exactly as written; the file is
+written whole beside itself and moved into place.
+
+**Requests** are made by the server, to the configured address only: no redirect is followed (a 3xx is an
+error that says to write the final address), 10 s timeout, answers over 256 KB refused. **Status** is asked
+of each thing at most once a minute and only while a page is open (and when a page connects).
+
+**Windows.** Sites like a chat assistant refuse to be framed, and Flaude is a page, so a site is not a tile
+but a popup of the person's own browser (his logins are there), as Omarchy opens web apps. Seen in Chrome
+(headless, a scratch profile): `window.open('', name)` finds a named popup again after Flaude reloads and
+leaves what is in it alone (a new name gives an empty same-origin window, which is then sent to the site),
+so the key opens or brings forward without reloading. A tab cannot resize or move itself; a script-opened popup
+can (seen); nobody can resize a popup once it shows another site. The installed app window is not a tab
+either, so Flaude resizes itself there; that last part was not seen in a real app window, only reasoned. So the popup is placed when it opens:
+the right third of the screen (at least 420 px), full height. In the installed app window Flaude also moves
+itself to the other two thirds, and takes its old place back when the last site window closes (watched once
+a second through `closed`). `getScreenDetails` is not used: it asks a permission and adds nothing here.
+
+**The bar** shows each thing as a quiet mark at its right, its status word only when there is one, lit
+for four seconds after a send; more than four fold into one count. They are buttons, so not drag regions in
+the app window. A click opens the thing (or the sheet).
+
+**Edit.** Under an answer card: 複製, 編輯 and (when something installed can receive text) 送去, quiet until
+pointed at (public/answeredit.js). 編輯 shows the answer's markdown in a text area in place; Esc or leaving it
+ends the edit. The edit stays with the card for the page's life, marked 已編輯, and is what copy copies and
+what 送去 takes; it is never sent to the server, so the conversation keeps Claude's words. Put back exactly
+as it was, it is no edit. The card's own parts are drawn by public/view.js and may be redrawn; the tools and
+the edit are added after every draw, and an edited card hides its own parts by CSS.
+

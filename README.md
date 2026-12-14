@@ -95,6 +95,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+] / Alt+[ | next / previous workspace that holds something |
 | Alt+L | this workspace's layout: tiling / left to right |
 | Alt+Shift+R | name this workspace, typed in place on the bar |
+| Alt+K | what is installed in Flaude: Enter or its number opens it beside Flaude |
 | Alt+D | columns to a screen when left to right: 1, 2, 3 |
 | Alt+I | ask codex and agy for their view: of what is typed in the line, or of Claude's last answer |
 | Alt+C | carry what they said to Claude with the next sentence (Enter with nothing typed sends just that) |
@@ -124,6 +125,42 @@ As in Omarchy, the look is folders and small files you can add to, in Flaude's d
 The format, with complete examples, is one page: [docs/themes.md](docs/themes.md).
 
 ![An empty workspace is a desktop: the wallpaper the theme draws, the time, the day](assets/desktop.png)
+
+## Installed things
+
+Outside things can be installed in Flaude, as Omarchy installs web apps: each gets a name, a key and a
+quiet mark at the right of the bar. Alt+K lists them; Enter (or Alt+K and its number) opens one. A site
+opens as a window of its own beside Flaude, in your own browser, so you are already logged in; pressing
+the key again brings the same window forward. N in that sheet adds a site by its name and address, X
+removes one. Flaude comes with the list empty.
+
+A thing can also receive text: write it in `installed.json` in the data folder. Then an answer Claude
+wrote, edited by you, can be sent there with Alt+S, after you have seen exactly what goes where. Only
+your key press sends; nothing Claude writes can. A header may name a secret, which is read from
+`installed-secrets.json` beside it and never shown to the page or written to any log:
+
+```json
+{
+  "things": [
+    { "name": "Notes", "mark": "N", "open": "https://notes.example/" },
+    {
+      "name": "Poster", "mark": "P",
+      "send": { "url": "https://poster.example/api/posts", "headers": { "Authorization": "Bearer {secret:POSTER_KEY}" },
+                "body": { "text": "{text}", "account": "{option:account}", "when": "{option:when}" }, "answer": "slot" },
+      "options": [
+        { "key": "account", "label": "Account", "from": { "url": "https://poster.example/api/accounts",
+          "headers": { "Authorization": "Bearer {secret:POSTER_KEY}" }, "list": "accounts", "label": "name", "value": "id" } },
+        { "key": "when", "label": "When", "choices": [ { "label": "Next free slot", "value": "next" }, { "label": "Now", "value": "now" } ] }
+      ],
+      "status": { "url": "https://poster.example/api/queue", "headers": { "Authorization": "Bearer {secret:POSTER_KEY}" },
+                  "path": "queued", "say": "{value} queued" }
+    }
+  ]
+}
+```
+
+and `installed-secrets.json`: `{ "POSTER_KEY": "..." }`. Every field is described in
+[docs/design.md](docs/design.md#installed-things-2026-12-14).
 
 ## From another program
 

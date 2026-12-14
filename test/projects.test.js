@@ -106,7 +106,7 @@ test('welcome: each thing ticks off when it is done, and the list is gone for go
 test('keys: Alt+G takes a chat to work; the sheet is grouped by what one wants to do, in plain words', () => {
   assert.deepEqual(actionOf(key('KeyG', { altKey: true })), { name: 'carry' });
   assert.deepEqual(actionOf(key('Enter', { altKey: true, shiftKey: true })), { name: 'work' });
-  assert.deepEqual(KEY_GROUPS.map((group) => group.title), ['今天', '說話', '問其他模型', 'Claude 問你的時候', '格子', '工作區', '做事', '外觀']);
+  assert.deepEqual(KEY_GROUPS.map((group) => group.title), ['今天', '說話', '問其他模型', 'Claude 問你的時候', '格子', '工作區', '做事', '裝好的', '外觀']);
   assert.deepEqual(actionOf(key('KeyI', { altKey: true })), { name: 'others' });
   assert.deepEqual(actionOf(key('KeyC', { altKey: true })), { name: 'bring' });
   // The foot names the key that asks the other models only where there are any; the way to all keys stays last.

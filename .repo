@@ -1,7 +1,7 @@
 {
   "repo": 1,
   "name": "flaude",
-  "what": "Claude Code in a browser page instead of the terminal: tiled conversations driven from the keyboard, lean chats beside work in a project, a board for the day, an Html tool with which Claude renders pages in the browser and reads back what happened, a Look tool with which it reads the pages a project serves on localhost in a headless Chrome or Edge (with the stylesheet line behind each layout problem), and a door for other programs.",
+  "what": "Claude Code in a browser page instead of the terminal: tiled conversations driven from the keyboard, lean chats beside work in a project, a board for the day, an Html tool with which Claude renders pages in the browser and reads back what happened, a Look tool with which it reads the pages a project serves on localhost in a headless Chrome or Edge (with the stylesheet line behind each layout problem), outside things installed on the desk (sites opened as windows beside it, receivers an edited answer can be sent to), and a door for other programs.",
   "kind": "app",
   "status": "building",
   "work": {

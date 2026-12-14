@@ -107,6 +107,10 @@
   // Alt+V or /memory: what the focused tile's Claude carries; Enter opens a file in a file tile.
   const carries = self.FlaudeCarries.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(),
     openFile: (file) => openFile(file) });
+  // Alt+N: the kept actions; Enter leaves a sentence in the focused tile's line, Tab runs one on its project (public/actionsheet.js).
+  const actions = self.FlaudeActions.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus(),
+    focused: () => { const summary = tiles.summaryOf(tiles.focusId()); return summary ? { id: summary.id, chat: Boolean(summary.chat), project: String(summary.cwd || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() } : null; },
+    say: (id, text) => { const tile = tiles.byId(id); if (tile) tile.setDraft({ ...tile.draft(), text }); } });
   const time = self.FlaudeTime.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(), openBoard: () => day.open() });
   document.getElementById('day-lamp').addEventListener('click', () => perform({ name: 'time' }));
 
@@ -430,6 +434,7 @@
     if (action.name === 'sendto') { if (!list.isOpen()) { help.close(); type.close(); sendToFrom(); } return; }
     if (action.name === 'carries') { if (!list.isOpen()) { help.close(); type.close(); carries.open(tiles.focusId()); } return; }
     if (action.name === 'kit') { if (!list.isOpen()) { help.close(); type.close(); kit.toggle(); } return; }
+    if (action.name === 'actions') { if (!list.isOpen()) { help.close(); type.close(); actions.toggle(); } return; }
     if (action.name === 'motion') { switchMotion(); return; }
     if (action.name === 'notify') { notify.toggle(); return; }
     if (action.name === 'type') { if (!list.isOpen()) { help.close(); type.toggle(); } return; }
@@ -470,7 +475,7 @@
     const action = actionOf(event);
     // Asking for the new page works from anywhere, a sheet included: a page that is behind is the first thing to mend.
     if (action && action.name === 'update' && isBehind(loaded, current)) { event.preventDefault(); catchUp(true); return; }
-    if (list.onKey(event) || fileSheet.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event) || updates.onKey(event) || limitBar.onKey(event) || report.onKey(event)) { event.preventDefault(); return; }
+    if (list.onKey(event) || fileSheet.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event) || actions.onKey(event) || updates.onKey(event) || limitBar.onKey(event) || report.onKey(event)) { event.preventDefault(); return; }
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }
     if (sheetUp()) return;

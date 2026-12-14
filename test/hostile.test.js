@@ -48,13 +48,13 @@ function raw(port, { method = 'GET', target, headers = {}, body = '' }) {
 }
 
 // Every family of routes, with what a page would want of it.
-const GETS = ['/api/state', '/api/list', '/api/busy', '/api/typed', '/api/projects', '/api/installed', '/api/day', '/api/time', '/api/peek?id=c-x',
+const GETS = ['/api/state', '/api/actions', '/api/ledger?id=c-x', '/api/list', '/api/busy', '/api/typed', '/api/projects', '/api/installed', '/api/day', '/api/time', '/api/peek?id=c-x',
   '/api/newproject', '/api/isfolder?path=C%3A%5C', '/api/manager', '/api/carries?id=c-x', `/api/file?path=${encodeURIComponent(os.homedir())}`,
   '/api/file/image?path=x.png', '/events', '/html/x', '/look/x', '/api/image?id=x', '/door/v1/inbox', '/api/update'];
 const POSTS = [['/api/new', {}], ['/api/send', { conv: 'c-x', text: 'rm -rf', typed: true }], ['/api/start', { text: 'hi' }], ['/api/bang', { conv: 'c-x', line: 'whoami', typed: true }],
   ['/api/file/save', { path: path.join(os.tmpdir(), 'x.txt'), text: 'x', version: 'f'.repeat(40), typed: true }], ['/api/file/open', { path: os.homedir() }],
   ['/api/update', {}], ['/api/report/draft', { text: 'x' }], ['/api/installed/add', { name: 'x', url: 'http://evil.example' }], ['/api/close', { id: 'c-x' }],
-  ['/api/space', { n: 2 }], ['/tool/html', { key: 'x' }], ['/tool/look', { key: 'x' }], ['/tool/site', { key: 'x' }], ['/api/site/keep', { text: 'x', url: 'http://127.0.0.1:30600/', typed: true }], ['/door/v1/start', { text: 'hi' }], ['/api/day/add', { text: 'x' }]];
+  ['/api/space', { n: 2 }], ['/tool/html', { key: 'x' }], ['/tool/look', { key: 'x' }], ['/tool/site', { key: 'x' }], ['/tool/act', { key: 'x', tool: 'Actions' }], ['/api/actions/run', { id: 'c-x', name: 'css-color', params: { from: '--accent', color: 'red' }, typed: true }], ['/api/site/keep', { text: 'x', url: 'http://127.0.0.1:30600/', typed: true }], ['/door/v1/start', { text: 'hi' }], ['/api/day/add', { text: 'x' }]];
 
 const PAGES = [
   { name: 'another port of 127.0.0.1', origin: 'http://127.0.0.1:30600', site: 'same-site' },

@@ -14,6 +14,8 @@
   const { runHtml } = root.FlaudeTestBar;
   const { statHtml } = root.FlaudeDiff;
   const { madeAt, tookText } = root.FlaudeLive;
+  // Flaude's own three tools of the action system are named as the page names them, not by their MCP names.
+  const ACTION_TOOL = /^mcp__flaude__(Actions|Act|Keep)$/;
   // An edit this short is shown open: it is read faster than it is clicked.
   const OPEN_LINES = 16;
   // The plan Claude Code writes to its own folder is shown as the plan it then asks about, not twice.
@@ -83,12 +85,16 @@
     const blocked = hookSaidNo(item);
     if (item.diff && !blocked) return editHtml(item);
     // A file it works on: its name opens the file in a tile (public/client.js), the whole path on hover.
-    const fileAt = item.file ? ` fl" data-path="${escapeHtml(item.file)}" title="打開 ${escapeHtml(item.file)}` : '';
-    const summary = item.summary ? `<span class="ts${fileAt}">${escapeHtml(item.summary)}</span>` : '';
+    // An action run or kept (lib/actiontool.js): the line says which in the person's words, and opens its run.js.
+    const act = item.html && item.html.act ? item.html.act : null;
+    const path = act ? act.file : item.file;
+    const fileAt = path ? ` fl" data-path="${escapeHtml(path)}" title="打開 ${escapeHtml(path)}` : '';
+    const words = act ? `${act.kept ? '記成動作：' : '套了 '}${act.says}` : item.summary;
+    const summary = words ? `<span class="ts${fileAt}">${escapeHtml(words)}</span>` : '';
     // A test run is drawn as its bar (public/testbar.js); what it printed stays in the fold.
     const shown = blocked ? { html: '', whole: false } : item.run ? { html: runHtml(item.run), whole: false } : shownOutput(item);
     const result = blocked ? `<p class="hw">${escapeHtml(hookWords(item.result))}</p>` : item.result && !shown.whole ? `<pre>${escapeHtml(item.result)}</pre>` : '';
-    return `<details class="tool${item.isError ? ' bad' : ''}"${blocked ? ' open' : ''}><summary><span class="tn">${escapeHtml(item.name)}</span>${summary}`
+    return `<details class="tool${item.isError ? ' bad' : ''}"${blocked ? ' open' : ''}><summary><span class="tn">${escapeHtml(act || ACTION_TOOL.test(item.name) ? '動作' : item.name)}</span>${summary}`
       + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}${stateHtml(item, blocked)}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>${shown.html}`
       // A sub-agent it started: one quiet line under it, live (public/agents.js).
       + agentHtml(item.agent, Date.now())

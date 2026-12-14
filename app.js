@@ -59,6 +59,7 @@ const { markSeen } = require('./lib/startup');
 const { aboutOf } = require('./lib/about');
 const { createLimitsKeep } = require('./lib/limits');
 const { createReportRoutes } = require('./lib/reportroutes');
+const { createActionRoutes } = require('./lib/actionroutes');
 const { sourceOf } = require('./lib/update');
 const { createUpdateRoutes, PAGE_ID } = require('./lib/updateroutes');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkSizes, checkCarry, isConvId } = require('./lib/http');
@@ -92,7 +93,7 @@ const WALL_BODY = 15 * 1024 * 1024;
 const TOOL_BODY = 600 * 1024;
 const REPORT_BODY = 1200 * 1024;
 const HTMLMCP = path.join(__dirname, 'lib', 'htmlmcp.js');
-const BIG = { '/api/send': SEND_BODY, '/api/wallpaper': WALL_BODY, '/tool/html': TOOL_BODY, '/api/html/report': REPORT_BODY };
+const BIG = { '/api/send': SEND_BODY, '/api/wallpaper': WALL_BODY, '/tool/html': TOOL_BODY, '/tool/act': TOOL_BODY, '/api/html/report': REPORT_BODY };
 const SETUP_HELP = {
   missing: '這台電腦還沒裝 Claude Code：在終端機執行 npm install -g @anthropic-ai/claude-code，再執行 claude auth login 登入',
   login: 'Claude Code 還沒登入：在終端機執行 claude auth login',
@@ -138,8 +139,11 @@ function create(opts) {
   let today = null;
   let door = null;
   let files = null;
+  let actions = null;
   let siteTool = null;
   function emit(type, data) {
+    // A turn that begins in a work tile: the action system notes the project's state (lib/actiontool.js).
+    if (actions) actions.onEvent(type, data);
     // A userscript Flaude gave LocalMonkey changed on disk: LocalMonkey gets it, then its site tile reloads.
     if (type === 'file' && siteTool) siteTool.changed(data.path).catch(() => {});
     // The files open in tiles are watched while they are open (lib/fileroutes.js).
@@ -191,9 +195,11 @@ function create(opts) {
     if (!opts.port || !how.conv) return { how, done: () => {} };
     const key = htmlTool.issue(how.conv);
     const file = path.join(toolDir, `${crypto.randomBytes(12).toString('hex')}.json`);
+    // The actions (Actions, Act, Keep) are for work in a project: a chat changes nothing, so it is not given them.
     const server = { type: 'stdio', command: process.execPath, args: [HTMLMCP],
       env: { FLAUDE_TOOL_URL: `http://127.0.0.1:${opts.port}/tool/html`, FLAUDE_LOOK_URL: `http://127.0.0.1:${opts.port}/tool/look`,
-        FLAUDE_SITE_URL: `http://127.0.0.1:${opts.port}/tool/site`, FLAUDE_TOOL_KEY: key } };
+        FLAUDE_SITE_URL: `http://127.0.0.1:${opts.port}/tool/site`, FLAUDE_TOOL_KEY: key,
+        ...(how.lean ? {} : { FLAUDE_ACT_URL: `http://127.0.0.1:${opts.port}/tool/act` }) } };
     fs.mkdirSync(toolDir, { recursive: true });
     fs.writeFileSync(file, JSON.stringify({ mcpServers: { flaude: server } }), { mode: 0o600 });
     const done = () => { htmlTool.release(key); try { fs.rmSync(file, { force: true }); } catch { /* already gone */ } };
@@ -235,6 +241,10 @@ function create(opts) {
   owns = (sessionId) => workspace.ownsSession(sessionId);
   // The chat folder is Flaude's own, not somewhere to work.
   const projects = opts.projects || createProjects({ exclude: [chatDir], home: homeDir, nearby: true });
+  // The action system (lib/actionroutes.js): a kept change run again on a project Flaude knows, and its ledger.
+  actions = createActionRoutes({ dataDir: opts.dataDir, convOf: htmlTool.convOf, attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields),
+    folderOf: (id) => workspace.workFolder(id), folders: () => workspace.summaries().filter((one) => !one.chat && one.cwd).map((one) => one.cwd), projects,
+    ...(opts.actionStarters ? { starters: opts.actionStarters } : {}), ...(opts.actionRunner ? { runner: opts.actionRunner } : {}) });
   const namePrompt = () => writeChatPrompt(opts.dataDir, projects).then((file) => { chatPrompt = file; });
   // A moment after start, not during it: the list reads every project's transcripts.
   const firstNaming = setTimeout(namePrompt, 2000);
@@ -571,6 +581,8 @@ function create(opts) {
     if (reported) { const made = await reported; return sendJson(res, made.status, made.json); }
     const updated = await updates.post(pathname, body);
     if (updated) return sendJson(res, updated.status, updated.json);
+    const acted = actions.post(pathname, body);
+    if (acted) { const made = await acted; return sendJson(res, made.status, made.json); }
     if (pathname === '/tool/html') return toolCall(res, body);
     if (pathname === '/tool/look') return lookCall(res, body);
     if (pathname === '/tool/site') return siteCall(res, body);
@@ -703,6 +715,8 @@ function create(opts) {
       return Promise.resolve();
     }
     if (look.get(res, url)) return Promise.resolve();
+    const acted = actions.get(pathname, searchParams);
+    if (acted) return acted.then((made) => sendJson(res, made.status, made.json));
     const fitted = installed.get((status, json) => sendJson(res, status, json), pathname);
     if (fitted) return fitted;
     const worked = work.get(res, url);

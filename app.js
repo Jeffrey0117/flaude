@@ -37,6 +37,7 @@ const { createDayRoutes } = require('./lib/dayroutes');
 const { createDoor } = require('./lib/door');
 const { readToken, FILE: DOOR_TOKEN } = require('./lib/doortoken');
 const { SECRETS } = require('./lib/outbound');
+const { checkBlockEdit, saveAnswerFile, MSG_ID } = require('./lib/answerkeep');
 const { version } = require('./package.json');
 const Favicon = require('./public/favicon.js');
 const { createWorklog } = require('./lib/worklog');
@@ -177,6 +178,8 @@ function create(opts) {
 
   const workspace = createWorkspace({
     spawnClaude: startWith,
+    // 存檔: an answer written into <data>/docs (lib/answerkeep.js).
+    keepAnswer: (doc) => saveAnswerFile(opts.dataDir, doc),
     dropRenders: (ids) => { renders.drop(ids); shots.drop(ids); },
     emit,
     store,
@@ -463,6 +466,21 @@ function create(opts) {
     return sendJson(res, 200, { ok: workspace.setMode(wanted.value) });
   }
 
+  /** A code or quote block's text as he changed it: kept with the conversation, said to every page. */
+  function blockEdit(res, body) {
+    const wanted = checkBlockEdit(body);
+    if (!wanted.ok) return sendJson(res, 400, { error: wanted.error });
+    return sendJson(res, workspace.setBlockEdit(wanted.value) ? 200 : 404, { ok: true });
+  }
+
+  /** 存檔: only on a person's key press or click (typed, as the `!` line). */
+  function saveAnswer(res, body) {
+    if (body.typed !== true) return sendJson(res, 403, { error: '要自己按才會存' });
+    if (!isConvId(body.id) || typeof body.msg !== 'string' || !MSG_ID.test(body.msg)) return sendJson(res, 400, { error: '要存哪一則不對' });
+    const saved = workspace.saveAnswer({ id: body.id, msg: body.msg });
+    return saved.ok ? sendJson(res, 200, { ...saved, name: path.basename(saved.path) }) : sendJson(res, 400, { error: saved.error });
+  }
+
   function sizes(res, body) {
     const wanted = checkSizes(body);
     if (!wanted.ok) return sendJson(res, 400, { error: wanted.error });
@@ -518,6 +536,8 @@ function create(opts) {
     if (pathname === '/api/move') return move(res, body);
     if (pathname === '/api/mode') return mode(res, body);
     if (pathname === '/api/sizes') return sizes(res, body);
+    if (pathname === '/api/blockedit') return blockEdit(res, body);
+    if (pathname === '/api/saveanswer') return saveAnswer(res, body);
     if (pathname === '/api/space/name') return spaceName(res, body);
     if (pathname === '/api/handoff') return carry(res, body);
     return sendJson(res, 404, { error: '沒有這個功能' });

@@ -39,22 +39,31 @@
 /* On the card's own ground a code word and a block of code need another one to be seen. */
 .msg.text.answer .blk code { background: color-mix(in srgb, var(--fg) 9%, transparent); }
 .msg.text.answer pre, .msg.text.answer pre code { background: var(--bg); }
-/* Under the card (public/answeredit.js): quiet until the card is pointed at or the tools are in use. */
-.atools, .aedit { display: none; }
-.msg.text.answer > .atools { display: flex; justify-content: flex-end; align-items: center; gap: .9em; margin: .2em 0 .5em; color: var(--dim); font-size: .86em; opacity: .55; transition: opacity var(--t-fast) var(--ease-out); }
-.msg.text.answer:hover > .atools, .msg.text.answer > .atools:focus-within, .msg.text.answer.edited > .atools { opacity: 1; }
-.atl { color: var(--dim); }
-.atl:hover, .atl:focus-visible { color: var(--fg); }
-.aed { color: var(--accent); }
+/* 存檔 on the card (public/blockedit.js): quiet in its bottom corner until the card is pointed at. */
+.msg.text.answer { position: relative; }
+.asv { position: absolute; right: 10px; bottom: 4px; padding: 0 6px; font-size: calc(12px * var(--z)); line-height: 1.8; color: var(--dim); opacity: 0; transition: opacity var(--t-fast) var(--ease-out); }
+.msg.text.answer:hover > .asv, .asv:focus-visible { opacity: 1; }
+.asv:hover { color: var(--accent); }
+/* Under the card only what happened to it: where it was saved, what a send said. */
+.anote { display: flex; flex-wrap: wrap; gap: .9em; margin: .1em 0 .6em; padding-right: 4em; color: var(--dim); font-size: .86em; }
+.asaved .fl { color: var(--accent); }
 .asent { color: var(--green); }
 .asent.bad { color: var(--red); }
-.atools > span:last-of-type { margin-right: auto; }
-.msg.text.answer.sent > .atools { opacity: 1; }
-/* An edited card shows the edit; Claude's own words stay in the page, hidden behind it. */
-.msg.text.answer.edited > :not(.aedit):not(.atools) { display: none; }
-.msg.text.answer.edited > .aedit { display: block; }
-.aedit .cp { display: none; }
-.aarea { display: block; width: 68ch; max-width: 100%; min-height: 6em; margin: .3em 0 .4em; padding: .5em .6em; font: inherit; line-height: 1.6; color: var(--fg); background: var(--bg); border: 1px solid var(--accent); border-radius: 4px; resize: vertical; }
+/* A block's own 複製 · 編輯 · 送去, set into its top edge at the right (as a tile's title sits in its frame), so a
+   narrow block's first line is never covered; 送去 only when something installed takes text. */
+.btl { position: absolute; right: 8px; top: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 2px; background: var(--bg); border-radius: 3px; opacity: 0; transition: opacity var(--t-fast) var(--ease-out); }
+.btl > .cp { position: static; opacity: 1; background: transparent; }
+.blk:hover > .btl, .btl:focus-within, .blk.chosen > .btl { opacity: 1; }
+.thread:not(.cansend) .bs, .side .btl > [data-act="edit"], .side .bs, #peek .btl > [data-act="edit"], #peek .bs { display: none; }
+/* An edited block says so, and shows the edit; Claude's own words stay in the conversation. */
+.blk.edited > .btl { opacity: .7; }
+.blk.edited > .btl::before { content: '已編輯'; margin-right: 4px; padding: 0 6px; font-size: calc(12px * var(--z)); line-height: 1.8; color: var(--accent); background: var(--bg); }
+.blk.edited > pre, .blk.edited > blockquote { box-shadow: inset 2px 0 0 var(--accent); }
+.blk.edited > blockquote { white-space: pre-wrap; }
+.blk.editing > pre, .blk.editing > blockquote, .blk.editing > .btl { display: none; }
+.barea { display: block; width: 68ch; max-width: 100%; min-height: 4em; margin: 0; padding: .5em .6em; font-family: var(--mono); font-size: calc(13px * var(--z)); line-height: 1.6; color: var(--fg); background: var(--bg); border: 1px solid var(--accent); border-radius: 4px; resize: vertical; }
+/* The block being chosen for 送去 (Alt+S, several blocks). */
+.blk.chosen { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 /* What it said on the way there: small, beside the tool lines it belongs to. */
 .tile .thread > .msg.text:not(.answer), #peek > .msg.text:not(.answer) { margin: .25em 0; color: var(--mid); font-size: calc(13px * var(--z)); }
 .tile .thread > .msg.text:not(.answer) > .blk, #peek > .msg.text:not(.answer) > .blk { margin-bottom: .3em; }
@@ -131,7 +140,6 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 
 /* The copy action of a code block exists only while the pointer is on it. */
 .cp { position: absolute; right: 8px; top: 5px; opacity: 0; padding: 0 6px; font-size: calc(12px * var(--z)); line-height: 1.8; color: var(--dim); white-space: nowrap; background: var(--bg); transition: opacity .12s; }
-.blk:hover > .cp, .cp:focus-visible { opacity: 1; }
 .cp:hover { color: var(--accent); }
 /* Asking about a passage: the small button that stands by a selection (public/askabout.js). */
 #ask-about { position: fixed; z-index: 60; padding: 1px 8px; font-size: calc(12px * var(--z)); line-height: 1.7; color: var(--bg); background: var(--accent); white-space: nowrap; cursor: pointer; }

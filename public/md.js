@@ -229,16 +229,18 @@
     return `<span class="mk">${marker}</span><div class="lb">${inline(first.replace(LI, ''))}${subs}</div>`;
   }
 
+  /** 複製 · 編輯 · 送去 at a block's top right (public/blockedit.js); quiet until the pointer is on the block. */
+  const blockTools = (index) => `<span class="btl"><button class="cp" type="button" data-act="copy" data-i="${index}">複製</button>`
+    + `<button class="cp" type="button" data-act="edit" data-i="${index}">編輯</button><button class="cp bs" type="button" data-act="send" data-i="${index}">送去</button></span>`;
+
   function innerHtml(block, index, opts) {
-    if (block.type === 'code') {
-      return `<pre><code>${escapeHtml(block.raw)}</code></pre><button class="cp" type="button" data-i="${index}">複製</button>`;
-    }
+    if (block.type === 'code') return `<pre><code>${escapeHtml(block.raw)}</code></pre>${blockTools(index)}`;
     if (block.type === 'math') {
       return block.closed ? `<div class="math">${mathHtml(block.tex, true, block.raw)}</div>` : `<div class="math raw">${escapeHtml(block.raw)}</div>`;
     }
     if (block.type === 'table') return tableHtml(block.raw);
     if (block.type === 'heading') return `<h3>${inline(block.raw.replace(/^#{1,6}\s+/, ''))}</h3>`;
-    if (block.type === 'quote') return `<blockquote>${inline(block.raw.replace(/^\s*>\s?/gm, ''))}</blockquote>`;
+    if (block.type === 'quote') return `<blockquote>${inline(block.raw.replace(/^\s*>\s?/gm, ''))}</blockquote>${blockTools(index)}`;
     if (block.type === 'li') return listItemHtml(block.raw);
     return paragraphHtml(block.raw, opts);
   }

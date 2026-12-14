@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { whereLine, firstStep, sourceOf } = require('../public/sendsheet.js');
-const { toolsHtml } = require('../public/answeredit.js');
+const { noteHtml } = require('../public/blockedit.js');
 const { actionOf, KEYS } = require('../public/keys.js');
 
 const OPTIONS = [{ key: 'account', label: '帳號', choices: [{ label: 'shop-main', value: 'a1' }] }, { key: 'when', label: '什麼時候', choices: [{ label: '現在', value: 'now' }] }];
@@ -24,8 +24,8 @@ test('sendsheet: what is sent is the selection in an answer, else the focused ti
 });
 
 test('sendsheet: the result is a line on the card; Alt+S sends, and the help sheet says so', () => {
-  assert.match(toolsHtml(false, true, { text: '已送去 Poster · tomorrow 09:00', bad: false }), /class="asent">已送去 Poster/);
-  assert.match(toolsHtml(false, true, { text: '沒送到 Poster：連不上', bad: true }), /class="asent bad"/);
+  assert.match(noteHtml({ text: '已送去 Poster · tomorrow 09:00', bad: false }, ''), /class="asent">已送去 Poster/);
+  assert.match(noteHtml({ text: '沒送到 Poster：連不上', bad: true }, ''), /class="asent bad"/);
   assert.deepEqual(actionOf({ altKey: true, code: 'KeyS' }), { name: 'sendto' });
   assert.ok(KEYS.some((row) => row.keys === 'Alt+S' && row.does.includes('送去')));
 });

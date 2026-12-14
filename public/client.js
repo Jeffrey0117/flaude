@@ -97,7 +97,9 @@
   // What is installed: the sheet (Alt+K), the bar's marks, the windows beside Flaude.
   const kit = self.FlaudeKit.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus(),
     onView: () => tiles.redecorate(),
-    onResult: (source, text, bad) => { const tile = tiles.byId(source.tile); if (tile && source.card) tile.noteSent(source.card, text, bad); help.setNotice(text, !bad); } });
+    onResult: (source, text, bad) => { const tile = tiles.byId(source.tile); if (tile && source.card) tile.noteSent(source.card, text, bad); help.setNotice(text, !bad); },
+    // The block being chosen for 送去, outlined in its thread.
+    onBlock: (source, i) => { const tile = tiles.byId(source.tile); if (tile) tile.outline(source.card, i); } });
   // Alt+V or /memory: what the focused tile's Claude carries; Enter opens a file in a file tile.
   const carries = self.FlaudeCarries.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(),
     openFile: (file) => openFile(file) });
@@ -403,6 +405,7 @@
     else if (action.name === 'carry') carry();
     else if (action.name === 'carry-new') carryNew();
     else if (action.name === 'size') tiles.resize(action.axis, action.px);
+    else if (action.name === 'save-answer' && tiles.focused() && tiles.focused().saveLatest) tiles.focused().saveLatest();
     else if (action.name === 'even') tiles.even();
     else if (action.name === 'fork' && focused) run('/api/fork', { id: focused });
     else if (action.name === 'close' && focused && tiles.focused().mayClose()) run('/api/close', { id: focused });

@@ -109,7 +109,8 @@
     }
 
     function onClick(event) {
-      const button = event.target.closest('.cp');
+      // Only copy here: an edit or a send of another model's words is not offered beside the tiles.
+      const button = event.target.closest('.cp[data-act="copy"]');
       const side = button ? button.closest('.side') : null;
       if (!side) return;
       const text = panels[side.dataset.col].list.blockAt(button);

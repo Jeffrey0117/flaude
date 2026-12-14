@@ -75,13 +75,27 @@
     const list = createList(q('.thread'), { askState: (ask) => work.stateFor(ask), scroller, onMore: () => drawFolds(true) });
     // A finished turn's tool lines fold into one line (public/fold.js).
     const folds = root.FlaudeFold.createFolds(q('.thread'));
-    // Copy, edit and send under the answer card (public/answeredit.js); an edit never reaches the conversation.
-    const answers = root.FlaudeAnswerEdit.create(q('.thread'), {
-      textOf: (itemId) => (items[itemId] && typeof items[itemId].text === 'string' ? items[itemId].text : ''),
-      mdHtml: (text) => root.FlaudeMd.render(text, {}).html,
+    // 複製 · 編輯 · 送去 on a block, 存檔 on the answer card (public/blockedit.js); an edit never reaches the conversation.
+    const textOf = (itemId) => (items[itemId] && typeof items[itemId].text === 'string' ? items[itemId].text : '');
+    const answers = root.FlaudeBlockEdit.create(q('.thread'), {
+      textOf,
+      // The blocks as drawn; an answer not drawn yet (above what is shown) is split here.
+      blocksOf: (itemId) => { const drawnBlocks = list.blocksOf(itemId); return drawnBlocks.length ? drawnBlocks : root.FlaudeMd.render(textOf(itemId), {}).blocks; },
+      quoteHtml: (text) => { const box = doc.createElement('div'); box.innerHTML = root.FlaudeMd.render(text, {}).html; const quote = box.querySelector('blockquote'); return quote ? quote.innerHTML : ''; },
       canSend: () => delivery.can(),
       onSend: (text, card) => delivery.send({ text, tile: id, card }),
+      setEdit: (msg, i, text) => post('/api/blockedit', { id, msg, i, text }),
+      onSave: (msg) => saveAnswer(msg),
+      onError: onNotice,
     });
+
+    /** 存檔: the answer into a markdown file of its own; a second press says where it is. */
+    async function saveAnswer(msg) {
+      try {
+        const done = await post('/api/saveanswer', { id, msg, typed: true });
+        onNotice(done.already ? `已經存過了：${done.path}` : `已存檔 · ${done.name}`, true);
+      } catch (err) { onNotice(err.message); }
+    }
     let summary = null;
     let setup = 'ok';
     let welcome = { done: {}, off: true };
@@ -220,6 +234,7 @@
       const eraChanged = summary && next.era !== summary.era;
       summary = next;
       if (eraChanged) list.setEra(next.era);
+      answers.fromServer(next.blockEdits, next.saved);
       drawChrome();
       drawOffer();
       drawLine();
@@ -472,23 +487,9 @@
       if (summary && (summary.mode === 'chat' || summary.shell)) post('/api/stop', { id }).catch((err) => onNotice(err.message));
     }
 
-    async function copy(button, text) {
-      try {
-        await navigator.clipboard.writeText(text);
-        button.textContent = '已複製';
-      } catch { button.textContent = '複製不了'; }
-      setTimeout(() => { button.textContent = '複製'; }, 1400);
-    }
-
     function onClick(event) {
       if (work.onClick(event)) return;
       if (answers.onClick(event)) return;
-      const button = event.target.closest('.cp');
-      if (button) {
-        const text = list.blockAt(button);
-        if (text) copy(button, text);
-        return;
-      }
       if (event.target.closest('.offer.live.new')) { offers.fresh(id); return; }
       if (event.target.closest('.offer.live')) { offers.carry(id); return; }
       if (event.target.closest('.ub')) { post('/api/read', { id }).catch((err) => onNotice(err.message)); input.focus(); }
@@ -533,8 +534,11 @@
       toggleProcess: () => folds.toggleAll(),
       /** Alt+End: to the latest, following it. */
       latest: () => follow.toEnd(),
-      /** The newest answer as it is to be used (edited, if it was), for 送去. */
+      /** The newest answer and its blocks as they are to be used (edited, if they were), for 送去. */
       latestAnswer: () => answers.latest(),
+      /** Alt+Shift+S: the newest answer kept as a file. */
+      saveLatest: () => { const last = answers.latest(); if (last.card) saveAnswer(last.card); else onNotice('這一格還沒有回答可以存'); },
+      outline: (msg, i) => answers.outline(msg, i),
       redecorate: () => answers.decorate(),
       noteSent: (card, text, bad) => answers.noteSent(card, text, bad),
       focus: () => { if (doc.activeElement !== input) input.focus({ preventScroll: true }); },

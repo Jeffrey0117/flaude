@@ -71,6 +71,10 @@ test('server.js: each family of routes answers as wired by the real server', { t
     assert.equal((await json(`/api/commands?id=${id}`)).status, 200, '/ commands');
     assert.equal((await json('/api/installed')).status, 200, 'installed things');
     assert.equal((await json('/api/newproject')).status, 200, '開新的');
+    assert.equal((await post('/api/saveanswer', { id, msg: 'i1-1' })).status, 403, '存檔 only on a person\'s press');
+    assert.equal((await post('/api/saveanswer', { id, msg: 'i1-1', typed: true })).status, 400, 'not an answer of this conversation');
+    assert.equal((await post('/api/blockedit', { id, msg: 'i1-1', i: 0, text: 'x' })).status, 200, 'a block edit');
+    assert.equal((await post('/api/blockedit', { id, msg: '../x', i: 0, text: 'x' })).status, 400);
     const inside = path.join(server.dataDir, 'note.md');
     const read = await json(`/api/file?path=${encodeURIComponent(inside)}`, { headers: { 'x-flaude': 'page' } });
     assert.equal(read.status, 200, 'a file in the copy\'s own folder');

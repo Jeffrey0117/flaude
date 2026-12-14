@@ -146,7 +146,8 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | Alt+L | this workspace's layout: tiling / left to right | Super+L (cycle workspace layout) |
 | Alt+Shift+R | name this workspace, typed in place on the bar (Enter keeps, Esc cancels, empty clears) | (none) |
 | Alt+K | what is installed: Enter or 1-9 opens it beside Flaude, N adds a site, X twice removes | Super+Shift+letter (web apps) |
-| Alt+S | 送去: the selection in an answer, or the focused tile's latest answer, to an installed thing that takes text | (none) |
+| Alt+S | 送去: the selection in an answer, else the latest answer's block (several: chosen with ↑↓), else the whole answer, to an installed thing that takes text | (none) |
+| Alt+Shift+S | 存檔: the latest answer into a markdown file in the data folder's docs/ | (none) |
 | Alt+V | what the focused tile's Claude carries (also `/memory` in a tile) | (none) |
 | Alt+End | to the latest, following it (also End on an empty line) | (none) |
 | Ctrl+S | in a file tile: save | (none) |
@@ -1506,15 +1507,11 @@ a second through `closed`). `getScreenDetails` is not used: it asks a permission
 for four seconds after a send; more than four fold into one count. They are buttons, so not drag regions in
 the app window. A click opens the thing (or the sheet).
 
-**Edit.** Under an answer card: 複製, 編輯 and (when something installed can receive text) 送去, quiet until
-pointed at (public/answeredit.js). 編輯 shows the answer's markdown in a text area in place; Esc or leaving it
-ends the edit. The edit stays with the card for the page's life, marked 已編輯, and is what copy copies and
-what 送去 takes; it is never sent to the server, so the conversation keeps Claude's words. Put back exactly
-as it was, it is no edit. The card's own parts are drawn by public/view.js and may be redrawn; the tools and
-the edit are added after every draw, and an edited card hides its own parts by CSS.
+**Edit** is now per block: see "Controls on a block, and 存檔" below (2026-12-14); the row under the card and the
+whole-answer edit are gone.
 
 **Send** (public/sendsheet.js, lib/installedsend.js). Alt+S, or 送去 under a card, takes the selection in an
-answer, else the focused tile's latest answer (edited, if it was). The sheet asks which thing (skipped when
+answer, else a block of the focused tile's latest answer (see "Controls on a block"). The sheet asks which thing (skipped when
 only one takes text), then each of its options in turn (fetched from the thing as the sheet opens), then
 shows exactly what goes where: `送去 Poster · 帳號 shop-main · 什麼時候 現在` above the whole text, which can
 still be changed there. Enter sends; Shift+Enter is a new line; Esc leaves. What came of it is a line on the
@@ -1774,3 +1771,45 @@ Not taken, and why:
 - A value for an option with fetched choices is not checked against a fresh fetch at send time: it comes only from
   his own page with a key press, and it now goes into the body escaped.
 - Links inside `public/vendor/monaco`: Flaude ships that folder; it holds none.
+
+## Controls on a block, and 存檔 (2026-12-14)
+
+**On a block.** Every code block and quote carries `複製 · 編輯 · 送去`, set into its top edge at the right (as a
+tile's title sits in its frame, so a narrow block's first line is never covered), quiet until the block is
+pointed at (public/blockedit.js, drawn by public/md.js). 送去 shows only when something installed takes text;
+beside the tiles (other models' columns) only 複製. 編輯 turns that block's own text (a quote without its `>`
+marks) into a text area in place; Esc or leaving it keeps the edit. An edited block shows the edit, says 已編輯,
+and copy and send take the edited text. Put back exactly as it was, it is no edit. An edit never reaches the
+conversation: Claude's words stay as they were.
+
+**Kept.** Block edits are kept with the conversation's own record in the workspace file (`convs[id].blockEdits`,
+keyed `<message id>:<block index>`, the newest 100, each up to 20 000 characters), said to every page with the
+conversation (`blockEdits` in its summary), and go when the conversation goes. `POST /api/blockedit {id, msg, i,
+text|null}` (lib/answerkeep.js checks it). The row under the card and the whole-answer edit are removed.
+
+**Alt+S** takes the selection in an answer if there is one; else the latest answer's block (its only one; with
+several the sheet asks first, ↑↓ moving an outline over the block in the thread, the last one chosen at first);
+the whole answer only when it has no block. With nothing installed that takes text the sheet says so at once and
+asks nothing.
+
+**存檔.** Alt+Shift+S (beside Alt+S, 送去), or 存檔 in the card's bottom corner (quiet until the card is pointed
+at), writes the answer into `<data>/docs/` (the data folder, never the project) as
+`YYYY-MM-DD-<first words>.md`: letters and digits of any language kept, everything else one dash, sixty
+characters at most. The file starts with a short header (date and time, the project folder's name or 聊天, the
+question that led to it) and then the answer as he sees it: his block edits in their places, the rest as Claude
+wrote it. A name already taken is numbered (`-2`), never overwritten. The card then says `已存檔 · <name>`, and
+the name opens the file in a file tile. A second press says where the file is (`已經存過了：<path>`) and writes
+nothing; if the file was deleted meanwhile, it is written again. Only a person's press saves: the route takes
+`typed: true` from the page, as the `!` line.
+
+Measured on the test copy (fake claude, an answer with two code blocks and a quote, a throwaway receiver on
+4496): the controls on hover; 編輯 on the second code block, typing, Esc: the block shows the edit marked 已編輯
+and the workspace file holds it; the same after a reload. Alt+S listed the three blocks with the last (edited)
+one chosen and outlined; ↑ moved the outline to the quote; Enter on the last one sent exactly the edited text
+(the receiver got `{"text":"curl -I https://webshop.example/ -H 'Accept: text/html'"}`) and the card said
+`已送去 Board · 收到`; the outline went when the sheet closed. Alt+Shift+S wrote the file with the header and the
+edited block; a second press named its path and wrote nothing. A real click on the card's 存檔 and on the file's
+name (it opened a file tile). Once, the first real click on the name right after a save did not open the tile;
+it did not happen again in the two tries after, one from a fresh reload, and no cause was found. Screenshots: block-hover-light(-crop),
+block-editing-light, block-edited-light, block-choose-light, block-saved-light, block-savedfile-light,
+block-savedfile-beside-light, block-card-dark, block-choose-dark.

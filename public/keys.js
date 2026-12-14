@@ -33,6 +33,8 @@
     if (code === 'KeyN' && shiftKey) return { name: 'notify' };
     if (code === 'KeyR' && shiftKey) return { name: 'rename-space' };
     if (code === 'KeyG' && shiftKey) return { name: 'carry-new' };
+    // Beside Alt+S (送去): with Shift the answer is kept as a file.
+    if (code === 'KeyS' && shiftKey) return { name: 'save-answer' };
     // Omarchy's resize keys, Super+- and Super+= (Shift for height), a hundred pixels a press; Alt+0 back to even shares.
     if (code === 'Minus' || code === 'Equal') return { name: 'size', axis: shiftKey ? 'y' : 'x', px: code === 'Minus' ? -100 : 100 };
     if (code === 'Digit0' && !shiftKey) return { name: 'even' };
@@ -140,7 +142,8 @@
     { title: '裝好的', rows: [
       { keys: 'Alt+K', does: '裝在 Flaude 裡的東西：Enter 打開（網站在 Flaude 旁邊開成自己的視窗，再按一次回到同一個），N 加一個網站，X 拿掉' },
       { keys: 'Alt+K 1 … 9', does: '直接打開第幾個（上面那條列右邊的小記號，順序一樣）' },
-      { keys: 'Alt+S', does: '送去：把選起來的字，或這一格最新的回答（改過就用改過的），送給裝好的東西；送出前會給你看全文和送去哪裡' },
+      { keys: 'Alt+S', does: '送去：選起來的字；沒選就是最新回答裡的區塊（幾個就用 ↑↓ 選，預設最後一個；改過就用改過的），沒有區塊才是整則回答；送出前會給你看全文和送去哪裡' },
+      { keys: 'Alt+Shift+S', does: '存檔：最新的回答存成 markdown 檔（資料夾裡的 docs/），回答下面會寫檔名，點檔名打開；再按一次告訴你在哪' },
     ] },
     { title: '外觀', rows: [
       { keys: 'Alt+T', does: '配色選單：邊選邊看，Enter 就用，Esc 還原' },

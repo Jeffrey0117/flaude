@@ -258,7 +258,10 @@
       return block ? block.raw : '';
     }
 
-    return { draw, drawAll, setEra, blockAt, count: () => Object.keys(nodes).length + older.length };
+    /** The blocks of an item as drawn (public/md.js), for its block controls; [] when it is not drawn. */
+    const blocksOf = (id) => (drawn[id] && drawn[id].blocks) || [];
+
+    return { draw, drawAll, setEra, blockAt, blocksOf, count: () => Object.keys(nodes).length + older.length };
   }
 
   root.FlaudeView = { createList, describe, wan, baseName, firstShown, moreFrom, nearTop, SHOWN, STEP };

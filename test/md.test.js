@@ -74,7 +74,7 @@ test('render: one element per block and no button on a paragraph; list items kee
 });
 
 test('render: a code block carries a copy action; while streaming only the last part changes', () => {
-  assert.match(md.render('```js\nlet a;\n```').html, /<pre><code>let a;<\/code><\/pre><button class="cp" type="button" data-i="0">複製<\/button>/);
+  assert.match(md.render('```js\nlet a;\n```').html, /<pre><code>let a;<\/code><\/pre><span class="btl"><button class="cp" type="button" data-act="copy" data-i="0">複製<\/button>/);
   const before = md.render('第一段。\n\n第二段還在').parts;
   const after = md.render('第一段。\n\n第二段還在寫').parts;
   assert.equal(before[0], after[0]);

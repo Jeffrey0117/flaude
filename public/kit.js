@@ -7,7 +7,7 @@
   const { marksHtml, nextChange } = root.FlaudeMarks;
 
   /** @param {{get:Function, post:Function, onNotice:(message:string)=>void, onClose:()=>void}} deps */
-  function create(doc, { get, post, onNotice, onClose, onResult = () => {}, onView = () => {} }) {
+  function create(doc, { get, post, onNotice, onClose, onResult = () => {}, onView = () => {}, onBlock = () => {} }) {
     const holder = doc.getElementById('marks');
     const web = root.FlaudeWebWin.createWebWin(root);
     let view = { things: [], problems: [], status: {}, trouble: {}, lit: {} };
@@ -20,7 +20,7 @@
 
     const sheet = root.FlaudeKitSheet.create(doc, { post, onNotice, onClose, openThing });
     const receivers = () => view.things.filter((one) => one.sends);
-    const sendSheet = root.FlaudeSendSheet.create(doc, { post, receivers, onClose, onResult });
+    const sendSheet = root.FlaudeSendSheet.create(doc, { post, receivers, onClose, onResult, onBlock });
 
     function drawMarks() {
       const html = marksHtml(view, Date.now());

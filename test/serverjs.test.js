@@ -1,0 +1,86 @@
+/**
+ * The real server.js, started as a process on a free port with a scratch data folder and a stand-in claude,
+ * asked once per family of routes. The other tests build the app with create() and their own options, so a
+ * mistake in how server.js wires the options (70de7e7: the file wall passed as `files`, which is the @
+ * completion's finder) passes them all; here it cannot.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('child_process');
+const fs = require('fs');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+
+const freePort = () => new Promise((resolve, reject) => {
+  const probe = net.createServer();
+  probe.on('error', reject);
+  probe.listen(0, '127.0.0.1', () => { const { port } = probe.address(); probe.close(() => resolve(port)); });
+});
+
+/** A claude that says its version and otherwise waits quietly: no turn is ever taken here. */
+function standInClaude(dir) {
+  const script = path.join(dir, 'claude-standin.js');
+  fs.writeFileSync(script, "if (process.argv.includes('--version')) { process.stdout.write('2.1.346 (Claude Code)\\n'); process.exit(0); }\nprocess.stdin.resume();\n");
+  if (process.platform === 'win32') fs.writeFileSync(path.join(dir, 'claude.cmd'), `@"${process.execPath}" "${script}" %*\r\n`);
+  else { fs.writeFileSync(path.join(dir, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`); fs.chmodSync(path.join(dir, 'claude'), 0o755); }
+}
+
+async function startServer() {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-serverjs-'));
+  const bin = path.join(scratch, 'bin');
+  const dataDir = path.join(scratch, 'data');
+  const work = path.join(scratch, 'webshop');
+  [bin, dataDir, work].forEach((dir) => fs.mkdirSync(dir));
+  standInClaude(bin);
+  fs.writeFileSync(path.join(work, 'cart.js'), 'module.exports = 1;\n');
+  fs.writeFileSync(path.join(dataDir, 'note.md'), '# note\n');
+  const port = await freePort();
+  const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH || process.env.Path || ''}`, FLAUDE_PORT: String(port), FLAUDE_DATA_DIR: dataDir, FLAUDE_NO_BROWSER: '1' };
+  ['FLAUDE_REAL_SESSIONS', 'FLAUDE_REAL_FILES', 'FLAUDE_FILES_ROOT', 'FLAUDE_NEW_ROOT', 'FLAUDE_TRANSCRIPTS_DIR'].forEach((name) => { delete env[name]; });
+  delete env.Path;
+  const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  let said = '';
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`server.js did not start: ${said}`)), 15000);
+    const hear = (chunk) => { said += chunk; if (said.includes(`127.0.0.1:${port}`)) { clearTimeout(timer); resolve(); } };
+    child.stdout.on('data', hear);
+    child.stderr.on('data', hear);
+    child.on('exit', (code) => { clearTimeout(timer); reject(new Error(`server.js ended (${code}): ${said}`)); });
+  });
+  const base = `http://127.0.0.1:${port}`;
+  const stopped = new Promise((resolve) => child.on('exit', resolve));
+  return { base, work, dataDir, stop: () => { child.kill(); return stopped; } };
+}
+
+test('server.js: each family of routes answers as wired by the real server', { timeout: 60000 }, async () => {
+  const server = await startServer();
+  const { base } = server;
+  const json = async (url, options) => { const res = await fetch(`${base}${url}`, options); return { status: res.status, body: await res.json().catch(() => null), headers: res.headers }; };
+  const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  try {
+    const page = await fetch(`${base}/`);
+    assert.equal(page.status, 200);
+    assert.doesNotMatch(page.headers.get('content-security-policy'), /unsafe-inline/, 'the page keeps its own policy');
+    assert.equal((await json('/api/state')).status, 200);
+    const id = (await post('/api/new', { cwd: server.work })).body.id;
+    assert.match(id, /^c-/);
+    const found = await json(`/api/files?id=${id}&q=cart`);
+    assert.equal(found.status, 200, '@ completion');
+    assert.ok(JSON.stringify(found.body.files).includes('cart.js'));
+    assert.equal((await json(`/api/commands?id=${id}`)).status, 200, '/ commands');
+    assert.equal((await json('/api/installed')).status, 200, 'installed things');
+    assert.equal((await json('/api/newproject')).status, 200, '開新的');
+    const inside = path.join(server.dataDir, 'note.md');
+    const read = await json(`/api/file?path=${encodeURIComponent(inside)}`, { headers: { 'x-flaude': 'page' } });
+    assert.equal(read.status, 200, 'a file in the copy\'s own folder');
+    assert.equal(read.body.kind, 'text');
+    assert.equal((await json(`/api/file?path=${encodeURIComponent(inside)}`)).status, 403, 'not without the page header');
+    assert.equal((await json(`/api/file?path=${encodeURIComponent(path.join(server.work, 'cart.js'))}`, { headers: { 'x-flaude': 'page' } })).status, 403, 'a test copy is walled to its own folder');
+    const editor = await fetch(`${base}/editor.html`);
+    assert.equal(editor.status, 200);
+    assert.match(editor.headers.get('content-security-policy'), /style-src 'self' 'unsafe-inline'.*worker-src 'self'/);
+    assert.equal((await fetch(`${base}/vendor/monaco/vs/loader.js`)).status, 200, 'the editor itself');
+    assert.equal((await fetch(`${base}/vendor/monaco/../../server.js`)).status, 404, 'nothing outside the editor folder');
+  } finally { await server.stop(); }
+});

@@ -1028,6 +1028,21 @@ When a turn is done, each run of its tool lines is hidden behind one quiet line 
 - **Cheap.** The plan is worked out from the items on each change and compared as a string; the page is only
   touched when what is folded changed.
 
+## Edits as a real diff (2026-12-14)
+
+An Edit or Write is drawn as a real diff (`public/diff.js`), in the line and in a question about it.
+- **Rows in order.** Lines that stay (quiet), go (red) and come (green), matched line by line: the common head
+  and tail are trimmed, and the middle is matched by longest common subsequence. When the middle is larger than
+  250000 cells, all of it goes out and then all of it comes in.
+- **Unchanged stretches fold.** Two unchanged lines are kept next to each change; a longer stretch is folded to
+  "⋯ n 行沒變". The diff stops after 40 rows with "還有 n 行".
+- **The counts are what changed,** not what was replaced: an edit that keeps a line no longer counts it.
+- **The file is a small label,** its folder quieter than its name.
+- **A two-colour bar.** Beside `+n -m` in the line are five small cells shared between green and red; one
+  line either way always gets a cell.
+- **Class names.** The count's class is `ecount`. It was `dc`, which the today sheet's four-hour card
+  (`style.css`, 543ce52) also uses, and that card's box and yellow border landed on every edit's count.
+
 ## Not done
 
 - From the table above: a `!` shell line, rewind, thinking shown, a drawn todo

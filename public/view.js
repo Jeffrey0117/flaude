@@ -12,6 +12,7 @@
   const { offerOf, offerHtml } = root.FlaudeOffer;
   const { boxHtml } = root.FlaudeHtml;
   const { runHtml, freshItem } = root.FlaudeTestBar;
+  const { statHtml } = root.FlaudeDiff;
   const { madeAt, tookText } = root.FlaudeLive;
   // An edit this short is shown open: it is read faster than it is clicked.
   const OPEN_LINES = 16;
@@ -49,7 +50,7 @@
   /** A change to a file: what goes out and what comes in, counted in the line and shown under it. */
   function editHtml(item) {
     const { out, into } = diffLines(item.diff);
-    const count = `<span class="dc"><b class="plus">+${into}</b>${out ? ` <b class="minus">-${out}</b>` : ''}</span>`;
+    const count = `<span class="ecount"><b class="plus">+${into}</b>${out ? ` <b class="minus">-${out}</b>` : ''}</span>${statHtml(out, into)}`;
     // An edit that failed says why under its line, whether or not the change itself is folded.
     const shown = shownOutput(item);
     const failed = item.isError && item.result && !shown.whole ? `<pre>${escapeHtml(item.result)}</pre>` : '';

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const live = require('../public/live.js');
 
 function loadView() {
-  global.self = { FlaudeMd: require('../public/md.js'), FlaudeAsking: require('../public/asking.js'), FlaudeAgents: require('../public/agents.js'),
+  global.self = { FlaudeMd: require('../public/md.js'), FlaudeAsking: require('../public/asking.js'), FlaudeDiff: require('../public/diff.js'), FlaudeAgents: require('../public/agents.js'),
     FlaudeOffer: require('../public/offer.js'), FlaudeHtml: require('../public/htmlframe.js'), FlaudeTestBar: require('../public/testbar.js'), FlaudeLive: live };
   delete require.cache[require.resolve('../public/view.js')];
   require('../public/view.js');
@@ -46,4 +46,11 @@ test('live: a running tool line carries a sweep and its start; a finished one a 
 test('live: the person\'s own ! command still says Esc stops it, beside the sweep', () => {
   const { describe } = loadView();
   assert.match(describe(tool({ own: true })).html, /<span class="tlive">.*跑著，Esc 停/);
+});
+
+test('an edit\'s counts have a class of their own: the today sheet\'s card is .dc, and its box and border landed on them', () => {
+  const { describe } = loadView();
+  const html = describe(tool({ name: 'Edit', result: 'ok', diff: { file: 'a.js', del: 'a', add: 'b' } })).html;
+  assert.match(html, /<span class="ecount"><b class="plus">\+1<\/b> <b class="minus">-1<\/b><\/span><span class="dstat"/);
+  assert.doesNotMatch(html, /class="dc"/);
 });

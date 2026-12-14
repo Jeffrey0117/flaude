@@ -124,7 +124,7 @@ test('asking: a question about something too long to show whole says that all of
   assert.match(html, /70015/);
   assert.doesNotMatch(askHtml(PERMIT, startState(PERMIT)), /class="cut"/);
   const many = diffHtml({ file: 'a.txt', del: '', add: Array.from({ length: 2500 }, (_, i) => `line ${i}`).join('\n') });
-  assert.match(many, /還有 500 行/);
+  assert.match(many, /還有 2460 行/);
 });
 
 test('asking: the empty line says how to answer the question that is open', () => {
@@ -137,15 +137,14 @@ test('asking: the empty line says how to answer the question that is open', () =
 test('asking: the last line break of a file is not a line of its own in a diff', () => {
   assert.deepEqual(diffLines({ del: 'one\ntwo\n', add: 'hello\n' }), { out: 2, into: 1 });
   assert.deepEqual(diffLines({ del: '', add: 'a\n\nb' }), { out: 0, into: 3 });
-  assert.match(diffHtml({ file: 'b.txt', del: '', add: 'hello\n' }), /class="add">\+ hello</);
+  assert.match(diffHtml({ file: 'b.txt', del: '', add: 'hello\n' }), /class="dr a">\+ hello</);
 });
 
 test('asking: an edit is shown as what goes out and what comes in', () => {
   const html = diffHtml({ file: 'C:\\p\\a.js', del: 'one\n<x>', add: 'one\ntwo\nthree' });
   assert.match(html, /a\.js/);
-  assert.match(html, /class="del">- one\n- &lt;x&gt;</);
-  assert.match(html, /class="add">\+ one\n\+ two\n\+ three</);
-  assert.doesNotMatch(diffHtml({ file: 'n.js', del: '', add: 'new' }), /class="del"/);
+  assert.match(html, /class="dr c">  one<\/span>\n<span class="dr d">- &lt;x&gt;<\/span>\n<span class="dr a">\+ two</);
+  assert.doesNotMatch(diffHtml({ file: 'n.js', del: '', add: 'new' }), /class="dr d"/);
 });
 
 test('asking: a tile on a conversation that is open in a terminal offers both ways on, never only watching', () => {

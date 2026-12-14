@@ -122,15 +122,28 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .tile.small .blk p.lead { font-size: calc(1.1rem * var(--z)); }
 
 /* A change to a file: what goes out in red, what comes in in green, as a terminal prints a diff. */
-.tool .dc { flex: none; font-variant-numeric: tabular-nums; }
+.tool .ecount { flex: none; font-variant-numeric: tabular-nums; }
 .plus { color: var(--green); font-weight: 500; }
 .minus { color: var(--red); font-weight: 500; }
 .tool .hk { flex: none; color: var(--red); font-weight: 600; }
+/* An edit as a real diff (public/diff.js): the file a small label, then rows that stay (quiet), go (red) and
+   come (green), each a full-width band; folded stretches and the "還有 n 行" cap in the faintest colour. */
 .diff { margin: 4px 0 10px; }
-.diff .df { color: var(--dim); font-size: calc(12px * var(--z)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
-.diff pre, .tool .diff pre { margin: 0; max-height: 240px; overflow: auto; font-size: calc(12px * var(--z)); white-space: pre-wrap; overflow-wrap: anywhere; }
-.diff pre.del { color: var(--red); background: color-mix(in srgb, var(--red) 9%, transparent); }
-.diff pre.add { color: var(--green); background: color-mix(in srgb, var(--green) 9%, transparent); }
+.diff .df { display: inline-block; max-width: 100%; margin-bottom: 3px; padding: 0 .55em; border-radius: 3px; font-size: calc(11.5px * var(--z));
+  color: var(--dim); background: color-mix(in srgb, var(--fg) 6%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+.diff .df .dd { color: var(--faint); }
+.diff .df b { color: var(--mid); font-weight: 500; }
+.diff pre.dv, .tool .diff pre.dv { margin: 0; padding: 0; border: 0; background: none; font-size: calc(12px * var(--z)); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dr { display: inline-block; width: 100%; padding: 0 .6em; border-radius: 2px; vertical-align: top; }
+.dr.c { color: var(--mid); }
+.dr.d { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.dr.a { color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
+.dr.g, .dr.m { color: var(--faint); font-style: italic; }
+/* The +/- counts as five small cells beside them in the line. */
+.dstat { display: inline-flex; gap: 1px; align-self: center; flex: none; }
+.dstat i { width: calc(6px * var(--z)); height: calc(6px * var(--z)); border-radius: 1px; background: var(--faint); opacity: .5; }
+.dstat i.a { background: var(--green); opacity: 1; }
+.dstat i.d { background: var(--red); opacity: 1; }
 
 /* What claude asks before it goes on. Open, it is the one thing in the thread that wants a key. */
 .msg.askrow { margin: .5em 0; }

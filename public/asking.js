@@ -5,10 +5,11 @@
  * (public/tilework.js) draws and listens, the tests call these.
  */
 (function (root, factory) {
-  const api = factory(typeof require === 'function' ? require('./md.js') : root.FlaudeMd);
+  const inNode = typeof require === 'function';
+  const api = factory(inNode ? require('./md.js') : root.FlaudeMd, inNode ? require('./diff.js') : root.FlaudeDiff);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.FlaudeAsking = api;
-})(typeof self !== 'undefined' ? self : this, function (Md) {
+})(typeof self !== 'undefined' ? self : this, function (Md, Diff) {
   const { escapeHtml } = Md;
   const MODES = [
     { id: 'auto', name: '自動', says: '安全的事直接做，有風險的才問' },
@@ -17,7 +18,6 @@
     { id: 'plan', name: '只規劃', says: '只讀只想，寫出計畫等你說好才動手' },
   ];
   const GONE = '沒有回答';
-  const DIFF_LINES = 2000;
 
   const modeOf = (id) => MODES.find((mode) => mode.id === id) || MODES[0];
   const modeName = (id) => modeOf(id).name;
@@ -79,15 +79,10 @@
     return picked ? { handled: true, state, send: { choice: picked.choice } } : { handled: false, state };
   }
 
-  // A file's last line break ends its last line; it is not one more line.
-  const linesIn = (text) => (text ? text.replace(/\n$/, '').split('\n') : []);
-  function marked(sign, text) {
-    const lines = linesIn(text);
-    const more = lines.length > DIFF_LINES ? `\n… 還有 ${lines.length - DIFF_LINES} 行沒顯示` : '';
-    return lines.slice(0, DIFF_LINES).map((line) => `${sign} ${line}`).join('\n') + more;
-  }
-  /** @returns {{out:number, into:number}} how many lines an edit takes out and puts in */
-  const diffLines = (diff) => ({ out: linesIn(diff.del).length, into: linesIn(diff.add).length });
+  const diffLines = (diff) => {
+    const rows = Diff.lineDiff(diff.del, diff.add);
+    return { out: rows.filter((row) => row.t === 'd').length, into: rows.filter((row) => row.t === 'a').length };
+  };
 
   /** What the empty line says while a question is open: the keys that answer it. */
   function askHint(ask) {
@@ -96,12 +91,8 @@
     return 'Enter 允許；打字再 Enter 是不允許，並告訴它改怎麼做';
   }
 
-  /** @param {{file:string, del:string, add:string}} diff */
-  function diffHtml(diff) {
-    const out = diff.del ? `<pre class="del">${escapeHtml(marked('-', diff.del))}</pre>` : '';
-    const into = diff.add ? `<pre class="add">${escapeHtml(marked('+', diff.add))}</pre>` : '';
-    return `<div class="diff"><div class="df">${escapeHtml(diff.file)}</div>${out}${into}</div>`;
-  }
+  // An edit is drawn by public/diff.js: the same diff in the line and in a question about it.
+  const { diffHtml } = Diff;
 
   const numbered = (rows) => `<ol class="ao">${rows.map((row, i) => `<li${row.on ? ' class="on"' : ''}><button type="button" data-pick="${i + 1}"><kbd>${i + 1}</kbd> ${row.html}</button></li>`).join('')}</ol>`;
 

@@ -1978,3 +1978,23 @@ The rules (lib/update.js, lib/updater.js, lib/supervise.js):
 Tested on Windows only: the steps with real git against local bare repositories, and the whole of it (a real
 `bin/flaude.js` swapping itself and being started again, and a broken new version put back) in
 test/selfupdate.test.js. Written for mac and Linux (no Windows-only calls), not run there.
+
+## Reporting a problem (回報問題)
+
+Alt+Z, a row in Alt+/, 回報這個 beside any red notice (the failed update and the server being gone included), or
+the button a chat's Claude may draw once a conversation (`回報問題：<sentence>`, lib/chat-prompt.md).
+- One field: 哪裡怪怪的？一句話就好. Enter sends that sentence and what the page knows (the browser, the last red
+  notice) to `/api/report/draft` (lib/reportroutes.js).
+- The server gathers the facts itself (lib/report.js): commit and date, how it is installed (npx, clone, global),
+  OS, Node, `claude --version`, the browser, the last error shown, the last error lines of `flaude.log`. Claude never
+  writes these and is never given them.
+- The lean chat Claude, one turn and no tools, writes the words around his sentence in English, his own words
+  quoted in his language. Not logged in, out of quota, or failing: the draft is his sentence and the facts as they
+  are. The server gone: the page makes that draft itself.
+- Scrub before anything is shown (public/reportface.js, the same in both places): the home folder becomes `~`, any
+  other path is cut, the user name and project names are taken out, anything shaped like a key or token is cut.
+  Claude gets the scrubbed sentence, not the original.
+- He sees the whole draft, editable as a block (編輯 or E), with one line saying where it would go. Enter opens
+  `<repository>/issues/new?title=…&body=…` (the address from package.json); past about 6000 characters the body goes
+  by the clipboard and the sheet says to paste. He presses GitHub's own submit. Flaude never posts, never uses a token,
+  never calls `gh`; no GitHub account: C copies the text to send any other way.

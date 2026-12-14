@@ -9,7 +9,7 @@
   const { render, escapeHtml, carriedOf } = root.FlaudeMd;
   const { askHtml, diffHtml, diffLines } = root.FlaudeAsking;
   const { agentHtml } = root.FlaudeAgents;
-  const { offerOf, offerHtml } = root.FlaudeOffer;
+  const { offerOf, offerHtml, reportOfferOf, reportOfferHtml } = root.FlaudeOffer;
   const { boxHtml } = root.FlaudeHtml;
   const { runHtml } = root.FlaudeTestBar;
   const { statHtml } = root.FlaudeDiff;
@@ -132,9 +132,11 @@
     if (item.kind === 'line') return { className: 'msg line', parts: null, html: lineHtml(item), blocks: [] };
     if (item.kind === 'error') return { className: 'msg error', parts: null, html: escapeHtml(item.text), blocks: [] };
     // An answer ending in `帶去做事：<project>` shows that line as a button, not as words (public/offer.js).
+    // One ending in `回報問題：<sentence>` shows it as a button that opens 回報問題 with the sentence in it.
     const offer = offerOf(item.text);
-    const out = render(offer ? offer.body : item.text, { lead: Boolean(item.first), ask: true });
-    const parts = offer ? out.parts.concat(offerHtml(offer, false)) : out.parts;
+    const report = offer ? null : reportOfferOf(item.text);
+    const out = render(offer ? offer.body : report ? report.body : item.text, { lead: Boolean(item.first), ask: true });
+    const parts = offer ? out.parts.concat(offerHtml(offer, false)) : report ? out.parts.concat(reportOfferHtml(report)) : out.parts;
     return { className: `msg text${item.first ? ' first' : ''}`, parts, html: '', blocks: out.blocks };
   }
 

@@ -9,7 +9,8 @@
 
   const table = (rows) => rows.map((row) => `<dt>${escapeHtml(row.keys)}</dt><dd>${escapeHtml(row.does)}</dd>`).join('');
 
-  function create(doc) {
+  /** @param {{onReport?:(message:string)=>void}} [deps] what 回報這個 beside a red notice opens */
+  function create(doc, { onReport = () => {} } = {}) {
     const $ = (id) => doc.getElementById(id);
     const isOpen = () => !$('help').hidden;
     const close = () => { $('help').hidden = true; };
@@ -38,6 +39,9 @@
 
     let fading = 0;
     let fate = noticeFate('trouble');
+    // The last trouble said, for 回報這個 and for the report's facts, even after it has faded.
+    let lastTrouble = '';
+    $('note-rep').addEventListener('click', () => onReport($('note-text').textContent || lastTrouble));
     /**
      * The one line over the foot's end. how: true for news (not trouble), 'stay' for what stays true until it is
      * replaced (the server being gone); otherwise trouble, which goes after a few seconds or at the next key.
@@ -46,18 +50,22 @@
       clearTimeout(fading);
       const kind = how === 'stay' ? 'stay' : how ? 'news' : 'trouble';
       fate = noticeFate(kind);
-      $('note').textContent = message;
+      $('note-text').textContent = message;
+      $('note').classList.toggle('none', !message);
+      // Trouble can be reported from where it is said; news cannot.
+      $('note-rep').hidden = !message || kind === 'news';
+      if (message && kind !== 'news') lastTrouble = message;
       // The plain words on the line; the technical reason, when there is one, on hover.
       if (more.tip) $('note').dataset.tipText = more.tip;
       else delete $('note').dataset.tipText;
       $('note').classList.toggle('quiet', kind === 'news');
-      if (message && fate.ms) fading = setTimeout(() => { if ($('note').textContent === message) $('note').textContent = ''; }, fate.ms);
+      if (message && fate.ms) fading = setTimeout(() => { if ($('note-text').textContent === message) setNotice(''); }, fate.ms);
     }
 
     /** A key was pressed: trouble said before it has been read. */
-    function keyed() { if (fate.onKey && $('note').textContent) setNotice(''); }
+    function keyed() { if (fate.onKey && $('note-text').textContent) setNotice(''); }
 
-    return { toggle, close, isOpen, setNotice, keyed, setAbout, setModels: drawHints };
+    return { toggle, close, isOpen, setNotice, keyed, setAbout, setModels: drawHints, lastTrouble: () => lastTrouble };
   }
 
   root.FlaudeHelp = { create };

@@ -86,6 +86,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+J | today: the outcomes to get done, handed out to the AIs, with time at work |
 | Alt+H | time: how long you were there today, how long the AIs worked, turns and commits; D opens every day's record |
 | Alt+R | update: when the bar says a new version is ready, switch to it now (what you typed stays) |
+| Alt+Z | report a problem: say in one line what is off; your Claude writes it up, you read and edit it, then send it yourself on GitHub |
 | Alt+U (or Ctrl+K) | the list: every conversation in trays (unread, at work, read, closed). Type and Enter answers the chosen one without opening it; Enter alone opens it; Tab jumps to the next unread; Alt+N starts one in the background; Alt+B forks; Alt+A marks read |
 | Alt+← ↑ ↓ → | move to the tile in that direction |
 | Alt+Shift+← ↑ ↓ → | swap with the tile in that direction |
@@ -272,6 +273,10 @@ in `auto` permission mode, and there is no login in front of it.
 text). Claude Code keeps its own transcripts where it always does; conversations started in the terminal show
 up in Flaude's list too. One that is still running there is shown with its live state (at work / waiting) and
 can be read but not answered from Flaude: one conversation never runs in two places. Fork it (Alt+B) to carry on here.
+
+**Found a problem, or want something?** Both are welcome. Press Alt+Z (or 回報這個 beside a red notice), say it in
+one line, and your own Claude writes it up with the facts Flaude knows (version, system, the last error). You see all
+of it first; Flaude opens GitHub's new-issue page and you press submit there. Flaude never sends it by itself.
 
 **Why is my number not 7k?** The first chat message carries Claude Code's own system prompt and little else.
 What a work conversation carries depends on your rules, skills and MCP servers.

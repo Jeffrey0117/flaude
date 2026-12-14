@@ -54,6 +54,8 @@ const { appFiles } = require('./lib/appmanifest');
 const { markSeen } = require('./lib/startup');
 const { aboutOf } = require('./lib/about');
 const { createLimitsKeep } = require('./lib/limits');
+const { createReportRoutes } = require('./lib/reportroutes');
+const { sourceOf } = require('./lib/update');
 const { createUpdateRoutes, PAGE_ID } = require('./lib/updateroutes');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkSizes, checkCarry, isConvId } = require('./lib/http');
 
@@ -307,6 +309,9 @@ function create(opts) {
   const busy = () => ({ ...countBusy(workspace.summaries()), resting: resting(), pages: countPages(stamps.map((one) => one.stamp), page.stamp) });
   // Flaude updating itself (lib/updater.js): only when server.js says this copy may, and only when nobody would notice.
   const updates = createUpdateRoutes({ update: opts.update || null, dataDir: opts.dataDir, emit, busy });
+  // 回報問題 (lib/report.js): the draft only; the person sends it from GitHub's own page.
+  const reports = createReportRoutes({ root: __dirname, dataDir: opts.dataDir, chatDir, url: sourceOf({}, require('./package.json')), start: startClaude,
+    setup: () => setup, projects: () => projects.list(), issues: ABOUT.issues, ...optional('reportAsk'), ...optional('reportVersion') });
   function rest(res, body) {
     if (body.off === true) { restingUntil = 0; return sendJson(res, 200, { ok: true }); }
     const now = busy();
@@ -537,6 +542,8 @@ function create(opts) {
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 415, { error: '只收 JSON' });
     const body = await readJson(req, BIG[pathname]);
     if (pathname === '/api/rest') return rest(res, body);
+    const reported = reports.post(pathname, body);
+    if (reported) { const made = await reported; return sendJson(res, made.status, made.json); }
     const updated = await updates.post(pathname, body);
     if (updated) return sendJson(res, updated.status, updated.json);
     if (pathname === '/tool/html') return toolCall(res, body);

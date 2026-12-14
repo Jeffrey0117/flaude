@@ -334,6 +334,10 @@
         "Windows, macOS and Linux, on Node.js 20 or newer. Developed on Windows; open an issue if something breaks."
       ],
       [
+        "Found a problem, or want something?",
+        "Both are welcome. Press Alt+Z and say in one line what is off; your Claude writes it up with the version, the system and the last error. You read it, edit it, and press submit on GitHub yourself."
+      ],
+      [
         "Is the interface in English?",
         "It is in Traditional Chinese for now. Claude answers in the language you write in."
       ]

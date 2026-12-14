@@ -28,7 +28,7 @@
     if (!update || !update.on) return arrived ? { text: '已更新', tip: '按一下看改了什麼', tone: '' } : null;
     if (update.applying) return { text: '更新中…', tip: '正在換新版，一下就回來', tone: '' };
     const failed = update.trouble || (update.failed && update.failed.why);
-    if (failed) return { text: '更新沒成功', tip: `${failed}。按一下或 Alt+R 再試一次`, tone: 'bad' };
+    if (failed) return { text: '更新沒成功', tip: `${failed}。按一下或 Alt+R 再試一次；Alt+Z 回報這個問題`, tone: 'bad' };
     if (update.available && update.canApply) return { text: '有新版', tip: 'Flaude 有新版。沒在做事、也沒有打到一半的字時，會自己換好重開；按一下或 Alt+R 現在就換', tone: '' };
     return arrived ? { text: '已更新', tip: '按一下看改了什麼', tone: '' } : null;
   }
@@ -57,6 +57,7 @@
     let restarting = false;
     let askedAt = 0;
     let typing = null;
+    let saidFailed = '';
 
     function draw() {
       const shown = markOf(update, Boolean(news));
@@ -71,6 +72,10 @@
     function set(next) {
       update = next || null;
       if (update && update.restarting) { restarting = true; notice('正在換新版，一下就回來', 'stay'); }
+      // An update that did not take is said once as trouble, so 回報這個 is beside it.
+      const failed = update && (update.trouble || (update.failed && update.failed.why));
+      if (failed && failed !== saidFailed) notice(`更新沒成功：${failed}`);
+      saidFailed = failed || '';
       if (update && update.news && !news) {
         news = update.news;
         notice(newsLine(news), true);

@@ -50,7 +50,8 @@
   }
   const get = (url) => call(url);
 
-  const help = self.FlaudeHelp.create(document);
+  // 回報這個 beside a red notice opens 回報問題 (public/reportsheet.js) with that notice in it.
+  const help = self.FlaudeHelp.create(document, { onReport: (message) => report.open(message) });
   // Flaude's own new versions (public/updates.js): the bar's mark, and what is typed told to the server so it never restarts under his hands.
   let updates = null;
   // Movement is on unless switched off in the workspace (Alt+Shift+Y, or M in the type panel).
@@ -63,6 +64,7 @@
   self.FlaudeBar.create(document, { get, onNotice: help.setNotice });
   // How much of the subscription is used, as two lines that fill (public/limitbar.js); the other models' rests beside their names.
   const limitBar = self.FlaudeLimitBar.create(document, { onClose: () => tiles.refocus() });
+  const report = self.FlaudeReportSheet.create(document, { post, issues: () => about.issues, lastTrouble: () => help.lastTrouble(), onClose: () => tiles.refocus() });
   function showLimits(limits, rests) {
     limitBar.set(limits, rests);
     if (rests) sides.setRests(rests);
@@ -83,7 +85,7 @@
   const projectNames = () => (Date.now() - named.at < 60000 ? Promise.resolve(named.names)
     : get('/api/projects').then((found) => { named = { at: Date.now(), names: found.projects.filter((row) => !row.home).map((row) => row.name.toLowerCase()) }; return named.names; }));
   const offers = { names: projectNames, // The press that reached the button focused its tile first (mousedown), so it is Alt+G there.
-    carry: () => carry(), fresh: () => carryNew() };
+    carry: () => carry(), fresh: () => carryNew(), report: (say) => report.open('', say) };
   // 送去 from a card's button; the installed things are known once `kit` below has its view.
   const delivery = { can: () => kit.receivers().length > 0, send: (source) => kit.sendFrom(source) };
   const tiles = self.FlaudeTiles.create(document, { get, post, memory, offers, delivery, onCarries: (id) => carries.open(id), kept: { read: () => tabKept(FIRSTS_KEY), write: (text) => setTabKept(FIRSTS_KEY, text) }, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
@@ -364,7 +366,7 @@
       onPick: (cwd, row) => post('/api/handoff', row.kind === 'back' ? { id: summary.id, back: true } : { id: summary.id, cwd }).then(done, failed) });
   }
 
-  const sheetUp = () => updates.isOpen() || limitBar.isOpen() || list.isOpen() || help.isOpen() || type.isOpen() || fileSheet.isOpen() || pick.isOpen() || newProject.isOpen() || menu.isOpen() || day.isOpen() || time.isOpen();
+  const sheetUp = () => updates.isOpen() || limitBar.isOpen() || report.isOpen() || list.isOpen() || help.isOpen() || type.isOpen() || fileSheet.isOpen() || pick.isOpen() || newProject.isOpen() || menu.isOpen() || day.isOpen() || time.isOpen();
 
   /** What an Alt key asks for. The list closes first when the key is about the tiles. */
   /** Alt+I: the other models are asked what they think: of what stands in the line, or of Claude's last answer. Claude is not asked. */
@@ -423,6 +425,7 @@
     if (day.isOpen()) return;
     if (action.name === 'list') { help.close(); type.close(); list.toggle(); if (list.isOpen()) did('list'); return; }
     if (action.name === 'keys') { type.close(); help.toggle(); return; }
+    if (action.name === 'report') { type.close(); help.close(); report.open(); return; }
     if (action.name === 'sendto') { if (!list.isOpen()) { help.close(); type.close(); sendToFrom(); } return; }
     if (action.name === 'carries') { if (!list.isOpen()) { help.close(); type.close(); carries.open(tiles.focusId()); } return; }
     if (action.name === 'kit') { if (!list.isOpen()) { help.close(); type.close(); kit.toggle(); } return; }
@@ -466,7 +469,7 @@
     const action = actionOf(event);
     // Asking for the new page works from anywhere, a sheet included: a page that is behind is the first thing to mend.
     if (action && action.name === 'update' && isBehind(loaded, current)) { event.preventDefault(); catchUp(true); return; }
-    if (list.onKey(event) || fileSheet.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event) || updates.onKey(event) || limitBar.onKey(event)) { event.preventDefault(); return; }
+    if (list.onKey(event) || fileSheet.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event) || updates.onKey(event) || limitBar.onKey(event) || report.onKey(event)) { event.preventDefault(); return; }
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }
     if (sheetUp()) return;

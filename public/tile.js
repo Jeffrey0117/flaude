@@ -253,6 +253,7 @@
       const live = offerNow();
       const thread = q('.thread');
       root.FlaudeOffer.markOffers(thread, live ? live.id : '', null);
+      root.FlaudeOffer.markReports(thread);
       if (live && live.name) offers.names().then((known) => root.FlaudeOffer.markOffers(thread, live.id, known), () => {});
     }
 
@@ -494,6 +495,8 @@
     function onClick(event) {
       if (work.onClick(event)) return;
       if (answers.onClick(event)) return;
+      const reportButton = event.target.closest('.offer.rep.live');
+      if (reportButton) { offers.report(reportButton.dataset.say); return; }
       if (event.target.closest('.offer.live.new')) { offers.fresh(id); return; }
       if (event.target.closest('.offer.live')) { offers.carry(id); return; }
       if (event.target.closest('.ub')) { post('/api/read', { id }).catch((err) => onNotice(err.message)); input.focus(); }

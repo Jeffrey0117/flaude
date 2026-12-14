@@ -149,3 +149,20 @@ test('offer: the line is never carried as text, even when the chat ends its hand
   assert.equal(usable(`${body}\n帶去做事：`), body);
   assert.equal(usable('帶去做事：flaude'), '', 'nothing left to carry');
 });
+
+test('offer: 回報問題 as a button, from one fixed last line, its sentence kept as words', () => {
+  const { reportOfferOf, reportOfferHtml } = require('../public/offer.js');
+  assert.deepEqual(reportOfferOf('聽起來是 Flaude 本身的問題。\n\n回報問題：按 Alt+R 之後畫面一直轉'), { say: '按 Alt+R 之後畫面一直轉', body: '聽起來是 Flaude 本身的問題。' });
+  assert.equal(reportOfferOf('回報問題：x\n之後再說'), null, 'not the last line: prose');
+  assert.equal(reportOfferOf('```\n回報問題：x'), null, 'inside an unclosed code block it is code');
+  assert.equal(reportOfferOf('帶去做事：webshop'), null);
+  const html = reportOfferHtml({ say: '<b>壞了</b>' });
+  assert.match(html, /回報這個問題/);
+  assert.ok(!html.includes('<b>壞了'), 'the sentence is escaped');
+});
+
+test('offer: the chat prompt lets Claude offer a report of Flaude\'s own faults, once a conversation', () => {
+  const text = fs.readFileSync(path.join(__dirname, '..', 'lib', 'chat-prompt.md'), 'utf8');
+  assert.match(text, /`回報問題：/);
+  assert.match(text, /at most once in a conversation/i);
+});

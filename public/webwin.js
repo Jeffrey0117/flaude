@@ -72,7 +72,8 @@
       if (!handle) return { ok: false, error: '瀏覽器擋下了新視窗：在網址列右邊允許這個網站開彈出式視窗' };
       let fresh = false;
       try { fresh = handle.location.href === 'about:blank'; } catch { fresh = false; }
-      if (fresh) handle.location.replace(thing.open);
+      // The site is cut off from Flaude's window first: it could otherwise send this page elsewhere (window.opener).
+      if (fresh) { try { handle.opener = null; } catch { /* already its own */ } handle.location.replace(thing.open); }
       open = { ...open, [name]: handle };
       makeRoom(where.self);
       if (where.self && !watching) watching = every(watch, WATCH_MS);

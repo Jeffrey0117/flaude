@@ -1737,3 +1737,40 @@ tile 402 to 503 px; both the same after a reload. Alt + left-drag of the bottom-
 them with no selection and no click; Alt + right-drag from the top-right tile's left half moved the middle split 100
 px; a drag of the gap moved it 100 px again and a double-click on the gap evened it; Alt+0 returned to even. Screenshots: resize-keys-light, resize-tiling-light,
 resize-tiling-dark, resize-move-dark, resize-row-light.
+
+## Second-model review of sends and file tiles (2026-12-14)
+
+Read-only review of ff2a88c^..4263721, 9f72c47, 345e438, 2d5a1f4 and 70de7e7 through `other-models.js`. GPT (codex)
+was out of its quota and the gemini command is no longer served; the answer came from `agy` (it named itself
+Gemini 4 Neon). Each finding taken is held by test/reviewfixes.test.js.
+
+Fixed:
+- A secret a receiver echoed back in JSON escapes (`\/`, `a`) was blanked before parsing only, so parsing gave
+  it back to the page. The parsed answer is blanked again.
+- `{text}` was put in before `{option:…}`, so a sentence containing `{option:room}` had the chosen value put into it.
+  One pass now; nothing put in is read again as a template.
+- A body written as one string with a JSON or form Content-Type took the text raw: a quote or `&` in an answer could
+  add a field. The text and choices are now escaped for the kind the Content-Type names.
+- A web address with a name or password before the host was accepted, and the sheet shows only the host
+  (`https://trusted@elsewhere`). Refused.
+- A site opened from the kit kept `window.opener` and could send Flaude's window elsewhere. Cut off before loading.
+- `installed-secrets.json` and `door.token` could be opened in a file tile (in a test copy too, whose data folder is
+  inside its wall). Those two files are refused by the file routes; every other file is as before.
+- The wall of a test copy took a name not yet there at its word, so `root/link-out/new` passed. The nearest folder
+  that exists is followed to its real place.
+- A save of a file behind a link wrote beside the link (outside the wall, and turning the link into a plain file). It
+  is saved where the file really is.
+- `/vendor/monaco/%` threw out of the request and ended the server (any site's `<img>` could do it). A 404 now.
+- A device or pipe was read as a file. Only plain files are read.
+
+Not taken, and why:
+- No filtering of private or loopback addresses in the outbound request: the addresses are the person's own
+  configuration (`installed.json`, or added in the sheet by his key press), and his own services on this machine are
+  a reason to install a thing. Redirects stay refused, so a receiver cannot point the request elsewhere.
+- `typed: true` and the `x-flaude` header are literals a program on this machine can send: true, and not a wall that
+  can be built here. A program running as his account can read the secrets file and run commands itself; what the
+  rule guards is that nothing Claude writes in an answer, and no page but Flaude's, triggers a send or a write. The
+  browser half holds (Origin and Host checked, JSON bodies need a preflight nothing answers, frames are opaque).
+- A value for an option with fetched choices is not checked against a fresh fetch at send time: it comes only from
+  his own page with a key press, and it now goes into the body escaped.
+- Links inside `public/vendor/monaco`: Flaude ships that folder; it holds none.

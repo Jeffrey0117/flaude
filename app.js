@@ -35,7 +35,8 @@ const { createFiles } = require('./lib/files');
 const { createToday } = require('./lib/today');
 const { createDayRoutes } = require('./lib/dayroutes');
 const { createDoor } = require('./lib/door');
-const { readToken } = require('./lib/doortoken');
+const { readToken, FILE: DOOR_TOKEN } = require('./lib/doortoken');
+const { SECRETS } = require('./lib/outbound');
 const { version } = require('./package.json');
 const Favicon = require('./public/favicon.js');
 const { createWorklog } = require('./lib/worklog');
@@ -260,7 +261,9 @@ function create(opts) {
   const fileWall = opts.fileWall || { walled: false, roots: [] };
   const newWall = opts.newProjects || { walled: false, roots: [] };
   const newGate = createGate({ walled: newWall.walled === true, roots: newWall.roots || [] });
-  files = createFileRoutes({ walled: fileWall.walled === true, roots: fileWall.roots || [], emit, openTile: (file) => workspace.openFile(file) });
+  // Flaude's own secret files never go to the page, whatever the wall says.
+  const hidden = [path.join(opts.dataDir, SECRETS), path.join(opts.dataDir, DOOR_TOKEN)];
+  files = createFileRoutes({ walled: fileWall.walled === true, roots: fileWall.roots || [], hidden, emit, openTile: (file) => workspace.openFile(file) });
   files.sync(Object.values(workspace.snapshot().files || {}).map((one) => one.path));
   const typed = createTyped(opts.dataDir);
   // What came of each sentence, without its words (lib/sendlog.js). The conversation asked for is remembered beside the response.

@@ -89,3 +89,11 @@ test('outbound: a secrets file that is missing or wrong says so without guessing
   assert.equal(answer.ok, false);
   assert.match(answer.error, /installed-secrets\.json/);
 });
+
+test('outbound: the text is put in once, as it is: words in it that look like a template are not filled', () => {
+  const { fill } = require('../lib/outbound');
+  const body = { content: '{text}', channel: '{option:room}' };
+  const sent = fill(body, { text: 'see {option:room} and {secret:TOKEN} and {text}', options: { room: 'r1' } });
+  assert.deepEqual(sent, { content: 'see {option:room} and {secret:TOKEN} and {text}', channel: 'r1' });
+  assert.equal(fill('{option:room}', { text: '', options: { room: '{text}' } }), '{text}', 'a chosen value is not filled either');
+});

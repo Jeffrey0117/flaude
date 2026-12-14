@@ -76,6 +76,8 @@ test('server.js: each family of routes answers as wired by the real server', { t
     assert.equal(read.status, 200, 'a file in the copy\'s own folder');
     assert.equal(read.body.kind, 'text');
     assert.equal((await json(`/api/file?path=${encodeURIComponent(inside)}`)).status, 403, 'not without the page header');
+    fs.writeFileSync(path.join(server.dataDir, 'installed-secrets.json'), '{"KEY":"not-real"}');
+    assert.equal((await json(`/api/file?path=${encodeURIComponent(path.join(server.dataDir, 'installed-secrets.json'))}`, { headers: { 'x-flaude': 'page' } })).status, 403, 'the secrets file, though inside the copy\'s own folder');
     assert.equal((await json(`/api/file?path=${encodeURIComponent(path.join(server.work, 'cart.js'))}`, { headers: { 'x-flaude': 'page' } })).status, 403, 'a test copy is walled to its own folder');
     const editor = await fetch(`${base}/editor.html`);
     assert.equal(editor.status, 200);

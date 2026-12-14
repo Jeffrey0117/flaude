@@ -248,6 +248,7 @@ test('app: each claude process gets its own tools file and key; a call renders t
     const tools = JSON.parse(fs.readFileSync(how.mcpConfig, 'utf8')).mcpServers.flaude;
     assert.equal(tools.env.FLAUDE_TOOL_URL, 'http://127.0.0.1:1/tool/html');
     assert.match(tools.env.FLAUDE_TOOL_KEY, /^[0-9a-f]{64}$/);
+    assert.deepEqual(Object.keys(tools).sort(), ['args', 'command', 'env', 'type'], 'nothing an older Claude Code would not know');
     assert.equal(fs.statSync(path.dirname(how.mcpConfig)).isDirectory(), true);
     how.onRow({ type: 'assistant', message: { id: 'm1', content: [{ type: 'tool_use', id: 'toolu_9', name: 'mcp__flaude__Html', input: { html: '<b>x</b>' } }] } });
     assert.equal((await call('/tool/html', { key: 'f'.repeat(64), args: { html: 'x' } })).status, 403);

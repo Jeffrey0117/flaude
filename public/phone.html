@@ -8,6 +8,10 @@
 <title>Flaude</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flaude">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/themes.css">
 <link rel="stylesheet" href="/style.css">
@@ -18,7 +22,7 @@
 <main id="views">
   <section id="view-list" class="view">
     <header class="top"><h1>清單</h1><button type="button" id="new-work" class="top-act" aria-label="在一個專案裡開一格做事">+</button></header>
-    <div class="scroll"><div id="rows"></div></div>
+    <div class="pscroll"><div id="rows"></div></div>
   </section>
   <section id="view-thread" class="view" hidden>
     <header class="top"><h1 id="thread-name"></h1></header>
@@ -39,7 +43,7 @@
   </section>
   <section id="view-files" class="view" hidden>
     <header class="top"><h1>檔案</h1></header>
-    <div class="scroll">
+    <div class="pscroll">
       <div id="file-rows"></div>
       <div id="file-view" hidden>
         <button type="button" id="file-back" class="back">‹ 檔案</button>
@@ -50,7 +54,9 @@
   </section>
   <section id="view-more" class="view" hidden>
     <header class="top"><h1>更多</h1></header>
-    <div class="scroll more">
+    <div class="pscroll more">
+      <p id="push-note"></p>
+      <button type="button" id="push-toggle" class="wide" hidden></button>
       <p>這支手機配對在你電腦上的 Flaude。它能看你的對話和檔案，也能叫 Claude 在那台電腦上做事。</p>
       <p>要登出這支手機，或看還有哪些手機配對著：在電腦上按 <kbd>Alt+Shift+M</kbd>。</p>
       <p>手機上不能做的：跑 ! 指令、存檔、建資料夾、換權限模式、一律允許、改設定。這些在電腦上做。</p>
@@ -83,6 +89,7 @@
 <script src="/phoneface.js"></script>
 <script src="/phonecard.js"></script>
 <script src="/phonethread.js"></script>
+<script src="/phonepush.js"></script>
 <script src="/phone.js"></script>
 </body>
 </html>

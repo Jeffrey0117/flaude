@@ -169,12 +169,33 @@ take over a session from a terminal. Flaude's own secret files are never shown, 
 
    Flaude says `手機：https://…` when it starts. Without the file there is no second port and nothing new
    listening; delete the file to turn it off again.
+
+   **Not yet checked:** whether `tailscale serve` passes the address's own name on to Flaude, or puts
+   `127.0.0.1:4510` in its place. Flaude answers only requests made to the name in `remote.json`. To check,
+   with Flaude running, on any machine of your tailnet:
+
+   ```
+   curl -s https://desk.your-tailnet.ts.net/api/state
+   ```
+
+   `這支手機還沒配對` means the name gets through and all is well. `這個位址跟設定的不一樣：A / B` means the
+   tunnel sent A where B was expected. The phone shows the same words.
 3. Press **Alt+Shift+M** on the desk, then Enter: a QR code. Scan it with the phone's camera within two
    minutes; the code works once. Give the phone a name and press 配對.
 
 While any phone is paired, a small phone outline stays on the bar. Alt+Shift+M lists the phones, with when
 each was last used and from where; X signs one out, Shift+X all of them, and whatever a signed-out phone has
 open ends at once. Sentences said from the phone carry a faint 從手機 over them in the tile.
+
+On the phone Flaude is a page of its own, made for one hand: the list first, one conversation at a time, a
+tab bar at the bottom. To have it on the home screen like an app: on an iPhone, Share, then Add to Home
+Screen; on Android, the browser's menu, then Install app.
+
+**Notices.** In 更多 on the phone, 打開通知 lets the phone show a notice when a conversation is waiting for
+your answer or has finished. On an iPhone this works only from the home screen icon, not from a Safari tab.
+The notice goes through the phone's own push service (Apple's or Google's) as an empty knock: no words of the
+conversation go there. Woken, the phone asks this Flaude, through your tunnel, what happened, and shows that.
+Tap it to open that conversation. 關掉通知 stops it; signing the phone out on the desk stops it too.
 
 The desk's own port (4497) refuses anything that came through a tunnel or a proxy (any `CF-Connecting-IP`,
 `CF-Ray`, `X-Forwarded-For`, `Forwarded` or `Tailscale-User-Login` header), so a tunnel pointed at the wrong

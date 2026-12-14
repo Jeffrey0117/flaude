@@ -242,12 +242,16 @@ test('actions: the MCP server offers the three tools to a work conversation only
   const tools = (await answer({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, work)).result.tools;
   assert.deepEqual(tools.map((tool) => tool.name), ['Html', 'Actions', 'Act', 'Keep']);
   assert.deepEqual((await answer({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, chat)).result.tools.map((tool) => tool.name), ['Html']);
+  // Seen with the real Claude: without this a conversation begins with a search for the tools (one more round trip).
+  assert.deepEqual(tools.map((tool) => Boolean(tool._meta && tool._meta['anthropic/alwaysLoad'])), [false, true, true, false], 'only looking and acting are there from the start');
   const note = (await answer({ jsonrpc: '2.0', id: 2, method: 'initialize', params: {} }, work)).result.instructions;
-  assert.match(note, /^Before writing code for a change in a project, call mcp__flaude__Actions; if a kept action fits, run it with mcp__flaude__Act/);
+  assert.match(note, /^When asked for a change in a project, call mcp__flaude__Actions first, before reading the project's files; if a kept action fits, run it with mcp__flaude__Act/);
   assert.match(note, /keep it with mcp__flaude__Keep\./);
   assert.doesNotMatch((await answer({ jsonrpc: '2.0', id: 2, method: 'initialize', params: {} }, chat)).result.instructions, /Actions/);
   const words = tools.filter((tool) => tool.name !== 'Html').map((tool) => tool.description).join(' ');
-  assert.ok(words.length < 1500, 'every word here is read on every turn');
+  assert.ok(words.length < 1700, 'the descriptions are part of every conversation');
+  assert.ok(JSON.stringify(tools.filter((tool) => tool._meta)).length < 1700, 'what is loaded up front stays small');
+  assert.ok(require('../lib/actionsmcp').ACTIONS_NOTE.length < 500, 'every word of the note is read on every turn');
   const refused = await answer({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'Act', arguments: {} } }, chat);
   assert.equal(refused.result.isError, true, 'a chat\'s process cannot call it');
 });

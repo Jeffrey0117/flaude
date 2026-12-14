@@ -8,15 +8,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('child_process');
 const fs = require('fs');
-const net = require('net');
 const os = require('os');
 const path = require('path');
 
-const freePort = () => new Promise((resolve, reject) => {
-  const probe = net.createServer();
-  probe.on('error', reject);
-  probe.listen(0, '127.0.0.1', () => { const { port } = probe.address(); probe.close(() => resolve(port)); });
-});
+// Not a port another test's server can be handed at the same time (test/fixtures/port.js).
+const { quietPort: freePort } = require('./fixtures/port');
 
 /** A claude that says its version and otherwise waits quietly: no turn is ever taken here. */
 function standInClaude(dir) {

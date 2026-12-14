@@ -115,7 +115,12 @@
   }
 
   const handlers = {
-    snapshot(data) { convs = data.convs || {}; items = data.items || {}; files = data.files || {}; drawList(); loadList(); },
+    snapshot(data) {
+      convs = data.convs || {}; items = data.items || {}; files = data.files || {}; drawList(); loadList();
+      // A conversation opened before the snapshot came (from a notice): its whole thread, if the desk has it open.
+      const open = talk.current();
+      if (open && items[open]) talk.onItems(open, items[open]);
+    },
     workspace(data) { if (data.files) files = data.files; },
     conv(summary) { if (!summary) return; convs = { ...convs, [summary.id]: summary }; drawList(); talk.onConv(summary); },
     items(data) { items = { ...items, [data.conv]: data.items }; talk.onItems(data.conv, data.items); },
@@ -140,6 +145,10 @@
 
   // The desk's items of a conversation open in a tile there: the whole thread, not only its last exchange.
   root.FlaudePhone = { itemsOf: (id) => items[id] || null };
-  show('list');
+  root.FlaudePhonePush.create(doc, { get, post, onNotice, onOpen: openConv });
+  // Opened by a tap on a notice (public/phonesw.js): straight into that conversation.
+  const fromNotice = root.FlaudePhonePush.convFromHash(root.location, root.history);
+  if (fromNotice) openConv(fromNotice); else show('list');
+  root.addEventListener('hashchange', () => { const conv = root.FlaudePhonePush.convFromHash(root.location, root.history); if (conv) openConv(conv); });
   connect();
 })(self);

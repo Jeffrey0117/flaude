@@ -7,7 +7,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
-const net = require('net');
 const os = require('os');
 const path = require('path');
 
@@ -17,11 +16,8 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8',
 const ident = ['-c', 'user.email=t@t', '-c', 'user.name=t'];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const freePort = () => new Promise((resolve, reject) => {
-  const probe = net.createServer();
-  probe.on('error', reject);
-  probe.listen(0, '127.0.0.1', () => { const { port } = probe.address(); probe.close(() => resolve(port)); });
-});
+// Not a port another test's server can be handed at the same time (test/fixtures/port.js).
+const { quietPort: freePort } = require('./fixtures/port');
 
 function standInClaude(dir) {
   const script = path.join(dir, 'claude-standin.js');
@@ -37,7 +33,10 @@ function makeSetup() {
   const work = path.join(scratch, 'work');
   git(scratch, 'init', '-q', '--bare', '-b', 'main', bare);
   git(scratch, 'init', '-q', '-b', 'main', work);
-  SHIPPED.forEach((name) => fs.cpSync(path.join(ROOT, name), path.join(work, name), { recursive: true }));
+  // Not the editor's Monaco (13 MB, served from disk only when a file tile asks): hashing, pushing and cloning it
+  // took two and a half minutes of a full run on a loaded machine, past the test's own time.
+  const vendor = path.join(ROOT, 'public', 'vendor');
+  SHIPPED.forEach((name) => fs.cpSync(path.join(ROOT, name), path.join(work, name), { recursive: true, filter: (from) => !from.startsWith(vendor) }));
   const commit = (subject, change) => {
     change(work);
     git(work, 'add', '-A');
@@ -65,7 +64,8 @@ async function startFlaude(setup) {
   child.stdout.on('data', (chunk) => { said += chunk; });
   child.stderr.on('data', (chunk) => { said += chunk; });
   const ended = new Promise((resolve) => child.on('exit', resolve));
-  const state = () => fetch(`http://127.0.0.1:${port}/api/state`).then((res) => res.json(), () => null);
+  // One look at a time, never hanging: a look that does not come back within seconds is no answer yet.
+  const state = () => fetch(`http://127.0.0.1:${port}/api/state`, { signal: AbortSignal.timeout(5000) }).then((res) => res.json()).catch(() => null);
   const pid = () => { try { return JSON.parse(fs.readFileSync(path.join(setup.dataDir, 'flaude.pid'), 'utf8')).pid; } catch { return 0; } };
   const stop = async () => {
     const server = pid();

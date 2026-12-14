@@ -2143,3 +2143,20 @@ its last exchange (the route the phone may read, /api/peek), and says so; one op
 
 **Not done.** A permission question was not seen in a browser (the scratch Claude asks none): its buttons are
 covered by the tests of the sums and the server's refusals only. No real phone; no on-screen keyboard measured.
+
+## Notices on the phone: an empty knock (2026-12-15)
+
+A phone that turned notices on in 更多 gives its browser's push address (only Apple's, Google's, Mozilla's or
+Microsoft's push services are taken, so a phone cannot make this computer post anywhere else). When a
+conversation starts waiting for an answer, or finishes working, Flaude sends that address a Web Push with
+VAPID (RFC 8292, an ES256 token signed with Node's crypto; the key pair is made once in <data>/vapid.json, a
+secret file) and **no payload**: no words of a conversation go to the push service, and nothing needs the
+payload encryption of RFC 8291. Woken, the phone's service worker (public/phonesw.js) asks
+/api/push/latest through the tunnel with its own cookie and shows that; a tap opens the conversation.
+The first sight of a conversation (a restart) knocks on nothing; the same conversation knocks at most once in
+20 seconds for the same reason; a push service that answers 404 or 410 has its address forgotten. lib/webpush.js,
+lib/phonepush.js; tests reach no push service (test/phonepush.test.js gives its own knock).
+
+**Not done.** No real push service was knocked on, and no real phone showed a notice: the token is verified
+against its own public key, the route and the triggers are tested, and in headless Chrome the worker registers
+and a notice's link opens its conversation.

@@ -61,7 +61,8 @@ test('a code pairs once; the phone gets a key and only its hash is written down'
   assert.ok(!written.includes(paired.key), 'the key itself is never written');
   assert.equal(devices.who(paired.key).id, paired.id);
   assert.equal(devices.pair({ code, name: 'again' }).ok, false, 'used once');
-  assert.deepEqual(Object.keys(devices.list()[0]).sort(), ['id', 'lastAddr', 'lastSeen', 'name', 'paired']);
+  assert.deepEqual(Object.keys(devices.list()[0]).sort(), ['id', 'lastAddr', 'lastSeen', 'name', 'paired', 'push']);
+  assert.equal(devices.list()[0].push, false, 'whether it gets notices, never its push address');
   // Read back by a new store: the same phone is still known.
   const again = createDevices({ dataDir: dir });
   assert.equal(again.who(paired.key).name, 'Pixel');

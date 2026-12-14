@@ -11,6 +11,7 @@ const path = require('node:path');
 const { create } = require('../app');
 const { OFF_LIST, POSTS, GETS, GET_PREFIXES, PAIR_FILES } = require('../lib/remote');
 const { PAGE_PATHS } = require('../lib/http');
+const { PUSH_ROUTES } = require('../lib/phonepush');
 
 const ORIGIN = 'https://desk.example.net';
 const HOST = 'desk.example.net';
@@ -19,6 +20,9 @@ async function boot({ remote = true } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-phone-'));
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-phone-project-'));
   const spawned = [];
+  // A knock on a phone never reaches a push service from a test.
+  const knocks = [];
+  const knock = async ({ endpoint }) => { knocks.push(endpoint); return { ok: true, gone: false, status: 201 }; };
   const spawnClaude = (opts) => {
     const proc = { opts, lines: [], send(line) { this.lines.push(line); }, respond() {}, refuse() {}, control: () => '', interrupt() {}, close() {} };
     spawned.push(proc);
@@ -26,14 +30,14 @@ async function boot({ remote = true } = {}) {
   };
   const app = create({ dataDir, spawnClaude, checkClaude: async () => 'ok', projects: { list: async () => [{ cwd: project, name: 'shop', at: 2, count: 3 }] },
     running: { list: () => [] }, detectModels: async () => ({ names: [], ask: async () => '' }), sessions: { list: async () => [], load: async () => null }, scout: async () => '',
-    remote: remote ? { on: true, origin: ORIGIN, host: HOST, port: 4510 } : undefined });
+    remote: remote ? { on: true, origin: ORIGIN, host: HOST, port: 4510 } : undefined, knock });
   await app.ready;
   const desk = http.createServer(app.handler);
   await new Promise((resolve) => desk.listen(0, '127.0.0.1', resolve));
   const phoneServer = app.remote ? http.createServer(app.remote) : null;
   if (phoneServer) await new Promise((resolve) => phoneServer.listen(0, '127.0.0.1', resolve));
   const stop = () => { app.close(); desk.close(); if (phoneServer) { phoneServer.closeAllConnections(); phoneServer.close(); } };
-  return { app, dataDir, project, spawned, deskPort: desk.address().port, phonePort: phoneServer ? phoneServer.address().port : 0, stop };
+  return { app, dataDir, project, spawned, knocks, deskPort: desk.address().port, phonePort: phoneServer ? phoneServer.address().port : 0, stop };
 }
 
 function raw(port, { method = 'GET', target, headers = {}, body = '', host }) {
@@ -129,7 +133,12 @@ test('not paired: only the pairing page answers; the rest sends it there or says
 test('refused before anything: another name, another site, a write without the origin or the page header', async () => {
   const t = await paired(await boot());
   try {
-    assert.equal((await raw(t.phonePort, { target: '/api/state', host: `127.0.0.1:${t.phonePort}`, headers: { cookie: t.cookie } })).status, 403, 'Host is not the tunnel name');
+    const wrong = await raw(t.phonePort, { target: '/api/state', host: `127.0.0.1:${t.phonePort}`, headers: { cookie: t.cookie } });
+    assert.equal(wrong.status, 403, 'Host is not the tunnel name');
+    // Said in words on the phone, both sides, so a tunnel that rewrites the name is found at once.
+    assert.equal(wrong.json.error, `這個位址跟設定的不一樣：127.0.0.1:${t.phonePort} / ${HOST}`);
+    const odd = await raw(t.phonePort, { target: '/api/state', host: `a${'b'.repeat(300)}` });
+    assert.ok(odd.json.error.length < 200, 'a long name is cut');
     assert.equal((await phone(t, 'GET', '/api/state', { headers: { 'sec-fetch-site': 'cross-site' } })).status, 403);
     assert.equal((await phone(t, 'GET', '/api/state', { headers: { 'sec-fetch-site': 'same-site' } })).status, 403);
     assert.equal((await phone(t, 'POST', '/api/read', { body: { id: 'c-x' }, headers: { origin: 'https://evil.example' } })).status, 403);
@@ -159,7 +168,7 @@ test('the route table: every route of the desk, tried from a paired phone; only 
       for (const method of ['GET', 'POST']) {
         const answer = await phone(t, method, route, method === 'POST' ? { body: {} } : {});
         const passed = answer.json === null || answer.json.error !== OFF_LIST;
-        const listed = method === 'POST' ? Boolean(POSTS[route]) : GETS.includes(route) || PAGE_PATHS.includes(route) || PAIR_FILES.includes(route) || GET_PREFIXES.some((prefix) => route.startsWith(prefix));
+        const listed = PUSH_ROUTES[method].includes(route) || (method === 'POST' ? Boolean(POSTS[route]) : GETS.includes(route) || PAGE_PATHS.includes(route) || PAIR_FILES.includes(route) || GET_PREFIXES.some((prefix) => route.startsWith(prefix)));
         assert.equal(passed, listed, `${method} ${route}: ${answer.status} ${answer.text.slice(0, 80)}`);
         if (passed) table.push(`${method} ${route}`);
       }
@@ -171,6 +180,30 @@ test('the route table: every route of the desk, tried from a paired phone; only 
       assert.ok(!table.includes(`GET ${never}`) && !table.includes(`POST ${never}`), never);
     });
     if (process.env.FLAUDE_ROUTE_TABLE) fs.writeFileSync(process.env.FLAUDE_ROUTE_TABLE, `${table.join('\n')}\n`);
+  } finally { t.stop(); }
+});
+
+test('a paired phone that asked for notices is knocked on when a conversation is done, and reads why', async () => {
+  const t = await paired(await boot());
+  try {
+    const key = await phone(t, 'GET', '/api/push/key');
+    assert.equal(Buffer.from(key.json.key, 'base64url').length, 65);
+    assert.equal(key.json.on, false);
+    assert.equal((await phone(t, 'POST', '/api/push/on', { body: { endpoint: 'https://127.0.0.1/x' } })).status, 400);
+    assert.equal((await phone(t, 'POST', '/api/push/on', { body: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc' } })).status, 200);
+    const conv = (await desk(t, 'POST', '/api/new', {})).json.id;
+    await desk(t, 'POST', '/api/send', { conv, text: '看一下測試', typed: true });
+    const proc = t.spawned[t.spawned.length - 1];
+    proc.opts.onRow({ type: 'system', subtype: 'init', session_id: 's-1' });
+    proc.opts.onRow({ type: 'result', is_error: false, result: '好了' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.deepEqual(t.knocks, ['https://fcm.googleapis.com/fcm/send/abc']);
+    const latest = await phone(t, 'GET', '/api/push/latest');
+    assert.equal(latest.json.note.title, '做完了');
+    assert.equal(latest.json.note.conv, conv);
+    // The desk never sees the phone's push address, and the key pair is a secret file.
+    assert.ok(!JSON.stringify((await desk(t, 'GET', '/api/devices')).json).includes('fcm.googleapis.com'));
+    assert.equal((await phone(t, 'GET', `/api/file?path=${encodeURIComponent(path.join(t.dataDir, 'vapid.json'))}`)).json.text, undefined);
   } finally { t.stop(); }
 });
 

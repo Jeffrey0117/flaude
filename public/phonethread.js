@@ -38,7 +38,8 @@
       if (open && open.form === 'permit' && open.always) thread.querySelectorAll('.ask.open button[data-pick="2"]').forEach((button) => button.closest('li').remove());
       $('thread-cut').hidden = !partial;
       drawBar();
-      if (follow) $('thread-scroll').scrollTop = $('thread-scroll').scrollHeight;
+      // Again after the frame: the view finishes some blocks (code, diffs) only once they are on the page.
+      if (follow) { const end = () => { $('thread-scroll').scrollTop = $('thread-scroll').scrollHeight; }; end(); root.requestAnimationFrame(end); }
     }
 
     /** Under the thread: the open question's buttons, the quote going along, stop while it works. */
@@ -138,7 +139,7 @@
     }
 
     // ----- what comes from the server -----
-    function onItems(conv, next) { if (conv === id) { const follow = nearEnd(); items = next; partial = false; draw(follow); } }
+    function onItems(conv, next) { if (conv === id) { const follow = partial || items.length === 0 || nearEnd(); items = next; partial = false; draw(follow); } }
     function onItem(conv, item) { if (conv === id) { const follow = nearEnd(); items = Face.withItem(items, item); draw(follow); } }
     function onDelta(conv, itemId, text) { if (conv === id) { const follow = nearEnd(); items = Face.withDelta(items, itemId, text); draw(follow); } }
     function onConv(summary) { if (summary && summary.id === id) { $('thread-name').textContent = summary.name; drawBar(); } }

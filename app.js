@@ -142,6 +142,7 @@ function create(opts) {
   let files = null;
   let actions = null;
   let siteTool = null;
+  let phone = null;
   function emit(type, data) {
     // A turn that begins in a work tile: the action system notes the project's state (lib/actiontool.js).
     if (actions) actions.onEvent(type, data);
@@ -154,6 +155,7 @@ function create(opts) {
     if (today && type !== 'day') today.onEvent(type, data);
     // Other programs hear of it through the door, in the door's own few events.
     if (door) door.onEvent(type, data);
+    if (phone) phone.onEvent(type, data);
   }
 
   // A model out of quota is saved, and the bar hears until when (public/limitbar.js).
@@ -307,7 +309,7 @@ function create(opts) {
   const newWall = opts.newProjects || { walled: false, roots: [] };
   const newGate = createGate({ walled: newWall.walled === true, roots: newWall.roots || [] });
   // A phone paired with this desk (lib/phone.js); its own port only when <data>/remote.json turned it on (server.js read it).
-  const phone = createPhone({ dataDir: opts.dataDir, config: opts.remote, emit, projects: () => projects.list(), dispatch,
+  phone = createPhone({ dataDir: opts.dataDir, config: opts.remote, emit, projects: () => projects.list(), dispatch, knock: opts.knock,
     page: (res, pathname) => serveStatic(res, page, pathname), bodyCap: (pathname) => BIG[pathname] });
   // Flaude's own secret files never go to the page, whatever the wall says.
   const hidden = [path.join(opts.dataDir, SECRETS), path.join(opts.dataDir, DOOR_TOKEN), ...phone.secretFiles];

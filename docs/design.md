@@ -1056,6 +1056,21 @@ An Edit or Write is drawn as a real diff (`public/diff.js`), in the line and in 
   its figure in the header. It fills toward the relay point (or the red level when the server has not said
   one) and turns yellow and red at the figure's own levels.
 
+## Something for a job well done (2026-12-14)
+
+Brief, once, never in the way.
+- **A run that went from red to all green.** A band of the tile's colour travels once along its bar, and its
+  pass count lifts. Like the bar's own fill, this plays when the line settles while watched (the `settled`
+  class of a running line that got its result). It used to go by the line's age, read from its id; a run
+  longer than six seconds then never played at all.
+- **A line on the today sheet marked done.** Its stroke draws itself across and its tick springs in
+  (`Face.justDone` compares the board before and after).
+  - The sheet is redrawn whole: a second load comes a moment after the first, and an arrow key redraws too.
+    So `today.js` keeps when each stroke began, for a second, and every redraw carries the stroke on with a
+    negative `animation-delay` instead of starting it again.
+  - This one stroke grows a `background-size` rather than a transform: the line may wrap. It is in the sheet,
+    not in a tile, and plays once.
+
 ## Not done
 
 - From the table above: a `!` shell line, rewind, thinking shown, a drawn todo

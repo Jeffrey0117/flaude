@@ -46,10 +46,10 @@
     return (line.parts || []).map((part, i) => `<div class="dp${i === 0 ? ' on' : ''}">${i === 0 ? '▸' : '·'} ${escapeHtml(part)}</div>`).join('');
   }
 
-  function rowHtml(line, n, chosen) {
+  function rowHtml(line, n, chosen, flourish = false) {
     const from = line.fromWords ? `<span class="df">${escapeHtml(line.fromWords)}</span>` : '';
     const under = conclusion(line);
-    return `<div class="row dl st-${line.state}${chosen ? ' on' : ''}" role="option" data-n="${n}">`
+    return `<div class="row dl st-${line.state}${chosen ? ' on' : ''}${flourish ? ' justdone' : ''}" role="option" data-n="${n}">`
       + `<span class="dk">${line.state === 'done' ? '✓' : KIND_MARK[line.kind] || KIND_MARK.result}</span>`
       + `<div class="rb"><div class="rn"><span class="dt">${escapeHtml(line.text)}</span>${from}</div>`
       + (under ? `<div class="ru">${escapeHtml(under)}</div>` : '') + holderLines(line) + partsHtml(line) + '</div>'
@@ -59,9 +59,12 @@
   const addRowHtml = (n, chosen, empty) => `<div class="row dl add${chosen ? ' on' : ''}" role="option" data-n="${n}"><span class="dk">+</span>`
     + `<div class="rb"><div class="rn dim">${empty ? '今天要拿到什麼結果？一行一條，寫完按 Enter' : '再寫一條'}</div></div></div>`;
 
-  /** @param {object} view the board  @param {number} at the chosen row: a line, the row for a new one (lines.length), or the check (-1) */
-  function rowsHtml(view, at) {
-    const lines = view.lines.map((line, n) => rowHtml(line, n, n === at)).join('');
+  /**
+   * @param {object} view the board  @param {number} at the chosen row: a line, the row for a new one (lines.length), or the check (-1)
+   * @param {string[]} [flourish] lines just marked done: their stroke draws itself, once
+   */
+  function rowsHtml(view, at, flourish = []) {
+    const lines = view.lines.map((line, n) => rowHtml(line, n, n === at, flourish.includes(line.id))).join('');
     if (!view.today) return lines || '<div class="none">那一天沒有寫下什麼。</div>';
     return lines + addRowHtml(view.lines.length, at === view.lines.length, view.lines.length === 0);
   }
@@ -160,5 +163,13 @@
     return all[(all.indexOf(who || 'claude') + 1) % all.length];
   }
 
-  return { CHECK_ROW, needsTile, keepRow, rowHtml, rowsHtml, placeholder, keysFor, checkHtml, timeHtml, capOf, firstRow, nextWaiting, nextWho, conclusion, holders };
+  /** The lines that were not done in the board before and are now: the same day only, never on first sight. */
+  function justDone(before, next) {
+    if (!before || !next || before.date !== next.date) return [];
+    const was = new Set(before.lines.filter((line) => line.state === 'done').map((line) => line.id));
+    const known = new Set(before.lines.map((line) => line.id));
+    return next.lines.filter((line) => line.state === 'done' && known.has(line.id) && !was.has(line.id)).map((line) => line.id);
+  }
+
+  return { CHECK_ROW, needsTile, keepRow, rowHtml, rowsHtml, justDone, placeholder, keysFor, checkHtml, timeHtml, capOf, firstRow, nextWaiting, nextWho, conclusion, holders };
 });

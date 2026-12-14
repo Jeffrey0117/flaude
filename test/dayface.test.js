@@ -119,3 +119,14 @@ test('face: a line being split says so; what came back stands under it, the next
   assert.match(Face.placeholder(view({ parts: ['登入頁'] }), 0, 'claude'), /Alt\+S 收下/);
   assert.deepEqual(Face.keysFor(view({ parts: ['登入頁'] }), 0).slice(0, 2), [['Alt+S', '收下這一條'], ['Alt+Shift+S', '不要這一條']]);
 });
+
+test('a line just marked done is marked once, for its stroke to draw itself; one already done, or a new day, is not', () => {
+  const before = view([line({ id: 'a' }), line({ id: 'b', state: 'done' }), line({ id: 'c', state: 'busy' })]);
+  const after = view([line({ id: 'a', state: 'done' }), line({ id: 'b', state: 'done' }), line({ id: 'c', state: 'busy' })]);
+  assert.deepEqual(Face.justDone(before, after), ['a']);
+  assert.deepEqual(Face.justDone(null, after), []);
+  assert.deepEqual(Face.justDone(before, { ...after, date: 'other', today: false }), []);
+  const html = Face.rowsHtml(after, 0, ['a']);
+  assert.match(html, /class="row dl st-done on justdone"[^>]*data-n="0"/);
+  assert.doesNotMatch(html, /st-done justdone"[^>]*data-n="1"/);
+});

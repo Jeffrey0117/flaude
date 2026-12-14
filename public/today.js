@@ -12,6 +12,9 @@
   /** Signs of the person are passed on at most this often. */
   const SEEN_EVERY_MS = 60000;
   const REDRAW_MS = 250;
+  // How long a line just marked done keeps its flourish (style.css: the stroke .55s, the tick .35s later).
+  const MARK_MS = 1000;
+  const MARK_TICK_MS = 350;
 
   /** @param {{get:Function, post:Function, onNotice:(message:string)=>void, onClose:()=>void, pick:object}} deps */
   function create(doc, { get, post, onNotice, onClose, pick, memory }) {
@@ -26,17 +29,36 @@
     let sending = false;
     let timer = null;
     let lastSeen = 0;
+    // Lines just marked done, with when: the sheet is redrawn whole (a second load comes a moment later, an arrow
+    // key redraws too), so each redraw picks the stroke up where it was instead of starting it again.
+    let marks = {};
 
     const isOpen = () => !$('day').hidden;
     const line = () => (view && at >= 0 ? view.lines[at] : null) || null;
     const note = (words) => { $('day-state').textContent = words || ''; };
 
-    function draw() {
+    /** The strokes still drawing; each row's animations carried on from where they were by a negative delay. */
+    function carryMarks(now) {
+      marks = Object.fromEntries(Object.entries(marks).filter(([, at]) => now - at < MARK_MS));
+      Object.entries(marks).forEach(([id, at]) => {
+        const n = view.lines.findIndex((one) => one.id === id);
+        const row = n < 0 ? null : $('day-rows').querySelector(`.dl[data-n="${n}"]`);
+        if (!row) return;
+        row.querySelector('.dt').style.animationDelay = `${at - now}ms`;
+        row.querySelector('.dk').style.animationDelay = `${MARK_TICK_MS + at - now}ms`;
+      });
+    }
+
+    /** @param {string[]} [fresh] lines just marked done: their stroke draws itself */
+    function draw(fresh = []) {
       if (!view) return;
+      const now = Date.now();
+      marks = { ...marks, ...Object.fromEntries(fresh.map((id) => [id, now])) };
       $('day-cap').textContent = Face.capOf(view, who);
       $('day-check').innerHTML = Face.checkHtml(view.check, at === Face.CHECK_ROW);
       $('day-check').hidden = !view.check;
-      $('day-rows').innerHTML = Face.rowsHtml(view, at);
+      $('day-rows').innerHTML = Face.rowsHtml(view, at, Object.keys(marks).filter((id) => now - marks[id] < MARK_MS));
+      carryMarks(now);
       $('day-time').innerHTML = Face.timeHtml(view);
       $('day-keys').innerHTML = Face.keysFor(view, at).map(([keys, does]) => `<span><b>${escapeHtml(keys)}</b> ${escapeHtml(does)}</span>`).join('');
       say.placeholder = Face.placeholder(view, at, who);
@@ -52,7 +74,7 @@
       try { next = await get(`/api/day${date ? `?date=${date}` : ''}`); } catch (err) { note(err.message); return; }
       at = Face.keepRow(before, at, next);
       view = next;
-      draw();
+      draw(Face.justDone(before, next));
     }
 
     const again = () => load(view && !view.today ? view.date : '');

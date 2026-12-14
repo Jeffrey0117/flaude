@@ -238,13 +238,18 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .trun .nf { color: var(--red); font-weight: 600; }
 .trun .tprev { color: var(--dim); opacity: .8; }
 .tfail { margin: 0 0 6px 1.2em; color: var(--red); font-size: calc(12px * var(--z)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trun.fresh .tbar .c { animation: cell-in var(--t-mid) var(--ease-out) both; }
-.trun.fresh .tbar::after { content: ''; position: absolute; inset: 0; background: var(--bg); transform-origin: right; animation: bar-wipe var(--t-slow) var(--ease-out) both; }
-.trun.fresh.greened .tbar::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--green) 70%, white), transparent);
-  transform: translateX(-100%); animation: bar-wash 1.1s var(--ease-out) var(--t-slow) both; pointer-events: none; }
+.toolrow.settled .trun .tbar .c { animation: cell-in var(--t-mid) var(--ease-out) both; }
+.toolrow.settled .trun .tbar::after { content: ''; position: absolute; inset: 0; background: var(--bg); transform-origin: right; animation: bar-wipe var(--t-slow) var(--ease-out) both; }
+/* A job well done: a run that went from red to all green gets one wash of the tile's colour along its bar, and
+   its count lifts once. Brief, once, never in the way. */
+.toolrow.settled .trun.greened .tbar::before { content: ''; position: absolute; top: -2px; bottom: -2px; left: 0; width: 32%; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tc, var(--accent)) 80%, white) 50%, transparent);
+  transform: translateX(-100%); animation: bar-wash 1s cubic-bezier(.45, 0, .55, 1) var(--t-slow) both; }
+.toolrow.settled .trun.greened .np { display: inline-block; animation: count-lift var(--t-slow) var(--ease-spring) calc(var(--t-slow) + .5s) both; }
+@keyframes count-lift { 0% { transform: none; } 40% { transform: translateY(-3px) scale(1.35); } 100% { transform: none; } }
 @keyframes bar-wipe { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes cell-in { from { opacity: .3; } to { opacity: 1; } }
-@keyframes bar-wash { from { transform: translateX(-100%); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+@keyframes bar-wash { from { transform: translateX(-100%); } to { transform: translateX(320%); } }
 
 /* A tool that is running looks alive: a short sweep in the tile's colour runs along a faint track, and its
    seconds count beside it. Only while its tile is at work (or the person's own command runs): a line left

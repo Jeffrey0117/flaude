@@ -54,3 +54,9 @@ test('an edit\'s counts have a class of their own: the today sheet\'s card is .d
   assert.match(html, /<span class="ecount"><b class="plus">\+1<\/b> <b class="minus">-1<\/b><\/span><span class="dstat"/);
   assert.doesNotMatch(html, /class="dc"/);
 });
+
+test('a test bar plays its fill (and a red-to-green wash) when its line settles, not by how old the line is', () => {
+  const { describe } = loadView();
+  const html = describe(tool({ id: 'i1-1', result: 'ok', run: { passed: 2, failed: 0, skipped: 0, total: 2, ms: 9, cells: 'pp', failures: [], before: { passed: 1, failed: 1 } } })).html;
+  assert.match(html, /<div class="trun ok greened"><span class="tbar">/, 'no fresh class from the id: a run longer than a few seconds still plays');
+});

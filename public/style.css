@@ -514,6 +514,11 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
 .dl.st-open .ds { color: var(--accent); }
 .dl.st-done .dk { color: var(--green); }
 .dl.st-done .dt { color: var(--dim); text-decoration: line-through; }
+/* A line just marked done: its stroke draws itself across, and its tick springs in. Once; a redraw drops it. */
+.dl.justdone .dt { text-decoration: none; background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 100% 1px; animation: strike-draw .55s var(--ease-out) both; }
+.dl.justdone .dk { animation: mark-in var(--t-mid) var(--ease-spring) .35s both; }
+@keyframes mark-in { from { transform: scale(0); opacity: 0; } }
+@keyframes strike-draw { from { background-size: 0 1px; color: var(--fg); } to { background-size: 100% 1px; } }
 .dl.add .dk { color: var(--faint); }
 #day-check { flex: none; }
 .dc { margin: 12px 14px 0; padding: 10px 14px; border: 1px solid var(--line); border-left: 2px solid var(--yellow); line-height: 1.7; font-size: calc(13px * var(--z)); color: var(--mid); cursor: default; }

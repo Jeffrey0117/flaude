@@ -159,7 +159,7 @@
    * `scroller`, only the last stretch of a long list is drawn at first, and older items are drawn when
    * the scroller comes near its top, the view kept where it was.
    */
-  function createList(container, { askState, scroller } = {}) {
+  function createList(container, { askState, scroller, onMore = () => {} } = {}) {
     let nodes = {};
     let drawn = {};
     // Items above what is drawn, oldest first: not in the page until scrolled to.
@@ -223,6 +223,7 @@
       const block = document.createDocumentFragment();
       stretch.forEach((item) => block.appendChild(render(item, era).node));
       container.insertBefore(block, container.firstChild);
+      onMore();
     }
 
     if (scroller) {

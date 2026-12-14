@@ -1014,6 +1014,20 @@ first three failures by name (`public/testbar.js`). The printed output stays one
 - **New lines rise in** a few pixels and fade in, rather than popping. This applies only to what arrives while
   the thread is watched.
 
+## The process folds, the result stands (2026-12-14)
+
+When a turn is done, each run of its tool lines is hidden behind one quiet line that says what was done
+("查了 2 處 · 改了 3 個檔 · 跑了 2 次測試"), how many did not go well, and how long they took together
+(`public/fold.js`).
+- **Test bars stay in sight** under the line; the rest of those lines is hidden.
+- **A click on the line opens that run again.** Ctrl+O opens every fold in the tile, and pressing it again
+  closes them; it is Claude Code's own key for showing the process. It is a key because a click hands focus
+  back to the input, so Enter on the line cannot work.
+- **What is never folded:** anything while the last turn is at work (the step running now is always shown
+  whole), a lone tool line, the person's own `!` command, and a picture Claude drew with Html.
+- **Cheap.** The plan is worked out from the items on each change and compared as a string; the page is only
+  touched when what is folded changed.
+
 ## Not done
 
 - From the table above: a `!` shell line, rewind, thinking shown, a drawn todo

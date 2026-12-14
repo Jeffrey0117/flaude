@@ -19,6 +19,8 @@
   /** @returns {null|{name:string, dir?:string|number, n?:number, back?:boolean}} what a keydown asks for, if anything */
   function actionOf(event) {
     if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.code === 'KeyK') return { name: 'list' };
+    // As in Claude Code, Ctrl+O shows the process: here it opens a tile's folded tool lines, and closes them.
+    if (event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey && event.code === 'KeyO') return { name: 'process' };
     if (!event.altKey || event.ctrlKey || event.metaKey) return null;
     const { code, shiftKey } = event;
     if (DIRS[code]) return { name: shiftKey ? 'swap' : 'focus', dir: DIRS[code] };
@@ -113,6 +115,7 @@
       { keys: '@', does: '找專案裡的檔案放進句子，↑↓ 選，Tab 補完' },
       { keys: 'Shift+Tab', does: '換這一格的權限：自動 / 每次問 / 改檔不問 / 只規劃' },
       { keys: 'Alt+B', does: '分岔：從這一格的全部內容開一格新的' },
+      { keys: 'Ctrl+O', does: '做完的回合，過程收成一行（測試結果留著）：全部打開，再按一次收回；點那一行只開那一段' },
       { keys: 'Enter', does: '對話開在終端機裡的時候：接過來在這裡聊（會先問一次）' },
     ] },
     { title: '外觀', rows: [

@@ -354,6 +354,7 @@
     else if (action.name === 'fork' && focused) run('/api/fork', { id: focused });
     else if (action.name === 'close' && focused) run('/api/close', { id: focused });
     else if (action.name === 'read' && focused) run('/api/read', { id: focused });
+    else if (action.name === 'process' && tiles.focused()) tiles.focused().toggleProcess();
     else if (action.name === 'focus') tiles.move(action.dir);
     else if (action.name === 'swap') tiles.swap(action.dir);
     else if (action.name === 'space') tiles.goSpace(action.n);

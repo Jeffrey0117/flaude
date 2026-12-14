@@ -67,7 +67,9 @@
     const q = (selector) => el.querySelector(selector);
     const input = q('textarea');
     const scroller = q('.scroll');
-    const list = createList(q('.thread'), { askState: (ask) => work.stateFor(ask), scroller });
+    const list = createList(q('.thread'), { askState: (ask) => work.stateFor(ask), scroller, onMore: () => drawFolds(true) });
+    // A finished turn's tool lines fold into one line (public/fold.js).
+    const folds = root.FlaudeFold.createFolds(q('.thread'));
     let summary = null;
     let setup = 'ok';
     let welcome = { done: {}, off: true };
@@ -155,6 +157,13 @@
       if (q('.hello').dataset.html !== html) { q('.hello').innerHTML = html; q('.hello').dataset.html = html; }
     }
 
+    /** Folds what is finished; a thread at its end stays at its end when it gets shorter. */
+    function drawFolds(force) {
+      const stick = nearBottom();
+      folds.apply(order.map((key) => items[key]), Boolean(summary) && summary.mode !== 'idle', force);
+      if (stick) toBottom();
+    }
+
     function drawItem(itemId) {
       const stick = nearBottom();
       list.draw(items[itemId], summary ? summary.era : 0);
@@ -166,6 +175,7 @@
       const ids = Object.keys(dirty);
       dirty = {};
       ids.forEach(drawItem);
+      drawFolds();
     }
 
     function setSummary(next) {
@@ -175,6 +185,7 @@
       drawChrome();
       drawOffer();
       drawLine();
+      drawFolds();
     }
 
     /** The chat's latest answer, when it offers to take the work to a project and nothing has followed it. */
@@ -192,6 +203,7 @@
       items = Object.fromEntries(all.map((item) => [item.id, item]));
       order = all.map((item) => item.id);
       list.drawAll(all, summary ? summary.era : 0);
+      drawFolds(true);
       drawOffer();
       drawHello();
       drawPlaceholder();
@@ -473,6 +485,7 @@
       setWelcome: (next) => { welcome = next; drawHello(); },
       setPlace: (place) => { q('.pl').textContent = place; },
       setFocused: (on) => el.classList.toggle('focused', on),
+      toggleProcess: () => folds.toggleAll(),
       focus: () => { if (doc.activeElement !== input) input.focus({ preventScroll: true }); },
       summary: () => summary,
       offer: offerNow,

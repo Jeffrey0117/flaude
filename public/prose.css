@@ -256,3 +256,16 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 @keyframes tick-in { 0% { transform: scale(0); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); opacity: .7; } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes rise-in { from { transform: translateY(6px); opacity: 0; } }
+
+/* A finished turn's run of tool lines, folded behind one quiet line (public/fold.js); a test bar stays. */
+.thread > .folded { display: none; }
+.thread > .barkeep > details, .thread > .barkeep > pre.to, .thread > .barkeep::before { display: none; }
+.thread > .barkeep .trun { margin-top: 2px; }
+.foldline { display: flex; gap: .8em; align-items: baseline; position: relative; width: 100%; margin: .2em 0; padding: 0; border: 0; background: none;
+  font: inherit; font-size: calc(12.5px * var(--z)); color: var(--dim); text-align: left; cursor: pointer; animation: fade-in var(--t-mid) var(--ease-out) both; }
+.foldline::before { content: ""; position: absolute; left: -1.45em; top: .62em; width: .4em; height: .4em; border-radius: 50%; background: var(--tc, var(--accent)); opacity: .55; }
+.foldline:hover, .foldline:focus-visible { color: var(--mid); outline: none; }
+.foldline:hover::before, .foldline:focus-visible::before { opacity: 1; }
+.foldline .fbad { color: var(--red); }
+.foldline .ft, .foldline .fo { color: var(--faint); }
+.foldline.open::before { opacity: .25; }

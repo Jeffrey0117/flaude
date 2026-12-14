@@ -273,6 +273,7 @@
     html(job) { frames.run(job); },
     installed: (view) => kit.setView(view),
     file: (change) => tiles.onFile(change),
+    site: (change) => tiles.onSite(change),
   };
   // The Html tool's frames, and the renders Claude is waiting on (public/htmlframe.js).
   const frames = self.FlaudeHtml.create(document, { post,

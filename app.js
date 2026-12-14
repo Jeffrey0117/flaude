@@ -37,7 +37,11 @@ const { createToday } = require('./lib/today');
 const { createDayRoutes } = require('./lib/dayroutes');
 const { createDoor } = require('./lib/door');
 const { readToken, FILE: DOOR_TOKEN } = require('./lib/doortoken');
-const { SECRETS } = require('./lib/outbound');
+const { SECRETS, createOutbound } = require('./lib/outbound');
+const { createMonkey, configOf: monkeyConfigOf } = require('./lib/monkey');
+const { createOwnSites } = require('./lib/ownsites');
+const { createSiteTool } = require('./lib/sitetool');
+const { TAKE_MAX } = require('./public/sitetile.js');
 const { checkBlockEdit, saveAnswerFile, MSG_ID } = require('./lib/answerkeep');
 const { version } = require('./package.json');
 const Favicon = require('./public/favicon.js');
@@ -134,7 +138,10 @@ function create(opts) {
   let today = null;
   let door = null;
   let files = null;
+  let siteTool = null;
   function emit(type, data) {
+    // A userscript Flaude gave LocalMonkey changed on disk: LocalMonkey gets it, then its site tile reloads.
+    if (type === 'file' && siteTool) siteTool.changed(data.path).catch(() => {});
     // The files open in tiles are watched while they are open (lib/fileroutes.js).
     if (type === 'workspace' && files) files.sync(Object.values(data.files || {}).map((one) => one.path));
     const frame = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -164,6 +171,13 @@ function create(opts) {
   const headless = opts.headless || createHeadless({ program: findBrowser(), profileDir: path.join(opts.dataDir, 'browser') });
   const lookTool = createLookTool({ headless, shots, ownPort: opts.port, convOf: htmlTool.convOf,
     attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields) });
+  // The Site tool (lib/sitetool.js): a userscript for a site he visits, given to his LocalMonkey and looked at.
+  const ownSites = createOwnSites(opts.dataDir);
+  siteTool = createSiteTool({ monkey: createMonkey({ dataDir: opts.dataDir, outbound: opts.monkeyOutbound || createOutbound(opts.dataDir) }), ownSites,
+    scriptsRoot: () => newParent(), look: (call) => lookTool.call(call), openSite: (conv, file, site) => workspace.openSite(conv, file, site),
+    attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields), convOf: htmlTool.convOf, emit, ownPort: opts.port });
+  // The page may frame one origin besides its own: a configured LocalMonkey's, for its site tiles.
+  const frameSrc = () => { const config = monkeyConfigOf(opts.dataDir); return config.error || !config.token ? '' : config.url; };
   const toolDir = path.join(opts.dataDir, 'mcp');
   // Tool files of processes from before a restart: their keys are gone with the server that made them.
   try { fs.rmSync(toolDir, { recursive: true, force: true }); } catch { /* nothing there */ }
@@ -177,7 +191,8 @@ function create(opts) {
     const key = htmlTool.issue(how.conv);
     const file = path.join(toolDir, `${crypto.randomBytes(12).toString('hex')}.json`);
     const server = { type: 'stdio', command: process.execPath, args: [HTMLMCP],
-      env: { FLAUDE_TOOL_URL: `http://127.0.0.1:${opts.port}/tool/html`, FLAUDE_LOOK_URL: `http://127.0.0.1:${opts.port}/tool/look`, FLAUDE_TOOL_KEY: key } };
+      env: { FLAUDE_TOOL_URL: `http://127.0.0.1:${opts.port}/tool/html`, FLAUDE_LOOK_URL: `http://127.0.0.1:${opts.port}/tool/look`,
+        FLAUDE_SITE_URL: `http://127.0.0.1:${opts.port}/tool/site`, FLAUDE_TOOL_KEY: key } };
     fs.mkdirSync(toolDir, { recursive: true });
     fs.writeFileSync(file, JSON.stringify({ mcpServers: { flaude: server } }), { mode: 0o600 });
     const done = () => { htmlTool.release(key); try { fs.rmSync(file, { force: true }); } catch { /* already gone */ } };
@@ -517,6 +532,15 @@ function create(opts) {
   }
 
   /** 存檔: only on a person's key press or click (typed, as the `!` line). */
+  /** What a site's page handed over (public/sitetile.js), saved into <data>/docs on his key: as text, with where it came from. */
+  function keepTaken(res, body) {
+    if (body.typed !== true) return sendJson(res, 403, { error: '要自己按才會存' });
+    let host = '';
+    try { host = new URL(String(body.url)).host; } catch { host = ''; }
+    if (!host || typeof body.text !== 'string' || !body.text.trim() || body.text.length > TAKE_MAX) return sendJson(res, 400, { error: '內容不對或太大' });
+    return sendJson(res, 200, { path: saveAnswerFile(opts.dataDir, { text: body.text, question: `${host} 交過來的`, project: host, at: new Date() }) });
+  }
+
   function saveAnswer(res, body) {
     if (body.typed !== true) return sendJson(res, 403, { error: '要自己按才會存' });
     if (!isConvId(body.id) || typeof body.msg !== 'string' || !MSG_ID.test(body.msg)) return sendJson(res, 400, { error: '要存哪一則不對' });
@@ -548,6 +572,7 @@ function create(opts) {
     if (updated) return sendJson(res, updated.status, updated.json);
     if (pathname === '/tool/html') return toolCall(res, body);
     if (pathname === '/tool/look') return lookCall(res, body);
+    if (pathname === '/tool/site') return siteCall(res, body);
     if (pathname === '/api/html/report') return htmlReport(res, body);
     asked.set(res, idIn(body));
     if (look.post(res, pathname, body)) return undefined;
@@ -585,6 +610,7 @@ function create(opts) {
     if (pathname === '/api/sizes') return sizes(res, body);
     if (pathname === '/api/blockedit') return blockEdit(res, body);
     if (pathname === '/api/saveanswer') return saveAnswer(res, body);
+    if (pathname === '/api/site/keep') return keepTaken(res, body);
     if (pathname === '/api/space/name') return spaceName(res, body);
     if (pathname === '/api/handoff') return carry(res, body);
     return sendJson(res, 404, { error: '沒有這個功能' });
@@ -620,6 +646,12 @@ function create(opts) {
   /** A call of the Look tool: answered when the headless browser has looked. */
   async function lookCall(res, body) {
     const done = await lookTool.call({ key: body.key, toolUseId: body.toolUseId, args: body.args });
+    return done.status === 403 ? sendJson(res, 403, { error: 'unknown key' }) : sendJson(res, 200, done.result);
+  }
+
+  /** A call of the Site tool: answered when LocalMonkey has the script and Look has seen the site with it. */
+  async function siteCall(res, body) {
+    const done = await siteTool.call({ key: body.key, toolUseId: body.toolUseId, args: body.args });
     return done.status === 403 ? sendJson(res, 403, { error: 'unknown key' }) : sendJson(res, 200, done.result);
   }
 
@@ -676,7 +708,7 @@ function create(opts) {
     if (worked) return worked;
     if (pathname === '/api/day') return day.handle('GET', pathname, searchParams).then((made) => sendJson(res, made.status, made.json));
     if (pathname.startsWith('/api/time')) return time.handle(pathname, searchParams).then((made) => sendJson(res, made.status, made.json));
-    if (!serveStatic(res, page, pathname)) sendJson(res, 404, { error: '沒有這一頁' });
+    if (!serveStatic(res, page, pathname, frameSrc())) sendJson(res, 404, { error: '沒有這一頁' });
     return Promise.resolve();
   }
 

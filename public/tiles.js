@@ -145,8 +145,24 @@
       if (changed) { onFocus(id); if (say) tell(); }
     }
 
+    /** What a site tile was handed, as the quote of the conversation it is beside: the focused one, or the first here. */
+    function takeInto(text, site) {
+      const isConv = (one) => one && one.kind !== 'file' && one.kind !== 'site';
+      const target = isConv(tiles[focus]) ? focus : order.find((one) => isConv(tiles[one]));
+      if (!target) return false;
+      tiles[target].setQuote({ text, source: new URL(site).host });
+      setFocus(target);
+      return true;
+    }
+
     function ensure(id) {
       if (tiles[id]) return;
+      if (files[id] && files[id].site) {
+        const opened = root.FlaudeSiteTile.create(doc, id, { file: files[id].path, site: files[id].site, post, onNotice, onFocus: (which) => setFocus(which), onTake: takeInto });
+        tiles = { ...tiles, [id]: opened };
+        holder.appendChild(opened.el);
+        return;
+      }
       if (files[id]) {
         const opened = root.FlaudeFileTile.create(doc, id, { file: files[id].path, onNotice, onFocus: (which) => setFocus(which) });
         tiles = { ...tiles, [id]: opened };
@@ -377,6 +393,8 @@
       sendTo: (n) => { if (focus && n !== space) say('/api/move', { id: focus, n }); },
       onItem: (conv, item) => { if (tiles[conv]) tiles[conv].onItem(item); },
       /** A file open in a tile changed on disk (lib/fileroutes.js). */
+      /** LocalMonkey took a script's new version, or did not (lib/sitetool.js): the tiles showing its site hear of it. */
+      onSite: (change) => Object.values(tiles).filter((tile) => tile.kind === 'site' && tile.file && tile.file.toLowerCase() === String(change.path).toLowerCase()).forEach((tile) => tile.onSite(change)),
       onFile: (change) => Object.values(tiles).filter((tile) => tile.kind === 'file' && tile.file.toLowerCase() === String(change.path).toLowerCase()).forEach((tile) => tile.onDisk(change)),
       onDelta: (conv, id, text) => { if (tiles[conv]) tiles[conv].onDelta(id, text); },
       focused: () => tiles[focus] || null,

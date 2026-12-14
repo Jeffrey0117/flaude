@@ -1998,3 +1998,80 @@ the button a chat's Claude may draw once a conversation (`回報問題：<senten
   `<repository>/issues/new?title=…&body=…` (the address from package.json); past about 6000 characters the body goes
   by the clipboard and the sheet says to paste. He presses GitHub's own submit. Flaude never posts, never uses a token,
   never calls `gh`; no GitHub account: C copies the text to send any other way.
+
+## Site: Claude writes a userscript for someone else's site (2026-12-15)
+
+**Install = an address + a script, and Claude writes the script.** He says one sentence in a tile ("take the ads
+off this forum"); Claude calls the Site tool (`mcp__flaude__Site`, lib/sitetool.js, offered by lib/htmlmcp.js beside
+Html and Look when Flaude runs it). One call:
+
+1. checks the call (an http or https address without a login in it, not Flaude's own port; a name of lowercase
+   letters, digits and dashes; the whole script, or one `old_string`/`new_string` change to it, as Edit does);
+2. gives the script to his LocalMonkey (lib/monkey.js, through lib/outbound.js: `POST /admin/api/scripts`, or `PUT`
+   for one it already has); LocalMonkey reads `@match` and sets the site up itself;
+3. writes it, only after LocalMonkey took it, as `<projects>/tampermonkey-<name>/<name>.user.js`: a project folder of
+   its own, his convention for a userscript (one public repo each), that he can open, commit and publish; no repo is
+   made for him. Without a header one is written (`@name`, `@version 0.1.0`, `@match <site>/*`, document-end, no
+   grants); each change Claude makes raises the last number of `@version`, because Tampermonkey takes a new version
+   only when it goes up;
+4. opens the site as LocalMonkey serves it (`/p/<site>/`) in a site tile right after the conversation that asked, on
+   that conversation's workspace, without taking his focus (lib/tileplace.js);
+5. runs Look on that address and returns its read-back (layout, errors with file:line, failed requests, a
+   screenshot, and the text of `read` selectors, new in Look for this), so Claude checks its own work and calls Site
+   again with a fix before saying it is done.
+
+His own save of the script file (in a file tile, or his editor) goes to LocalMonkey too, and the site tile reloads.
+The call is drawn like Edit or Write: the script's lines as a diff, under its file name (lib/rows.js `diffOf`).
+
+**Where LocalMonkey is.** A top-level entry in `installed.json`:
+`"localmonkey": { "url": "http://127.0.0.1:30600", "token": "{secret:LOCALMONKEY_TOKEN}" }`, the token by secret name
+only (the value in `installed-secrets.json`, never sent to the page, never logged; a token written in the clear is
+refused). Without the entry, `http://127.0.0.1:30600` is assumed and only the token is missing; Site then says in
+one line how to set it up and writes nothing. Flaude does not bundle, install or start LocalMonkey, and never touches
+its other settings: it only ever adds and replaces scripts it wrote (their ids kept in `<data>/monkey.json`).
+
+**His own sites.** `<data>/sites.json`, empty at first, edited in a file tile:
+`{ "sites": [{ "host": "shop.example.com", "folder": "C:\\code\\shop", "dev": "http://localhost:3000/" }] }`. For a
+host listed there Site writes nothing and answers that it is his own project at that folder, to change the source
+there, and with a `dev` address to check it there with Look. It gets no site tile: the page frames only one origin
+besides its own, LocalMonkey's (a one-line change to also frame the `dev` origins he lists, if wanted). No deploys,
+no knowledge of any platform.
+
+**Handing something over (the other direction).** The script may call
+`parent.postMessage({ flaude: "take", text }, "*")`. The site tile (public/sitetile.js) takes it only from its own
+frame (`event.source`) and only from the configured LocalMonkey's origin, only `{flaude:'take', text:string}`, as
+plain text (shown with textContent; never HTML, never a command), at most 20000 characters (longer is cut and says
+so). It is shown in the tile; he decides: 帶進對話 makes it the quote of the conversation beside (the same carrying a
+side model's answer has), 存檔 saves it to `<data>/docs/` (`/api/site/keep`, typed only), 不要 drops it. Nothing a
+page sends does anything by itself.
+
+**Sites behind a login, and complex single-page apps.** LocalMonkey's README: through the proxy they mostly break
+(the proxy cannot get past their origin checks); in delivery mode (Tampermonkey on the real site) they work. Flaude
+carries no cookies or passwords through the proxy, and Look cannot see such a site signed in. Claude still writes
+the script; he installs it in Tampermonkey from LocalMonkey (delivery mode is his own step in LocalMonkey, never the
+tool's).
+
+**What isolates the site from Flaude, and what does not.** The site runs in a frame of LocalMonkey's origin, another
+port of 127.0.0.1.
+- A different port is a different origin: the site cannot read Flaude's page, its DOM, its storage, or its answers.
+- It is the same *site* (scheme and host; ports do not count), so browsers send cookies across, and `SameSite` does
+  not stop a request from it to Flaude. Cookies are not isolated by port at all. Flaude keeps no cookie that grants
+  anything, and every route answers only a request from its own origin: since 7524410, `isLocalRequest` refuses any
+  request whose `Sec-Fetch-Site` is not `same-origin` or `none`, GETs included, so a page on another port cannot even
+  embed `/api/state` as a script or load `/events`. test/hostile.test.js plays a page at `127.0.0.1:30600` and at
+  `localhost:30600` against every route family (GET as fetch, as `<script>`, as a frame; POST as a plain form; the
+  preflight) and checks each is refused and nothing is changed. It failed before that commit (`<script
+  src=/api/state>` was answered) and passes now.
+- `localhost` and `127.0.0.1` are different sites to the browser; both are refused the same way.
+- The frame's sandbox is `allow-scripts allow-same-origin allow-forms allow-popups`: the site needs its own origin to
+  work, but it may never navigate the page it is in (no `allow-top-navigation`) and has no way into the parent but
+  the one message above. Flaude's page CSP gains exactly one `frame-src` origin, the configured LocalMonkey's, and
+  only when it is configured; `frame-ancestors 'none'` stays.
+- Not Flaude's to fix, reported separately: LocalMonkey's proxied pages are same-origin with its own `/admin`, so a
+  proxied site's script can call LocalMonkey's admin API with the admin cookie if that browser ever signed in to the
+  admin. Flaude never signs a browser in to it (it uses the token from the server side).
+
+**Not done.** No real outside site in any test: a made-up site and a stand-in LocalMonkey on scratch ports
+(test/sitetool.test.js), and once by hand against a clone of the real LocalMonkey on a scratch port (the remove-ads
+script, read back by Look). The site scene and `monkey-*` pictures were made the same way. A hand-over has no still
+in the scene: it is tested (origin, frame, shape, size, the typed-only save) but not shown.

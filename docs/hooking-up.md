@@ -95,6 +95,28 @@ window beside Flaude, in your own browser so you are already logged in.
 **What we do not do for you:** the site is not inside Flaude and Claude cannot see it. To have Claude read a
 page your project serves on this machine, ask it to look (its Look tool).
 
+## Changing a site you visit: LocalMonkey
+
+**What it is for.** "Take the ads off this forum", "add a copy button to every code block on that docs site": one
+sentence, and Claude writes a userscript for the site, runs it there, and looks at the result.
+
+1. Run [LocalMonkey](https://github.com/Jeffrey0117/LocalMonkey), a userscript proxy on this machine (by default
+   `http://127.0.0.1:30600`). Its admin token is in its `data/admin-token.txt`.
+2. Give Flaude the token as a secret: in `installed-secrets.json`, `"LOCALMONKEY_TOKEN": "<token>"`; in
+   `installed.json`, `"localmonkey": { "url": "http://127.0.0.1:30600", "token": "{secret:LOCALMONKEY_TOKEN}" }`.
+3. In a work tile, say what you want changed on which page. Claude's Site tool gives the script to LocalMonkey,
+   saves it as `tampermonkey-<name>/<name>.user.js` in your projects folder, opens the site with the script in a
+   tile beside, and checks it with Look. Change the file yourself and LocalMonkey gets it, and the tile reloads.
+
+A script can hand text back (`parent.postMessage({ flaude: "take", text }, "*")`): it shows in the site tile, and
+you choose to take it into the conversation or save it to `docs/`. Your own sites go in `sites.json`
+(`{ "sites": [{ "host": "...", "folder": "...", "dev": "http://localhost:3000/" }] }`): for those Claude is told to
+change the project's source instead.
+
+**What we do not do for you:** Flaude does not install or start LocalMonkey, and changes nothing in it but the
+scripts it wrote. Sites behind a login mostly do not work through the proxy, and no cookies or passwords are
+carried: for those, install the script in Tampermonkey from LocalMonkey (its delivery mode, your own step there).
+
 ## From another machine
 
 **What it is for.** Flaude on a desk machine, used from a laptop.

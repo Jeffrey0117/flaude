@@ -39,6 +39,7 @@ const MENU = '<!doctype html><html><head><meta name="viewport" content="width=de
   + '<body><button id="open" onclick="document.querySelector(\'.drawer\').classList.add(\'open\')">Menu</button><div class="drawer">Size guide</div>'
   + '<input id="q" onkeydown="if (event.key === \'Enter\') { var o = document.getElementById(\'out\'); o.textContent = \'searched: \' + this.value; o.className = \'done\'; }">'
   + '<p id="out"></p></body></html>';
+const LIST = '<!doctype html><html><body><ul><li><a href="/a/1">First story</a></li><li>Second\n  story</li><li hidden>Third, hidden</li></ul><p class="price">NT$ 120</p></body></html>';
 const NOISY = '<!doctype html><html><body><p>noisy</p>\n<script>\nconsole.warn("careful", 3);\nfetch("/missing");\nnope();\n</script></body></html>';
 
 function project() {
@@ -48,6 +49,7 @@ function project() {
     if (req.url === '/away') return send(302, 'text/plain', '', { Location: 'https://example.com/' });
     if (req.url === '/flaude') return send(302, 'text/plain', '', { Location: `http://127.0.0.1:${OWN_PORT}/api/state` });
     if (req.url === '/menu') return send(200, 'text/html', MENU);
+    if (req.url === '/list') return send(200, 'text/html', LIST);
     if (req.url === '/noisy') return send(200, 'text/html', NOISY);
     if (req.url === '/html') return send(200, 'text/html', wrapDocument('<div style="width:900px">wide</div>', harnessTag({ id: 'x', waitMs: 50, measure: [] })));
     if (req.url === '/') return send(200, 'text/html', PAGE);
@@ -107,6 +109,22 @@ test('looktool: errors, console lines and failed requests come with their places
     assert.match(text, new RegExp(`Errors \\(1\\):\\n  ${base}/noisy:5:1 ReferenceError: nope is not defined`));
     assert.match(text, new RegExp(`GET ${base}/missing → 404 Not Found \\(Fetch\\)`));
     assert.match(text, new RegExp(`\\[warning\\] careful 3 \\(${base}/noisy:3:9\\)`));
+  } finally {
+    await t.headless.stop();
+    server.close();
+  }
+});
+
+test('looktool: `read` gives the text of every element a selector matches, so a page can be read without a script', real, async () => {
+  const server = await project();
+  const t = setup();
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const text = (await t.tool.call({ key: 'k', toolUseId: 'tu', args: { url: `${base}/list`, read: ['li', '.price', '.none', 'li[['] } })).result.content[0].text;
+    assert.match(text, /Text of li \(3 matched\):\n  1\. First story\n  2\. Second story\n  3\. \(not shown\) Third, hidden/);
+    assert.match(text, /Text of \.price \(1 matched\):\n  1\. NT\$ 120/);
+    assert.match(text, /Text of \.none: nothing matches\./);
+    assert.match(text, /Text of li\[\[: not a selector/);
   } finally {
     await t.headless.stop();
     server.close();

@@ -54,3 +54,20 @@ test('filetiles: the workspace file keeps only file tiles of the right shape tha
   assert.deepEqual(Object.keys(got.files), ['f-0123456789ab']);
   assert.deepEqual(got.spaces[1].tiles, ['f-0123456789ab']);
 });
+
+test('filetiles: a site tile Claude opens goes beside its conversation, on its workspace, and takes no focus from him', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-filetiles-'));
+  const { ws } = workspace(dir);
+  const conv = ws.snapshot().tiles[0];
+  const notes = ws.openFile('C:\\code\\notes.md').id;
+  ws.goSpace(2);
+  const { id } = ws.openSite(conv, 'C:\\p\\tampermonkey-a\\a.user.js', 'http://127.0.0.1:30600/p/x/');
+  const now = ws.snapshot();
+  assert.equal(now.space, 2, 'he stays on the workspace he is on');
+  assert.deepEqual(now.spaces[1].tiles, [conv, id, notes], 'right after the conversation that asked');
+  assert.equal(now.spaces[1].focus, notes, 'the focus there is left where it was');
+  assert.deepEqual(now.files[id], { path: 'C:\\p\\tampermonkey-a\\a.user.js', site: 'http://127.0.0.1:30600/p/x/', at: now.files[id].at });
+  assert.equal(ws.openSite(conv, 'C:\\p\\tampermonkey-a\\a.user.js', 'http://127.0.0.1:30600/p/x/').id, id, 'the same site again is that tile');
+  assert.equal(ws.snapshot().spaces[1].tiles.length, 3);
+  ws.shutdown();
+});

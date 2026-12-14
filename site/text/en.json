@@ -65,6 +65,10 @@
           "alt": "Claude opens a sign-up page in the tile, sees the button is grey, fixes it and opens it again"
         },
         {
+          "line": "Change someone else's website with one sentence. It writes a userscript, opens the site in the tile beside, and looks to see that it worked.",
+          "alt": "Asked to take the ads off a forum, Claude looks at the page, writes a script, and in the tile beside the ads are gone and the busiest threads are marked"
+        },
+        {
           "line": "An answer is a card. Change two words, press Alt+S, and it goes where it gets published.",
           "alt": "Two words changed on an answer card, Alt+S, and the card says it was sent"
         },

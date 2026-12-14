@@ -62,7 +62,7 @@ const COMMANDS = (command, repo) => [command, `${command} start`, `git clone ${r
  */
 const ACTS = [
   { id: 'blind', scenes: ['terminal'] },
-  { id: 'eyes', scenes: ['html', 'send', 'tests'] },
+  { id: 'eyes', scenes: ['html', 'monkey', 'send', 'tests'] },
   { id: 'os', scenes: ['tiles', 'file', 'disk', 'door', 'themes'] },
 ];
 const SCENE_SIZE = [1024, 600];

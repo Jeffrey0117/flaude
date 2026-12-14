@@ -25,6 +25,12 @@
       "cli": "node bin/flaude.js stop"
     },
     {
+      "id": "open",
+      "what": "Open Flaude in its own app window: the app installed from Chrome's or Edge's address bar if there is one, else Chrome or Edge with --app. Flaude is started in the background first if it is not running.",
+      "how": "cli",
+      "cli": "node bin/flaude.js open"
+    },
+    {
       "id": "here",
       "what": "Open a tile to work in a folder: Flaude is started in the background if it is not running, a work conversation is opened on that folder and the page is brought up (FLAUDE_NO_BROWSER leaves the browser alone).",
       "how": "cli",

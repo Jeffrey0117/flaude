@@ -149,5 +149,13 @@
     return '跟它說就把它接回來…　留空按 Enter 開成一格';
   }
 
-  return { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, fleetStep, worthTelling, turnStep, HOLD_MS, LOST_MS, WORTH_MS, TITLES };
+  /**
+   * What the list says where its rows would be when it has none. Brought up before the server has answered
+   * it has nothing to show yet, which is not the same as there being nothing: "沒有符合的對話" stood there
+   * for as long as the conversations took to read.
+   * @param {boolean} read the server has said what there is, this time the list is up
+   */
+  const emptyLine = (read) => (read ? '沒有符合的對話' : '讀取對話中…');
+
+  return { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, fleetStep, worthTelling, turnStep, HOLD_MS, LOST_MS, WORTH_MS, TITLES };
 });

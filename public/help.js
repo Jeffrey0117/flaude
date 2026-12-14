@@ -17,8 +17,12 @@
 
     const drawHints = (models) => { $('hints').innerHTML = hintsFor(models).map(([keys, does]) => `<span class="hint"><b>${escapeHtml(keys)}</b> ${escapeHtml(does)}</span>`).join(''); };
     drawHints([]);
-    // By what one wants to do; Alt stands where Omarchy has Super.
-    $('help-body').innerHTML = KEY_GROUPS.concat({ title: '清單裡（Alt+U）', rows: LIST_KEYS })
+    // By what one wants to do; Alt stands where Omarchy has Super. Last, how to have Flaude as a window of its own.
+    const APP = { title: '自己的視窗', rows: [
+      { keys: '網址列的「安裝」', does: '在 Chrome 或 Edge 把 Flaude 裝成 App：自己的視窗、工作列有圖示、沒有網址列，按鍵都先給 Flaude' },
+      { keys: 'flaude open', does: '在終端機打這行，打開那個視窗（還沒裝的話，用 Chrome 或 Edge 開成 App 視窗）' },
+    ] };
+    $('help-body').innerHTML = KEY_GROUPS.concat({ title: '清單裡（Alt+U）', rows: LIST_KEYS }, APP)
       .map((group) => `<section><h3>${escapeHtml(group.title)}</h3><dl>${table(group.rows)}</dl></section>`).join('');
     $('help').addEventListener('mousedown', (event) => { if (event.target === $('help')) close(); });
 

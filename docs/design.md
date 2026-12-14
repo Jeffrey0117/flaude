@@ -1190,3 +1190,51 @@ by AI time with the rest in one row, the last seven days as bars of block charac
 recorded day, newest first; Enter opens a day: its turns by project with their times and the first line of
 what was asked, then its commits; ← → step to the day before and after. `J` on the card goes to today's
 results (Alt+J as before). The demo shows made-up figures (`site/demo/hours.js`).
+
+## Flaude as a desktop app (2026-12-14)
+
+`lib/appmanifest.js`, `lib/openapp.js`; the title bar is in `style.css`.
+- **Installable from the address bar.** The page links a web app manifest, and that is all Chrome needs. On
+  `http://127.0.0.1`, Chrome 158 offers "Install" with no service worker (DevTools reported no installability
+  errors), so there is none: a service worker could only ever serve a stale page.
+  - The manifest's `id` and `start_url` are `/`.
+  - The icons are the tab's F, painted larger by the same PNG writer as the `.ico`: 192, 512, and a maskable
+    512 with the letter shrunk inside the safe circle. They are made when the server starts, so they are never
+    older than the letter. `dev/appicons.js` writes them to files to look at.
+- **The top bar is the title bar.** `display_override` asks for window-controls-overlay. In that mode:
+  - the bar's empty parts drag the window, and its items still click;
+  - padding keeps the window's own buttons clear;
+  - the person can fold the title bar back with the window's chevron.
+- **The title bar takes the page's colour.** `<meta name="theme-color">` is set to the colour the top of the
+  page shows under it: the wallpaper's top corner, or the desk where a picture lies over it. The window's
+  buttons then sit on the bar's own colour.
+- **A new version still reaches it.** The page-version reload and "新版 · 按一下更新" work in the installed
+  window as in a tab.
+- **`flaude open`** opens the installed app by its Start-menu shortcut on Windows, or its `.app` on macOS.
+  Without one, it opens Chrome or Edge with `--app=`. That is an app window too, but it is not the installed
+  app: the title bar does not take the theme colour and there is no taskbar icon of its own. Chrome's own
+  `--app-id` would need the id Chrome derived, which cannot be computed from the manifest.
+
+**Keys, measured** with real key presses from Windows into Chrome 158 (DevTools key events skip the browser's
+own shortcuts, so they would not show this). "Page" means the page got the key and, by cancelling it, kept the
+browser from acting.
+
+| Key | Normal tab | Installed window |
+|---|---|---|
+| Ctrl+W | browser: closes the tab | page |
+| Ctrl+Shift+W | browser: closes the window | not tried |
+| Ctrl+N, Ctrl+T, Ctrl+Shift+T | browser: new window, new tab, reopen | page |
+| Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PageDown | browser: switches tab | page |
+| Ctrl+PageUp | browser: switches tab | not tried |
+| Ctrl+9 | browser: last tab | page |
+| Ctrl+1 to Ctrl+8 | page | page |
+| Alt+D, Alt+E, Alt+F, Alt+Home, Alt+← → | page | page |
+| F3, F5, F6, F10, Ctrl+L, Ctrl+K, Ctrl+R, Ctrl+F, Ctrl+P, Ctrl+H, Ctrl+J, Ctrl+D, Ctrl+O, Ctrl+U, Ctrl+G, Ctrl+= | page | page |
+| Flaude's Alt keys (Alt+1, Alt+W, Alt+Enter, Alt+U, Alt+/) | page | page |
+
+- **What the window adds** is the browser's reserved tab keys. None of Flaude's keys needed it: the list
+  already uses Alt where the U panel uses Ctrl, because a tab keeps Ctrl+N and Ctrl+W.
+- **The Keyboard Lock API** (`navigator.keyboard.lock`) only works in fullscreen started by the page
+  (`requestFullscreen`). There it gives a tab the same reserved keys. Outside fullscreen, `lock()` resolves
+  but changes nothing. In the installed window it adds nothing for these keys; system keys such as Alt+Tab
+  were not tried.

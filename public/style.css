@@ -222,6 +222,14 @@ textarea { overflow-y: auto; }
 #bar { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1.6em; height: 30px; padding: 0 17px; font-size: calc(12px * var(--z)); line-height: 1.5; color: var(--mid); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bg { display: flex; align-items: center; min-width: 0; overflow: hidden; }
 #bar-right { justify-content: flex-end; }
+/* An installed Flaude whose title bar is folded into the page (window-controls-overlay): the top bar is the
+   title bar. Its empty parts drag the window, its items still click, and the window's own buttons keep their room. */
+@media (display-mode: window-controls-overlay) {
+  #bar { -webkit-app-region: drag; app-region: drag; height: max(30px, env(titlebar-area-height, 30px));
+    padding-left: calc(env(titlebar-area-x, 0px) + 17px);
+    padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 17px); }
+  #bar button, #bar a, #bar .can, #spaces { -webkit-app-region: no-drag; app-region: no-drag; }
+}
 .bg > * { flex: none; margin: 0; padding: 0 .95em; }
 .bg > :first-child { padding-left: 0; }
 .bg > :last-child { padding-right: 0; }

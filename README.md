@@ -160,9 +160,16 @@ npx github:Jeffrey0117/flaude          # in this terminal; Ctrl+C stops it
 npx github:Jeffrey0117/flaude start    # in the background; output goes to ~/.flaude/flaude.log
 npx github:Jeffrey0117/flaude stop     # stops the one started in the background
 npx github:Jeffrey0117/flaude .        # a tile to work in this folder (starts Flaude in the background if needed)
+npx github:Jeffrey0117/flaude open     # Flaude in its own window (starts it in the background if needed)
 ```
 
 Or clone it: `git clone https://github.com/Jeffrey0117/flaude && cd flaude && npm start`. There is nothing to install.
+
+**As a desktop app.** In Chrome or Edge, the address bar offers to install Flaude (the "Install" button at
+its right end). It then opens in a window of its own, with a taskbar icon and no address bar. There the page
+gets every key first: a tab never sees Ctrl+W, Ctrl+N, Ctrl+T, Ctrl+Tab or Ctrl+9, which the browser takes for
+its tabs. `flaude open` opens the installed app. If it is not installed, it opens Chrome or Edge as an app
+window (`--app=`).
 
 | Setting | Default | Meaning |
 |---|---|---|

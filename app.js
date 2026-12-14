@@ -39,6 +39,7 @@ const Favicon = require('./public/favicon.js');
 const { createWorklog } = require('./lib/worklog');
 const { createTimeRoutes } = require('./lib/timeroutes');
 const { ico } = require('./lib/ico');
+const { appFiles } = require('./lib/appmanifest');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry, isConvId } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
@@ -54,9 +55,10 @@ const STAMP = /^[0-9a-f]{1,64}$/;
 const BEGINS_WORK = /^\/(api\/(send|resend|start|fork|takeover|handoff|day\/hand)|door\/v1\/(say|start|day\/hand))$/;
 const MAX_ITEM_ID = 60;
 const TIME_SCAN_MS = 60000;
-// The tab's icon before the page has drawn its own in the theme's colours, and for a browser that asks for an .ico.
+// The tab's icon before the page has drawn its own in the theme's colours, and for a browser that asks for an .ico;
+// the manifest and the icons that make Flaude installable as an app window (lib/appmanifest.js).
 const ICONS = {
-  '/favicon.svg': { type: 'image/svg+xml', body: Favicon.svg(Favicon.DEFAULT) },
+  ...appFiles(),
   '/favicon.ico': { type: 'image/x-icon', body: ico(32, Favicon.paint(Favicon.DEFAULT)) },
 };
 const MAX_DRAFT = 100000;

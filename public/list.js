@@ -9,7 +9,7 @@
   const { createList } = root.FlaudeView;
   const { underline, nextUnread, atWork, inboxLine } = root.FlaudePreview;
   const { rowHtml, headHtml, draftNote } = root.FlaudeListFace;
-  const { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, HOLD_MS, LOST_MS } = root.FlaudeInbox;
+  const { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, HOLD_MS, LOST_MS } = root.FlaudeInbox;
   const { hueOf } = root.FlaudePalette;
   const { listActionOf, prefixActionOf, LIST_HINTS, PREFIX_HINT, PREFIX_EVERYDAY } = root.FlaudeKeys;
   const looksLikePath = (text) => /^(~|\.{1,2}[\\/]|[a-zA-Z]:[\\/]|[\\/])/.test(text.trim());
@@ -33,6 +33,8 @@
     const recall = root.FlaudeRecall.attach(say, { memory, line: 'list', mode: 'ctrl' });
     const peekList = createList($('peek'));
     let all = [];
+    // Whether the server has said what there is: until then an empty list is one still being read (inbox.js, emptyLine).
+    let read = false;
     let rows = [];
     let chosenId = '';
     let before = '';
@@ -126,7 +128,7 @@
       const parts = laid.map((tray) => `<div class="tray">${escapeHtml(tray.title)} <b>${tray.rows.length}</b></div>`
         + tray.rows.map((row) => { n += 1; return rowHtml(row, n - 1, row.id === chosenId); }).join(''));
       const last = draft ? rowHtml(draft, rows.length - 1, draft.id === chosenId) : '';
-      $('rows').innerHTML = rows.length ? first + parts.join('') + last : '<div class="none">沒有符合的對話</div>';
+      $('rows').innerHTML = rows.length ? first + parts.join('') + last : `<div class="none">${emptyLine(read)}</div>`;
       // A face takes its conversation's colour; set through the style object, which the page's policy allows.
       $('rows').querySelectorAll('.row').forEach((el) => {
         const row = rows[Number(el.dataset.n)];
@@ -137,7 +139,7 @@
       const head = on && on.previousElementSibling;
       if (head && head.classList.contains('tray')) head.scrollIntoView({ block: 'nearest' });
       if (on) on.scrollIntoView({ block: 'nearest' });
-      $('inbox').textContent = inboxLine(all);
+      $('inbox').textContent = read || all.length ? inboxLine(all) : '收件匣';
       tell();
       noteArrival();
       $('peek-head').innerHTML = headHtml(chosen(), chosen() && justIn === chosen().id);
@@ -208,6 +210,7 @@
     async function refresh() {
       try {
         all = (await get('/api/list')).rows;
+        read = true;
         if (!isOpen()) return;
         // Brought up before the conversations were read: the order is settled now.
         if (unsettled) { unsettled = false; settled = arrange(all, order); }
@@ -244,6 +247,7 @@
       find.value = '';
       find.placeholder = FIND_HINT;
       chosenId = '';
+      read = false;
       settled = null;
       unsettled = true;
       withClosed = false;

@@ -490,6 +490,8 @@
       el.classList.toggle('small', rect.w < SMALL);
       // A column slid off the screen keeps its place in the row; it is only out of sight and out of reach.
       el.classList.toggle('off', Boolean(rect.off));
+      // Back in the page, every rise, tick and landing in it would play again (public/still.js): it stands as it was left.
+      if (back) root.FlaudeStill.settle(el);
     }
 
     input.addEventListener('keydown', onKey);

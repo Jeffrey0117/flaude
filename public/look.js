@@ -64,6 +64,10 @@
       if ($('wall-pic').dataset.src !== src) { $('wall-pic').dataset.src = src; if (src) $('wall-pic').src = src; }
       $('wall-pic').hidden = !src;
       doc.body.classList.toggle('pictured', Boolean(src));
+      // An installed Flaude's title bar takes the colour the top of the page shows under it: the wallpaper's top
+      // corner, or the desk where a picture lies over it (the bar has a little of the desk behind it then).
+      const [r, g, b] = ctx.getImageData(canvas.width - 1, 0, 1, 1).data;
+      $('theme-color').content = src ? vars.desk : `rgb(${r}, ${g}, ${b})`;
     }
 
     function draw() {

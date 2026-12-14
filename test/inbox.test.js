@@ -169,3 +169,14 @@ test('a bubble says where its sentence stands when it is not simply said', () =>
   const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'prose.css'), 'utf8');
   ['queued', 'unsent', 'cut'].forEach((name) => assert.match(css, new RegExp(`\\.msg\\.user\\.${name}::after \\{ content: "`)));
 });
+
+test('inbox: a list brought up before the server has answered says it is reading, not that nothing matches', () => {
+  const { emptyLine } = require('../public/inbox.js');
+  assert.equal(emptyLine(false), '讀取對話中…');
+  assert.equal(emptyLine(true), '沒有符合的對話');
+  const list = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'list.js'), 'utf8');
+  assert.match(list, /class="none">\$\{emptyLine\(read\)\}</);
+  assert.match(list, /all = \(await get\('\/api\/list'\)\)\.rows;\s+read = true;/);
+  // Each time it is brought up it is read again: an empty list from last time is not taken for the answer.
+  assert.match(list, /chosenId = '';\s+read = false;/);
+});

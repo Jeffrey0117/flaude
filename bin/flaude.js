@@ -7,6 +7,7 @@
  * flaude restart    the same, then start again on the same port
  *                   --now: do not wait   --wait <seconds>: how long to wait at most (default 600)
  * flaude .          (or any folder) open a tile to work in that folder, starting Flaude in the background if it is not running
+ * flaude open       Flaude in its own app window: the installed app if there is one, else Chrome or Edge with --app
  */
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -133,13 +134,36 @@ function here(folder) {
     (err) => { process.stderr.write(`flaude: ${err.message}\n`); process.exitCode = 1; });
 }
 
+/** `flaude open`: Flaude in its own window (lib/openapp.js), started in the background first if it is not running. */
+async function openApp() {
+  const { appCommand } = require(path.join(root, 'lib', 'openapp.js'));
+  const { browserCommand } = require(path.join(root, 'lib', 'here.js'));
+  const running = readPid();
+  const port = (running && isAlive(running.pid) && running.port) || process.env.FLAUDE_PORT || process.env.KE_PORT || 4497;
+  const url = `http://127.0.0.1:${port}`;
+  const alive = () => fetch(`${url}/api/state`, { signal: AbortSignal.timeout(2000) }).then((res) => res.ok, () => false);
+  if (!(await alive())) {
+    start();
+    for (let tries = 0; tries < 40 && !(await alive()); tries += 1) await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  const made = appCommand({ platform: process.platform, env: process.env, url, exists: (file) => fs.existsSync(file), readdir: (dir) => fs.readdirSync(dir) });
+  const [program, args] = made ? [made.program, made.args] : browserCommand(process.platform, url);
+  const opened = spawn(program, args, { detached: true, stdio: 'ignore', windowsHide: true });
+  // No way to bring a window up on this machine: the address is printed anyway.
+  opened.on('error', () => undefined);
+  opened.unref();
+  const how = !made ? 'no Chrome or Edge found, so in the browser' : made.installed ? 'the installed app' : 'an app window (install it from the address bar for an icon of its own)';
+  process.stdout.write(`flaude: ${url} in ${how}\n`);
+}
+
 if (command === 'run') require(path.join(root, 'server.js'));
+else if (command === 'open') openApp();
 else if (command === 'start') start();
 else if (command === 'stop') stop();
 else if (command === 'restart') restart();
 else if (command === 'status') status();
 else if (isFolder(command)) here(command);
 else {
-  process.stdout.write('usage: flaude [start|stop|restart|status|<folder>]\n');
+  process.stdout.write('usage: flaude [start|stop|restart|status|open|<folder>]\n');
   process.exitCode = 1;
 }

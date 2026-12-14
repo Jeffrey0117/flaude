@@ -6,10 +6,10 @@
  */
 (function (root, factory) {
   const inNode = typeof module === 'object' && module.exports;
-  const api = factory(inNode ? require('./live.js') : root.FlaudeLive);
+  const api = factory(inNode ? require('./live.js') : root.FlaudeLive, inNode ? require('./still.js') : root.FlaudeStill);
   if (inNode) module.exports = api;
   else root.FlaudeFold = api;
-})(typeof self !== 'undefined' ? self : this, function (live) {
+})(typeof self !== 'undefined' ? self : this, function (live, still) {
   const READS = ['Read', 'Grep', 'Glob', 'LS', 'WebFetch', 'WebSearch', 'NotebookRead'];
   const COMMANDS = ['Bash', 'PowerShell'];
   const MIN_RUN = 2;
@@ -124,14 +124,23 @@
       if (!line) return;
       const id = line.dataset.fold;
       opened = new Set(opened.has(id) ? [...opened].filter((one) => one !== id) : [...opened, id]);
+      redraw();
+    });
+
+    /**
+     * Folded or opened by hand: the lines brought back stand as they were, their ticks do not settle again
+     * (public/still.js). Only those lines: what is moving elsewhere in the thread goes on.
+     */
+    function redraw() {
+      const away = Array.from(thread.querySelectorAll(':scope > .folded, :scope > .barkeep'));
       drawn = '';
       draw();
-    });
+      away.forEach((row) => still.settle(row));
+    }
 
     function toggleAll() {
       opened = nextOpened(opened, plan.map((fold) => fold.first));
-      drawn = '';
-      draw();
+      redraw();
     }
 
     return { apply, toggleAll };

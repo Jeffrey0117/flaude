@@ -136,6 +136,50 @@ then open <http://127.0.0.1:4497> on the laptop. The door works through the same
 **What we do not do for you:** no listening on the network, no accounts, no sharing a link. The machine needs
 an ssh server you can log in to.
 
+## From your phone, anywhere (用手機)
+
+**What it is for.** Reading your conversations and answering Claude from your phone while you are away from
+the desk.
+
+**What turning it on means, in plain words: a paired phone can make Claude run things on this computer.**
+Whoever holds that phone, unlocked, can. It is off until you turn it on, and it stays off unless you do.
+
+What a paired phone can do: read the list and the conversations, say something in a conversation that is
+already there, open a work tile in one of your projects, answer the question on screen once (allow or deny,
+never "always"), stop a turn (Esc), and read files. What it cannot: run a `!` command, save a file, make a
+folder, change a tile's permission mode, see installed sites or secrets, change settings, update Flaude, or
+take over a session from a terminal. Flaude's own secret files are never shown, on the desk or the phone.
+
+1. Give Flaude a private https address with a tunnel on this machine, pointed at a second port of your
+   choosing (4510 here). The simplest is **Tailscale** (only your own devices can reach the address at all):
+   install it on the computer and the phone, then
+
+   ```
+   tailscale serve --bg 4510
+   ```
+
+   It prints an address like `https://desk.your-tailnet.ts.net`. Or **cloudflared** with a named tunnel on a
+   domain of yours (`cloudflared tunnel run --url http://127.0.0.1:4510 <name>`); a quick tunnel's address
+   changes every time, and each new address means pairing again.
+2. Write `remote.json` in Flaude's data folder (`~/.flaude`) with that address and port, then start Flaude again:
+
+   ```
+   { "origin": "https://desk.your-tailnet.ts.net", "port": 4510 }
+   ```
+
+   Flaude says `手機：https://…` when it starts. Without the file there is no second port and nothing new
+   listening; delete the file to turn it off again.
+3. Press **Alt+Shift+M** on the desk, then Enter: a QR code. Scan it with the phone's camera within two
+   minutes; the code works once. Give the phone a name and press 配對.
+
+While any phone is paired, a small phone outline stays on the bar. Alt+Shift+M lists the phones, with when
+each was last used and from where; X signs one out, Shift+X all of them, and whatever a signed-out phone has
+open ends at once. Sentences said from the phone carry a faint 從手機 over them in the tile.
+
+The desk's own port (4497) refuses anything that came through a tunnel or a proxy (any `CF-Connecting-IP`,
+`CF-Ray`, `X-Forwarded-For`, `Forwarded` or `Tailscale-User-Login` header), so a tunnel pointed at the wrong
+port opens nothing. `ssh -L` still works: it adds no header.
+
 ## Claude's own additions
 
 **What it is for.** MCP servers, skills, `CLAUDE.md` rules, hooks and memory: what makes your Claude yours.

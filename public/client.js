@@ -42,7 +42,8 @@
     const key = `${Date.now().toString(36)}-${heldCount}`;
     if (says) setTabKept(HELD_KEY, self.FlaudeReload.holdSentence(tabKept(HELD_KEY), { key, id: self.FlaudeReload.heldTarget(url, body), text: body.text, at: Date.now() }));
     try {
-      return await call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      // X-Flaude: a header a page elsewhere cannot send without asking first; the phone's port wants it on every write.
+      return await call(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Flaude': 'page' }, body: JSON.stringify(body) });
     } finally {
       // Answered, yes or no: from here the server has it on disk, or the line has it back.
       if (says) setTabKept(HELD_KEY, self.FlaudeReload.dropSentence(tabKept(HELD_KEY), key));
@@ -105,6 +106,8 @@
     onBlock: (source, i) => { const tile = tiles.byId(source.tile); if (tile) tile.outline(source.card, i); } });
   updates = self.FlaudeUpdates.create(document, { post, notice: help.setNotice, drafts: () => tiles.drafts(), onClose: () => tiles.refocus() });
   // Alt+V or /memory: what the focused tile's Claude carries; Enter opens a file in a file tile.
+  // Alt+Shift+M: the phones paired with this Flaude, and the bar's mark while any is (public/pairsheet.js).
+  const pairing = self.FlaudePairSheet.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus() });
   const carries = self.FlaudeCarries.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(),
     openFile: (file) => openFile(file) });
   // Alt+N: the kept actions; Enter leaves a sentence in the focused tile's line, Tab runs one on its project (public/actionsheet.js).
@@ -257,6 +260,7 @@
       updates.set(data.update);
       help.setAbout({ ...about, updating: Boolean(data.update && data.update.on) });
       applyWorkspace(data);
+      pairing.onPaired(data.paired);
       // The server has to be told the page is here and looking before it can count an answer as read.
       tiles.tell();
       if (!restored) { restored = true; restoreDrafts(data.convs || {}); }
@@ -278,6 +282,7 @@
     installed: (view) => kit.setView(view),
     file: (change) => tiles.onFile(change),
     site: (change) => tiles.onSite(change),
+    paired: (data) => pairing.onPaired(data.count),
   };
   // The Html tool's frames, and the renders Claude is waiting on (public/htmlframe.js).
   const frames = self.FlaudeHtml.create(document, { post,
@@ -437,6 +442,7 @@
     if (action.name === 'actions') { if (!list.isOpen()) { help.close(); type.close(); actions.toggle(); } return; }
     if (action.name === 'motion') { switchMotion(); return; }
     if (action.name === 'notify') { notify.toggle(); return; }
+    if (action.name === 'phone') { if (!list.isOpen()) { help.close(); type.close(); pairing.open(); } return; }
     if (action.name === 'type') { if (!list.isOpen()) { help.close(); type.toggle(); } return; }
     if (action.name === 'themes') { if (!list.isOpen()) { help.close(); type.close(); menu.toggle(); } return; }
     if (action.name === 'palette') { look.cycle(action.back); did('palette'); return; }
@@ -475,7 +481,7 @@
     const action = actionOf(event);
     // Asking for the new page works from anywhere, a sheet included: a page that is behind is the first thing to mend.
     if (action && action.name === 'update' && isBehind(loaded, current)) { event.preventDefault(); catchUp(true); return; }
-    if (list.onKey(event) || fileSheet.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event) || actions.onKey(event) || updates.onKey(event) || limitBar.onKey(event) || report.onKey(event)) { event.preventDefault(); return; }
+    if (list.onKey(event) || fileSheet.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event) || actions.onKey(event) || pairing.onKey(event) || updates.onKey(event) || limitBar.onKey(event) || report.onKey(event)) { event.preventDefault(); return; }
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }
     if (sheetUp()) return;

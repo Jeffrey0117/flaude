@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/prose.css">
   <link rel="stylesheet" href="/report.css">
   <link rel="stylesheet" href="/sitetile.css">
+  <link rel="stylesheet" href="/pairsheet.css">
 </head>
 <body>
   <canvas id="wall" aria-hidden="true"></canvas>
@@ -22,7 +23,7 @@
   <header id="bar">
     <div class="bg" id="bar-left"><nav id="spaces" aria-label="工作區"></nav></div>
     <div class="bg" id="bar-center"><time id="clock"></time><button type="button" id="day-lamp" class="bi" data-tip="day">今天</button><button type="button" id="behind" class="bi can" title="這一頁還是舊版。按一下或 Alt+R 換成新版，打到一半的字會留著" hidden>新版 · 按一下更新</button><button type="button" id="newer" class="bi can" hidden></button></div>
-    <div class="bg" id="bar-right"><span id="marks" aria-label="裝好的"></span><span id="limits" class="bi can" tabindex="0" role="button" aria-label="訂閱額度"></span><button type="button" id="inbox-lamp" class="bi" title="清單（Alt+U）" hidden></button><span id="models"></span><span id="theme"></span></div>
+    <div class="bg" id="bar-right"><button type="button" id="phone-mark" class="bi" title="有手機配對著（Alt+Shift+M）" aria-label="有手機配對著" hidden></button><span id="marks" aria-label="裝好的"></span><span id="limits" class="bi can" tabindex="0" role="button" aria-label="訂閱額度"></span><button type="button" id="inbox-lamp" class="bi" title="清單（Alt+U）" hidden></button><span id="models"></span><span id="theme"></span></div>
     <div id="bar-off" hidden></div>
   </header>
   <main id="desk">
@@ -139,6 +140,15 @@
       <span class="cap foot" id="carries-keys"></span>
     </div>
   </div>
+  <div id="pair" class="veil" hidden>
+    <div class="sheet" role="dialog" aria-label="手機" tabindex="-1">
+      <span class="cap">手機</span>
+      <div id="pair-warn"></div>
+      <div id="pair-code"></div>
+      <div id="pair-rows" role="listbox" aria-label="配對的手機"></div>
+      <span class="cap foot" id="pair-keys"></span>
+    </div>
+  </div>
   <div id="updated" class="veil" hidden>
     <div class="sheet" role="dialog" aria-label="這一版改了什麼" tabindex="-1">
       <span class="cap">這一版改了什麼</span>
@@ -236,6 +246,7 @@
   <script src="/sendsheet.js"></script>
   <script src="/kit.js"></script>
   <script src="/carriessheet.js"></script>
+  <script src="/pairsheet.js"></script>
   <script src="/actionsheet.js"></script>
   <script src="/tiledrag.js"></script>
   <script src="/tiles.js"></script>

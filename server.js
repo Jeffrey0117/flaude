@@ -11,6 +11,7 @@ const { startLines, shouldOpen, pageSeen } = require('./lib/startup');
 const { browserCommand } = require('./lib/here');
 const { sourceOf } = require('./lib/update');
 const { RESTART_CODE } = require('./lib/updater');
+const { readRemote } = require('./lib/remoteconfig');
 
 /** FLAUDE_X, or the older KE_X name. */
 function setting(name) {
@@ -37,10 +38,14 @@ const copy = copyOf({ dataDir, env: process.env });
 // named for it (tests); never with FLAUDE_NO_UPDATE=1. Whether this copy may change itself is decided in lib/update.js.
 const updateFrom = sourceOf({ FLAUDE_UPDATE_REMOTE: setting('UPDATE_REMOTE') }, require('./package.json'));
 const updating = setting('NO_UPDATE') !== '1' && (copy.main || Boolean(setting('UPDATE_REMOTE'))) && updateFrom;
+// The phone's port: only when the person put <data>/remote.json there themselves (lib/remoteconfig.js).
+const remote = readRemote(dataDir, port);
+if (remote.error) process.stderr.write(`flaude: 手機沒有打開，${remote.error}\n`);
 const app = create({
   update: updating ? { root: __dirname, url: updateFrom, supervised: typeof process.send === 'function', restart: restartForUpdate,
     times: { firstMs: readNumber('UPDATE_FIRST_MS', undefined), tickMs: readNumber('UPDATE_TICK_MS', undefined), everyMs: readNumber('UPDATE_EVERY_MS', undefined) } } : null,
   dataDir,
+  remote,
   // Where a claude process's Html tool calls back to (lib/htmlmcp.js).
   port,
   walled: !copy.outside,
@@ -73,6 +78,13 @@ server.listen(port, '127.0.0.1', () => {
   app.ready.then(() => { if (process.send) process.send({ up: true }); });
 });
 
+// On 127.0.0.1 too: only the tunnel on this machine reaches it, and it answers a paired phone (lib/remote.js).
+const phoneServer = app.remote ? http.createServer(app.remote) : null;
+if (phoneServer) {
+  phoneServer.on('error', (err) => process.stderr.write(`flaude: 手機的 port ${remote.port} 開不起來 — ${err.message}\n`));
+  phoneServer.listen(remote.port, '127.0.0.1', () => process.stdout.write(`手機：${remote.origin}（經由 127.0.0.1:${remote.port}）\n`));
+}
+
 /** The first run only: the page opens in his browser; with no way to open one, the address above is enough. */
 function openBrowser(url) {
   const [program, args] = browserCommand(process.platform, url);
@@ -83,6 +95,7 @@ function openBrowser(url) {
 
 function stop() {
   app.close();
+  if (phoneServer) phoneServer.close();
   fs.rmSync(pidFile, { force: true });
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();
@@ -91,6 +104,7 @@ function stop() {
 function restartForUpdate() {
   app.close();
   server.close();
+  if (phoneServer) phoneServer.close();
   // The pages have heard it is restarting; the answer of the route that asked goes out first.
   setTimeout(() => process.exit(RESTART_CODE), 300);
 }

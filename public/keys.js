@@ -31,6 +31,8 @@
     if (/^Digit[1-9]$/.test(code)) return { name: shiftKey ? 'send' : 'space', n: Number(code.slice(5)) };
     if (code === 'KeyY' && shiftKey) return { name: 'motion' };
     if (code === 'KeyN' && shiftKey) return { name: 'notify' };
+    // The phones paired with this Flaude (public/pairsheet.js): M for mobile, beside Alt+M's full tile.
+    if (code === 'KeyM' && shiftKey) return { name: 'phone' };
     if (code === 'KeyR' && shiftKey) return { name: 'rename-space' };
     if (code === 'KeyG' && shiftKey) return { name: 'carry-new' };
     // Beside Alt+S (送去): with Shift the answer is kept as a file.
@@ -136,6 +138,7 @@
       { keys: 'Alt+P', does: '換這個配色的下一張桌布（加 Shift 回到它自己畫的）' },
       { keys: 'Alt+Y', does: '字體：用看的選字體和大小' },
       { keys: 'Alt+Shift+Y', does: '動態：開 / 關（進度條、滑入這些；系統關掉動畫也照樣動，除非在這裡關）' },
+      { keys: 'Alt+Shift+M', does: '手機：用手機的相機掃 QR 碼配對，之後在手機上看對話、回 Claude；配好的手機列在這裡，X 登出。要先照 docs/hooking-up.md 打開手機的連線' },
       { keys: 'Alt+Shift+N', does: '桌面通知：開 / 關。Flaude 不在前面時，格子做完或在等你回答就跳通知，點一下回到那格（第一次按會問瀏覽器；Windows 的設定 → 系統 → 通知 裡也要允許這個瀏覽器）' },
       { keys: 'Alt+O', does: '收起 / 打開旁邊的 codex、agy' },
       { keys: '?', does: '這張按鍵表（打字中用 Alt+/）' },

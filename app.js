@@ -58,6 +58,7 @@ const { appFiles } = require('./lib/appmanifest');
 const { markSeen } = require('./lib/startup');
 const { aboutOf } = require('./lib/about');
 const { createLimitsKeep } = require('./lib/limits');
+const { createPhone } = require('./lib/phone');
 const { createReportRoutes } = require('./lib/reportroutes');
 const { createActionRoutes } = require('./lib/actionroutes');
 const { sourceOf } = require('./lib/update');
@@ -296,7 +297,7 @@ function create(opts) {
 
   // The page is what its files held when this server started (lib/page.js); a tab with another stamp loads itself again.
   const page = loadPage(publicDir, PAGE_FILES);
-  const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp, about: ABOUT, update: updates.view() });
+  const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp, about: ABOUT, update: updates.view(), paired: phone.count() });
 
   // What is installed on this desk (lib/installed.js): its status is asked only while a page is open.
   const installed = createInstalledRoutes({ dataDir: opts.dataDir, emit, pagesOpen: () => clients.length > 0 });
@@ -305,8 +306,11 @@ function create(opts) {
   const fileWall = opts.fileWall || { walled: false, roots: [] };
   const newWall = opts.newProjects || { walled: false, roots: [] };
   const newGate = createGate({ walled: newWall.walled === true, roots: newWall.roots || [] });
+  // A phone paired with this desk (lib/phone.js); its own port only when <data>/remote.json turned it on (server.js read it).
+  const phone = createPhone({ dataDir: opts.dataDir, config: opts.remote, emit, projects: () => projects.list(), dispatch,
+    page: (res, pathname) => serveStatic(res, page, pathname), bodyCap: (pathname) => BIG[pathname] });
   // Flaude's own secret files never go to the page, whatever the wall says.
-  const hidden = [path.join(opts.dataDir, SECRETS), path.join(opts.dataDir, DOOR_TOKEN)];
+  const hidden = [path.join(opts.dataDir, SECRETS), path.join(opts.dataDir, DOOR_TOKEN), ...phone.secretFiles];
   // The file manager (Alt+X): every project on the list, not just the latest few; a test copy sees only its own area.
   const manager = opts.manager || createManager({ walled: fileWall.walled === true, roots: fileWall.roots || [], dataDir: opts.dataDir,
     projects: opts.projects || createProjects({ dir: opts.transcriptsDir || undefined, exclude: [chatDir], home: homeDir, nearby: true, limit: 1000,
@@ -382,7 +386,8 @@ function create(opts) {
     if (bad) return sendJson(res, 400, { error: bad.error });
     const status = setup === 'ok' ? 'ok' : await refreshSetup();
     if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
-    const sent = await workspace.send(target.value, { ...checked.value, images: images.value });
+    // fromPhone: set by the phone's port only (lib/remote.js); the desk shows the sentence came from the phone.
+    const sent = await workspace.send(target.value, { ...checked.value, images: images.value, ...(body.fromPhone === true ? { phone: true } : {}) });
     // 409: it is alive in a terminal, and one conversation is never run in two places.
     return sent.error ? sendJson(res, sent.nothing || /終端機/.test(sent.error) ? 409 : 404, { error: sent.error }) : sendJson(res, 202, { id: sent.id, conv: sent.conv });
   }
@@ -573,10 +578,17 @@ function create(opts) {
     return workspace.moveTile(target.value, n.value) ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: '這場對話沒有開著' });
   }
 
-  async function post(req, res, pathname) {
+  /** A POST from the desk's own page: the phone's mark is never taken from it. */
+  async function postLocal(req, res, pathname) {
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 415, { error: '只收 JSON' });
-    const body = await readJson(req, BIG[pathname]);
+    const { fromPhone, ...body } = await readJson(req, BIG[pathname]);
+    return post(res, pathname, body);
+  }
+
+  async function post(res, pathname, body) {
     if (pathname === '/api/rest') return rest(res, body);
+    const paired = phone.handle('POST', pathname, body);
+    if (paired) return sendJson(res, paired.status, paired.json);
     const reported = reports.post(pathname, body);
     if (reported) { const made = await reported; return sendJson(res, made.status, made.json); }
     const updated = await updates.post(pathname, body);
@@ -699,6 +711,7 @@ function create(opts) {
     if (pathname === '/api/state') { sendJson(res, 200, snapshot()); return Promise.resolve(); }
     if (pathname === '/api/busy') { sendJson(res, 200, busy()); return Promise.resolve(); }
     if (pathname === '/api/typed') { sendJson(res, 200, typed.handle('GET', pathname, {}).json); return Promise.resolve(); }
+    if (pathname === '/api/devices') { sendJson(res, 200, phone.handle('GET', pathname, {}).json); return Promise.resolve(); }
     if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
     if (pathname === '/api/carries') return carries(res, searchParams.get('id') || '');
@@ -729,15 +742,19 @@ function create(opts) {
 
   function handler(req, res) {
     if (!isLocalRequest(req)) { sendJson(res, 403, { error: '只收本機的請求' }); return; }
-    const url = new URL(req.url, 'http://127.0.0.1');
+    dispatch(req, res, new URL(req.url, 'http://127.0.0.1'));
+  }
+
+  /** @param {{body?:object}} [phone] a phone's request (lib/remote.js), a POST's body already read and let through; never the door */
+  function dispatch(req, res, url, phone) {
     const fail = (err) => { if (!res.headersSent) sendJson(res, 400, { error: err.message }); };
     if (req.method === 'POST' && BEGINS_WORK.test(url.pathname)) noted(res, url.pathname);
     if (req.method === 'POST' && resting() && BEGINS_WORK.test(url.pathname)) { sendJson(res, 503, { error: 'Flaude 正在重新啟動，這句話還沒送出，等它回來再送一次', restarting: true }); return; }
-    if (door.handle(req, res, url)) return;
+    if (!phone && door.handle(req, res, url)) return;
     if (req.method === 'GET' && url.pathname === '/events') { openEvents(req, res, url.searchParams.get('stamp'), url.searchParams.get('page')); return; }
     if (req.method === 'GET' && files.get(req, res, url, (status, json) => sendJson(res, status, json))) return;
     if (req.method === 'GET') { get(res, url).catch(fail); return; }
-    if (req.method === 'POST') { post(req, res, url.pathname).catch(fail); return; }
+    if (req.method === 'POST') { (phone ? post(res, url.pathname, phone.body) : postLocal(req, res, url.pathname)).catch(fail); return; }
     sendJson(res, 404, { error: '沒有這一頁' });
   }
 
@@ -757,7 +774,7 @@ function create(opts) {
     clients = [];
   }
 
-  return { handler, close, ready };
+  return { handler, close, ready, remote: phone.handler };
 }
 
 module.exports = { create };

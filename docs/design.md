@@ -2084,3 +2084,42 @@ port of 127.0.0.1.
 (test/sitetool.test.js), and once by hand against a clone of the real LocalMonkey on a scratch port (the remove-ads
 script, read back by Look). The site scene and `monkey-*` pictures were made the same way. A hand-over has no still
 in the scene: it is tested (origin, frame, shape, size, the typed-only save) but not shown.
+
+## The phone: a second port, paired by QR code (2026-12-15)
+
+**Off unless he turns it on.** `<data>/remote.json` (`{origin: "https://…", port}`) is read at start
+(lib/remoteconfig.js); without it there is no second listener and nothing new is open. Flaude never writes it.
+The origin must be https: the phone's key travels in a cookie.
+
+**Two ports, two rule sets.** The desk port keeps its rules (Host 127.0.0.1 or localhost, Sec-Fetch-Site
+same-origin or none, Origin when sent) and now also refuses any request carrying a tunnel's or a proxy's header
+(`CF-Connecting-IP`, `CF-Ray`, `X-Forwarded-For`, `Forwarded`, `Tailscale-User-Login`): a tunnel pointed at it by
+mistake opens nothing, even if it rewrites the Host. `ssh -L` and the app window add none of them
+(test/forwarded.test.js pipes a real TCP forward). The phone port (lib/remote.js, also on 127.0.0.1, reached only
+through the tunnel) requires the tunnel's own Host, Sec-Fetch-Site same-origin or none, and on a write the Origin
+and `X-Flaude: page` (the page now sends it on every POST). Then the device cookie, then a default-deny list.
+
+**Pairing.** A code is made only on his key press in the desk's sheet (Alt+Shift+M, `typed: true`): 128 random
+bits, once, two minutes, void after five wrong tries, one alive at a time (lib/devices.js). The QR code
+(lib/qr.js, written here: byte mode, level M, versions 1 to 10; read back by OpenCV for versions 1, 4, 7, 10 and
+all eight masks, and once from a screenshot of the sheet) carries `https://origin/pair#code`; the fragment never
+reaches a server log, and the pairing page takes it out of the address at once. The phone gets a 256-bit key as
+`__Host-flaude` (HttpOnly, Secure, SameSite=Strict); `devices.json` keeps only its SHA-256. Signing out deletes
+the hash and destroys that phone's open event streams.
+
+**Counting, phone port only, in memory.** `/pair`: 5 a minute per address, and 20 failures a minute from
+anywhere pause pairing for 5 minutes. Requests without a valid key: 30 a minute per address, then 429. At most
+5000 addresses are remembered, the oldest forgotten first. The address is the tunnel's `CF-Connecting-IP` when
+there is one.
+
+**What a paired phone may do** is the lists in lib/remote.js; test/remote.test.js reads every route out of the
+source and tries each from a paired phone, GET and POST, and fails if anything off the list gets past the gate.
+Bodies are checked there too: no `!` line, conversations of Flaude's only (no terminal session by uuid), a new
+tile only in a folder already on the projects list, an answer never "always", and never a permission mode. The
+phone's writes reach the desk's routes with `fromPhone: true`, which the desk's own page can never set (it is
+stripped there); a sentence so marked shows a faint 從手機 in the tile.
+
+**Not done.** No real cloudflared or Tailscale in any test: a stand-in tunnel (a reverse proxy adding the CF
+headers and the tunnel's Host) in the tests, and once by hand an https stand-in with a self-signed certificate,
+an emulated iPhone pairing from the QR code on a screenshot of the sheet, a sentence sent, `!` refused, the
+phone signed out from the sheet. The page a paired phone gets is still the desk's page: the phone layout is next.

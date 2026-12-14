@@ -1,0 +1,14 @@
+=== RUN   TestAdd
+--- PASS: TestAdd (0.00s)
+=== RUN   TestRound
+    price_test.go:14: got 2, want 3
+--- FAIL: TestRound (0.00s)
+=== RUN   TestLater
+    price_test.go:20: not yet
+--- SKIP: TestLater (0.00s)
+=== RUN   TestFormat
+--- PASS: TestFormat (0.01s)
+FAIL
+FAIL	example.com/webshop/price	0.014s
+ok  	example.com/webshop/cart	0.009s
+FAIL

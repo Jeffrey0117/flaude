@@ -21,8 +21,11 @@
       width(`${name}, monospace`) !== width('monospace') || width(`${name}, serif`) !== width('serif'));
   }
 
-  /** @param {{onClose:()=>void}} deps onClose: the panel is gone, the keyboard goes back to where it was */
-  function create(doc, { onClose }) {
+  /**
+   * @param {{onClose:()=>void, onMotion?:()=>void}} deps onClose: the panel is gone, the keyboard goes back to where it was;
+   *   onMotion: M, movement on or off (kept in the workspace, not here)
+   */
+  function create(doc, { onClose, onMotion = () => {} }) {
     const $ = (id) => doc.getElementById(id);
     const has = FACES.filter((face) => face.vendored || installed(doc, face.family)).map((face) => face.id);
     const stored = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
@@ -76,6 +79,7 @@
       else if (event.key === 'Enter') close(true);
       else if (event.key === 'Escape') close(false);
       else if (event.key === '0') set({ ...choice, size: DEFAULT.size });
+      else if (event.key === 'm' || event.key === 'M') onMotion();
       // Anything else typed while the panel is up goes nowhere: it is not for the line behind it.
       return true;
     }
@@ -106,7 +110,10 @@
       apply();
     }
 
-    return { isOpen, onKey, peekFace, keepFace, toggle: () => (isOpen() ? close(false) : open()), close: () => { if (isOpen()) close(false); } };
+    /** What the workspace says about movement, shown under the size. */
+    const showMotion = (on) => { $('type-motion').textContent = on ? '開' : '關'; };
+
+    return { isOpen, onKey, peekFace, keepFace, showMotion, toggle: () => (isOpen() ? close(false) : open()), close: () => { if (isOpen()) close(false); } };
   }
 
   root.FlaudeType = { create };

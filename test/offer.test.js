@@ -113,7 +113,7 @@ test('offer: POST /api/handoff with a project name opens work there; a name not 
 });
 
 test('offer: in the thread the line is a button, not words; the answer above it is drawn as it was', () => {
-  global.self = { FlaudeMd: require('../public/md.js'), FlaudeAsking: require('../public/asking.js'), FlaudeAgents: require('../public/agents.js'), FlaudeOffer: require('../public/offer.js'), FlaudeHtml: require('../public/htmlframe.js') };
+  global.self = { FlaudeMd: require('../public/md.js'), FlaudeAsking: require('../public/asking.js'), FlaudeAgents: require('../public/agents.js'), FlaudeOffer: require('../public/offer.js'), FlaudeHtml: require('../public/htmlframe.js'), FlaudeTestBar: require('../public/testbar.js') };
   delete require.cache[require.resolve('../public/view.js')];
   require('../public/view.js');
   const { describe } = global.self.FlaudeView;

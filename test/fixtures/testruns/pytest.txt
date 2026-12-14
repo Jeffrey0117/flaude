@@ -1,0 +1,19 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.1.1, pluggy-1.6.0
+rootdir: C:\work\demo\py
+plugins: anyio-4.14.1
+collected 4 items
+
+test_x.py .Fs.                                                           [100%]
+
+================================== FAILURES ===================================
+___________________________________ test_b ____________________________________
+
+>   def test_b(): assert 2 == 3
+                  ^^^^^^^^^^^^^
+E   assert 2 == 3
+
+test_x.py:3: AssertionError
+=========================== short test summary info ===========================
+FAILED test_x.py::test_b - assert 2 == 3
+=================== 1 failed, 2 passed, 1 skipped in 0.08s ====================

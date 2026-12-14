@@ -50,7 +50,10 @@
   const get = (url) => call(url);
 
   const help = self.FlaudeHelp.create(document);
-  const type = self.FlaudeType.create(document, { onClose: () => tiles.refocus() });
+  // Movement is on unless switched off in the workspace (Alt+Shift+Y, or M in the type panel).
+  let motionOn = true;
+  const switchMotion = () => post('/api/motion', { on: !motionOn }).then(() => help.setNotice(`動態：${motionOn ? '開' : '關'}`, true), (err) => help.setNotice(err.message));
+  const type = self.FlaudeType.create(document, { onClose: () => tiles.refocus(), onMotion: switchMotion });
   const look = self.FlaudeLook.create(document, { get, post, onNotice: help.setNotice, type });
   const menu = self.FlaudeThemeMenu.create(document, { look, post, escapeHtml: self.FlaudeMd.escapeHtml,
     onClose: (kept) => { tiles.refocus(); if (kept) did('palette'); } });
@@ -108,6 +111,9 @@
   const run = (url, body) => post(url, body).then(() => { help.setNotice(''); return true; }, (err) => { help.setNotice(err.message); return false; });
 
   function applyWorkspace(workspace) {
+    motionOn = workspace.motion !== false;
+    document.documentElement.dataset.motion = motionOn ? 'on' : 'off';
+    type.showMotion(motionOn);
     sides.setModels(workspace.models || []);
     help.setModels(workspace.models || []);
     tiles.apply(workspace);
@@ -335,6 +341,7 @@
     if (day.isOpen()) return;
     if (action.name === 'list') { help.close(); type.close(); list.toggle(); if (list.isOpen()) did('list'); return; }
     if (action.name === 'keys') { type.close(); help.toggle(); return; }
+    if (action.name === 'motion') { switchMotion(); return; }
     if (action.name === 'type') { if (!list.isOpen()) { help.close(); type.toggle(); } return; }
     if (action.name === 'themes') { if (!list.isOpen()) { help.close(); type.close(); menu.toggle(); } return; }
     if (action.name === 'palette') { look.cycle(action.back); did('palette'); return; }

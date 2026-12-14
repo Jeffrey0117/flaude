@@ -1,0 +1,97 @@
+TAP version 13
+# Subtest: adds
+ok 1 - adds
+  ---
+  duration_ms: 0.5906
+  type: 'test'
+  ...
+# Subtest: subtracts
+ok 2 - subtracts
+  ---
+  duration_ms: 0.0999
+  type: 'test'
+  ...
+# Subtest: rounds
+not ok 3 - rounds
+  ---
+  duration_ms: 0.5015
+  type: 'test'
+  location: 'C:\\work\\demo\\node\\test\\a.test.js:5:1'
+  failureType: 'testCodeFailure'
+  error: '2 == 3'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 2
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\work\demo\node\test\a.test.js:5:29)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: later
+ok 4 - later # SKIP not yet
+  ---
+  duration_ms: 0.0924
+  type: 'test'
+  ...
+# Subtest: group
+    # Subtest: inner one
+    ok 1 - inner one
+      ---
+      duration_ms: 0.1438
+      type: 'test'
+      ...
+    # Subtest: inner two
+    ok 2 - inner two
+      ---
+      duration_ms: 0.0679
+      type: 'test'
+      ...
+    1..2
+ok 5 - group
+  ---
+  duration_ms: 0.9591
+  type: 'test'
+  ...
+# Subtest: parses
+ok 6 - parses
+  ---
+  duration_ms: 0.6571
+  type: 'test'
+  ...
+# Subtest: formats
+not ok 7 - formats
+  ---
+  duration_ms: 0.5929
+  type: 'test'
+  location: 'C:\\work\\demo\\node\\test\\b.test.js:4:1'
+  failureType: 'testCodeFailure'
+  error: "'a' == 'b'"
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'b'
+  actual: 'a'
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\work\demo\node\test\b.test.js:4:30)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..7
+# tests 9
+# suites 0
+# pass 6
+# fail 2
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 70.5217

@@ -11,6 +11,7 @@
   const { agentHtml } = root.FlaudeAgents;
   const { offerOf, offerHtml } = root.FlaudeOffer;
   const { boxHtml } = root.FlaudeHtml;
+  const { runHtml, freshItem } = root.FlaudeTestBar;
   // An edit this short is shown open: it is read faster than it is clicked.
   const OPEN_LINES = 16;
   // The plan Claude Code writes to its own folder is shown as the plan it then asks about, not twice.
@@ -80,7 +81,8 @@
     const blocked = hookSaidNo(item);
     if (item.diff && !blocked) return editHtml(item);
     const summary = item.summary ? `<span class="ts">${escapeHtml(item.summary)}</span>` : '';
-    const shown = blocked ? { html: '', whole: false } : shownOutput(item);
+    // A test run is drawn as its bar (public/testbar.js); what it printed stays in the fold.
+    const shown = blocked ? { html: '', whole: false } : item.run ? { html: runHtml(item.run, freshItem(item)), whole: false } : shownOutput(item);
     const result = blocked ? `<p class="hw">${escapeHtml(hookWords(item.result))}</p>` : item.result && !shown.whole ? `<pre>${escapeHtml(item.result)}</pre>` : '';
     const running = item.own && item.result === undefined ? '<span class="hk run">跑著，Esc 停</span>' : '';
     return `<details class="tool${item.isError ? ' bad' : ''}"${blocked ? ' open' : ''}><summary><span class="tn">${escapeHtml(item.name)}</span>${summary}`

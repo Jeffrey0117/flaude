@@ -1,0 +1,22 @@
+ PASS  src/cart.test.js
+  cart
+    ✓ adds an item (3 ms)
+    ✓ removes an item (1 ms)
+    ○ skipped applies a coupon
+ FAIL  src/price.test.js
+  price
+    ✓ formats cents (2 ms)
+    ✕ rounds half up (4 ms)
+
+  ● price › rounds half up
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 3
+    Received: 2
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 1 skipped, 3 passed, 5 total
+Snapshots:   0 total
+Time:        1.284 s
+Ran all test suites.

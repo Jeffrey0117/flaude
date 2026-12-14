@@ -27,6 +27,7 @@
     if (code === 'KeyT' && shiftKey) return { name: 'palette', back: true };
     if (code === 'KeyP') return { name: 'wall', own: Boolean(shiftKey) };
     if (/^Digit[1-9]$/.test(code)) return { name: shiftKey ? 'send' : 'space', n: Number(code.slice(5)) };
+    if (code === 'KeyY' && shiftKey) return { name: 'motion' };
     if (shiftKey) return null;
     if (STEP[code]) return { name: 'step', dir: STEP[code] };
     return PLAIN[code] ? { name: PLAIN[code] } : null;
@@ -118,6 +119,7 @@
       { keys: 'Alt+T', does: '配色選單：邊選邊看，Enter 就用，Esc 還原' },
       { keys: 'Alt+P', does: '換這個配色的下一張桌布（加 Shift 回到它自己畫的）' },
       { keys: 'Alt+Y', does: '字體：用看的選字體和大小' },
+      { keys: 'Alt+Shift+Y', does: '動態：開 / 關（進度條、滑入這些；系統關掉動畫也照樣動，除非在這裡關）' },
       { keys: 'Alt+O', does: '收起 / 打開旁邊的 codex、agy' },
       { keys: '?', does: '這張按鍵表（打字中用 Alt+/）' },
     ] },

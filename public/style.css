@@ -3,6 +3,12 @@
 :root {
   --mono: "Flaude JetBrains Mono", "Sarasa Mono TC", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", monospace;
   --z: 1.0714;
+  /* Flaude's movement, shared: a fast settle, a middle entrance, a slow fill; one easing for things arriving. */
+  --t-fast: .18s;
+  --t-mid: .32s;
+  --t-slow: .6s;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.3, 1.4, .5, 1);
 }
 /* A tile's own colour: its hue is set on the tile itself, so the colour has to be worked out there too. */
 .tile { --tc: hsl(var(--h, 210) var(--ts) var(--tl)); }
@@ -423,13 +429,9 @@ body.pictured #desk-hint kbd { color: var(--fg); }
   .sheet:has(> .cap.foot) { padding-bottom: 0; }
 }
 @media (max-width: 560px) { #clock { display: none; } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-/* The one movement kept when the system asks for less: the row's slide says which way the tiles went. Windows
-   reports "less" whenever its own animation effects are off, which many people set for speed, not for comfort. */
-@media (prefers-reduced-motion: reduce) {
-  #tiles.row .tile { transition: left .26s cubic-bezier(.4, 0, .2, 1) !important; }
-  #tiles.row .tile.off { transition: left .26s cubic-bezier(.4, 0, .2, 1), visibility 0s .26s !important; }
-}
+/* Movement is Flaude's own setting (Alt+Shift+Y, kept in the workspace): Windows reports "less motion" whenever
+   its animation effects are off, which many people set for speed, so the system's word does not decide here. */
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; }
 #pick-rows .row.quiet .rn { color: var(--mid); font-weight: 400; }
 
 /*

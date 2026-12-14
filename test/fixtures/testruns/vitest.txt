@@ -1,0 +1,16 @@
+
+ RUN  v2.1.8 C:/work/webshop
+
+ ✓ src/cart.test.ts (3 tests | 1 skipped) 4ms
+   ✓ cart > adds an item
+   ✓ cart > removes an item
+   ↓ cart > applies a coupon
+ ❯ src/price.test.ts (2 tests | 1 failed) 6ms
+   ✓ price > formats cents
+   × price > rounds half up 3ms
+     → expected 2 to be 3
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 3 passed | 1 skipped (5)
+   Start at  10:02:11
+   Duration  812ms (transform 40ms, setup 0ms, collect 61ms, tests 10ms, environment 0ms, prepare 120ms)

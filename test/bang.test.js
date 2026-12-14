@@ -208,3 +208,17 @@ test('bang route: Esc (stop) ends a command that is running, and says so', async
     assert.match(item.result, /partial[\s\S]*停了/);
   } finally { t.stop(); }
 });
+
+test('bang: a ! line that ran tests carries the run, drawn as a bar like Claude\'s', async () => {
+  const { createBang } = require('../lib/bang');
+  const items = {};
+  let n = 0;
+  const done = Promise.resolve({ code: 1, output: 'ok 1 - a\nnot ok 2 - b\n# tests 2\n# pass 1\n# fail 1\n# duration_ms 12\n', ms: 30 });
+  const bang = createBang({ addItem: (item) => { n += 1; items[`i${n}`] = { id: `i${n}`, ...item }; return items[`i${n}`]; },
+    patchItem: (id, patch) => { items[id] = { ...items[id], ...patch }; }, save() {}, announce() {},
+    run: () => ({ done, stop() {} }), bash: () => 'bash' });
+  bang.start('npm test', 'C:\\work');
+  await done;
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual([items.i1.run.passed, items.i1.run.failed, items.i1.run.cells], [1, 1, 'pf']);
+});

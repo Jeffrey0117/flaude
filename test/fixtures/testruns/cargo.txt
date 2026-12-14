@@ -1,0 +1,20 @@
+   Compiling webshop v0.1.0 (C:\work\webshop)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.02s
+     Running unittests src\lib.rs (target\debug\deps\webshop-1a2b3c.exe)
+
+running 4 tests
+test cart::adds ... ok
+test cart::later ... ignored
+test price::formats ... ok
+test price::rounds ... FAILED
+
+failures:
+
+---- price::rounds stdout ----
+thread 'price::rounds' panicked at src\price.rs:12:9:
+assertion `left == right` failed
+
+failures:
+    price::rounds
+
+test result: FAILED. 2 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s

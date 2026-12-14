@@ -382,6 +382,11 @@ function create(opts) {
     return workspace.rename(checked.value.id, checked.value.name) ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: '找不到這場對話' });
   }
 
+  function motion(res, body) {
+    if (typeof body.on !== 'boolean') return sendJson(res, 400, { error: '要說開或關' });
+    return sendJson(res, 200, { ok: workspace.setMotion(body.on) });
+  }
+
   function layout(res, body) {
     const checked = checkLayout(body);
     if (!checked.ok) return sendJson(res, 400, { error: checked.error });
@@ -438,6 +443,7 @@ function create(opts) {
     if (pathname === '/api/stop') return onTarget(res, body, (id) => ({ stopped: workspace.stop(id) }));
     if (pathname === '/api/rename') return rename(res, body);
     if (pathname === '/api/layout') return layout(res, body);
+    if (pathname === '/api/motion') return motion(res, body);
     if (pathname === '/api/space') return space(res, body);
     if (pathname === '/api/move') return move(res, body);
     if (pathname === '/api/mode') return mode(res, body);

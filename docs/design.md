@@ -971,6 +971,36 @@ scrolled within a screen of its top, the item on screen held where it was (measu
 own scroll anchoring may already have moved the view). An item not yet drawn that changes is kept as it now
 is. Cost: the browser's find (Ctrl+F) does not see items above what has been drawn.
 
+## Motion is Flaude's own setting (2026-12-14)
+
+Windows reports "reduce motion" to the browser whenever its animation effects are off, which many people turn
+off for speed, and the page used to switch every animation and transition off on that word, so its owner saw
+none. Now movement is on by default whatever the system says. Alt+Shift+Y, or M in the type panel (Alt+Y),
+switches it off and on. The setting is kept in the workspace (`motion`, `POST /api/motion {on}`), so every page
+and every browser follows it, and shown as `html[data-motion="off"]`, which stops every animation and
+transition. Seen in a browser emulating reduced motion: 67 elements kept their transitions with motion on, none
+with it off.
+
+## Test runs drawn (2026-12-14)
+
+When what a command printed is a test run, the line shows the run instead of the text: a bar with a cell per
+test in order (green passed, red failed, a quiet grey skipped), the counts and the time beside it, and the
+first three failures by name (`public/testbar.js`). The printed output stays one click away, in the line's fold.
+- **Recognised by the runner's own summary** (`lib/testrun.js`): node:test (TAP and spec), plain TAP, jest,
+  vitest, pytest (plain, `-q`, `-v`), go test (with or without `-v`) and cargo test. Anything else is not a run
+  and is shown as printed.
+- **Read on the server, from the whole output.** The line itself keeps only the first 2000 characters, and the
+  summary is at the end. The fixtures in `test/fixtures/testruns/` are real output for node:test and pytest;
+  jest, vitest, go and cargo are written in their documented shapes, as none of them is installed here.
+- **Cells only when the runner's per-test lines add up to its counts,** and up to 200. Otherwise the bar is
+  one solid bar of a hundred shares, where a failure is never rounded away.
+- **A story within the turn.** A run carries how the run before it in the same turn went ("上一次 2 沒過"). A
+  run that went from red to all green gets one wash of green along its bar.
+- **Movement.** A fresh bar (its item written in the last 6 seconds, as its id says) fills in from the left;
+  an old one is drawn still. The timings are shared variables in `style.css` (`--t-fast`, `--t-mid`,
+  `--t-slow`, `--ease-out`).
+- **Also on `!` lines,** whose output keeps its last 200 lines.
+
 ## Not done
 
 - From the table above: a `!` shell line, rewind, thinking shown, a drawn todo

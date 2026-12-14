@@ -341,3 +341,22 @@ test('an Html frame goes on the line that called it, and its document is dropped
   assert.deepEqual(dropped, ['a'.repeat(48)]);
   assert.deepEqual(t.conv.renders(), []);
 });
+
+test('a command whose output is a test run carries the run, read from the whole output, with the turn\'s run before it', () => {
+  const t = setup();
+  t.conv.submit({ text: '跑測試' });
+  const proc = t.claude.procs[0];
+  const call = (id, name) => proc.opts.onRow({ type: 'assistant', message: { id: `m${id}`, content: [{ type: 'tool_use', id, name, input: { command: 'npm test' } }] } });
+  const answer = (id, text) => proc.opts.onRow({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: text }] } });
+  const noise = 'x'.repeat(5000);
+  call('t1', 'Bash');
+  answer('t1', `${noise}\nnot ok 1 - adds\nok 2 - subtracts\n# tests 2\n# pass 1\n# fail 1\n# duration_ms 40\n`);
+  call('t2', 'Read');
+  answer('t2', '# tests 1\n# pass 1\n# fail 0\n');
+  call('t3', 'Bash');
+  answer('t3', 'ok 1 - adds\nok 2 - subtracts\n# tests 2\n# pass 2\n# fail 0\n# duration_ms 38\n');
+  const runOf = (id) => t.items().find((it) => it.toolId === id).run;
+  assert.deepEqual([runOf('t1').failed, runOf('t1').cells, runOf('t1').before], [1, 'fp', undefined], 'the summary past the clipped part is still read');
+  assert.equal(runOf('t2'), undefined, 'only what a command printed');
+  assert.deepEqual(runOf('t3').before, { passed: 1, failed: 1 });
+});

@@ -559,7 +559,7 @@ shape is passed over. A later version may differ: this table is to be measured a
 | What it is doing: tools, edits | yes: `tool_use` and `tool_result` rows | One quiet line a tool; Edit and Write as a diff (`+n -m`, open when short); long output stays folded. |
 | Todo list | **no** in what was seen: the tool list `init` reports in 2.1.346 has no `TodoWrite` and no task-list tool (`Task` there starts a subagent) | Nothing to draw. If a later version lists one, it will show as tool lines. |
 | Subagents, background tasks | yes, seen (2026-12-14): `system/task_started` (tool_use_id, description, subagent_type, is_backgrounded: every Agent call ran in the background in this version), `task_progress` (a phrase for what it does now, its tool count), its own rows with `parent_tool_use_id`, `task_updated` and `task_notification` (status, duration, the hand-back report); `background_tasks_changed {tasks}` | `背景 n` in the title. Under the Agent tool line, one quiet indented line per sub-agent (`lib/subagents.js`, `public/agents.js`): its kind, what it does now, the seconds counting, then `完成` / `失敗` / `停了` with the start of its report; a click shows its last five tool calls. Its claude going away marks a running one stopped. Not seen: a failed or stopped one (the words `failed`, `killed` are read as such, unverified); agent teams (Flaude's claude runs without them). |
-| Context size | yes: usage on every assistant row; `control_request get_context_usage` also answers (max, auto-compact threshold) | 行李 and the meter along the tile's top edge. Was there. `/context` prints Claude Code's own table. |
+| Context size | yes: usage on every assistant row; `control_request get_context_usage` also answers (max, auto-compact threshold) | 行李 with its small gauge in the tile's header. Was there. `/context` prints Claude Code's own table. |
 | 5-hour and weekly limits | partly, seen: `rate_limit_event` with `unifiedWindows.seven_day.utilization`; the 5-hour window was not in any row seen | In the bar (`limits`), once a turn has run: `本週 37%`, and `5 小時 n%` if Claude Code reports it. `/usage` prints the rest. |
 | Resume, continue | yes: `--resume <id>` | The list has every session on the machine; saying something to one takes it in. Was there. |
 | A conversation open in another terminal | n/a | One Enter away: see "Taking a conversation over" below. |
@@ -1042,6 +1042,19 @@ An Edit or Write is drawn as a real diff (`public/diff.js`), in the line and in 
   line either way always gets a cell.
 - **Class names.** The count's class is `ecount`. It was `dc`, which the today sheet's four-hour card
   (`style.css`, 543ce52) also uses, and that card's box and yellow border landed on every edit's count.
+
+## The turn's own progress (2026-12-14)
+
+`public/turnline.js`; the movement is in `style.css`.
+- **The turn line.** While Claude works, a thin line a hair under the tile's top edge, in the tile's colour,
+  creeps on and breathes; it creeps toward 88% over a minute and a half. When the answer lands, it runs out
+  to full from where it was and fades.
+  - It used to sit on the edge itself, but in a focused tile, whose frame is the same colour, it read as a
+    thicker frame.
+  - A page just opened never plays a landing. An idle tile has nothing moving.
+- **The baggage gauge.** The baggage used to be a meter along the top edge. It is now a small gauge beside
+  its figure in the header. It fills toward the relay point (or the red level when the server has not said
+  one) and turns yellow and red at the figure's own levels.
 
 ## Not done
 

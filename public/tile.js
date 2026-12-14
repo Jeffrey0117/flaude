@@ -4,7 +4,7 @@
  * name and the tile's place, filled in when the tile is the focused one.
  */
 (function (root) {
-  const { createList, wan, baseName } = root.FlaudeView;
+  const { createList, baseName } = root.FlaudeView;
   const { hueOf } = root.FlaudePalette;
   const { escapeHtml } = root.FlaudeMd;
   const A = root.FlaudeAsking;
@@ -18,7 +18,7 @@
     login: ['Claude Code 還沒登入。', '在終端機執行 <code>claude auth login</code>，登入後重新整理這一頁。'],
   };
   const HTML = '<div class="frame">'
-    + '<div class="meter" aria-hidden="true"><i></i></div>'
+    + '<div class="tline" aria-hidden="true"><i></i></div>'
     + '<header class="th"><span class="where"><b class="kind"></b><span class="wn"></span></span><span class="st"></span><span class="mdl" title="這一格用的模型。打 /model 換"></span><span class="pm" role="button"></span><span class="turns"></span><span class="bag" title="行李：每說一句，Claude 要重讀的份量。太重的時候會自己接力到新的一場。"></span></header>'
     + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div>'
     + '<div class="pulse" role="status" hidden><span class="spin"></span> <span class="pw"></span> <span class="secs"></span></div></div></div>'
@@ -83,6 +83,8 @@
     let dirty = {};
     let frame = 0;
     let busySince = 0;
+    // Whether the tile was at work when last drawn; unknown until the first summary, so a page just opened never plays a landing.
+    let wasBusy;
     let timer = 0;
 
     const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120;
@@ -138,11 +140,10 @@
       drawPlaceholder();
       q('.st').className = `st${failed ? ' bad' : ''}`;
       q('.turns').textContent = summary.turns ? `${summary.turns} 回合` : '';
-      q('.bag').textContent = summary.baggage > 0 ? `行李 ${wan(summary.baggage)}` : '';
-      q('.bag').className = `bag${summary.level === 'ok' ? '' : ` ${summary.level}`}`;
-      const fill = Math.min(1, summary.baggage / (summary.relayAt > 0 ? summary.relayAt : 350000));
-      q('.meter i').style.width = `${(fill * 100).toFixed(1)}%`;
-      q('.meter').className = `meter${summary.level === 'ok' ? '' : ` ${summary.level}`}`;
+      // The baggage as a small gauge, and the turn's line along the top edge (public/turnline.js).
+      root.FlaudeTurnLine.drawGauge(q('.bag'), summary);
+      root.FlaudeTurnLine.drawLine(q('.tline'), root.FlaudeTurnLine.phaseOf(wasBusy, busy));
+      wasBusy = busy;
       drawPulse();
       q('.nm').textContent = project && summary.name !== project ? `${project} › ${summary.name}` : summary.name;
       el.classList.toggle('busy', busy);

@@ -30,7 +30,6 @@
     const failed = update.trouble || (update.failed && update.failed.why);
     if (failed) return { text: '更新沒成功', tip: `${failed}。按一下或 Alt+R 再試一次`, tone: 'bad' };
     if (update.available && update.canApply) return { text: '有新版', tip: 'Flaude 有新版。沒在做事、也沒有打到一半的字時，會自己換好重開；按一下或 Alt+R 現在就換', tone: '' };
-    if (update.available) return { text: '有新版', tip: `main 有新版。這一份不會自己換（${update.why}）`, tone: '' };
     return arrived ? { text: '已更新', tip: '按一下看改了什麼', tone: '' } : null;
   }
 
@@ -94,7 +93,7 @@
       const force = Date.now() - askedAt < AGAIN_MS;
       askedAt = Date.now();
       post('/api/update', { force }).then((said) => { if (said && said.already) notice('已經是最新版', true); },
-        (err) => notice(err.message, true));
+        (err) => notice(err.message, true, { tip: update && update.why ? `不會自己更新的原因：${update.why}` : '' }));
     }
 
     // Whether anything stands typed in a line: said to the server only when it changes.

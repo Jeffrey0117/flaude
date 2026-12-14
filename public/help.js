@@ -42,11 +42,14 @@
      * The one line over the foot's end. how: true for news (not trouble), 'stay' for what stays true until it is
      * replaced (the server being gone); otherwise trouble, which goes after a few seconds or at the next key.
      */
-    function setNotice(message, how) {
+    function setNotice(message, how, more = {}) {
       clearTimeout(fading);
       const kind = how === 'stay' ? 'stay' : how ? 'news' : 'trouble';
       fate = noticeFate(kind);
       $('note').textContent = message;
+      // The plain words on the line; the technical reason, when there is one, on hover.
+      if (more.tip) $('note').dataset.tipText = more.tip;
+      else delete $('note').dataset.tipText;
       $('note').classList.toggle('quiet', kind === 'news');
       if (message && fate.ms) fading = setTimeout(() => { if ($('note').textContent === message) $('note').textContent = ''; }, fate.ms);
     }

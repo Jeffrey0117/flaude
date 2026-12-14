@@ -61,14 +61,11 @@
   const menu = self.FlaudeThemeMenu.create(document, { look, post, escapeHtml: self.FlaudeMd.escapeHtml,
     onClose: (kept) => { tiles.refocus(); if (kept) did('palette'); } });
   self.FlaudeBar.create(document, { get, onNotice: help.setNotice });
-  /** How much of the subscription is used, as Claude Code last said with a turn. */
-  function showLimits(limits) {
-    const shown = self.FlaudeAsking.limitsText(limits, Date.now());
-    const el = document.getElementById('limits');
-    el.hidden = !shown.text;
-    el.textContent = shown.text;
-    el.title = shown.title;
-    el.className = `bi${shown.level ? ` ${shown.level}` : ''}`;
+  // How much of the subscription is used, as two lines that fill (public/limitbar.js); the other models' rests beside their names.
+  const limitBar = self.FlaudeLimitBar.create(document, { onClose: () => tiles.refocus() });
+  function showLimits(limits, rests) {
+    limitBar.set(limits, rests);
+    if (rests) sides.setRests(rests);
   }
   const sides = self.FlaudeSides.create(document);
   // Select text in an answer, then 問 AI (or Alt+Q): it becomes the quote of the line it belongs to.
@@ -242,7 +239,7 @@
     update: (data) => updates.set({ on: true, ...data }),
     snapshot(data) {
       showInbox(data.inbox);
-      showLimits(data.limits);
+      showLimits(data.limits, data.rests || {});
       day.setBar(data.day);
       watchFleet(data.inbox);
       Object.values(data.convs).forEach(watchTurn);
@@ -268,7 +265,8 @@
     item(data) { tiles.onItem(data.conv, data.item); list.onItem(data.conv, data.item); },
     delta(data) { tiles.onDelta(data.conv, data.id, data.text); list.onDelta(data.conv, data.id, data.text); },
     other: sides.onColumn,
-    limits: showLimits,
+    limits: (data) => showLimits(data),
+    rests: (data) => { limitBar.setRests(data); sides.setRests(data); },
     inbox(counts) { showInbox(counts); watchFleet(counts); },
     html(job) { frames.run(job); },
     installed: (view) => kit.setView(view),
@@ -366,7 +364,7 @@
       onPick: (cwd, row) => post('/api/handoff', row.kind === 'back' ? { id: summary.id, back: true } : { id: summary.id, cwd }).then(done, failed) });
   }
 
-  const sheetUp = () => updates.isOpen() || list.isOpen() || help.isOpen() || type.isOpen() || fileSheet.isOpen() || pick.isOpen() || newProject.isOpen() || menu.isOpen() || day.isOpen() || time.isOpen();
+  const sheetUp = () => updates.isOpen() || limitBar.isOpen() || list.isOpen() || help.isOpen() || type.isOpen() || fileSheet.isOpen() || pick.isOpen() || newProject.isOpen() || menu.isOpen() || day.isOpen() || time.isOpen();
 
   /** What an Alt key asks for. The list closes first when the key is about the tiles. */
   /** Alt+I: the other models are asked what they think: of what stands in the line, or of Claude's last answer. Claude is not asked. */
@@ -468,7 +466,7 @@
     const action = actionOf(event);
     // Asking for the new page works from anywhere, a sheet included: a page that is behind is the first thing to mend.
     if (action && action.name === 'update' && isBehind(loaded, current)) { event.preventDefault(); catchUp(true); return; }
-    if (list.onKey(event) || fileSheet.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event) || updates.onKey(event)) { event.preventDefault(); return; }
+    if (list.onKey(event) || fileSheet.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event) || updates.onKey(event) || limitBar.onKey(event)) { event.preventDefault(); return; }
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }
     if (sheetUp()) return;

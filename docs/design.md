@@ -1955,7 +1955,11 @@ How people have it, measured on this machine (npm 10.9.2, node 22), with a local
 The rules (lib/update.js, lib/updater.js, lib/supervise.js):
 - Only a clean copy of main ever changes itself: a checkout on `main` with no uncommitted changes and no commits of
   its own, from this repository's address; or a package npm put in a `node_modules` folder. Anything else is a
-  development copy: it may show the mark, it never changes. A test or development data folder never asks at all.
+  development copy: it never asks about main, shows no mark and never changes. Only when asked (Alt+R, `flaude update`)
+  does it answer, in plain words: 這份是開發中的版本，不會自己更新, with the reason (the branch, its own commits) on
+  hover. Its own history cannot tell whether main has anything it lacks: main is published from a `release` branch
+  with commits of its own, so no commit of main is ever in master, and a mark there would always be on. A test data
+  folder never asks either.
 - One small request to look: `git ls-remote <repo> refs/heads/main`. Nothing about the person or the machine goes
   with it beyond what any git fetch sends. Failures are silent.
 - It waits for a moment nobody would notice: no conversation at work (the same count `flaude status` uses) and

@@ -22,6 +22,11 @@ or it has the keyboard's focus.
   commands. 只規劃: it only reads and writes a plan for you to approve. Shift+Tab moves to the next one.
 - **The bar's `0m · 0/0`.** How long you have been at it today, then results done out of those written down (Alt+J).
   It reads 今天 until there is something to count.
+- **The two lines at the bar's right (訂閱額度).** The subscription's limits: the 5-hour window on top, the week below.
+  Each fills as it is used; the small tick is how far the clock is through that window. A line ahead of its tick is
+  spending faster than the window comes back. Hover for the figures and reset times; click for a small sheet, with the
+  other models that are out of quota until when. Claude Code says them with each turn and keeps the last ones it
+  fetched in its own `~/.claude.json`, which Flaude reads without spending anything.
 - **工作區 (workspace).** One screen of tiles. Alt+1 … 9 moves between them.
 - **裝 / 裝好的 (installed things, Alt+K).** Websites and programs you added to Flaude. A site opens as its own window
   beside Flaude. A program that takes text receives what you send it with Alt+S.

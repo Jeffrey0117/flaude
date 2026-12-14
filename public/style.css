@@ -636,8 +636,6 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
 #say-state.ask { color: var(--yellow); }
 /* This page is behind the one served now: never cut short, it is the one thing to act on. */
 #behind { flex: none; color: var(--yellow); white-space: nowrap; }
-#limits.yellow { color: var(--yellow); }
-#limits.red { color: var(--red); }
 
 /* 今天 (Alt+J): the day's lines, who has each, the time at work. One column, one typing line. */
 #day .sheet { display: flex; flex-direction: column; width: min(820px, 94vw); height: min(680px, 86vh); }
@@ -762,3 +760,32 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
 #updated-body ul { margin: 10px 0 16px; padding-left: 1.2em; }
 #updated-body li { margin: 4px 0; }
 #help-about div + div { margin-top: 4px; }
+
+/* The subscription's limits: two lines of the baggage gauge's family, the 5-hour window over the week. */
+#limits { display: inline-flex; align-items: center; gap: .5em; cursor: pointer; outline: none; }
+#limits:focus-visible .lims { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent); border-radius: 3px; }
+#limits.stale .lims { opacity: .55; }
+.lims { display: inline-grid; gap: 3px; }
+.lim { display: flex; align-items: center; gap: .35em; }
+.lim b { display: none; width: 1.2em; font-weight: 400; font-size: .8em; line-height: 1; color: var(--faint); text-align: right; }
+#limits.named .lim b { display: inline; }
+.lw { position: relative; display: block; }
+.lim .gauge { display: block; }
+.lim .gauge i { background: var(--dim); }
+.lim.unknown .gauge { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+.lim.ahead .gauge i { background: var(--accent); }
+.lim.yellow .gauge i { background: var(--yellow); }
+.lim.red .gauge i, .lim.out .gauge i { background: var(--red); }
+/* Where the clock stands in the window: a hairline a little taller than the line. */
+.lw s { position: absolute; top: -2px; bottom: -2px; width: 1px; margin-left: -.5px; background: color-mix(in srgb, var(--fg) 55%, transparent); text-decoration: none; }
+#limits .cd { color: var(--red); font-size: .9em; }
+@keyframes lim-out { from { opacity: 1; } to { opacity: .45; } }
+html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-in-out infinite alternate; }
+#limits-sheet .sheet { width: min(480px, 92vw); padding: 22px 22px 2.6em; }
+#limits-body .lrow { display: grid; grid-template-columns: 5em 1fr; gap: 1em; padding: 6px 0; }
+#limits-body .lrow .ln { color: var(--dim); }
+#limits-body .lrow.out span:last-child, #limits-body .lrow.red span:last-child { color: var(--red); }
+#limits-body .lrow.yellow span:last-child { color: var(--yellow); }
+#limits-body p { margin: 12px 0 14px; }
+/* Another model out of quota: until when, beside its name. */
+#models .mb .rest { margin-left: .3em; font-style: normal; color: var(--red); }

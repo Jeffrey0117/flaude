@@ -53,6 +53,7 @@ const { ico } = require('./lib/ico');
 const { appFiles } = require('./lib/appmanifest');
 const { markSeen } = require('./lib/startup');
 const { aboutOf } = require('./lib/about');
+const { createLimitsKeep } = require('./lib/limits');
 const { createUpdateRoutes, PAGE_ID } = require('./lib/updateroutes');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkSizes, checkCarry, isConvId } = require('./lib/http');
 
@@ -106,6 +107,7 @@ const ABOUT = aboutOf();
  * @param {{walled:boolean, roots:string[]}} [opts.fileWall] where a test copy may read and write files (lib/fileroutes.js)
  * @param {{walled:boolean, roots:string[], parent?:string}} [opts.newProjects] where 開新的 may make a project folder, and a parent instead of the derived one
  * @param {number} [opts.fleetMs] how often the sessions running outside Flaude are looked at
+ * @param {string} [opts.claudeJson] Claude Code's ~/.claude.json, where it keeps the limits it last fetched; none, none read
  * @param {object} [opts.update] updating itself (lib/updater.js): {root, url, supervised, restart, times}; none, never
  * @returns {{handler:(req, res)=>void, close:()=>void, ready:Promise<void>}}
  */
@@ -140,7 +142,9 @@ function create(opts) {
     if (door) door.onEvent(type, data);
   }
 
-  const others = createOthers({ emit, timeoutMs: opts.askTimeoutMs, resting: store.loadRest(), onRest: store.saveRest });
+  // A model out of quota is saved, and the bar hears until when (public/limitbar.js).
+  const others = createOthers({ emit, timeoutMs: opts.askTimeoutMs, resting: store.loadRest(),
+    onRest: (resting) => { store.saveRest(resting); emit('rests', Object.fromEntries(Object.entries(resting).map(([name, rest]) => [name, rest.until]))); } });
   const optional = (key) => (opts[key] ? { [key]: opts[key] } : {});
   // A test or development copy (lib/copy.js) sees no session outside Flaude: none listed, read or ended.
   const walled = opts.walled === true;
@@ -194,6 +198,8 @@ function create(opts) {
     sessions: walled ? walledSessions(realSessions, (sessionId) => owns(sessionId)) : realSessions,
     running,
     takeover: walled ? NO_TAKEOVER : opts.takeover || createTakeover({ running }),
+    // The subscription's limits, kept across restarts; Claude Code's own file is read by the main copy only.
+    limitsKeep: createLimitsKeep({ dataDir: opts.dataDir, claudeJson: opts.claudeJson || '' }),
     saveBaton: store.saveBaton,
     relayAt: opts.relayAt === undefined ? RELAY_AT : opts.relayAt,
     homeDir,

@@ -125,10 +125,10 @@ test('update: a package copy (npx, a global install) is swapped whole, the previ
 /** The server's side with stand-in steps. */
 function updaterWith({ clean = true, idle = true, prepare } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-updater-'));
-  const seen = { restarts: 0, swaps: 0, events: [] };
+  const seen = { restarts: 0, swaps: 0, looks: 0, events: [] };
   const given = {
     installOf: async () => ({ kind: 'git', clean, current: 'a'.repeat(40), reason: clean ? '' : '在 master 分支，不是 main' }),
-    latestOf: async () => 'b'.repeat(40),
+    latestOf: async () => { seen.looks += 1; return 'b'.repeat(40); },
     hasCommit: async () => false,
     sideOf: () => path.join(dataDir, 'side'),
     prepare: prepare || (async () => ({ to: 'b'.repeat(40), date: '2026-12-15T10:00:00+08:00', subjects: ['one', 'two'] })),
@@ -172,14 +172,15 @@ test('updater: the next server says once what it was updated to', async () => {
   updater.close();
 });
 
-test('updater: a development copy shows the mark and never changes itself', async () => {
+test('updater: a development copy never asks about main, shows no mark, and says so in plain words only when asked', async () => {
   const dev = updaterWith({ clean: false });
   await dev.updater.look();
-  assert.deepEqual([dev.updater.view().available, dev.updater.view().canApply], [true, false]);
+  assert.deepEqual([dev.updater.view().available, dev.updater.view().canApply, dev.seen.looks], [false, false, 0], 'GitHub is not even asked');
   dev.updater.tick();
-  const asked = await dev.updater.now({ force: true });
-  assert.equal(asked.status, 409);
-  assert.match(asked.json.error, /master/);
+  const answer = await dev.updater.now({ force: true });
+  assert.equal(answer.status, 409);
+  assert.equal(answer.json.error, '這份是開發中的版本，不會自己更新');
+  assert.match(answer.json.why, /master/, 'the technical reason goes along, for the hover line');
   assert.deepEqual([dev.seen.swaps, dev.seen.restarts], [0, 0]);
 });
 
@@ -247,7 +248,7 @@ test('page: the mark says what it can, and the line after an update is one line'
   assert.equal(markOf({ on: true, available: false }, false), null);
   assert.equal(markOf({ on: false }, false), null);
   assert.equal(markOf({ on: true, available: true, canApply: true }, false).text, '有新版');
-  assert.match(markOf({ on: true, available: true, canApply: false, why: '在 master 分支，不是 main' }, false).tip, /不會自己換（在 master 分支/);
+  assert.equal(markOf({ on: true, available: true, canApply: false, why: '在 master 分支，不是 main' }, false), null, 'a development copy shows nothing by itself');
   assert.deepEqual([markOf({ on: true, trouble: '新版沒裝成，還在用原來的版本' }, false).text, markOf({ on: true, trouble: 'x' }, false).tone], ['更新沒成功', 'bad']);
   assert.equal(markOf({ on: true, available: false }, true).text, '已更新');
   // Local time: the date is the day it is where he is.

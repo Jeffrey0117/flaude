@@ -188,6 +188,25 @@ test('actions: after many turns the store has been cleared of old states and the
   } finally { at.done(); }
 });
 
+test('actions: a turn does not wait for its snapshot, and a project with no snapshot is told so when Keep is asked', async () => {
+  const { createActionTool } = require('../lib/actiontool');
+  const dir = makeFolder(SITE, 'huge');
+  let release = null;
+  const snaps = { snapshot: () => new Promise((resolve) => { release = () => resolve({ ok: false, why: 'it holds large files not ignored by a .gitignore, too much to snapshot' }); }) };
+  const tool = createActionTool({ library: { read: () => null }, ledger: {}, snaps, runner: {}, convOf: () => 'c-a', attach: () => {}, folderOf: () => dir, known: async () => true });
+  try {
+    const began = Date.now();
+    assert.equal(tool.onEvent('item', { conv: 'c-a', item: { id: 'u1', kind: 'user', text: '改一下' } }), undefined, 'nothing to wait on is handed back');
+    assert.ok(Date.now() - began < 200, 'the turn goes on while the snapshot is still being taken');
+    assert.equal(tool.saidIn('c-a'), '改一下');
+    await new Promise((resolve) => setImmediate(resolve));
+    release();
+    const kept = await tool.call({ key: 'k', toolUseId: 't', tool: 'Keep', args: KEEP });
+    assert.equal(kept.result.isError, true);
+    assert.match(kept.result.content[0].text, /no snapshot of this project from when a turn began \(it holds large files not ignored by a \.gitignore, too much to snapshot\).*It was not kept/);
+  } finally { drop(dir); }
+});
+
 test('actions: the page runs an action on the focused tile\'s project only on the person\'s own Enter', async () => {
   const at = setUp();
   try {

@@ -85,7 +85,7 @@ test('snapshots: pruning a store drops the states not kept and nothing of the on
     const third = await at.snaps.snapshot(at.dir);
     const before = count(third.repo);
     const state = at.own();
-    assert.deepEqual(await at.snaps.prune(third.repo, [first.tree, third.tree]), { ok: true });
+    assert.deepEqual(await at.snaps.prune(third.repo, [first.tree, third.tree]), { ok: true, kept: [first.tree, third.tree] });
     assert.ok(count(third.repo) < before, 'what only the dropped state held is gone');
     assert.deepEqual((await at.snaps.changes(third.repo, first.tree, third.tree)).map((one) => one.path), ['style.css']);
     await assert.rejects(at.snaps.changes(third.repo, second.tree, third.tree), 'a dropped state cannot be compared: it fails, it does not guess');
@@ -97,10 +97,34 @@ test('snapshots: pruning a store drops the states not kept and nothing of the on
     assert.equal(at.own(), state, 'the project\'s own repository is not touched');
     assert.deepEqual(await at.snaps.restore(third.repo, first.tree), ['style.css']);
     assert.equal(read(at.dir, 'style.css'), SITE['style.css'], 'and the project can still be put back to a kept state');
-    assert.deepEqual(await at.snaps.prune(third.repo, []), { ok: true });
+    assert.deepEqual(await at.snaps.prune(third.repo, []), { ok: true, kept: [] });
     const again = await at.snaps.snapshot(at.dir);
     assert.equal(again.tree, first.tree, 'a store emptied of every state takes the next snapshot as before');
   } finally { at.done(); }
+});
+
+test('snapshots: a store past its ceiling keeps its latest state only, and one state too heavy by itself is not kept at all', async () => {
+  const dir = makeFolder(SITE);
+  const dataDir = tempDir('actsnap');
+  const noise = (n) => Array.from({ length: 400 }, (unused, i) => `${n}-${i}-${Math.sin(n * 1000 + i)}`).join('\n');
+  try {
+    const snaps = createSnaps({ dataDir, maxStoreBytes: 9000 });
+    const trees = [];
+    for (let n = 0; n < 3; n += 1) {
+      write(dir, 'data.txt', noise(n));
+      trees.push((await snaps.snapshot(dir)).tree);
+    }
+    const repo = (await snaps.snapshot(dir)).repo;
+    assert.deepEqual(await snaps.prune(repo, trees), { ok: true, kept: [trees[2]] }, 'three states are over the ceiling, the latest alone is under it');
+    assert.equal((await snaps.changes(repo, trees[2], trees[2])).length, 0);
+    const small = createSnaps({ dataDir, maxStoreBytes: 500 });
+    assert.deepEqual(await small.prune(repo, [trees[2]]), { ok: true, kept: [] });
+    assert.equal(fs.existsSync(repo.store), false, 'the store is gone from the data folder');
+    const refused = await small.snapshot(dir);
+    assert.equal(refused.ok, false);
+    assert.match(refused.why, /more than Flaude keeps for a project/);
+    assert.equal(read(dir, 'data.txt'), noise(2), 'the project is as it was');
+  } finally { fs.rmSync(dataDir, { recursive: true, force: true }); drop(dir); }
 });
 
 test('keep gate: an action that reproduces the hand-made change is let through', async () => {

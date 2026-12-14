@@ -1450,9 +1450,12 @@ Flaude is a desktop and outside things are installed in it, Omarchy-style: one l
 - `send`: `url`, `method` (POST, PUT or PATCH; POST by default), `headers`, `body` and `answer`. The body is
   a JSON object or a plain string; in it `{text}` is the text sent and `{option:KEY}` the option chosen.
   `answer` is a path (`data.slot`) into the receiver's JSON answer, shown on the card after sending.
+  `form: true` (with an object body) sends the fields as a form (`application/x-www-form-urlencoded`), for a
+  receiver that reads form fields; `answerAs: "time"` says an answer given in milliseconds as `12/15 20:05`.
 - `options`: up to three choices made before sending, each `{ key, label, choices?, from? }`. `choices`
   are fixed `{ label, value }` pairs; `from` is a GET whose answer gives more: `list` is the path to the
   array, `label` and `value` the fields of each item (by default `name` and `id`).
+  `where` (`{ "field": "word" }`, up to five) offers only the items whose fields hold exactly those words.
 - `status`: a GET (`url`, `headers`) whose value at `path` shows beside the mark as `say` (`{value}` is the
   value; an array counts its items). Nothing, zero or an empty array shows nothing.
 - A header value may contain `{secret:NAME}`. The value is read from `<data>/installed-secrets.json`

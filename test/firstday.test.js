@@ -158,7 +158,9 @@ test('first day: an empty machine starts, chats, makes its first project and wor
     assert.equal((await post('/api/new', { create: 'second-tool', typed: true })).body.exists, true, 'made once, then offered');
     assert.ok(sameDir(parent.body.home, server.home), 'the sheet is told where home is, to show the parent from ~');
     const after = await json('/api/projects');
-    assert.ok(after.body.projects.some((one) => sameDir(one.cwd, folder)), 'the new project is on the list afterwards');
+    // By its real name: Claude records the folder as the system resolves it (on a Mac /private/var for /var).
+    const realDir = (dir) => { try { return fs.realpathSync.native(dir); } catch { return dir; } };
+    assert.ok(after.body.projects.some((one) => sameDir(realDir(one.cwd), realDir(folder))), 'the new project is on the list afterwards');
   } finally {
     await server.stop();
   }

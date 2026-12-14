@@ -45,6 +45,7 @@ test('new project: the folder is made once; an existing one is offered, never to
   const again = makeProjectFolder({ parent: scratch, name: 'SHOP', gate: open });
   assert.equal(again.exists, true);
   assert.equal(again.ok, false);
+  assert.equal(again.path, fs.realpathSync.native(made.path), 'offered by the name the disk has for it, on every machine');
   fs.writeFileSync(path.join(scratch, 'file'), 'x');
   assert.equal(makeProjectFolder({ parent: scratch, name: 'file', gate: open }).ok, false, 'a file by that name: not a folder to work in');
   assert.equal(makeProjectFolder({ parent: path.join(scratch, 'missing'), name: 'x', gate: open }).ok, false, 'the parent must be there');

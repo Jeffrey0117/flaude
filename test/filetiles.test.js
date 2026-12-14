@@ -27,8 +27,12 @@ test('filetiles: a file opens in a tile beside the focused one, and the same fil
   assert.equal(now.focus, id);
   assert.equal(now.files[id].path, 'C:\\code\\webshop\\README.md');
   assert.equal(now.convs[id], undefined, 'a file tile is not a conversation');
-  assert.equal(ws.openFile('c:\\CODE\\webshop\\readme.md').id, id, 'the same file, however it is spelled on Windows');
-  assert.equal(ws.snapshot().tiles.length, 2);
+  // Windows names a file in any case; elsewhere another spelling is another file.
+  const again = ws.openFile('c:\\CODE\\webshop\\readme.md').id;
+  if (process.platform === 'win32') assert.equal(again, id, 'the same file, however it is spelled on Windows');
+  else assert.notEqual(again, id, 'a name in another case is another file');
+  assert.equal(ws.openFile('C:\\code\\webshop\\README.md').id, id, 'the same name again is that tile');
+  assert.equal(ws.snapshot().tiles.length, process.platform === 'win32' ? 2 : 3);
   assert.ok(said.every((one) => one.type !== 'conv' || one.data), 'no empty conversation is told for a file tile');
   ws.shutdown();
 });

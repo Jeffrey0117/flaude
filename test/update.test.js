@@ -255,3 +255,22 @@ test('page: the mark says what it can, and the line after an update is one line'
   assert.match(newsLine({ date: '2026-12-15T10:00:00+08:00' }), /^已更新到 12 月 1[45] 日的版本 · /);
   assert.match(sheetHtml({ date: '', subjects: ['<b>x</b>'] }), /&lt;b&gt;x/);
 });
+
+test('update: git checks take no lock, and a git refused by a lock about to go waits for it instead of failing', async () => {
+  const { runGit } = steps;
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-lock-'));
+  const run = (args) => execFileSync('git', args, { cwd: repo, windowsHide: true });
+  run(['init', '--quiet']);
+  run(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '--allow-empty', '-m', 'one']);
+  const lock = path.join(repo, '.git', 'index.lock');
+  // Another git (a check of the same copy from the server that is starting) holds the lock for a moment.
+  fs.writeFileSync(lock, '');
+  assert.equal(await runGit(['status', '--porcelain'], repo), '', 'a check reads past the lock: it takes none');
+  setTimeout(() => fs.rmSync(lock, { force: true }), 700);
+  await runGit(['reset', '--hard', '--quiet', 'HEAD'], repo);
+  assert.equal(fs.existsSync(lock), false);
+  // A lock that never goes is still a failure, said as git said it, after the wait.
+  fs.writeFileSync(lock, '');
+  await assert.rejects(runGit(['reset', '--hard', '--quiet', 'HEAD'], repo, { lockWaitMs: 600 }), /index\.lock/);
+  fs.rmSync(lock, { force: true });
+});

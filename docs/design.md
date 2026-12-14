@@ -2023,11 +2023,18 @@ Html and Look when Flaude runs it). One call:
 His own save of the script file (in a file tile, or his editor) goes to LocalMonkey too, and the site tile reloads.
 The call is drawn like Edit or Write: the script's lines as a diff, under its file name (lib/rows.js `diffOf`).
 
-**Where LocalMonkey is.** A top-level entry in `installed.json`:
-`"localmonkey": { "url": "http://127.0.0.1:30600", "token": "{secret:LOCALMONKEY_TOKEN}" }`, the token by secret name
-only (the value in `installed-secrets.json`, never sent to the page, never logged; a token written in the clear is
-refused). Without the entry, `http://127.0.0.1:30600` is assumed and only the token is missing; Site then says in
-one line how to set it up and writes nothing. Flaude does not bundle, install or start LocalMonkey, and never touches
+**Where LocalMonkey is.** A top-level entry in `installed.json`: `"localmonkey": { "token":
+"{secret:LOCALMONKEY_TOKEN}" }`, the token by secret name only (the value in `installed-secrets.json`, never sent to
+the page, never logged; a token written in the clear is refused). LocalMonkey keeps its admin on a port of its own
+(by default the proxy's + 1), so a proxied page cannot reach it; `/admin` on the proxy port is not there. So there
+are two addresses, both optional: `"admin"` (where the Bearer API is) and `"proxy"` (what a site tile frames and Look
+opens; `"url"`, the one address of an older setting, is read as the proxy). Without `admin`, Flaude asks
+`GET /admin/api/settings` on the proxy's port + 1 (30601), then on the proxy's port itself (an older LocalMonkey with
+its admin there); the proxy is then what LocalMonkey's settings report (its `port`), else 30600. What was found is
+kept and asked again when a request to it fails. The token goes only to those candidates on this machine's
+addresses as written. Without a token Site says in one line how to set it up, including to open LocalMonkey's admin
+in a different browser profile from the one that views proxied sites, and writes nothing. Only the Bearer token is
+used, from the server; the admin is never shown in a tile or a frame. Flaude does not bundle, install or start LocalMonkey, and never touches
 its other settings: it only ever adds and replaces scripts it wrote (their ids kept in `<data>/monkey.json`).
 
 **His own sites.** `<data>/sites.json`, empty at first, edited in a file tile:
@@ -2067,9 +2074,11 @@ port of 127.0.0.1.
   work, but it may never navigate the page it is in (no `allow-top-navigation`) and has no way into the parent but
   the one message above. Flaude's page CSP gains exactly one `frame-src` origin, the configured LocalMonkey's, and
   only when it is configured; `frame-ancestors 'none'` stays.
-- Not Flaude's to fix, reported separately: LocalMonkey's proxied pages are same-origin with its own `/admin`, so a
-  proxied site's script can call LocalMonkey's admin API with the admin cookie if that browser ever signed in to the
-  admin. Flaude never signs a browser in to it (it uses the token from the server side).
+- LocalMonkey's own: its admin was same-origin with the proxied pages (fixed there: the admin has its own port, and
+  only the proxy origin is ever framed here). Still true there, so trusted nothing here: all proxied sites share one
+  origin (site A's script can read site B's storage), and an upstream can set cookies for that shared host. The
+  hand-over channel therefore trusts only the proxy origin, that tile's own frame, plain text, capped, and acts only
+  on his key press.
 
 **Not done.** No real outside site in any test: a made-up site and a stand-in LocalMonkey on scratch ports
 (test/sitetool.test.js), and once by hand against a clone of the real LocalMonkey on a scratch port (the remove-ads

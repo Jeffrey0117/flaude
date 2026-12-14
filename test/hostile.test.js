@@ -95,15 +95,32 @@ test('hostile page: from another local port or name, no route answers anything a
   } finally { t.stop(); }
 });
 
-test('hostile page: Flaude\'s own page, the address bar and programs without a browser are still answered', async () => {
+test('hostile page: every way Flaude is reached on purpose is still answered', async () => {
   const t = await boot();
   try {
     const own = `http://127.0.0.1:${t.port}`;
-    assert.equal((await raw(t.port, { target: '/api/state', headers: { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors' } })).status, 200);
-    assert.equal((await raw(t.port, { target: '/', headers: { 'sec-fetch-site': 'none', 'sec-fetch-mode': 'navigate' } })).status, 200, 'typed into the address bar');
-    assert.equal((await raw(t.port, { target: '/api/state' })).status, 200, 'a program, which sends none of these');
+    const get = (target, headers = {}) => raw(t.port, { target, headers });
+    const page = (dest, mode = 'no-cors') => ({ 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': mode, 'sec-fetch-dest': dest });
+    // Its own page: a fetch, the event stream, a script, a picture.
+    assert.equal((await get('/api/state', page('empty', 'cors'))).status, 200);
+    assert.equal((await get('/events', page('empty', 'cors'))).status, 200, 'the event stream');
+    assert.equal((await get('/client.js', page('script'))).status, 200);
+    // The editor frame of a file tile (not sandboxed: same-origin), Monaco from it, and Monaco's workers.
+    assert.equal((await get('/editor.html', page('iframe', 'navigate'))).status, 200, 'the editor frame');
+    assert.equal((await get('/vendor/monaco/vs/loader.js', page('script'))).status, 200, 'Monaco, asked by the editor frame');
+    assert.equal((await get('/vendor/monaco/vs/loader.js', page('worker', 'same-origin'))).status, 200, 'a Monaco worker');
+    // An Html or Look frame is navigated by the page (same-origin); its document loads nothing from Flaude.
+    assert.notEqual((await get('/html/no-such', page('iframe', 'navigate'))).status, 403, 'an Html frame');
+    assert.notEqual((await get('/look/no-such', page('image'))).status, 403, 'a Look screenshot');
+    // Typed into the address bar, a bookmark, `flaude open` and the installed app window: a navigation from nowhere.
+    assert.equal((await get('/', { 'sec-fetch-site': 'none', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' })).status, 200, 'address bar, bookmark, flaude open, app window');
+    // Programs: the door's Node clients and curl send none of these headers; so do browsers too old to know them.
+    assert.equal((await get('/api/state')).status, 200, 'a program, or an older browser');
+    assert.notEqual((await get('/door/v1/inbox')).status, 403, 'the door, judged by its own token, not turned away here');
     const posted = await raw(t.port, { method: 'POST', target: '/api/space', body: JSON.stringify({ n: 2 }), headers: { origin: own, 'content-type': 'application/json', 'x-flaude': 'page', 'sec-fetch-site': 'same-origin' } });
     assert.equal(posted.status, 200);
+    // An older browser with no Sec-Fetch headers falls back to the checks there were before: its Origin.
+    assert.equal((await raw(t.port, { method: 'POST', target: '/api/space', body: JSON.stringify({ n: 2 }), headers: { origin: 'http://127.0.0.1:30600', 'content-type': 'application/json' } })).status, 403);
   } finally { t.stop(); }
 });
 

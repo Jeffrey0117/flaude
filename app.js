@@ -38,7 +38,7 @@ const { createDayRoutes } = require('./lib/dayroutes');
 const { createDoor } = require('./lib/door');
 const { readToken, FILE: DOOR_TOKEN } = require('./lib/doortoken');
 const { SECRETS, createOutbound } = require('./lib/outbound');
-const { createMonkey, configOf: monkeyConfigOf } = require('./lib/monkey');
+const { createMonkey } = require('./lib/monkey');
 const { createOwnSites } = require('./lib/ownsites');
 const { createSiteTool } = require('./lib/sitetool');
 const { TAKE_MAX } = require('./public/sitetile.js');
@@ -173,11 +173,12 @@ function create(opts) {
     attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields) });
   // The Site tool (lib/sitetool.js): a userscript for a site he visits, given to his LocalMonkey and looked at.
   const ownSites = createOwnSites(opts.dataDir);
-  siteTool = createSiteTool({ monkey: createMonkey({ dataDir: opts.dataDir, outbound: opts.monkeyOutbound || createOutbound(opts.dataDir) }), ownSites,
+  const monkey = createMonkey({ dataDir: opts.dataDir, outbound: opts.monkeyOutbound || createOutbound(opts.dataDir) });
+  siteTool = createSiteTool({ monkey, ownSites,
     scriptsRoot: () => newParent(), look: (call) => lookTool.call(call), openSite: (conv, file, site) => workspace.openSite(conv, file, site),
     attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields), convOf: htmlTool.convOf, emit, ownPort: opts.port });
-  // The page may frame one origin besides its own: a configured LocalMonkey's, for its site tiles.
-  const frameSrc = () => { const config = monkeyConfigOf(opts.dataDir); return config.error || !config.token ? '' : config.url; };
+  // The page may frame one origin besides its own: a configured LocalMonkey's proxy (never its admin), for site tiles.
+  const frameSrc = () => monkey.frameOrigin();
   const toolDir = path.join(opts.dataDir, 'mcp');
   // Tool files of processes from before a restart: their keys are gone with the server that made them.
   try { fs.rmSync(toolDir, { recursive: true, force: true }); } catch { /* nothing there */ }

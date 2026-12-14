@@ -101,9 +101,12 @@ page your project serves on this machine, ask it to look (its Look tool).
 sentence, and Claude writes a userscript for the site, runs it there, and looks at the result.
 
 1. Run [LocalMonkey](https://github.com/Jeffrey0117/LocalMonkey), a userscript proxy on this machine (by default
-   `http://127.0.0.1:30600`). Its admin token is in its `data/admin-token.txt`.
+   the sites on `http://127.0.0.1:30600`, its admin on 30601). Its admin token is in its `data/admin-token.txt`.
+   Open its admin in a different browser profile from the one you view proxied sites in, so a site there cannot
+   reach your admin login.
 2. Give Flaude the token as a secret: in `installed-secrets.json`, `"LOCALMONKEY_TOKEN": "<token>"`; in
-   `installed.json`, `"localmonkey": { "url": "http://127.0.0.1:30600", "token": "{secret:LOCALMONKEY_TOKEN}" }`.
+   `installed.json`, `"localmonkey": { "token": "{secret:LOCALMONKEY_TOKEN}" }`. On other ports, add
+   `"proxy": "http://127.0.0.1:<port>"` and `"admin": "http://127.0.0.1:<port>"`.
 3. In a work tile, say what you want changed on which page. Claude's Site tool gives the script to LocalMonkey,
    saves it as `tampermonkey-<name>/<name>.user.js` in your projects folder, opens the site with the script in a
    tile beside, and checks it with Look. Change the file yourself and LocalMonkey gets it, and the tile reloads.

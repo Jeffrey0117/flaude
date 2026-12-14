@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { createMonkey, configOf } = require('../lib/monkey');
+const { createMonkey, configOf, adminsOf } = require('../lib/monkey');
 const { createOwnSites } = require('../lib/ownsites');
 const { createSiteTool, checkSite, headerFor, bumped } = require('../lib/sitetool');
 const { createOutbound } = require('../lib/outbound');
@@ -33,50 +33,63 @@ function newsSite() {
   return http.createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(NEWS); });
 }
 
-/** LocalMonkey for the two admin routes Flaude calls, and its proxy with the scripts put in. */
+/**
+ * LocalMonkey as it is now: its admin API on a port of its own (with the routes Flaude calls), and its proxy, with
+ * the scripts put in, on another, where /admin is not there at all.
+ */
 function fakeMonkey() {
   const scripts = new Map();
   const calls = [];
+  let proxyPort = 0;
   const matchOf = (source) => { const m = /@match\s+(\S+)/.exec(source); return m ? new URL(m[1].replace(/\*$/, '')).origin : ''; };
   const siteIdOf = (origin) => new URL(origin).host.replace(/[^a-z0-9]+/gi, '-');
-  const server = http.createServer(async (req, res) => {
-    const send = (status, body, type = 'application/json') => { res.writeHead(status, { 'Content-Type': type }); res.end(type === 'application/json' ? JSON.stringify(body) : body); };
-    if (req.url.startsWith('/admin/api/')) {
-      if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { error: 'unauthorized' });
-      const chunks = [];
-      for await (const chunk of req) chunks.push(chunk);
-      const body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
-      calls.push({ method: req.method, url: req.url, body });
-      const put = /^\/admin\/api\/scripts\/([\w-]+)$/.exec(req.url);
-      if (req.method === 'PUT' && put && !scripts.has(put[1])) return send(404, { error: 'not_found' });
-      if (!((req.method === 'POST' && req.url === '/admin/api/scripts') || (req.method === 'PUT' && put))) return send(404, { error: 'not_found' });
-      const id = put ? put[1] : `scr_${scripts.size + 1}`;
-      const origin = matchOf(body.source);
-      scripts.set(id, { source: body.source, origin });
-      return send(put ? 200 : 201, { script: { id, source: body.source }, targets: origin ? [{ targetOrigin: origin, siteId: siteIdOf(origin) }] : [], warnings: [] });
-    }
+  const sender = (res) => (status, body, type = 'application/json') => { res.writeHead(status, { 'Content-Type': type }); res.end(type === 'application/json' ? JSON.stringify(body) : body); };
+  const admin = http.createServer(async (req, res) => {
+    const send = sender(res);
+    if (!req.url.startsWith('/admin/api/')) return send(404, { error: 'not_found' });
+    if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { error: 'unauthorized' });
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
+    calls.push({ method: req.method, url: req.url, body });
+    if (req.method === 'GET' && req.url === '/admin/api/settings') return send(200, { settings: { port: proxyPort, adminPort: admin.address().port } });
+    const put = /^\/admin\/api\/scripts\/([\w-]+)$/.exec(req.url);
+    if (req.method === 'PUT' && put && !scripts.has(put[1])) return send(404, { error: 'not_found' });
+    if (!((req.method === 'POST' && req.url === '/admin/api/scripts') || (req.method === 'PUT' && put))) return send(404, { error: 'not_found' });
+    const id = put ? put[1] : `scr_${scripts.size + 1}`;
+    const origin = matchOf(body.source);
+    scripts.set(id, { source: body.source, origin });
+    return send(put ? 200 : 201, { script: { id, source: body.source }, targets: origin ? [{ targetOrigin: origin, siteId: siteIdOf(origin) }] : [], warnings: [] });
+  });
+  const proxy = http.createServer(async (req, res) => {
+    const send = sender(res);
     const script = /^\/__lm\/script\/([\w-]+)\.js$/.exec(req.url);
     if (script && scripts.has(script[1])) return send(200, scripts.get(script[1]).source, 'application/javascript');
     const proxied = /^\/p\/([\w-]+)(\/.*)?$/.exec(req.url);
     const found = proxied && [...scripts.entries()].filter(([, one]) => siteIdOf(one.origin) === proxied[1]);
-    if (!found || !found.length) return send(404, 'no such site', 'text/plain');
+    if (!found || !found.length) return send(404, 'not here', 'text/plain');
     const page = await fetch(`${found[0][1].origin}${proxied[2] || '/'}`).then((r) => r.text());
     return send(200, page.replace('</body>', `${found.map(([id]) => `<script src="/__lm/script/${id}.js"></script>`).join('')}</body>`), 'text/html; charset=utf-8');
   });
-  return { server, scripts, calls };
+  return {
+    scripts, calls,
+    /** Both listening; the admin port (what Flaude is told) and the proxy port (what LocalMonkey reports). */
+    start: async () => { proxyPort = await listen(proxy); return { admin: await listen(admin), proxy: proxyPort }; },
+    close: () => { admin.close(); proxy.close(); },
+  };
 }
 
 async function setup({ withLook = false, monkeyPort = 0, token = true } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-site-'));
   const projects = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-site-projects-'));
   if (monkeyPort) {
-    fs.writeFileSync(path.join(dataDir, 'installed.json'), JSON.stringify({ things: [], localmonkey: { url: `http://127.0.0.1:${monkeyPort}`, ...(token ? { token: '{secret:LOCALMONKEY_TOKEN}' } : {}) } }));
+    fs.writeFileSync(path.join(dataDir, 'installed.json'), JSON.stringify({ things: [], localmonkey: { admin: `http://127.0.0.1:${monkeyPort}`, ...(token ? { token: '{secret:LOCALMONKEY_TOKEN}' } : {}) } }));
     fs.writeFileSync(path.join(dataDir, 'installed-secrets.json'), JSON.stringify({ LOCALMONKEY_TOKEN: TOKEN }));
   }
   const emitted = [];
   const opened = [];
   const attached = [];
-  const headless = withLook ? createHeadless({ program, profileDir: path.join(dataDir, 'browser') }) : null;
+  const headless = withLook ? createHeadless({ program, profileDir: path.join(dataDir, 'browser'), startMs: 60000 }) : null;
   const lookTool = withLook ? createLookTool({ headless, shots: createRenders({ dir: path.join(dataDir, 'shots'), ext: 'shot' }), ownPort: 4497,
     convOf: (key) => (key === 'k' ? 'c1' : undefined), attach: () => {} }) : null;
   const look = lookTool ? (call) => lookTool.call(call) : async () => ({ status: 200, result: { content: [{ type: 'text', text: 'looked' }] } });
@@ -90,8 +103,8 @@ test('site tool: a sentence becomes a script file of its own folder, LocalMonkey
   const site = newsSite();
   const sitePort = await listen(site);
   const lm = fakeMonkey();
-  const lmPort = await listen(lm.server);
-  const t = await setup({ withLook: true, monkeyPort: lmPort });
+  const ports = await lm.start();
+  const t = await setup({ withLook: true, monkeyPort: ports.admin });
   try {
     const url = `http://127.0.0.1:${sitePort}/`;
     const source = "document.querySelectorAll('.ad').forEach((ad) => ad.remove());\ndocument.querySelector('.title').textContent = 'New headline';\n";
@@ -102,7 +115,8 @@ test('site tool: a sentence becomes a script file of its own folder, LocalMonkey
     const written = fs.readFileSync(file, 'utf8');
     assert.match(written, /^\/\/ ==UserScript==\n\/\/ @name {9}news-clean\n\/\/ @version {6}0\.1\.0\n\/\/ @match {8}http:\/\/127\.0\.0\.1:\d+\/\*\n/);
     assert.ok(written.endsWith(source));
-    const proxied = `http://127.0.0.1:${lmPort}/p/127-0-0-1-${sitePort}/`;
+    // Shown at the proxy's address, which LocalMonkey's own settings gave: never the admin's.
+    const proxied = `http://127.0.0.1:${ports.proxy}/p/127-0-0-1-${sitePort}/`;
     assert.match(text, new RegExp(`at ${proxied.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`));
     // What Look read on the proxied page is the page as the script left it.
     assert.match(text, /Text of \.ad: nothing matches\./);
@@ -110,26 +124,26 @@ test('site tool: a sentence becomes a script file of its own folder, LocalMonkey
     assert.ok(out.result.content.some((part) => part.type === 'image'));
     assert.deepEqual(t.opened, [{ conv: 'c1', file, site: proxied }]);
     assert.deepEqual(t.emitted, [{ type: 'site', data: { path: file } }]);
-    assert.deepEqual(lm.calls.map((one) => `${one.method} ${one.url}`), ['POST /admin/api/scripts']);
+    assert.deepEqual(lm.calls.map((one) => `${one.method} ${one.url}`), ['GET /admin/api/settings', 'POST /admin/api/scripts']);
 
     // A change to it is an edit of the same script, sent to LocalMonkey in place of the old.
     const again = await t.tool.call({ key: 'k', toolUseId: 'tu2', args: { url, name: 'news-clean', old_string: "'New headline'", new_string: "'Newer headline'", read: ['h1'] } });
     const said = again.result.content.map((part) => part.text || '').join('\n');
     assert.match(said, /1\. Newer headline/);
     assert.match(fs.readFileSync(file, 'utf8'), /@version {6}0\.1\.1\n/, 'raised, so a Tampermonkey that has it takes the change');
-    assert.deepEqual(lm.calls.map((one) => `${one.method} ${one.url}`), ['POST /admin/api/scripts', 'PUT /admin/api/scripts/scr_1']);
+    assert.deepEqual(lm.calls.map((one) => `${one.method} ${one.url}`), ['GET /admin/api/settings', 'POST /admin/api/scripts', 'PUT /admin/api/scripts/scr_1'], 'found once, then used');
 
     // His own save of the file reaches LocalMonkey too, and the tile is told to reload; the same text twice is sent once.
     fs.writeFileSync(file, `${fs.readFileSync(file, 'utf8')}// his line\n`);
     await t.tool.changed(file);
     await t.tool.changed(file);
-    assert.equal(lm.calls.length, 3);
-    assert.match(lm.calls[2].body.source, /his line/);
+    assert.equal(lm.calls.length, 4);
+    assert.match(lm.calls[3].body.source, /his line/);
     assert.deepEqual(t.emitted.slice(-1), [{ type: 'site', data: { path: file } }]);
   } finally {
     await t.stop();
     site.close();
-    lm.server.close();
+    lm.close();
   }
 });
 
@@ -141,17 +155,16 @@ test('site tool: nothing is written when LocalMonkey is not set up or refuses, a
   assert.deepEqual(fs.readdirSync(none.projects), []);
 
   const lm = fakeMonkey();
-  const lmPort = await listen(lm.server);
-  const wrong = await setup({ monkeyPort: lmPort });
+  const wrong = await setup({ monkeyPort: (await lm.start()).admin });
   fs.writeFileSync(path.join(wrong.dataDir, 'installed-secrets.json'), JSON.stringify({ LOCALMONKEY_TOKEN: 'not-it' }));
   try {
     const refused = await wrong.tool.call({ key: 'k', toolUseId: 'tu', args: { url: 'https://news.example.com/', name: 'x', source: 'alert(1)' } });
-    assert.match(refused.result.content[0].text, /LocalMonkey 不收：對方回了 401.*Nothing was written\./);
+    assert.match(refused.result.content[0].text, /找不到 LocalMonkey 的後台：http:\/\/127\.0\.0\.1:\d+（對方回了 401.*另一個瀏覽器設定檔.*Nothing was written\./);
     assert.ok(!refused.result.content[0].text.includes(TOKEN));
     assert.deepEqual(fs.readdirSync(wrong.projects), []);
     // A key no conversation holds is turned away before anything.
     assert.equal((await wrong.tool.call({ key: 'nope', args: {} })).status, 403);
-  } finally { lm.server.close(); }
+  } finally { lm.close(); }
 });
 
 test('site tool: a site of his own is answered with its project folder, and nothing is written', async () => {
@@ -181,14 +194,14 @@ test('site tool: what a call may ask is held to its shapes', () => {
 
 test('site tool: LocalMonkey\'s token is only ever named in installed.json, never written there', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-lmconf-'));
-  assert.deepEqual(configOf(dir), { url: 'http://127.0.0.1:30600', token: '' });
+  assert.deepEqual(configOf(dir), { admin: '', proxy: '', token: '' });
   fs.writeFileSync(path.join(dir, 'installed.json'), JSON.stringify({ localmonkey: { url: 'http://127.0.0.1:30600', token: 'plain-token' } }));
   assert.match(configOf(dir).error, /secret/);
   fs.writeFileSync(path.join(dir, 'installed.json'), JSON.stringify({ localmonkey: { url: 'http://me:pw@127.0.0.1:30600' } }));
   assert.match(configOf(dir).error, /帳號密碼/);
   // What goes into the page's CSP is the parsed origin only: nothing written there can add a directive.
   fs.writeFileSync(path.join(dir, 'installed.json'), JSON.stringify({ localmonkey: { url: "http://127.0.0.1:30600/x; script-src 'unsafe-inline'" } }));
-  assert.equal(configOf(dir).url, 'http://127.0.0.1:30600');
+  assert.equal(configOf(dir).proxy, 'http://127.0.0.1:30600', 'url, the one address of an older setting, is the proxy');
   fs.writeFileSync(path.join(dir, 'installed.json'), JSON.stringify({ localmonkey: { url: "http://a b; script-src *" } }));
   assert.match(configOf(dir).error, /不是網址/);
 });
@@ -231,4 +244,32 @@ test('site tool: a new script starts at @version 0.1.0, and each change Claude m
   assert.equal(bumped(null, old), old, 'a new script keeps what it says');
   assert.equal(bumped(old, 'no header any more'), 'no header any more');
   assert.equal(bumped(old, old), old, 'no change, no new version');
+});
+
+test('LocalMonkey: its admin is looked for on the proxy port + 1, then on the proxy port (an older one); the proxy is what it reports', async () => {
+  assert.deepEqual(adminsOf({ admin: '', proxy: '' }), ['http://127.0.0.1:30601', 'http://127.0.0.1:30600']);
+  assert.deepEqual(adminsOf({ admin: '', proxy: 'http://127.0.0.1:4000' }), ['http://127.0.0.1:4001', 'http://127.0.0.1:4000']);
+  assert.deepEqual(adminsOf({ admin: 'http://127.0.0.1:9', proxy: '' }), ['http://127.0.0.1:9'], 'as written, nothing else tried');
+  const found = async (up) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-lmfind-'));
+    fs.writeFileSync(path.join(dir, 'installed.json'), JSON.stringify({ localmonkey: { token: '{secret:LOCALMONKEY_TOKEN}' } }));
+    const asked = [];
+    const outbound = { request: async ({ url, headers }) => {
+      asked.push(url);
+      assert.equal(headers.Authorization, 'Bearer {secret:LOCALMONKEY_TOKEN}', 'the token by name only: lib/outbound.js puts it in');
+      const at = Object.keys(up).find((origin) => url.startsWith(origin));
+      return at ? { ok: true, status: 200, json: { settings: { port: up[at] } } } : { ok: false, error: '連不上：ECONNREFUSED' };
+    } };
+    const monkey = createMonkey({ dataDir: dir, outbound });
+    assert.equal(monkey.frameOrigin(), 'http://127.0.0.1:30600', 'the default before it is found');
+    return { where: await monkey.where(), asked, frame: monkey.frameOrigin() };
+  };
+  const now = await found({ 'http://127.0.0.1:30601': 30600 });
+  assert.deepEqual([now.where.admin, now.where.proxy, now.asked.length], ['http://127.0.0.1:30601', 'http://127.0.0.1:30600', 1]);
+  const old = await found({ 'http://127.0.0.1:30600': 30600 });
+  assert.deepEqual([old.where.admin, old.where.proxy, old.asked], ['http://127.0.0.1:30600', 'http://127.0.0.1:30600', ['http://127.0.0.1:30601/admin/api/settings', 'http://127.0.0.1:30600/admin/api/settings']]);
+  const moved = await found({ 'http://127.0.0.1:30601': 31000 });
+  assert.equal(moved.frame, 'http://127.0.0.1:31000', 'the page frames the proxy LocalMonkey reports, never its admin');
+  const none = await found({});
+  assert.match(none.where.error, /找不到 LocalMonkey 的後台：http:\/\/127\.0\.0\.1:30601（連不上：ECONNREFUSED）、http:\/\/127\.0\.0\.1:30600/);
 });

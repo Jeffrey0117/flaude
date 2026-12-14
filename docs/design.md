@@ -734,6 +734,176 @@ sessions, and Enter there began to take it over.
   chat; a take-over of a well-formed session id came back 403; with the setting, `/api/list` had 23 outside
   sessions (5 running) again.
 
+## The Html tool (2026-12-14)
+
+Claude in a tile (work and chat) has a tool `Html`: it hands over a document, the person's real browser runs it
+under the tool line, and Claude reads back what happened. It is how Claude checks front-end work before saying
+it is done. The tool's description says so, and also what comes back and the network rule. Work tiles' prompts
+say nothing about it; a chat's prompt names it in one sentence (`lib/chat-prompt.md`).
+
+**How a call travels.** Every claude process Flaude starts gets `--mcp-config <file>`. That file is written for
+that process alone under `<data>/mcp/`, and is removed when the process exits; the whole folder is emptied at
+start. It names `lib/htmlmcp.js`, a small MCP server over stdio with no state, plus the address
+`http://127.0.0.1:<port>/tool/html` and a random 64-hex key that stands for the conversation. The key is
+forgotten when the process exits. The flag adds to the person's own MCP servers rather than replacing them; a
+chat keeps `--strict-mcp-config`, so it has this one only. The model sees `mcp__flaude__Html`, deferred: it is
+loaded with `ToolSearch` on first use. A call carries the tool line's id (`_meta["claudecode/toolUseId"]`),
+and the server puts the frame on that line (`lib/htmltool.js`). The document is checked (`lib/htmldoc.js`),
+stored (`lib/renders.js`) and announced to the open pages (`html` event). One page runs it out of sight at the
+size asked (`public/htmlframe.js`) and posts its report to `/api/html/report`. The first report answers the
+call; later ones get 409.
+
+**Input and its caps.** The input fields are:
+- `html`: a whole document or a fragment, which is wrapped in a page; at most 256 KB.
+- `width`: 200-2000 CSS px; the default is the tile's width.
+- `height`: 100-4000; default 480.
+- `wait_ms`: settle time after load, up to 10 000; default 1000.
+- `measure`: up to 20 CSS selectors of up to 200 characters.
+- `viewports`: up to 4 other widths (200-2000) to lay the document out at as well; a width equal to `width` is
+  dropped. The page runs one frame per width; the server answers when all have reported, or at the time limit
+  with the main one, saying which widths did not report.
+- `title`.
+
+A harness goes first in the head, on the same line as `<head>`, so the line numbers in errors are the lines
+Claude sent (`lib/harness.js`).
+
+**What comes back** (plain text, at most 16 000 characters, `lib/readback.js`):
+- **The picture comes first, labelled.** The first line says the picture is redrawn from the page's DOM, not a
+  screenshot, and counts what it lacks: images it could not inline, canvases, videos and embedded frames, and
+  web fonts. If the redraw failed, the line says so and the rest still comes back.
+  - Canvases are inlined with `toDataURL`, and images already loaded with `data:` or `blob:` URLs are inlined.
+    Nothing is made up.
+  - The redraw covers at most 1000×1500 CSS px. It is sent as PNG, or as JPEG 0.85 if the PNG is over the cap;
+    over 700 000 characters there is no picture, and the first line says why.
+  - The person sees the live page, never the redraw.
+- **Then the size:** the frame and the whole document.
+- **Then the layout's problems, with their causes** (`lib/layoutprobe.js` collects in the frame, `lib/causes.js`
+  says it on the server; details below). At the main width up to 8, and up to 4 at each other width, each under
+  its own heading with the document's size at that width.
+- **Then what went wrong:**
+  - errors and unhandled rejections, with line and column (30);
+  - what the frame's rules blocked, with the rule named (30);
+  - resources that failed (30);
+  - console output by level (50; the server keeps 50 of the 80 the frame collects).
+- **Then what is there:**
+  - each measured selector's first three boxes, font and colours, and for the first 6 selectors the chain of
+    the first match up to the body;
+  - the structure as laid out: tag, id, two classes and box, indented by depth, up to 80 elements and 8 levels,
+    with the count of what was left out;
+  - the visible text, trimmed to 3000 characters;
+  - counts of elements and of images loaded and broken.
+
+**Causes, not only symptoms.** Front-end work goes badly when the model sees only a picture: it guesses, changes
+something, and is wrong again, and the person ends up reading the div structure and the CSS themselves. So
+the read-back carries what DevTools would show.
+- **What is looked for.** The first 3000 elements are scanned. Five kinds of problem are looked for:
+  - an element sticking out past its parent's right edge (`wide`), unless the parent scrolls or the element is
+    absolutely positioned;
+  - past its parent's bottom (`tall`), for a parent with `overflow: visible`, and never for floats;
+  - clipped text: `overflow` hidden or clip, or `text-overflow: ellipsis`, with a scroll size beyond the client
+    size;
+  - a zero-sized container of visible children (`zero`);
+  - a box entirely outside the frame (`outside`).
+  They are ordered by kind, then by how far they reach.
+- **The one that sticks out.** For a `wide` or `tall` problem, the element named is the deepest one that reaches
+  furthest, with how many pixels it is past each ancestor and past the frame. Up to 3 other elements that reach
+  the same edge are named, but only when their own values say why: a block that merely fills its parent is no
+  cause.
+- **Reasons, as facts about the values, never advice:**
+  - a flex item (row) or a grid item with `min-width: auto` that is wider than its parent's content box;
+  - `width` or `min-width` in px, from the page's own styles, larger than the parent's content box;
+  - `white-space: nowrap` or `pre` (with the ancestor it comes from);
+  - an `img` with `max-width: none` and its natural size;
+  - an unbroken string of 20 or more characters under `overflow-wrap: normal` and `word-break: normal`;
+  - for `zero`, children that are all floated or all absolutely positioned;
+  - for `tall`, a parent whose styles set its height in px.
+- **Clipped text** gets `scrollWidth`/`clientWidth`, `scrollHeight`/`clientHeight`, `overflow-x`,
+  `text-overflow`, `white-space`, `font-size` and `line-height`.
+- **The chain.** Every problem carries its chain of up to 10 elements, nearest first, up to the body. Each
+  element is given with its box and whatever about it is not the default:
+  - `display`, with flex direction and wrap;
+  - `position`, `float` and `overflow`;
+  - `gap` and the grid templates (as computed);
+  - as a flex or grid item, `flex`, `min-width` and `min-height`;
+  - `max-width`;
+  - the sizes the page's styles set (`width`, `min-width`, `max-width`, `height`, `min-height`, `flex-basis`);
+  - `box-sizing`;
+  - margin, padding and border widths;
+  - `white-space`, and the natural size of an image.
+
+  "The page's styles set" means the inline style, else the last matching rule in source order among the
+  first 3000 readable rules. Specificity is not weighed, and sheets from another origin cannot be read.
+- **Tested on real layouts.** The finding is tested on fixture documents in `test/fixtures/causes/` as laid
+  out by a real browser 600 px wide. Their reports were captured with `dev/capture-causes.js`, which is to be
+  run again after the probe changes. The five documents are:
+  - a flex child that will not shrink;
+  - nowrap text and a clipped title;
+  - an image without `max-width`;
+  - containers of floats and of absolute children;
+  - a page with both a nowrap line and a long address.
+
+These are tool errors, said honestly:
+- no Flaude page open;
+- no report within `wait_ms` + 20 s;
+- a bad input;
+- an unknown key (403).
+
+**The walls.** The document is served from `GET /html/<id>`. The id is 48 random hex characters, not derived
+from the conversation. The route answers GET only, and carries these headers:
+- `Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src https: data: blob: 'unsafe-inline' 'unsafe-eval'; style-src https: data: blob: 'unsafe-inline'; font-src https: data: blob:; img-src https: data: blob:; media-src https: data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'`
+- `X-Content-Type-Options: nosniff`
+- `Cache-Control: no-store`
+- `Referrer-Policy: no-referrer`
+- `Cross-Origin-Resource-Policy: same-origin`
+
+The iframe also has `sandbox="allow-scripts"`. So the document has an opaque origin however it is opened.
+- **Seen on a copy:** loaded directly as a page, its origin was `null`. `localStorage` and `document.cookie`
+  each threw SecurityError, and `fetch('/api/state')` failed.
+- **What it can do:** scripts, styles, fonts and images from `https:`, `data:` and `blob:` only.
+- **What it cannot do:** no `http:` at all, no fetch, XHR, WebSocket, EventSource or beacon, no forms, no
+  nested frames or objects, no `<base>`, and no popups or top navigation.
+- **Learning the rule:** each block comes back to Claude as a `securitypolicyviolation`, so it learns the rule
+  the first time. A form is stopped by the sandbox before any event, so the harness notes the attempt itself,
+  at the submit button's click or at a `submit()`/`requestSubmit()` call.
+- **The server's own checks stay:** the Host/Origin check on the API is unchanged. A frame's report would carry
+  `Origin: null` and is refused; the report comes from the page, which checks that the message came from the
+  frame it made.
+- **A known leak:** an image or script URL can still carry a few bytes out in its address (a document can put
+  what it computed into the URL of a picture it loads). That is why the tool is not pre-approved: it is
+  marked open-world and not destructive, never read-only.
+
+**Permission, by mode** (seen with CLI 2.1.346, one real turn each):
+- **Auto:** it runs.
+- **Ask every time:** the tile asks with a preview line: the title, the size and the length. Below that comes
+  the markup, then "允許，這場對話裡不用再問". That answer is sent as a rule for the session only; the CLI
+  had suggested `localSettings`, and nothing is written to the project.
+- **Plan mode:** the CLI asks too, the same question. Before the read-only mark was removed, plan mode ran the
+  tool without asking.
+
+**Kept and shown.** Each document stays in `<data>/html/<id>.html` so the frame comes back after a reload.
+- **When it is dropped:** with its line when the line falls off the 400-item end of a thread, with the whole
+  conversation when it is forgotten, and beyond 300 documents the oldest go.
+- **What the person sees:** under the tool line, the frame at the size asked; when it is wider than the tile,
+  it is scaled down rather than squeezed, so the person sees the layout Claude measured. Below it, one quiet
+  line: the size, then errors, blocks, failures and overflow, in red when there were errors.
+- **Out of view:** a frame runs only within 400 px of the screen; further away its iframe is removed, which
+  stops its document, and a placeholder stays.
+- **"放大"** opens the same sandboxed frame over the page, never in a tab of its own; Esc or "關掉" closes it.
+  The page's own CSP drops style attributes, so sizes are set from script.
+
+**Seen with causes (one real turn).** I gave Claude an article page that is fine on a desktop and 788 px wide
+on a phone, without saying it was broken, and asked for it at 390 and 1280.
+- **It found the cause in the first render.** The read-back said `main.article` was a flex item of `div.page`
+  with `min-width: auto`, 520 px wide in a 342 px content box. It also named the paragraph's 74-character
+  address under `overflow-wrap: normal`.
+- **It fixed it in one go.** Claude added `min-width: 0` and `overflow-wrap: anywhere`, stacked the contents
+  below 720 px, and the second render was clean at both widths.
+- **A competing skill.** In an earlier turn, asked only to "draw it", Claude used the person's own
+  browser-automation skill instead of Html. The tool's description is all that steers the choice.
+
+**Cost seen.** One tiny chat turn each way, from spawn to the init row and to the first answer: 229 and 1254 ms
+without the tool, 251 and 1373 ms with it (`flaude:connected`).
+
 ## The `!` line (2026-12-14)
 
 As in Claude Code's terminal: in a **work** tile, a line that starts with `!` is not sent to Claude. The rest is

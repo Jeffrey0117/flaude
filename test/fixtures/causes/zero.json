@@ -1,0 +1,706 @@
+{
+ "frame": {
+  "width": 600,
+  "height": 400
+ },
+ "doc": {
+  "width": 600,
+  "height": 400
+ },
+ "problems": [
+  {
+   "kind": "zero",
+   "chain": [
+    {
+     "tag": "div",
+     "id": "",
+     "cls": [
+      "gallery"
+     ],
+     "box": [
+      0,
+      0,
+      600,
+      0
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      600,
+      600,
+      104,
+      0
+     ],
+     "set": {},
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    },
+    {
+     "tag": "body",
+     "id": "",
+     "cls": [],
+     "box": [
+      0,
+      0,
+      600,
+      0
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      600,
+      600,
+      200,
+      0
+     ],
+     "set": {},
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    }
+   ],
+   "children": [
+    {
+     "tag": "div",
+     "id": "",
+     "cls": [
+      "ph"
+     ],
+     "box": [
+      4,
+      4,
+      100,
+      100
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "left",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      4,
+      4,
+      4,
+      4
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "set": {
+      "width": "100px",
+      "height": "100px"
+     },
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "cls": [
+      "ph"
+     ],
+     "box": [
+      112,
+      4,
+      100,
+      100
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "left",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      4,
+      4,
+      4,
+      4
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "set": {
+      "width": "100px",
+      "height": "100px"
+     },
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "cls": [
+      "ph"
+     ],
+     "box": [
+      220,
+      4,
+      100,
+      100
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "left",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      4,
+      4,
+      4,
+      4
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "set": {
+      "width": "100px",
+      "height": "100px"
+     },
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    }
+   ]
+  },
+  {
+   "kind": "zero",
+   "chain": [
+    {
+     "tag": "div",
+     "id": "",
+     "cls": [
+      "hero"
+     ],
+     "box": [
+      0,
+      0,
+      600,
+      0
+     ],
+     "display": "block",
+     "position": "relative",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      600,
+      600,
+      200,
+      0
+     ],
+     "set": {},
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    },
+    {
+     "tag": "body",
+     "id": "",
+     "cls": [],
+     "box": [
+      0,
+      0,
+      600,
+      0
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      600,
+      600,
+      200,
+      0
+     ],
+     "set": {},
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    }
+   ],
+   "children": [
+    {
+     "tag": "div",
+     "id": "",
+     "cls": [
+      "layer"
+     ],
+     "box": [
+      0,
+      0,
+      300,
+      200
+     ],
+     "display": "block",
+     "position": "absolute",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      300,
+      300,
+      200,
+      200
+     ],
+     "set": {
+      "width": "300px",
+      "height": "200px"
+     },
+     "word": {
+      "length": 3,
+      "sample": "one"
+     }
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "cls": [
+      "layer"
+     ],
+     "box": [
+      0,
+      0,
+      300,
+      200
+     ],
+     "display": "block",
+     "position": "absolute",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      300,
+      300,
+      200,
+      200
+     ],
+     "set": {
+      "width": "300px",
+      "height": "200px"
+     },
+     "word": {
+      "length": 3,
+      "sample": "two"
+     }
+    }
+   ]
+  }
+ ],
+ "extraProblems": 0,
+ "outline": [
+  {
+   "tag": "div",
+   "id": "",
+   "cls": [
+    "gallery"
+   ],
+   "depth": 0,
+   "box": [
+    0,
+    0,
+    600,
+    0
+   ]
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "cls": [
+    "ph"
+   ],
+   "depth": 1,
+   "box": [
+    4,
+    4,
+    100,
+    100
+   ]
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "cls": [
+    "ph"
+   ],
+   "depth": 1,
+   "box": [
+    112,
+    4,
+    100,
+    100
+   ]
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "cls": [
+    "ph"
+   ],
+   "depth": 1,
+   "box": [
+    220,
+    4,
+    100,
+    100
+   ]
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "cls": [
+    "hero"
+   ],
+   "depth": 0,
+   "box": [
+    0,
+    0,
+    600,
+    0
+   ]
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "cls": [
+    "layer"
+   ],
+   "depth": 1,
+   "box": [
+    0,
+    0,
+    300,
+    200
+   ]
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "cls": [
+    "layer"
+   ],
+   "depth": 1,
+   "box": [
+    0,
+    0,
+    300,
+    200
+   ]
+  }
+ ],
+ "outlineLeft": 0
+}

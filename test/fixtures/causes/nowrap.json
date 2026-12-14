@@ -1,0 +1,384 @@
+{
+ "frame": {
+  "width": 600,
+  "height": 400
+ },
+ "doc": {
+  "width": 600,
+  "height": 400
+ },
+ "problems": [
+  {
+   "kind": "wide",
+   "chain": [
+    {
+     "tag": "span",
+     "id": "",
+     "cls": [
+      "tag"
+     ],
+     "box": [
+      0,
+      0,
+      480,
+      17
+     ],
+     "display": "inline",
+     "position": "static",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "nowrap",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "set": {},
+     "word": {
+      "length": 11,
+      "sample": "engineering"
+     }
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "cls": [
+      "tags"
+     ],
+     "box": [
+      0,
+      0,
+      300,
+      18
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      480,
+      300,
+      18,
+      18
+     ],
+     "set": {
+      "width": "300px"
+     },
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    },
+    {
+     "tag": "body",
+     "id": "",
+     "cls": [],
+     "box": [
+      0,
+      0,
+      600,
+      48
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      600,
+      600,
+      48,
+      48
+     ],
+     "set": {},
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    }
+   ],
+   "also": []
+  },
+  {
+   "kind": "clipped",
+   "chain": [
+    {
+     "tag": "h2",
+     "id": "",
+     "cls": [
+      "title"
+     ],
+     "box": [
+      0,
+      18,
+      200,
+      30
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "none",
+     "overflowX": "hidden",
+     "overflowY": "hidden",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "nowrap",
+     "textOverflow": "ellipsis",
+     "lineHeight": "30px",
+     "fontSize": "24px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      546,
+      200,
+      30,
+      30
+     ],
+     "set": {
+      "width": "200px"
+     },
+     "word": {
+      "length": 7,
+      "sample": "hundred"
+     }
+    },
+    {
+     "tag": "body",
+     "id": "",
+     "cls": [],
+     "box": [
+      0,
+      0,
+      600,
+      48
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      600,
+      600,
+      48,
+      48
+     ],
+     "set": {},
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    }
+   ]
+  }
+ ],
+ "extraProblems": 0,
+ "outline": [
+  {
+   "tag": "div",
+   "id": "",
+   "cls": [
+    "tags"
+   ],
+   "depth": 0,
+   "box": [
+    0,
+    0,
+    300,
+    18
+   ]
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "cls": [
+    "tag"
+   ],
+   "depth": 1,
+   "box": [
+    0,
+    0,
+    480,
+    17
+   ]
+  },
+  {
+   "tag": "h2",
+   "id": "",
+   "cls": [
+    "title"
+   ],
+   "depth": 0,
+   "box": [
+    0,
+    18,
+    200,
+    30
+   ]
+  }
+ ],
+ "outlineLeft": 0
+}

@@ -29,6 +29,8 @@ const pidFile = path.join(dataDir, 'flaude.pid');
 const copy = copyOf({ dataDir, env: process.env });
 const app = create({
   dataDir,
+  // Where a claude process's Html tool calls back to (lib/htmlmcp.js).
+  port,
   walled: !copy.outside,
   relayAt: readNumber('RELAY_AT', undefined),
   batonTimeoutMs: readNumber('BATON_TIMEOUT_MS', undefined),

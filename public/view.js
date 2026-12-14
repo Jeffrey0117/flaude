@@ -10,6 +10,7 @@
   const { askHtml, diffHtml, diffLines } = root.FlaudeAsking;
   const { agentHtml } = root.FlaudeAgents;
   const { offerOf, offerHtml } = root.FlaudeOffer;
+  const { boxHtml } = root.FlaudeHtml;
   // An edit this short is shown open: it is read faster than it is clicked.
   const OPEN_LINES = 16;
   // The plan Claude Code writes to its own folder is shown as the plan it then asks about, not twice.
@@ -85,7 +86,9 @@
     return `<details class="tool${item.isError ? ' bad' : ''}"${blocked ? ' open' : ''}><summary><span class="tn">${escapeHtml(item.name)}</span>${summary}`
       + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}${running}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>${shown.html}`
       // A sub-agent it started: one quiet line under it, live (public/agents.js).
-      + agentHtml(item.agent, Date.now());
+      + agentHtml(item.agent, Date.now())
+      // What the Html tool rendered: the frame and what Claude read back (public/htmlframe.js).
+      + boxHtml(item.html);
   }
 
   /** "已接力 · 行李 31 萬 → 9 萬": the number it dropped to is the one thing on the line that matters. */

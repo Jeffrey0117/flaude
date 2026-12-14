@@ -238,7 +238,11 @@
     other: sides.onColumn,
     limits: showLimits,
     inbox(counts) { showInbox(counts); watchFleet(counts); },
+    html(job) { frames.run(job); },
   };
+  // The Html tool's frames, and the renders Claude is waiting on (public/htmlframe.js).
+  const frames = self.FlaudeHtml.create(document, { post,
+    widthOf: (conv) => { const thread = document.querySelector(`.tile[data-id="${conv}"] .thread`); return thread ? thread.clientWidth : 0; } });
 
   // A file a model pointed at: a click copies its path. It is never opened from here.
   document.addEventListener('click', (event) => {

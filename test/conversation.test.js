@@ -324,3 +324,20 @@ test('a chat has no commands: a sentence that begins with / is a sentence', () =
   t.conv.submit({ text: '/model' });
   assert.equal(t.claude.procs.length, 1);
 });
+
+test('an Html frame goes on the line that called it, and its document is dropped when the line falls off the end', () => {
+  const dropped = [];
+  const t = setup({ deps: { dropRenders: (ids) => dropped.push(...ids) } });
+  t.conv.submit({ text: '畫' });
+  const proc = t.claude.procs[0];
+  proc.opts.onRow({ type: 'assistant', message: { id: 'm1', content: [{ type: 'tool_use', id: 'toolu_h', name: 'mcp__flaude__Html', input: { html: 'x', title: 'card' } }] } });
+  assert.equal(t.conv.attachHtml('toolu_none', { id: 'a'.repeat(48) }), false);
+  assert.equal(t.conv.attachHtml('toolu_h', { id: 'a'.repeat(48), title: 'card' }), true);
+  assert.equal(t.conv.attachHtml('toolu_h', { read: { errors: 0, line: '800×480' } }), true);
+  const line = t.items().find((it) => it.toolId === 'toolu_h');
+  assert.deepEqual(line.html, { id: 'a'.repeat(48), title: 'card', read: { errors: 0, line: '800×480' } });
+  assert.deepEqual(t.conv.renders(), ['a'.repeat(48)]);
+  for (let i = 0; i < 400; i += 1) proc.opts.onRow({ type: 'assistant', message: { id: `n${i}`, content: [{ type: 'tool_use', id: `t${i}`, name: 'Read', input: { file_path: 'a' } }] } });
+  assert.deepEqual(dropped, ['a'.repeat(48)]);
+  assert.deepEqual(t.conv.renders(), []);
+});

@@ -192,3 +192,21 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .offer.live { color: var(--tc, var(--accent)); border-color: var(--tc, var(--accent)); cursor: pointer; }
 .offer.live kbd { color: var(--dim); }
 .offer.live:hover { background: color-mix(in srgb, var(--tc, var(--accent)) 12%, transparent); }
+
+/* The Html tool (public/htmlframe.js): the frame under its tool line, live only near the screen, and one quiet line. */
+.hbox { margin: 4px 0 10px 1.2em; max-width: calc(100% - 1.2em); }
+.hframe { position: relative; max-width: 100%; border: 1px solid var(--faint); background: #fff; overflow: hidden; }
+.hframe[data-w="0"] { width: 100%; }
+.hframe iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+.hframe .hwait { position: absolute; inset: 0; display: grid; place-items: center; color: #888; font-size: calc(12px * var(--z)); }
+.hframe.on .hwait { display: none; }
+.hread { margin: 3px 0 0; color: var(--dim); font-size: calc(12px * var(--z)); display: flex; gap: .6em; align-items: baseline; }
+.hread.bad { color: var(--red); }
+.hread .hz { margin-left: auto; font: inherit; color: var(--dim); background: none; border: 0; cursor: pointer; padding: 0; }
+.hread .hz:hover { color: var(--fg); text-decoration: underline; }
+/* A render Claude is waiting on runs here: laid out at its size, on the screen so it is not slowed, unseen. */
+.hdock { position: fixed; left: 0; top: 0; opacity: 0; pointer-events: none; z-index: -1; }
+.hdock iframe { border: 0; background: #fff; }
+.hbig { position: fixed; inset: 4vh 4vw; z-index: 50; background: #fff; border: 1px solid var(--faint); box-shadow: 0 12px 48px rgba(0, 0, 0, .35); }
+.hbig iframe { width: 100%; height: 100%; border: 0; }
+.hbig .hx { position: absolute; top: 6px; right: 6px; font: inherit; color: var(--fg); background: var(--bg, #fff); border: 1px solid var(--faint); padding: 2px 10px; cursor: pointer; }

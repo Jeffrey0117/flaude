@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const md = require('../public/md.js');
 
 function loadView() {
-  global.self = { FlaudeMd: md, FlaudeAsking: require('../public/asking.js'), FlaudeAgents: require('../public/agents.js'), FlaudeOffer: require('../public/offer.js') };
+  global.self = { FlaudeMd: md, FlaudeAsking: require('../public/asking.js'), FlaudeAgents: require('../public/agents.js'), FlaudeOffer: require('../public/offer.js'), FlaudeHtml: require('../public/htmlframe.js') };
   delete require.cache[require.resolve('../public/view.js')];
   require('../public/view.js');
   const view = global.self.FlaudeView;

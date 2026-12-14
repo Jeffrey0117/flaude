@@ -2,6 +2,7 @@
  * Flaude: a browser front-end for Claude Code. create(opts) builds the request handler and
  * everything behind it; it does not listen and does not read process.env — server.js does that.
  */
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -12,6 +13,9 @@ const { createSessions } = require('./lib/sessions');
 const { createRunning } = require('./lib/running');
 const { createTakeover } = require('./lib/takeover');
 const { walledSessions, NOTHING_RUNNING, NO_TAKEOVER, WALLED } = require('./lib/copy');
+const { createRenders, RENDER_ID } = require('./lib/renders');
+const { createHtmlTool } = require('./lib/htmltool');
+const { FRAME_HEADERS } = require('./lib/htmldoc');
 const { createProjects } = require('./lib/projects');
 const { projectNamed, writeChatPrompt } = require('./lib/chatprompt');
 const { spawnClaude, checkClaude, isUuid } = require('./lib/claude');
@@ -61,7 +65,11 @@ const FLEET_MS = 3000;
 const FLEET_AWAY = 7;
 const SEND_BODY = 60 * 1024 * 1024;
 const WALL_BODY = 15 * 1024 * 1024;
-const BIG = { '/api/send': SEND_BODY, '/api/wallpaper': WALL_BODY };
+// An Html call (a document of up to 256 KB, as JSON) and the page's report on it (with its picture).
+const TOOL_BODY = 600 * 1024;
+const REPORT_BODY = 1200 * 1024;
+const HTMLMCP = path.join(__dirname, 'lib', 'htmlmcp.js');
+const BIG = { '/api/send': SEND_BODY, '/api/wallpaper': WALL_BODY, '/tool/html': TOOL_BODY, '/api/html/report': REPORT_BODY };
 const SETUP_HELP = {
   missing: '這台電腦還沒裝 Claude Code',
   login: 'Claude Code 還沒登入',
@@ -118,8 +126,37 @@ function create(opts) {
   // A chat is started with the chat prompt and the names of the projects (lib/chatprompt.js), kept fresh below.
   let chatPrompt = '';
   const startClaude = opts.spawnClaude || spawnClaude;
+  // The Html tool (lib/htmltool.js): its documents, and the calls waiting for a page to report.
+  const renders = createRenders({ dir: path.join(opts.dataDir, 'html') });
+  const htmlTool = createHtmlTool({ renders, emit, pages: () => clients.length, attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields) });
+  const toolDir = path.join(opts.dataDir, 'mcp');
+  // Tool files of processes from before a restart: their keys are gone with the server that made them.
+  try { fs.rmSync(toolDir, { recursive: true, force: true }); } catch { /* nothing there */ }
+
+  /**
+   * A claude process gets Flaude's tools through a file of its own: the MCP server to start, with the address
+   * to call and a key that names this conversation. Both go when the process does. Only with a known port.
+   */
+  function withTools(how) {
+    if (!opts.port || !how.conv) return { how, done: () => {} };
+    const key = htmlTool.issue(how.conv);
+    const file = path.join(toolDir, `${crypto.randomBytes(12).toString('hex')}.json`);
+    const server = { type: 'stdio', command: process.execPath, args: [HTMLMCP],
+      env: { FLAUDE_TOOL_URL: `http://127.0.0.1:${opts.port}/tool/html`, FLAUDE_TOOL_KEY: key } };
+    fs.mkdirSync(toolDir, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ mcpServers: { flaude: server } }), { mode: 0o600 });
+    const done = () => { htmlTool.release(key); try { fs.rmSync(file, { force: true }); } catch { /* already gone */ } };
+    return { how: { ...how, mcpConfig: file, onExit: (...args) => { done(); how.onExit(...args); } }, done };
+  }
+
+  function startWith(how) {
+    const tooled = withTools(how.lean && chatPrompt ? { ...how, promptFile: chatPrompt } : how);
+    try { return startClaude(tooled.how); } catch (err) { tooled.done(); throw err; }
+  }
+
   const workspace = createWorkspace({
-    spawnClaude: (how) => startClaude(how.lean && chatPrompt ? { ...how, promptFile: chatPrompt } : how),
+    spawnClaude: startWith,
+    dropRenders: (ids) => renders.drop(ids),
     emit,
     store,
     others,
@@ -375,6 +412,8 @@ function create(opts) {
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 415, { error: '只收 JSON' });
     const body = await readJson(req, BIG[pathname]);
     if (pathname === '/api/rest') return rest(res, body);
+    if (pathname === '/tool/html') return toolCall(res, body);
+    if (pathname === '/api/html/report') return htmlReport(res, body);
     asked.set(res, idIn(body));
     if (look.post(res, pathname, body)) return undefined;
     // A walled copy says plainly why a session from outside cannot be taken over, opened or forked here.
@@ -419,8 +458,29 @@ function create(opts) {
     sendJson(res, 200, await workspace.peek(id));
   }
 
+  /** A call of the Html tool from a claude process's MCP server; answered when a page has run it. */
+  async function toolCall(res, body) {
+    const done = await htmlTool.call({ key: body.key, toolUseId: body.toolUseId, args: body.args });
+    return done.status === 403 ? sendJson(res, 403, { error: 'unknown key' }) : sendJson(res, 200, done.result);
+  }
+
+  /** A page ran an Html document and says what happened. */
+  function htmlReport(res, body) {
+    if (!RENDER_ID.test(String(body.id))) return sendJson(res, 400, { error: '代號不對' });
+    return htmlTool.report(body.id, body.report, body.picture, { width: body.width, main: body.main !== false }) ? sendJson(res, 200, { ok: true }) : sendJson(res, 409, { error: '沒有在等這個' });
+  }
+
+  /** An Html document, sandboxed by its own headers wherever it is opened (lib/htmldoc.js). */
+  function htmlDoc(res, id) {
+    const doc = renders.read(id);
+    if (!doc) { sendJson(res, 404, { error: '沒有這個畫面' }); return; }
+    res.writeHead(200, FRAME_HEADERS);
+    res.end(doc);
+  }
+
   function get(res, url) {
     const { pathname, searchParams } = url;
+    if (pathname.startsWith('/html/')) { htmlDoc(res, pathname.slice(6)); return Promise.resolve(); }
     if (pathname === '/api/state') { sendJson(res, 200, snapshot()); return Promise.resolve(); }
     if (pathname === '/api/busy') { sendJson(res, 200, busy()); return Promise.resolve(); }
     if (pathname === '/api/typed') { sendJson(res, 200, typed.handle('GET', pathname, {}).json); return Promise.resolve(); }

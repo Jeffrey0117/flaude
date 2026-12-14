@@ -1,0 +1,255 @@
+{
+ "frame": {
+  "width": 600,
+  "height": 400
+ },
+ "doc": {
+  "width": 817,
+  "height": 400
+ },
+ "problems": [
+  {
+   "kind": "wide",
+   "chain": [
+    {
+     "tag": "img",
+     "id": "",
+     "cls": [
+      "hero"
+     ],
+     "box": [
+      17,
+      17,
+      800,
+      300
+     ],
+     "display": "inline",
+     "position": "static",
+     "float": "none",
+     "overflowX": "clip",
+     "overflowY": "clip",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      800,
+      800,
+      300,
+      300
+     ],
+     "set": {},
+     "natural": [
+      800,
+      300
+     ],
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    },
+    {
+     "tag": "div",
+     "id": "",
+     "cls": [
+      "card"
+     ],
+     "box": [
+      0,
+      0,
+      354,
+      388
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      16,
+      16,
+      16,
+      16
+     ],
+     "border": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "scroll": [
+      816,
+      352,
+      386,
+      386
+     ],
+     "set": {
+      "width": "320px"
+     },
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    },
+    {
+     "tag": "body",
+     "id": "",
+     "cls": [],
+     "box": [
+      0,
+      0,
+      600,
+      388
+     ],
+     "display": "block",
+     "position": "static",
+     "float": "none",
+     "overflowX": "visible",
+     "overflowY": "visible",
+     "flexDirection": "row",
+     "flexWrap": "nowrap",
+     "flex": "0 1 auto",
+     "minWidth": "0px",
+     "minHeight": "0px",
+     "maxWidth": "none",
+     "gap": "normal",
+     "gridTemplateColumns": "none",
+     "gridTemplateRows": "none",
+     "boxSizing": "content-box",
+     "whiteSpace": "normal",
+     "textOverflow": "clip",
+     "lineHeight": "normal",
+     "fontSize": "16px",
+     "wordBreak": "normal",
+     "overflowWrap": "normal",
+     "margin": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "padding": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "border": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "scroll": [
+      817,
+      600,
+      388,
+      388
+     ],
+     "set": {},
+     "word": {
+      "length": 0,
+      "sample": ""
+     }
+    }
+   ],
+   "also": []
+  }
+ ],
+ "extraProblems": 0,
+ "outline": [
+  {
+   "tag": "div",
+   "id": "",
+   "cls": [
+    "card"
+   ],
+   "depth": 0,
+   "box": [
+    0,
+    0,
+    354,
+    388
+   ]
+  },
+  {
+   "tag": "img",
+   "id": "",
+   "cls": [
+    "hero"
+   ],
+   "depth": 1,
+   "box": [
+    17,
+    17,
+    800,
+    300
+   ]
+  },
+  {
+   "tag": "p",
+   "id": "",
+   "cls": [],
+   "depth": 1,
+   "box": [
+    17,
+    337,
+    320,
+    18
+   ]
+  }
+ ],
+ "outlineLeft": 0
+}

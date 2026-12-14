@@ -94,6 +94,9 @@ test('pairing: a code only on his press, a QR of the address, a cookie the page 
     assert.match(p.made.url, /^https:\/\/desk\.example\.net\/pair#[A-Za-z0-9_-]{22}$/);
     assert.ok(p.made.rows.length >= 21 && p.made.rows.every((row) => /^[01]+$/.test(row) && row.length === p.made.rows.length));
     assert.match(p.setCookie, /^__Host-flaude=[A-Za-z0-9_-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=\d+$/);
+    const home = await phone(p, 'GET', '/');
+    assert.equal(home.status, 200);
+    assert.match(home.text, /phone\.js/, 'a paired phone gets the phone page, not the desk\'s');
     const state = await phone(p, 'GET', '/api/state');
     assert.equal(state.status, 200);
     assert.equal(state.json.paired, 1);

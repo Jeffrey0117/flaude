@@ -2123,3 +2123,23 @@ stripped there); a sentence so marked shows a faint 從手機 in the tile.
 headers and the tunnel's Host) in the tests, and once by hand an https stand-in with a self-signed certificate,
 an emulated iPhone pairing from the QR code on a screenshot of the sheet, a sentence sent, `!` refused, the
 phone signed out from the sheet. The page a paired phone gets is still the desk's page: the phone layout is next.
+
+## The phone's page: one thing at a time (2026-12-15)
+
+A paired phone gets public/phone.html at `/`, not the desk's tiles (the desk's page is unchanged). The list is
+home; a conversation fills the screen; a tab bar at the thumb goes between 清單, 對話, 檔案 (the files open on the
+desk, read only) and 更多. A swipe to the right goes back. The thread is drawn by the desk's own public/view.js, so
+an answer looks the same in both places. The line grows to six lines; the send button and, while Claude works, a
+stop button sit beside it, each 44 px. A permission is answered by two buttons under the thread, 允許這一次 and
+不允許 (no "always"; the server refuses it from a phone anyway); a question with options keeps its own buttons,
+a finger tall. A long press on a block (a right click with a mouse) pulls up a card: 問這一段 puts it over the
+line as a quote, 複製 copies it. Cards come up from the bottom and go down by their grip or a tap outside;
+only transform moves, and not with reduced motion. The theme follows the phone's own light or dark
+(catppuccin-latte, tokyo-night). The sums are in public/phoneface.js (test/phoneface.test.js).
+
+Measured with agent-browser at 390 × 844 (an emulated iPhone 14) and 360 × 640 (a small Android, dark): nothing
+wider than the screen, no visible button under 44 px. A conversation not open in a tile on the desk shows only
+its last exchange (the route the phone may read, /api/peek), and says so; one open on the desk shows whole.
+
+**Not done.** A permission question was not seen in a browser (the scratch Claude asks none): its buttons are
+covered by the tests of the sums and the server's refusals only. No real phone; no on-screen keyboard measured.

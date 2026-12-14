@@ -1541,7 +1541,8 @@ project chain, the memory index and skill descriptions.
 ## File tiles (2026-12-14)
 
 A file of his opens in a tile beside the one he is in: Enter in the Alt+V sheet, a click on a file a model
-linked, a click on the file name over a diff. It is a tile of the workspace like a conversation: Alt+arrows
+linked, on the file of a tool line (Read, Write, Edit, NotebookEdit: the whole path is kept, the line shows it
+clipped), or on the file name over a diff. It is a tile of the workspace like a conversation: Alt+arrows
 reach it, Alt+W closes it, it comes back after a reload, the same file twice is the same tile
 (lib/workspace.js `openFile`, `files` in the workspace file, ids `f-` and twelve hex).
 

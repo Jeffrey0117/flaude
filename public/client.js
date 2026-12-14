@@ -272,6 +272,8 @@
   document.addEventListener('click', (event) => {
     const file = event.target.closest ? event.target.closest('.fl, .df[data-path]') : null;
     if (!file) return;
+    // On a tool line the name sits in its fold's summary: opening the file does not also open the fold.
+    event.preventDefault();
     if (file.dataset.path) openFile(file.dataset.path);
   });
 

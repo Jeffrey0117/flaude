@@ -82,7 +82,9 @@
   function toolHtml(item) {
     const blocked = hookSaidNo(item);
     if (item.diff && !blocked) return editHtml(item);
-    const summary = item.summary ? `<span class="ts">${escapeHtml(item.summary)}</span>` : '';
+    // A file it works on: its name opens the file in a tile (public/client.js), the whole path on hover.
+    const fileAt = item.file ? ` fl" data-path="${escapeHtml(item.file)}" title="打開 ${escapeHtml(item.file)}` : '';
+    const summary = item.summary ? `<span class="ts${fileAt}">${escapeHtml(item.summary)}</span>` : '';
     // A test run is drawn as its bar (public/testbar.js); what it printed stays in the fold.
     const shown = blocked ? { html: '', whole: false } : item.run ? { html: runHtml(item.run), whole: false } : shownOutput(item);
     const result = blocked ? `<p class="hw">${escapeHtml(hookWords(item.result))}</p>` : item.result && !shown.whole ? `<pre>${escapeHtml(item.result)}</pre>` : '';

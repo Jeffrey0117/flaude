@@ -194,7 +194,10 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .msg.toolrow.asked { display: none; }
 .ask .cut { margin: 0 0 .5em; color: var(--red); font-weight: 600; }
 /* A link to a file on this machine: its name; the path is on hover and a click copies it. */
-.fl { border-bottom: 1px dotted var(--dim); cursor: copy; }
+/* A file: a click opens it in a file tile. On a tool line only the hover says so, the line stays quiet. */
+.fl { border-bottom: 1px dotted var(--dim); cursor: pointer; }
+.tool .ts.fl { border-bottom: 0; }
+.tool .ts.fl:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 
 /* What a command printed, under its line: short output, and the end of what a failed one said. */
 .msg.toolrow > pre.to { margin: 0 0 8px; padding: 6px 10px; max-height: 280px; overflow: auto; font-size: calc(12px * var(--z)); line-height: 1.5; color: var(--mid); white-space: pre-wrap; overflow-wrap: anywhere; border: 0; border-left: 1px solid var(--faint); background: none; }

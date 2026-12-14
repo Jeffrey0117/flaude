@@ -119,3 +119,15 @@ test('new project: the route makes the folder only with his typed Enter, only wh
     assert.equal(procs[procs.length - 1].opts.cwd, path.join(code, 'shop2'), 'work opens in the new folder');
   } finally { open.stop(); }
 });
+
+test('a machine with no project yet still has a place for its first one', () => {
+  const { firstParent } = require('../lib/newproject');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-first-'));
+  assert.equal(firstParent(home), path.join(home, 'projects'), 'nothing usual there: projects under home');
+  const made = makeProjectFolder({ parent: firstParent(home), name: 'first', gate: { allows: () => true }, makeParent: true });
+  assert.equal(made.ok, true);
+  assert.equal(fs.statSync(path.join(home, 'projects', 'first')).isDirectory(), true, 'the parent is made with it');
+  fs.mkdirSync(path.join(home, 'code'));
+  assert.equal(firstParent(home), path.join(home, 'code'), 'a folder people keep projects in is used when there');
+  assert.equal(firstParent(''), '');
+});

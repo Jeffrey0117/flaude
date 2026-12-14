@@ -45,7 +45,7 @@ const { createWorklog } = require('./lib/worklog');
 const { createInstalledRoutes } = require('./lib/installedroutes');
 const { carriesOf } = require('./lib/carries');
 const { createFileRoutes } = require('./lib/fileroutes');
-const { commonParent, makeProjectFolder } = require('./lib/newproject');
+const { commonParent, firstParent, makeProjectFolder } = require('./lib/newproject');
 const { createGate } = require('./lib/filedoc');
 const { FILE_ID } = require('./lib/tidy');
 const { createTimeRoutes } = require('./lib/timeroutes');
@@ -402,8 +402,11 @@ function create(opts) {
     return made.error ? sendJson(res, 409, { error: made.error }) : sendJson(res, 200, { id: made.id });
   }
 
-  /** Where 開新的 makes a project: given (a test copy's), or where most of his projects are. */
-  const newParent = async () => newWall.parent || commonParent(await projects.list().catch(() => []));
+  /**
+   * Where 開新的 makes a project: given (a test copy's), or where most of his projects are; on a machine with
+   * no project yet, a usual projects folder under home (lib/newproject.js), so a first project can be made.
+   */
+  const newParent = async () => newWall.parent || commonParent(await projects.list().catch(() => [])) || firstParent(homeDir);
 
   /**
    * 開新的: an empty folder under the name he typed, then the hand-off there. Only on his own Enter (the typed
@@ -412,7 +415,7 @@ function create(opts) {
   async function carryToNew(res, body) {
     if (body.typed !== true) return sendJson(res, 403, { error: '要自己按 Enter 才會建資料夾' });
     if (!checkTarget({ id: body.id }).ok) return sendJson(res, 400, { error: '對話代號不對' });
-    const made = makeProjectFolder({ parent: await newParent(), name: body.create, gate: newGate });
+    const made = makeProjectFolder({ parent: await newParent(), name: body.create, gate: newGate, makeParent: true });
     if (made.exists) return sendJson(res, 409, { error: made.error, exists: true, path: made.path });
     if (!made.ok) return sendJson(res, made.bad ? 400 : 409, { error: made.error, bad: made.bad === true });
     return carry(res, { id: body.id, cwd: made.path });

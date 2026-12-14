@@ -35,6 +35,10 @@ const CSS = [
 ].join('\n');
 const PAGE = '<!doctype html><html><head><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/styles/article.css"></head>'
   + '<body><main class="page"><section class="hero"><div class="hero-text"><h1>Webshop</h1></div><div class="hero-media"></div></section></main></body></html>';
+const MENU = '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>.drawer { display: none; width: 600px; } .drawer.open { display: block; }</style></head>'
+  + '<body><button id="open" onclick="document.querySelector(\'.drawer\').classList.add(\'open\')">Menu</button><div class="drawer">Size guide</div>'
+  + '<input id="q" onkeydown="if (event.key === \'Enter\') { var o = document.getElementById(\'out\'); o.textContent = \'searched: \' + this.value; o.className = \'done\'; }">'
+  + '<p id="out"></p></body></html>';
 const NOISY = '<!doctype html><html><body><p>noisy</p>\n<script>\nconsole.warn("careful", 3);\nfetch("/missing");\nnope();\n</script></body></html>';
 
 function project() {
@@ -43,6 +47,7 @@ function project() {
     if (req.url === '/styles/article.css') return send(200, 'text/css', CSS);
     if (req.url === '/away') return send(302, 'text/plain', '', { Location: 'https://example.com/' });
     if (req.url === '/flaude') return send(302, 'text/plain', '', { Location: `http://127.0.0.1:${OWN_PORT}/api/state` });
+    if (req.url === '/menu') return send(200, 'text/html', MENU);
     if (req.url === '/noisy') return send(200, 'text/html', NOISY);
     if (req.url === '/html') return send(200, 'text/html', wrapDocument('<div style="width:900px">wide</div>', harnessTag({ id: 'x', waitMs: 50, measure: [] })));
     if (req.url === '/') return send(200, 'text/html', PAGE);
@@ -152,6 +157,26 @@ test('harness: the Html document\'s harness, which shares the reading with Look,
     assert.match(report.picture, /^data:image\/png/);
   } finally {
     await headless.stop();
+    server.close();
+  }
+});
+
+test('looktool: steps click, fill, press and wait as a person would, then the page is read as it is behind them', real, async () => {
+  const server = await project();
+  const t = setup();
+  const url = `http://127.0.0.1:${server.address().port}/menu`;
+  try {
+    const steps = [{ click: '#open' }, { fill: '#q', text: 'wool' }, { press: 'Enter' }, { wait_for: '#out.done' }];
+    const text = (await t.tool.call({ key: 'k', toolUseId: 'tu', args: { url, viewports: [390], steps } })).result.content[0].text;
+    assert.match(text, /\nStep 1: clicked #open at \d+,\d+\nStep 2: filled #q with "wool"\nStep 3: pressed Enter\nStep 4: #out.done is there\n/);
+    assert.match(text, /Wider than its container: div\.drawer\.open/);
+    assert.match(text, /div\.drawer\.open: width: 600px from a <style> in the page, line 1 \(rule \.drawer\)/);
+    assert.match(text, /searched: wool/);
+    const stopped = (await t.tool.call({ key: 'k', toolUseId: 'tu', args: { url, steps: [{ click: '#nothing' }, { click: '#open' }] } })).result.content[0].text;
+    assert.match(stopped, /Step 1: click #nothing: nothing matches it\. The steps stopped here; the page was read as it was\./);
+    assert.doesNotMatch(stopped, /Step 2/);
+  } finally {
+    await t.headless.stop();
     server.close();
   }
 });

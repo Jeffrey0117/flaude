@@ -31,6 +31,8 @@ test('lookmcp: Look is listed beside Html, each says which is for what, and a Lo
     assert.match(look.description, /file:line/);
     assert.strictEqual(look.annotations.readOnlyHint, false);
     assert.deepStrictEqual(look.inputSchema.required, ['url']);
+    assert.strictEqual(look.inputSchema.properties.steps.maxItems, 8);
+    assert.match(look.description, /`steps`/);
     const out = await answer({ id: 2, method: 'tools/call', params: { name: 'Look', arguments: { url: 'http://localhost:5173' }, _meta: { 'claudecode/toolUseId': 'toolu_9' } } }, env);
     assert.deepStrictEqual(out.result, { content: [{ type: 'text', text: 'looked' }], isError: false });
     assert.deepStrictEqual(seen, [{ path: '/tool/look', body: { key: 'k1', toolUseId: 'toolu_9', args: { url: 'http://localhost:5173' } } }]);
@@ -51,6 +53,9 @@ test('asks and rows: Look asks with the address and the widths, "always" stays i
   assert.deepStrictEqual(answerFor(op, { choice: 'always' }).response.updatedPermissions,
     [{ type: 'addRules', rules: [{ toolName: 'mcp__flaude__Look' }], behavior: 'allow', destination: 'session' }]);
   assert.strictEqual(askFields({ ...op, input: { url: 'http://localhost:3000' } }).summary, '在無頭瀏覽器裡看 http://localhost:3000 · 1280 寬');
+  const stepped = askFields({ ...op, input: { url: 'http://localhost:3000', steps: [{ click: '#menu' }, { fill: '#q', text: 'wool' }] } });
+  assert.strictEqual(stepped.summary, '在無頭瀏覽器裡看 http://localhost:3000 · 1280 寬 · 先做 2 步');
+  assert.match(stepped.detail, /"fill": "#q"/);
   const row = { type: 'assistant', message: { id: 'm', content: [{ type: 'tool_use', id: 't', name: 'mcp__flaude__Look', input: { url: 'http://localhost:5173/', viewports: [390] } }] } };
   assert.strictEqual(interpretRow(row).filter((one) => one.op === 'tool')[0].summary, 'http://localhost:5173/');
 });

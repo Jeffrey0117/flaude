@@ -49,3 +49,17 @@ test('lookargs: a call is taken in its shapes with each value held to its limits
   assert.strictEqual(checkLook({ url: 'https://example.com' }, 4497).ok, false);
   assert.match(checkLook({}, 4497).error, /url/);
 });
+
+test('lookargs: steps are click, fill, press and wait_for, each in its shape and capped; anything else is refused by its place', () => {
+  const steps = (list) => checkLook({ url: 'http://localhost:3000', steps: list }, 4497);
+  assert.deepStrictEqual(steps([{ click: '#menu' }, { fill: 'input[name=q]', text: 'wool' }, { press: 'Enter' }, { wait_for: '.results' }]).value.steps,
+    [{ click: '#menu' }, { fill: 'input[name=q]', text: 'wool' }, { press: 'Enter' }, { wait_for: '.results' }]);
+  assert.match(steps([{ click: '#a' }, { tap: '#b' }]).error, /steps\[1\]/);
+  assert.match(steps([{ fill: '#a' }]).error, /steps\[0\].*text/);
+  assert.match(steps([{ press: 'Hyper' }]).error, /steps\[0\].*key/);
+  assert.match(steps([{ click: 'x'.repeat(LIMITS.selector + 1) }]).error, /steps\[0\]/);
+  assert.match(steps('click').error, /steps/);
+  assert.match(steps(Array.from({ length: LIMITS.steps + 1 }, () => ({ click: '#a' }))).error, new RegExp(`at most ${LIMITS.steps}`));
+  assert.strictEqual(steps([{ fill: '#a', text: 'y'.repeat(LIMITS.text + 5) }]).value.steps[0].text.length, LIMITS.text);
+  assert.deepStrictEqual(steps([{ press: 'a' }, { press: 'Escape' }, { press: 'ArrowDown' }, { press: 'Tab' }]).value.steps.length, 4);
+});

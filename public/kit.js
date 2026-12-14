@@ -7,7 +7,7 @@
   const { marksHtml, nextChange } = root.FlaudeMarks;
 
   /** @param {{get:Function, post:Function, onNotice:(message:string)=>void, onClose:()=>void}} deps */
-  function create(doc, { get, post, onNotice, onClose }) {
+  function create(doc, { get, post, onNotice, onClose, onResult = () => {}, onView = () => {} }) {
     const holder = doc.getElementById('marks');
     const web = root.FlaudeWebWin.createWebWin(root);
     let view = { things: [], problems: [], status: {}, trouble: {}, lit: {} };
@@ -19,6 +19,8 @@
     }
 
     const sheet = root.FlaudeKitSheet.create(doc, { post, onNotice, onClose, openThing });
+    const receivers = () => view.things.filter((one) => one.sends);
+    const sendSheet = root.FlaudeSendSheet.create(doc, { post, receivers, onClose, onResult });
 
     function drawMarks() {
       const html = marksHtml(view, Date.now());
@@ -32,6 +34,7 @@
       view = next || view;
       sheet.setView(view);
       drawMarks();
+      onView(view);
     }
 
     holder.addEventListener('click', (event) => {
@@ -45,7 +48,11 @@
     get('/api/installed').then(setView, () => {});
 
     return {
-      setView, onKey: sheet.onKey, isOpen: sheet.isOpen,
+      setView, isOpen: () => sheet.isOpen() || sendSheet.isOpen(),
+      onKey: (event) => sheet.onKey(event) || sendSheet.onKey(event),
+      receivers,
+      /** 送去: the sheet opens on this text, unless something else is up. */
+      sendFrom: (source) => { if (!sheet.isOpen() && !sendSheet.isOpen()) sendSheet.open(source); },
       toggle: () => (sheet.isOpen() ? sheet.close() : sheet.open()),
       view: () => view,
     };

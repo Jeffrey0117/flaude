@@ -80,9 +80,13 @@ test('installedroutes: a status that cannot be read stays quiet on the bar and i
   assert.match(view.trouble.Queue, /連不上/);
 });
 
-test('installedroutes: a thing just sent to is lit for a moment', () => {
-  const t = setup([STATUSED]);
+test('installedroutes: a thing just sent to is lit for a moment, and its status is asked again at once', async () => {
+  const t = setup([STATUSED], { 'http://127.0.0.1:4496/status': { ok: true, status: 200, json: { queued: 3 } } });
+  await t.routes.poll();
+  assert.equal(t.calls.length, 1);
   t.routes.light('Queue');
   assert.equal(t.routes.view().lit.Queue, 1000000);
   assert.equal(t.events.at(-1).type, 'installed');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(t.calls.length, 2, 'not a minute later: the count it shows has just changed');
 });

@@ -78,7 +78,7 @@
       textOf: (itemId) => (items[itemId] && typeof items[itemId].text === 'string' ? items[itemId].text : ''),
       mdHtml: (text) => root.FlaudeMd.render(text, {}).html,
       canSend: () => delivery.can(),
-      onSend: (text) => delivery.send(text),
+      onSend: (text, card) => delivery.send({ text, tile: id, card }),
     });
     let summary = null;
     let setup = 'ok';
@@ -530,6 +530,7 @@
       /** The newest answer as it is to be used (edited, if it was), for 送去. */
       latestAnswer: () => answers.latest(),
       redecorate: () => answers.decorate(),
+      noteSent: (card, text, bad) => answers.noteSent(card, text, bad),
       focus: () => { if (doc.activeElement !== input) input.focus({ preventScroll: true }); },
       summary: () => summary,
       offer: offerNow,

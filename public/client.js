@@ -84,14 +84,18 @@
     : get('/api/projects').then((found) => { named = { at: Date.now(), names: found.projects.filter((row) => !row.home).map((row) => row.name.toLowerCase()) }; return named.names; }));
   const offers = { names: projectNames, // The press that reached the button focused its tile first (mousedown), so it is Alt+G there.
     carry: () => carry() };
-  const tiles = self.FlaudeTiles.create(document, { get, post, memory, offers, kept: { read: () => tabKept(FIRSTS_KEY), write: (text) => setTabKept(FIRSTS_KEY, text) }, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
+  // 送去 from a card's button; the installed things are known once `kit` below has its view.
+  const delivery = { can: () => kit.receivers().length > 0, send: (source) => kit.sendFrom(source) };
+  const tiles = self.FlaudeTiles.create(document, { get, post, memory, offers, delivery, kept: { read: () => tabKept(FIRSTS_KEY), write: (text) => setTabKept(FIRSTS_KEY, text) }, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
     onDid: (step) => did(step), onDismiss: () => setWelcome(Welcome.dismiss(welcome)) });
   const list = self.FlaudeList.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus(), spaceLabel: (n) => tiles.spaceLabel(n) });
   const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => (day.isOpen() ? document.getElementById('day-say').focus() : tiles.refocus()) });
   const day = self.FlaudeToday.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus(), pick });
   // The bar's time item opens the time card; today's results are Alt+J, and one key away from the card.
   // What is installed: the sheet (Alt+K), the bar's marks, the windows beside Flaude.
-  const kit = self.FlaudeKit.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus() });
+  const kit = self.FlaudeKit.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus(),
+    onView: () => tiles.redecorate(),
+    onResult: (source, text, bad) => { const tile = tiles.byId(source.tile); if (tile && source.card) tile.noteSent(source.card, text, bad); help.setNotice(text, !bad); } });
   const time = self.FlaudeTime.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(), openBoard: () => day.open() });
   document.getElementById('day-lamp').addEventListener('click', () => perform({ name: 'time' }));
 
@@ -339,6 +343,19 @@
     tile.setCarry(names);
   }
 
+  /** Alt+S: the selection in an answer, else the focused tile's latest answer. */
+  function sendToFrom() {
+    const picked = self.getSelection ? self.getSelection() : null;
+    const node = picked && picked.rangeCount ? picked.anchorNode : null;
+    const card = node ? (node.nodeType === 1 ? node : node.parentElement).closest('.msg.text') : null;
+    const tileEl = card ? card.closest('.tile') : null;
+    const focused = tiles.focused();
+    const source = self.FlaudeSendSheet.sourceOf({ selected: card ? picked.toString() : '', selectedCard: card ? card.dataset.id : '',
+      latest: focused ? focused.latestAnswer() : { text: '', card: '' } });
+    if (!source) { help.setNotice('沒有可以送的：選一段回答，或等這一格有回答'); return; }
+    kit.sendFrom({ ...source, tile: card ? tileEl.dataset.id : focused.id });
+  }
+
   function perform(action) {
     if (pick.isOpen() || menu.isOpen()) return;
     if (action.name === 'update') { catchUp(true); return; }
@@ -348,6 +365,7 @@
     if (day.isOpen()) return;
     if (action.name === 'list') { help.close(); type.close(); list.toggle(); if (list.isOpen()) did('list'); return; }
     if (action.name === 'keys') { type.close(); help.toggle(); return; }
+    if (action.name === 'sendto') { if (!list.isOpen()) { help.close(); type.close(); sendToFrom(); } return; }
     if (action.name === 'kit') { if (!list.isOpen()) { help.close(); type.close(); kit.toggle(); } return; }
     if (action.name === 'motion') { switchMotion(); return; }
     if (action.name === 'notify') { notify.toggle(); return; }

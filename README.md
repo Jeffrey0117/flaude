@@ -96,6 +96,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+L | this workspace's layout: tiling / left to right |
 | Alt+Shift+R | name this workspace, typed in place on the bar |
 | Alt+K | what is installed in Flaude: Enter or its number opens it beside Flaude |
+| Alt+S | send the selection, or the latest answer (as edited), to an installed thing that takes text |
 | Alt+D | columns to a screen when left to right: 1, 2, 3 |
 | Alt+I | ask codex and agy for their view: of what is typed in the line, or of Claude's last answer |
 | Alt+C | carry what they said to Claude with the next sentence (Enter with nothing typed sends just that) |

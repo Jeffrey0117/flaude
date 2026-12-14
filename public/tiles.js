@@ -22,7 +22,7 @@
    *   offers?:{names:()=>Promise<string[]|null>, carry:(id:string)=>void},
    *   kept?:{read:()=>string, write:(text:string)=>void}} deps  `offers`: the 帶去做事 button under a chat's answer (public/offer.js);  `kept` is a note that outlives a reload of the page
    */
-  function create(doc, { get, post, onNotice, onFocus, onDid, onDismiss, memory, offers, kept = { read: () => '', write: () => {} } }) {
+  function create(doc, { get, post, onNotice, onFocus, onDid, onDismiss, memory, offers, delivery, kept = { read: () => '', write: () => {} } }) {
     const holder = doc.getElementById('tiles');
     const bar = doc.getElementById('spaces');
     const vacant = doc.getElementById('vacant');
@@ -136,7 +136,7 @@
 
     function ensure(id) {
       if (tiles[id]) return;
-      const tile = root.FlaudeTile.create(doc, id, { get, post, onNotice, onFocus: (which) => setFocus(which), onDid, onDismiss, memory, offers });
+      const tile = root.FlaudeTile.create(doc, id, { get, post, onNotice, onFocus: (which) => setFocus(which), onDid, onDismiss, memory, offers, delivery });
       tile.setWelcome(welcome);
       tiles = { ...tiles, [id]: tile };
       holder.appendChild(tile.el);
@@ -275,6 +275,9 @@
       /** The tile an element of the page belongs to. */
       at: (el) => Object.values(tiles).find((tile) => tile.el === el) || null,
       focusId: () => focus,
+      byId: (id) => tiles[id] || null,
+      /** Something installed now takes text, or no longer does: the cards' 送去 follows. */
+      redecorate: () => Object.values(tiles).forEach((tile) => tile.redecorate()),
       summaryOf: (id) => convs[id] || null,
       setWelcome: (next) => { welcome = next; Object.values(tiles).forEach((tile) => tile.setWelcome(next)); },
       drafts: () => Object.keys(tiles).map((id) => tiles[id].draft()),

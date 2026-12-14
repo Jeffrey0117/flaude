@@ -45,7 +45,11 @@
 .msg.text.answer:hover > .atools, .msg.text.answer > .atools:focus-within, .msg.text.answer.edited > .atools { opacity: 1; }
 .atl { color: var(--dim); }
 .atl:hover, .atl:focus-visible { color: var(--fg); }
-.aed { color: var(--accent); margin-right: auto; }
+.aed { color: var(--accent); }
+.asent { color: var(--green); }
+.asent.bad { color: var(--red); }
+.atools > span:last-of-type { margin-right: auto; }
+.msg.text.answer.sent > .atools { opacity: 1; }
 /* An edited card shows the edit; Claude's own words stay in the page, hidden behind it. */
 .msg.text.answer.edited > :not(.aedit):not(.atools) { display: none; }
 .msg.text.answer.edited > .aedit { display: block; }

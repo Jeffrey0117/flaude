@@ -20,8 +20,12 @@
     return text === original ? rest : { ...rest, [id]: text };
   }
 
-  function toolsHtml(edited, canSend) {
-    return `${edited ? '<span class="aed">已編輯</span>' : ''}<button type="button" class="atl" data-act="copy">複製</button>`
+  const escapeText = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  /** @param {boolean} edited @param {boolean} canSend @param {null|{text:string, bad:boolean}} [sent] what came of the last send */
+  function toolsHtml(edited, canSend, sent = null) {
+    const said = sent ? `<span class="asent${sent.bad ? ' bad' : ''}">${escapeText(sent.text)}</span>` : '';
+    return `${said}${edited ? '<span class="aed">已編輯</span>' : ''}<button type="button" class="atl" data-act="copy">複製</button>`
       + '<button type="button" class="atl" data-act="edit">編輯</button>'
       + `${canSend ? '<button type="button" class="atl" data-act="send" title="送去裝好的東西（Alt+S）">送去</button>' : ''}`;
   }
@@ -33,6 +37,8 @@
   function create(thread, { textOf, mdHtml, canSend, onSend }) {
     let edits = {};
     let editing = '';
+    // What came of sending a card's text: the receiver's word, or why it did not go. For this page's life.
+    let sent = {};
 
     const cards = () => Array.from(thread.querySelectorAll(':scope > .msg.text.answer'));
     const cardOf = (id) => cards().find((card) => card.dataset.id === id) || null;
@@ -54,6 +60,7 @@
       const edited = Object.prototype.hasOwnProperty.call(edits, id);
       const shown = edited || editing === id;
       card.classList.toggle('edited', shown);
+      card.classList.toggle('sent', Boolean(sent[id]));
       if (shown && editing !== id) {
         const html = mdHtml(edits[id]);
         const box = own(card, 'aedit');
@@ -63,7 +70,7 @@
         if (box) box.remove();
       }
       const tools = own(card, 'atools');
-      const html = toolsHtml(edited, canSend());
+      const html = toolsHtml(edited, canSend(), sent[id] || null);
       if (tools.dataset.html !== html) { tools.innerHTML = html; tools.dataset.html = html; }
       // Always last, below the words, also after the card's own parts were drawn again.
       if (card.lastElementChild !== tools) card.appendChild(tools);
@@ -121,17 +128,22 @@
       const id = button.closest('.msg.text').dataset.id;
       if (button.dataset.act === 'copy') copy(button, textOfId(id));
       else if (button.dataset.act === 'edit') edit(id);
-      else if (button.dataset.act === 'send') onSend(textOfId(id));
+      else if (button.dataset.act === 'send') onSend(textOfId(id), id);
       return true;
     }
 
     /** The newest answer of the thread, as it is to be used: edited if it was. */
     function latest() {
       const last = cards().pop();
-      return last ? textOfId(last.dataset.id) : '';
+      return last ? { text: textOfId(last.dataset.id), card: last.dataset.id } : { text: '', card: '' };
     }
 
-    return { decorate, onClick, latest, edit, textOf: textOfId, isEditing: () => Boolean(editing) };
+    function noteSent(id, text, bad) {
+      sent = { ...sent, [id]: { text, bad: Boolean(bad) } };
+      decorate();
+    }
+
+    return { decorate, onClick, latest, edit, noteSent, textOf: textOfId, isEditing: () => Boolean(editing) };
   }
 
   return { create, toolsHtml, textFor, withEdit };

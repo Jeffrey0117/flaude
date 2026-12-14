@@ -145,6 +145,7 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | Alt+L | this workspace's layout: tiling / left to right | Super+L (cycle workspace layout) |
 | Alt+Shift+R | name this workspace, typed in place on the bar (Enter keeps, Esc cancels, empty clears) | (none) |
 | Alt+K | what is installed: Enter or 1-9 opens it beside Flaude, N adds a site, X twice removes | Super+Shift+letter (web apps) |
+| Alt+S | 送去: the selection in an answer, or the focused tile's latest answer, to an installed thing that takes text | (none) |
 | Alt+D | columns to a screen on a left-to-right workspace: 1, 2, 3 |  |
 | Alt+1 … Alt+9 | go to workspace n | Super+1…9 |
 | Alt+Shift+1 … Alt+Shift+9 | take the focused tile to workspace n (and follow it) | Super+Shift+1…9 |
@@ -1488,3 +1489,16 @@ what 送去 takes; it is never sent to the server, so the conversation keeps Cla
 as it was, it is no edit. The card's own parts are drawn by public/view.js and may be redrawn; the tools and
 the edit are added after every draw, and an edited card hides its own parts by CSS.
 
+**Send** (public/sendsheet.js, lib/installedsend.js). Alt+S, or 送去 under a card, takes the selection in an
+answer, else the focused tile's latest answer (edited, if it was). The sheet asks which thing (skipped when
+only one takes text), then each of its options in turn (fetched from the thing as the sheet opens), then
+shows exactly what goes where: `送去 Poster · 帳號 shop-main · 什麼時候 現在` above the whole text, which can
+still be changed there. Enter sends; Shift+Enter is a new line; Esc leaves. What came of it is a line on the
+card (`已送去 Poster · <the answer's mapped word>`, or `沒送到 Poster：<why>` in red) and in the footer; the
+mark lights, and the thing's status is asked again at once.
+
+Only a person's key press sends. `/api/installed/options` and `/api/installed/send` answer only the page
+(the Host and Origin check every `/api` route has) and only with `typed: true`, as the `!` line; the door
+has no such route; no tool and nothing in an answer's text calls them. A fixed option must be one of its
+choices. Each send is a line in `<data>/installed-sends.log`: when, which thing, `ok <status>` or `failed`;
+never the text and never the receiver's words, which may quote it.

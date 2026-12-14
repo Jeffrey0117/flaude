@@ -99,6 +99,18 @@
       <span class="cap foot" id="kit-keys"></span>
     </div>
   </div>
+  <div id="sendto" class="veil" hidden>
+    <div class="sheet" role="dialog" aria-label="送去" tabindex="-1">
+      <span class="cap" id="sendto-cap">送去</span>
+      <div id="sendto-rows" role="listbox"></div>
+      <div id="sendto-confirm" hidden>
+        <div id="sendto-where"></div>
+        <textarea id="sendto-text" spellcheck="false" aria-label="要送的字（可以改）"></textarea>
+      </div>
+      <div id="sendto-state" role="status"></div>
+      <span class="cap foot" id="sendto-keys"></span>
+    </div>
+  </div>
   <div id="help" class="veil" hidden>
     <div class="sheet" role="dialog" aria-label="按鍵">
       <span class="cap">按鍵</span>
@@ -157,6 +169,7 @@
   <script src="/webwin.js"></script>
   <script src="/marks.js"></script>
   <script src="/kitsheet.js"></script>
+  <script src="/sendsheet.js"></script>
   <script src="/kit.js"></script>
   <script src="/tiles.js"></script>
   <script src="/sides.js"></script>

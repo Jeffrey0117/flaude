@@ -753,3 +753,12 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
 .diff .df[data-path] { cursor: pointer; }
 .diff .df[data-path]:hover b { text-decoration: underline; text-underline-offset: 3px; }
 
+
+/* Flaude's own new version: a quiet word on the bar, red only when an update did not go through. */
+#newer { color: var(--dim); }
+#newer.bad { color: var(--red); }
+#updated .sheet { width: min(560px, 92vw); padding: 22px 22px 2.6em; }
+#updated-body { max-height: 60vh; overflow: auto; }
+#updated-body ul { margin: 10px 0 16px; padding-left: 1.2em; }
+#updated-body li { margin: 4px 0; }
+#help-about div + div { margin-top: 4px; }

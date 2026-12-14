@@ -29,7 +29,11 @@
     /** The last line of the key sheet: where a problem is reported, the address read from package.json by the server. */
     function setAbout(about) {
       const issues = about && /^https:\/\//.test(about.issues || '') ? about.issues : '';
-      $('help-about').innerHTML = issues ? `遇到問題、想要什麼：<a href="${escapeHtml(issues)}" target="_blank" rel="noopener noreferrer">${escapeHtml(issues)}</a>` : '';
+      const report = issues ? `遇到問題、想要什麼：<a href="${escapeHtml(issues)}" target="_blank" rel="noopener noreferrer">${escapeHtml(issues)}</a>` : '';
+      // Updating itself (lib/updater.js), and how to turn it off.
+      const updating = about && about.updating ? '自動更新開著：有新版時，沒在做事就自己換好重開。不要的話用 FLAUDE_NO_UPDATE=1 啟動；終端機打 flaude update 可以手動更新'
+        : '自動更新關著';
+      $('help-about').innerHTML = [report, updating].filter(Boolean).map((line) => `<div>${line}</div>`).join('');
     }
 
     let fading = 0;

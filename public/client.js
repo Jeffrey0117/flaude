@@ -51,6 +51,8 @@
   const get = (url) => call(url);
 
   const help = self.FlaudeHelp.create(document);
+  // Flaude's own new versions (public/updates.js): the bar's mark, and what is typed told to the server so it never restarts under his hands.
+  let updates = null;
   // Movement is on unless switched off in the workspace (Alt+Shift+Y, or M in the type panel).
   let motionOn = true;
   const switchMotion = () => post('/api/motion', { on: !motionOn }).then(() => help.setNotice(`動態：${motionOn ? '開' : '關'}`, true), (err) => help.setNotice(err.message));
@@ -102,6 +104,7 @@
     onResult: (source, text, bad) => { const tile = tiles.byId(source.tile); if (tile && source.card) tile.noteSent(source.card, text, bad); help.setNotice(text, !bad); },
     // The block being chosen for 送去, outlined in its thread.
     onBlock: (source, i) => { const tile = tiles.byId(source.tile); if (tile) tile.outline(source.card, i); } });
+  updates = self.FlaudeUpdates.create(document, { post, notice: help.setNotice, drafts: () => tiles.drafts(), onClose: () => tiles.refocus() });
   // Alt+V or /memory: what the focused tile's Claude carries; Enter opens a file in a file tile.
   const carries = self.FlaudeCarries.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(),
     openFile: (file) => openFile(file) });
@@ -236,6 +239,7 @@
   }
 
   const handlers = {
+    update: (data) => updates.set({ on: true, ...data }),
     snapshot(data) {
       showInbox(data.inbox);
       showLimits(data.limits);
@@ -247,7 +251,8 @@
       Object.keys(data.items).forEach((conv) => tiles.setItems(conv, data.items[conv]));
       sides.setAll(data.others || {});
       about = data.about || about;
-      help.setAbout(about);
+      updates.set(data.update);
+      help.setAbout({ ...about, updating: Boolean(data.update && data.update.on) });
       applyWorkspace(data);
       // The server has to be told the page is here and looking before it can count an answer as read.
       tiles.tell();
@@ -294,13 +299,13 @@
 
   function connect() {
     // The server is told which page this tab runs, so `flaude status` can say how many are behind.
-    const source = new EventSource(`/events?stamp=${encodeURIComponent(loaded)}`);
+    const source = new EventSource(`/events?stamp=${encodeURIComponent(loaded)}&page=${updates.pageId}`);
     Object.keys(handlers).forEach((type) => {
       source.addEventListener(type, (event) => handlers[type](JSON.parse(event.data)));
     });
     source.onopen = () => help.setNotice('');
     // The page tries again by itself; meanwhile it says so, with the line that starts Flaude, until it is back.
-    source.onerror = () => help.setNotice(`連不到 Flaude，它沒在跑了。在終端機再跑一次 ${about.start}，這一頁會自己接回來`, 'stay');
+    source.onerror = () => (updates.restarting() ? undefined : help.setNotice(`連不到 Flaude，它沒在跑了。在終端機再跑一次 ${about.start}，這一頁會自己接回來`, 'stay'));
   }
 
   /** Alt+Shift+Enter: choose a project, and a tile opens to work in its folder. */
@@ -361,7 +366,7 @@
       onPick: (cwd, row) => post('/api/handoff', row.kind === 'back' ? { id: summary.id, back: true } : { id: summary.id, cwd }).then(done, failed) });
   }
 
-  const sheetUp = () => list.isOpen() || help.isOpen() || type.isOpen() || fileSheet.isOpen() || pick.isOpen() || newProject.isOpen() || menu.isOpen() || day.isOpen() || time.isOpen();
+  const sheetUp = () => updates.isOpen() || list.isOpen() || help.isOpen() || type.isOpen() || fileSheet.isOpen() || pick.isOpen() || newProject.isOpen() || menu.isOpen() || day.isOpen() || time.isOpen();
 
   /** What an Alt key asks for. The list closes first when the key is about the tiles. */
   /** Alt+I: the other models are asked what they think: of what stands in the line, or of Claude's last answer. Claude is not asked. */
@@ -413,7 +418,7 @@
   function perform(action) {
     if (pick.isOpen() || newProject.isOpen() || menu.isOpen() || fileSheet.isOpen()) return;
     if (action.name === 'files') { if (!list.isOpen() && !day.isOpen() && !time.isOpen()) { help.close(); type.close(); fileSheet.open(); } return; }
-    if (action.name === 'update') { catchUp(true); return; }
+    if (action.name === 'update') { if (isBehind(loaded, current)) catchUp(true); else updates.press(); return; }
     if (action.name === 'time') { if (!list.isOpen() && !day.isOpen()) { help.close(); type.close(); time.toggle(); } return; }
     if (time.isOpen()) return;
     if (action.name === 'day') { if (!list.isOpen()) { help.close(); type.close(); day.toggle(); } return; }
@@ -463,7 +468,7 @@
     const action = actionOf(event);
     // Asking for the new page works from anywhere, a sheet included: a page that is behind is the first thing to mend.
     if (action && action.name === 'update' && isBehind(loaded, current)) { event.preventDefault(); catchUp(true); return; }
-    if (list.onKey(event) || fileSheet.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event)) { event.preventDefault(); return; }
+    if (list.onKey(event) || fileSheet.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event) || updates.onKey(event)) { event.preventDefault(); return; }
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }
     if (sheetUp()) return;

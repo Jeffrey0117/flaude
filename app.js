@@ -53,6 +53,7 @@ const { ico } = require('./lib/ico');
 const { appFiles } = require('./lib/appmanifest');
 const { markSeen } = require('./lib/startup');
 const { aboutOf } = require('./lib/about');
+const { createUpdateRoutes, PAGE_ID } = require('./lib/updateroutes');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkSizes, checkCarry, isConvId } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
@@ -105,6 +106,7 @@ const ABOUT = aboutOf();
  * @param {{walled:boolean, roots:string[]}} [opts.fileWall] where a test copy may read and write files (lib/fileroutes.js)
  * @param {{walled:boolean, roots:string[], parent?:string}} [opts.newProjects] where 開新的 may make a project folder, and a parent instead of the derived one
  * @param {number} [opts.fleetMs] how often the sessions running outside Flaude are looked at
+ * @param {object} [opts.update] updating itself (lib/updater.js): {root, url, supervised, restart, times}; none, never
  * @returns {{handler:(req, res)=>void, close:()=>void, ready:Promise<void>}}
  */
 function create(opts) {
@@ -260,7 +262,7 @@ function create(opts) {
 
   // The page is what its files held when this server started (lib/page.js); a tab with another stamp loads itself again.
   const page = loadPage(publicDir, PAGE_FILES);
-  const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp, about: ABOUT });
+  const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp, about: ABOUT, update: updates.view() });
 
   // What is installed on this desk (lib/installed.js): its status is asked only while a page is open.
   const installed = createInstalledRoutes({ dataDir: opts.dataDir, emit, pagesOpen: () => clients.length > 0 });
@@ -297,6 +299,8 @@ function create(opts) {
   let restingUntil = 0;
   const resting = () => Date.now() < restingUntil;
   const busy = () => ({ ...countBusy(workspace.summaries()), resting: resting(), pages: countPages(stamps.map((one) => one.stamp), page.stamp) });
+  // Flaude updating itself (lib/updater.js): only when server.js says this copy may, and only when nobody would notice.
+  const updates = createUpdateRoutes({ update: opts.update || null, dataDir: opts.dataDir, emit, busy });
   function rest(res, body) {
     if (body.off === true) { restingUntil = 0; return sendJson(res, 200, { ok: true }); }
     const now = busy();
@@ -313,7 +317,7 @@ function create(opts) {
   }, opts.fleetMs || FLEET_MS);
   fleet.unref();
 
-  function openEvents(req, res, said) {
+  function openEvents(req, res, said, pageId) {
     stamps = stamps.concat({ res, stamp: STAMP.test(said || '') ? said : '' });
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     res.write(`event: snapshot\ndata: ${JSON.stringify(snapshot())}\n\n`);
@@ -323,6 +327,7 @@ function create(opts) {
     req.on('close', () => {
       clients = clients.filter((other) => other !== res);
       stamps = stamps.filter((one) => one.res !== res);
+      if (PAGE_ID.test(pageId || '')) updates.pageGone(pageId);
       // With no page left, nobody is looking: answers that come in from now on are unread.
       workspace.setWatched(clients.length > 0);
     });
@@ -526,6 +531,8 @@ function create(opts) {
     if (!String(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 415, { error: '只收 JSON' });
     const body = await readJson(req, BIG[pathname]);
     if (pathname === '/api/rest') return rest(res, body);
+    const updated = await updates.post(pathname, body);
+    if (updated) return sendJson(res, updated.status, updated.json);
     if (pathname === '/tool/html') return toolCall(res, body);
     if (pathname === '/tool/look') return lookCall(res, body);
     if (pathname === '/api/html/report') return htmlReport(res, body);
@@ -667,7 +674,7 @@ function create(opts) {
     if (req.method === 'POST' && BEGINS_WORK.test(url.pathname)) noted(res, url.pathname);
     if (req.method === 'POST' && resting() && BEGINS_WORK.test(url.pathname)) { sendJson(res, 503, { error: 'Flaude 正在重新啟動，這句話還沒送出，等它回來再送一次', restarting: true }); return; }
     if (door.handle(req, res, url)) return;
-    if (req.method === 'GET' && url.pathname === '/events') { openEvents(req, res, url.searchParams.get('stamp')); return; }
+    if (req.method === 'GET' && url.pathname === '/events') { openEvents(req, res, url.searchParams.get('stamp'), url.searchParams.get('page')); return; }
     if (req.method === 'GET' && files.get(req, res, url, (status, json) => sendJson(res, status, json))) return;
     if (req.method === 'GET') { get(res, url).catch(fail); return; }
     if (req.method === 'POST') { post(req, res, url.pathname).catch(fail); return; }
@@ -685,6 +692,7 @@ function create(opts) {
     installed.close();
     files.close();
     door.close();
+    updates.close();
     clients.forEach((res) => res.end());
     clients = [];
   }

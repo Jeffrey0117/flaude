@@ -25,6 +25,12 @@
       "cli": "node bin/flaude.js stop"
     },
     {
+      "id": "update",
+      "what": "Bring a clean install of Flaude up to the public main now: asked of the running server (it waits for work to end; --now does not), or done in place when none runs. A development copy is never changed.",
+      "how": "cli",
+      "cli": "node bin/flaude.js update"
+    },
+    {
       "id": "open",
       "what": "Open Flaude in its own app window: the app installed from Chrome's or Edge's address bar if there is one, else Chrome or Edge with --app. Flaude is started in the background first if it is not running.",
       "how": "cli",

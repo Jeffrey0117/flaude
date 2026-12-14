@@ -19,7 +19,7 @@
   <img id="wall-pic" alt="" hidden>
   <header id="bar">
     <div class="bg" id="bar-left"><nav id="spaces" aria-label="工作區"></nav></div>
-    <div class="bg" id="bar-center"><time id="clock"></time><button type="button" id="day-lamp" class="bi" data-tip="day">今天</button><button type="button" id="behind" class="bi can" title="這一頁還是舊版。按一下或 Alt+R 換成新版，打到一半的字會留著" hidden>新版 · 按一下更新</button></div>
+    <div class="bg" id="bar-center"><time id="clock"></time><button type="button" id="day-lamp" class="bi" data-tip="day">今天</button><button type="button" id="behind" class="bi can" title="這一頁還是舊版。按一下或 Alt+R 換成新版，打到一半的字會留著" hidden>新版 · 按一下更新</button><button type="button" id="newer" class="bi can" hidden></button></div>
     <div class="bg" id="bar-right"><span id="marks" aria-label="裝好的"></span><span id="limits" class="bi" hidden></span><button type="button" id="inbox-lamp" class="bi" title="清單（Alt+U）" hidden></button><span id="models"></span><span id="theme"></span></div>
     <div id="bar-off" hidden></div>
   </header>
@@ -137,6 +137,13 @@
       <span class="cap foot" id="carries-keys"></span>
     </div>
   </div>
+  <div id="updated" class="veil" hidden>
+    <div class="sheet" role="dialog" aria-label="這一版改了什麼" tabindex="-1">
+      <span class="cap">這一版改了什麼</span>
+      <div id="updated-body"></div>
+      <span class="cap foot"><span><b>Esc</b> 關掉</span></span>
+    </div>
+  </div>
   <div id="help" class="veil" hidden>
     <div class="sheet" role="dialog" aria-label="按鍵">
       <span class="cap">按鍵</span>
@@ -219,6 +226,7 @@
   <script src="/time.js"></script>
   <script src="/notice.js"></script>
   <script src="/tip.js"></script>
+  <script src="/updates.js"></script>
   <script src="/help.js"></script>
   <script src="/type.js"></script>
   <script src="/look.js"></script>

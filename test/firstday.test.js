@@ -78,6 +78,8 @@ async function startEmpty() {
   Object.keys(env).filter((name) => /^(FLAUDE_|KE_|CLAUDE_)/.test(name) && name !== 'FLAUDE_PORT').forEach((name) => { delete env[name]; });
   // A first run opens the browser (lib/startup.js): never from a test, on the screen of whoever runs it.
   env.FLAUDE_NO_BROWSER = '1';
+  // Its data folder is the stand-in home's ~/.flaude, the main copy's place: it must not ask GitHub for a new version.
+  env.FLAUDE_NO_UPDATE = '1';
   delete env.Path;
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env, cwd: home, stdio: ['ignore', 'pipe', 'pipe'] });
   let said = '';

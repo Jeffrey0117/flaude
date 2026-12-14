@@ -1934,3 +1934,43 @@ the letters as the header. The focused tile's label is in its colour as text; an
 transparent against the label hidden), largest channel difference before → after: tokyo-night 210 → 0,
 catppuccin-latte 190 → 0, the busy wallpaper on rose-pine 217 → 0. Screenshots: footer-dark, footer-light,
 footer-wall (each with -crop), footer-before-*.
+
+## Flaude updates itself (2026-12-15)
+
+**What this means, plainly: a copy of Flaude installed from the public repository runs whatever is on its `main`
+branch a short while after it is pushed.** Whoever can push to main can change what runs on every such machine,
+the next time that machine looks (on start, and every three hours) and nothing is at work there. Turn it off with
+`FLAUDE_NO_UPDATE=1`.
+
+How people have it, measured on this machine (npm 10.9.2, node 22), with a local git remote standing in for GitHub:
+- `npx github:Jeffrey0117/flaude`: npm keeps it in its cache, `<npm cache>/_npx/<hash>/node_modules/flaude`
+  (on Windows `%LOCALAPPDATA%\npm-cache\_npx\…`), with no `.git`; the commit it came from is in the hidden lockfile
+  beside it (`node_modules/.package-lock.json`, `resolved: …#<sha>`). A second `npx` run asks the remote again and
+  installs the newer main when there is one: the cache is not reused for a moved branch. So npx users get a new
+  version every time they start it, and only a server left running for days falls behind.
+- A global install (`npm i -g github:…`): the package in the global `node_modules`, with no lockfile and so no
+  commit recorded. The first update writes `.flaude-version` beside it.
+- A git clone: a checkout, updated with `git fetch` and a fast-forward merge only.
+
+The rules (lib/update.js, lib/updater.js, lib/supervise.js):
+- Only a clean copy of main ever changes itself: a checkout on `main` with no uncommitted changes and no commits of
+  its own, from this repository's address; or a package npm put in a `node_modules` folder. Anything else is a
+  development copy: it may show the mark, it never changes. A test or development data folder never asks at all.
+- One small request to look: `git ls-remote <repo> refs/heads/main`. Nothing about the person or the machine goes
+  with it beyond what any git fetch sends. Failures are silent.
+- It waits for a moment nobody would notice: no conversation at work (the same count `flaude status` uses) and
+  nothing typed and unsent in any open page (each page says so when it changes). The mark (`有新版`, Alt+R) does it
+  now; pressed while something is at work it says what, and a second press does it anyway.
+- Safe swap: the new version is fetched into a side folder and checked there (the app loads, every page script
+  parses, every file package.json lists is there) before anything changes; the previous version is kept. The server
+  then ends with exit code 75, and `flaude` (which now runs the server as its child) starts it again. A new server
+  that has not said it is up within 30 seconds is stopped, the previous version put back and started, and the bar
+  says `更新沒成功`. That version is not tried again by itself.
+- The data folder is never touched, beyond `update.json` saying what happened, so the next server can say once
+  `已更新到 <date> 的版本`, with what changed (the commit subjects since the old one) in a sheet behind the mark.
+- `node server.js` alone has nobody to start it again, so it only shows the mark; `npm start` now runs
+  `bin/flaude.js`. `flaude update` does it from the command line (waits for work, `--now` does not).
+
+Tested on Windows only: the steps with real git against local bare repositories, and the whole of it (a real
+`bin/flaude.js` swapping itself and being started again, and a broken new version put back) in
+test/selfupdate.test.js. Written for mac and Linux (no Windows-only calls), not run there.

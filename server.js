@@ -9,6 +9,8 @@ const { projectsDir } = require('./lib/sessions');
 const { copyOf } = require('./lib/copy');
 const { startLines, shouldOpen, pageSeen } = require('./lib/startup');
 const { browserCommand } = require('./lib/here');
+const { sourceOf } = require('./lib/update');
+const { RESTART_CODE } = require('./lib/updater');
 
 /** FLAUDE_X, or the older KE_X name. */
 function setting(name) {
@@ -31,7 +33,13 @@ const pidFile = path.join(dataDir, 'flaude.pid');
 const firstRun = !pageSeen(dataDir);
 // Not on ~/.flaude: a test or development copy, walled off from the sessions outside Flaude (lib/copy.js).
 const copy = copyOf({ dataDir, env: process.env });
+// Updating itself: the main copy only (a test or development copy never asks GitHub anything), unless a source is
+// named for it (tests); never with FLAUDE_NO_UPDATE=1. Whether this copy may change itself is decided in lib/update.js.
+const updateFrom = sourceOf({ FLAUDE_UPDATE_REMOTE: setting('UPDATE_REMOTE') }, require('./package.json'));
+const updating = setting('NO_UPDATE') !== '1' && (copy.main || Boolean(setting('UPDATE_REMOTE'))) && updateFrom;
 const app = create({
+  update: updating ? { root: __dirname, url: updateFrom, supervised: typeof process.send === 'function', restart: restartForUpdate,
+    times: { firstMs: readNumber('UPDATE_FIRST_MS', undefined), tickMs: readNumber('UPDATE_TICK_MS', undefined), everyMs: readNumber('UPDATE_EVERY_MS', undefined) } } : null,
   dataDir,
   // Where a claude process's Html tool calls back to (lib/htmlmcp.js).
   port,
@@ -59,6 +67,8 @@ server.listen(port, '127.0.0.1', () => {
   fs.writeFileSync(pidFile, JSON.stringify({ pid: process.pid, port }));
   process.stdout.write(`${startLines({ port, pid: process.pid })}\n`);
   if (shouldOpen({ argv: process.argv, env: process.env, seen: !firstRun })) openBrowser(`http://127.0.0.1:${port}`);
+  // Under `flaude` (lib/supervise.js): it is told this one is up, which is how a new version proves itself.
+  app.ready.then(() => { if (process.send) process.send({ up: true }); });
 });
 
 /** The first run only: the page opens in his browser; with no way to open one, the address above is enough. */
@@ -75,5 +85,14 @@ function stop() {
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();
 }
+/** The new version is in place: this server ends so the supervisor starts it. */
+function restartForUpdate() {
+  app.close();
+  server.close();
+  // The pages have heard it is restarting; the answer of the route that asked goes out first.
+  setTimeout(() => process.exit(RESTART_CODE), 300);
+}
+// The supervisor is gone (its window was closed): so is Flaude.
+if (process.send) process.on('disconnect', stop);
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);

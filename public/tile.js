@@ -184,7 +184,10 @@
     /** Folds what is finished; a thread at its end stays at its end when it gets shorter. */
     function drawFolds(force) {
       const stick = nearBottom();
-      folds.apply(order.map((key) => items[key]), Boolean(summary) && summary.mode !== 'idle', force);
+      const all = order.map((key) => items[key]);
+      folds.apply(all, Boolean(summary) && summary.mode !== 'idle', force);
+      // What the turn says last is its answer, drawn as a card (public/answer.js).
+      root.FlaudeAnswer.mark(q('.thread'), root.FlaudeAnswer.answersOf(all));
       if (stick) toBottom();
     }
 
@@ -238,6 +241,7 @@
       if (!items[item.id]) order = order.concat(item.id);
       items = { ...items, [item.id]: item };
       drawItem(item.id);
+      drawFolds();
       drawOffer();
       drawPulse();
       if (item.kind === 'ask' || item.kind === 'user') drawPlaceholder();

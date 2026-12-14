@@ -114,6 +114,8 @@
       const near = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
       const was = el.scrollTop;
       peekList.drawAll(mine, 0);
+      // An exchange shown only in part has no last words to call its answer (lib/workspace.js, peek).
+      root.FlaudeAnswer.mark(el, peeked.cut ? [] : root.FlaudeAnswer.answersOf(mine));
       // What was just said stands at the top; an answer being written is followed down while its end is in view.
       // One read to its end before opens at its end.
       const through = row && mine.length > 0 && readThrough[row.id] === signOf(mine);
@@ -183,7 +185,7 @@
       if (peeked.id !== row.id) { peeked = { id: row.id, items: [], fresh: true }; drawPeek(); }
       try {
         const got = await get(`/api/peek?id=${encodeURIComponent(row.id)}`);
-        if (chosenId === row.id) { peeked = { id: row.id, items: got.items, fresh: peeked.fresh }; drawPeek(); }
+        if (chosenId === row.id) { peeked = { id: row.id, items: got.items, cut: got.cut === true, fresh: peeked.fresh }; drawPeek(); }
       } catch (err) { onNotice(err.message); }
     }
 

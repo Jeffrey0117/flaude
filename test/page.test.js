@@ -202,6 +202,20 @@ test('page: a long question turns inside its card, and a tile never scrolls side
   assert.match(/^#peek \{([^}]*)\}/m.exec(style)[1], /overflow-x: hidden/);
 });
 
+test('page: a tile lets a little of the wallpaper through, blurred, and holds nothing fixed inside it', () => {
+  const style = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'style.css'), 'utf8');
+  const rule = (selector) => (new RegExp(`^${selector.replace(/[.:]/g, '\\$&')} \\{([^}]*)\\}`, 'm').exec(style) || [])[1] || '';
+  assert.match(style, /--pane: \d+%;/);
+  const glass = rule('.frame::before');
+  assert.match(glass, /background: color-mix\(in srgb, var\(--bg\) var\(--pane\), transparent\)/);
+  // Blurred, so the wallpaper gives its colour and not its shapes behind the words.
+  assert.match(glass, /backdrop-filter: blur\(var\(--pane-blur\)\)/);
+  assert.match(glass, /z-index: -1/);
+  // The frame itself has no fill and no filter: a filter there would hold an enlarged page (.hbig, fixed) inside the tile.
+  const frame = rule('.frame');
+  assert.ok(!/background|filter/.test(frame), frame);
+});
+
 test('page: the quote over the line is one plain line: Markdown marks are taken off', () => {
   assert.equal(plain('- PM2 的清單裡沒有它，所以 `pm2 delete` 清不掉。\n  - 清單上看起來一切正常'), 'PM2 的清單裡沒有它，所以 pm2 delete 清不掉。');
   assert.match(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'tile.js'), 'utf8'), /plain\(quote\.text\)/);

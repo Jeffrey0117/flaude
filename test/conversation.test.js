@@ -376,3 +376,17 @@ test('a tool\'s result says how long the tool took, from when its line was writt
   assert.equal(typeof took, 'number');
   assert.ok(took >= 0 && took < 5000, String(took));
 });
+
+test('queue: a sentence that waited notes where its own turn begins, when the turn before went on after it was said', () => {
+  const t = setup();
+  t.conv.submit({ text: '一' });
+  const proc = t.claude.procs[0];
+  t.conv.submit({ text: '二' });
+  t.claude.reply(proc, 'a', 100);
+  const items = t.items();
+  const second = items.find((it) => it.kind === 'user' && it.text === '二');
+  const answer = items.find((it) => it.kind === 'text' && it.text === 'a');
+  assert.equal(second.queued, false);
+  assert.equal(second.heardAfter, answer.id, 'the first turn answered after the second sentence was said');
+  assert.equal(items.find((it) => it.text === '一').heardAfter, undefined, 'nothing came between: nothing is noted');
+});

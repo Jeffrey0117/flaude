@@ -69,11 +69,19 @@ test('the key asks the browser once, turns notices on, and is kept', async () =>
   await p.notify.toggle();
   assert.strictEqual(p.asked.length, 1);
   assert.strictEqual(p.kept['flaude.notify'], 'on');
-  assert.match(p.notes.pop(), /桌面通知：開/);
-  finish(p.notify);
+  // Said once, as it is turned on: the system must allow the browser's notices too.
+  assert.match(p.notes.pop(), /桌面通知：開.*設定 → 系統 → 通知/);
+  // A test notice at once, window in front or not, so he sees whether one arrives.
   assert.strictEqual(p.shown.length, 1);
-  assert.strictEqual(p.shown[0].title, 'webshop 做完了');
-  assert.strictEqual(p.shown[0].options.tag, 'flaude-c-1');
+  assert.strictEqual(p.shown[0].title, '通知開了');
+  // Clicking the test notice brings the window up and opens no tile.
+  p.shown[0].onclick();
+  assert.strictEqual(p.win.focused, 1);
+  assert.deepStrictEqual(p.opened, []);
+  finish(p.notify);
+  assert.strictEqual(p.shown.length, 2);
+  assert.strictEqual(p.shown[1].title, 'webshop 做完了');
+  assert.strictEqual(p.shown[1].options.tag, 'flaude-c-1');
 });
 
 test('a click on a notice brings the window and that tile up', async () => {
@@ -115,5 +123,6 @@ test('Alt+Shift+N is the key, and the help sheet names it', () => {
   const { actionOf, KEY_GROUPS } = require('../public/keys.js');
   const key = (code, extra = {}) => ({ code, altKey: true, ctrlKey: false, metaKey: false, shiftKey: false, ...extra });
   assert.deepStrictEqual(actionOf(key('KeyN', { shiftKey: true })), { name: 'notify' });
-  assert.ok(KEY_GROUPS.some((group) => group.rows.some((row) => row.keys === 'Alt+Shift+N')));
+  const row = KEY_GROUPS.flatMap((group) => group.rows).find((one) => one.keys === 'Alt+Shift+N');
+  assert.match(row.does, /設定 → 系統 → 通知/);
 });

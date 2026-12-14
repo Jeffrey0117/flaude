@@ -48,7 +48,7 @@
       try {
         // One notice a tile: a newer one takes its place, and a second Flaude page showing the same news adds nothing.
         const shown = new Notif(notice.title, { body: notice.body, tag: `flaude-${notice.id}`, icon: ICON });
-        shown.onclick = () => { win.focus(); shown.close(); onOpen(notice.id); };
+        shown.onclick = () => { win.focus(); shown.close(); if (notice.kind) onOpen(notice.id); };
       } catch { /* the tile shows it anyway */ }
     }
 
@@ -70,7 +70,10 @@
       if (answer !== 'granted') { setNotice('瀏覽器沒有允許通知：網址列左邊的網站設定裡可以打開，再按一次 Alt+Shift+N'); return; }
       on = true;
       storage.set(KEY, 'on');
-      setNotice('桌面通知：開。Flaude 不在前面時，格子做完或在等你回答會跳通知', true);
+      // The page cannot see whether the system lets the browser's notices through (Windows can turn them off):
+      // it says so once, and sends one now, so whether it arrives is plain at once.
+      setNotice('桌面通知：開，剛送了一則試試。沒跳出來：Windows 設定 → 系統 → 通知 要允許這個瀏覽器', true);
+      show({ id: 'test', title: '通知開了', body: 'Flaude 不在前面時，格子做完或在等你回答會跳通知' });
     }
 
     return { onConv, toggle, isOn: () => on };

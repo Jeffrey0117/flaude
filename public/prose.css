@@ -1,7 +1,8 @@
 /*
- * Flaude — what a conversation reads like. A terminal's letters, an article's order: the first
- * paragraph is the conclusion and larger, bold is the accent colour, a closing question has its own.
- * Marks (> ●) hang in a gutter on the left, so the words themselves line up down the page.
+ * Flaude — what a conversation reads like. A terminal's letters, a chat's shape: what the person said is a
+ * block at the right, what a turn says last is the answer and stands in a card, what it said on the way is
+ * small beside the tool lines. Bold is the accent colour, a closing question has its own. Marks (▸ ✗ !)
+ * hang in a gutter on the left, so the words themselves line up down the page.
  */
 /*
  * The measure: how far running words go before they turn. 124 columns of the face (about 72 Chinese
@@ -11,28 +12,36 @@
  */
 .tile, .side, #peek { --measure: 124ch; }
 .thread { padding-left: 1.7em; }
-.thread .blk, .thread .msg.user, .thread .msg.error, .thread .msg.askrow { max-width: var(--measure); }
+.thread .blk, .thread .msg.error, .thread .msg.askrow { max-width: var(--measure); }
 .thread .b-table, .thread .b-math { max-width: none; }
 /* Code is as wide as the measure, and wider only when its own lines are. */
 .thread .b-code { width: fit-content; min-width: min(100%, var(--measure)); max-width: 100%; }
 .msg { position: relative; margin: 0 0 .2em; transition: opacity .8s; }
 .msg.old { opacity: .78; }
 
-/* What the person said: the prompt mark, then their words. */
-.msg.user { margin: 2.2em 0 .9em; font-weight: 600; line-height: 1.7; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
-.msg.user::before { content: ">"; position: absolute; left: -1.7em; color: var(--tc, var(--accent)); }
+/* What the person said: a block of its own at the right, in a little of the tile's colour. */
+.msg.user { width: fit-content; max-width: min(78%, 60ch); margin: 2.2em 0 .9em auto; padding: .45em .95em; border-radius: 14px 14px 3px 14px; background: color-mix(in srgb, var(--tc, var(--accent)) 13%, var(--bg)); font-weight: 500; line-height: 1.7; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
 .thread > .msg.user:first-child, #peek > .msg.user:first-child { margin-top: .6em; }
 .msg.user .quoted { display: block; margin-bottom: .35em; padding-left: 10px; border-left: 1px solid var(--faint); font-weight: 400; font-size: calc(13px * var(--z)); color: var(--dim); max-height: 4.9em; overflow: hidden; }
 .msg.user.queued, .msg.user.unsent { color: var(--dim); }
-.msg.user.queued::before, .msg.user.unsent::before { color: var(--faint); }
 .msg.user.queued::after { content: "排隊中"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--faint); }
 .msg.user.unsent::after { content: "沒送出"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--red); }
 .msg.user.cut::after { content: "這一輪被重新啟動打斷了"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--yellow); }
 .msg.user .shots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: .6em; }
 .msg.user .shots img { display: block; max-width: 180px; max-height: 120px; border: 1px solid var(--line); }
 
-/* Where Claude starts to answer. */
-.msg.text.first::before { content: "●"; position: absolute; left: -1.7em; top: .12em; color: var(--tc, var(--accent)); font-size: .8em; line-height: 2.6; }
+/*
+ * What a turn says last is its answer (public/answer.js): a card, its first paragraph the conclusion in bold.
+ * Its words begin on the same edge as every other line of the thread; the card reaches a little into the gutter.
+ */
+.msg.text.answer { width: fit-content; max-width: calc(100% + 1.15em); margin: .9em 0 1.1em calc(-1.15em - 1px); padding: .8em 1.15em .1em; border: 1px solid var(--line); border-radius: 3px 14px 14px 14px; background: color-mix(in srgb, var(--soft) 55%, transparent); }
+.msg.text.answer > .blk:first-child > p { font-weight: 600; }
+/* On the card's own ground a code word and a block of code need another one to be seen. */
+.msg.text.answer .blk code { background: color-mix(in srgb, var(--fg) 9%, transparent); }
+.msg.text.answer pre, .msg.text.answer pre code { background: var(--bg); }
+/* What it said on the way there: small, beside the tool lines it belongs to. */
+.tile .thread > .msg.text:not(.answer), #peek > .msg.text:not(.answer) { margin: .25em 0; color: var(--mid); font-size: calc(13px * var(--z)); }
+.tile .thread > .msg.text:not(.answer) > .blk, #peek > .msg.text:not(.answer) > .blk { margin-bottom: .3em; }
 
 .msg.error { margin: .8em 0; color: var(--red); font-size: calc(13px * var(--z)); white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg.error::before { content: "✗"; position: absolute; left: -1.7em; }
@@ -69,7 +78,6 @@
 /* One block of a reply. */
 .blk { position: relative; margin: 0 0 .9em; overflow-wrap: anywhere; }
 .blk p, .blk h3, .blk blockquote { margin: 0; }
-.blk p.lead { font-size: calc(1.22rem * var(--z)); line-height: 1.62; margin-bottom: .15em; }
 .blk h3 { font-size: calc(1rem * var(--z)); font-weight: 700; margin-top: 1.7em; }
 .blk h3::before { content: "# "; color: var(--faint); font-weight: 400; }
 .blk blockquote { padding-left: 12px; border-left: 1px solid var(--faint); color: var(--mid); }
@@ -114,12 +122,10 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 #ask-about:hover { background: var(--fg); }
 
 .side .thread { padding-left: 0; }
-.side .blk p.lead { font-size: inherit; line-height: inherit; }
 .side .blk { margin-bottom: .8em; }
-.side .msg.text.first::before, .side .msg.error::before { content: none; }
+.side .msg.error::before { content: none; }
 .side pre { font-size: calc(12px * var(--z)); padding: 9px 11px; }
 .side table { font-size: calc(12.5px * var(--z)); }
-.tile.small .blk p.lead { font-size: calc(1.1rem * var(--z)); }
 
 /* A change to a file: what goes out in red, what comes in in green, as a terminal prints a diff. */
 .tool .ecount { flex: none; font-variant-numeric: tabular-nums; }

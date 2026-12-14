@@ -9,6 +9,9 @@
   --t-slow: .6s;
   --ease-out: cubic-bezier(.2, .8, .2, 1);
   --ease-spring: cubic-bezier(.3, 1.4, .5, 1);
+  /* How much of a tile is its own colour; the rest is the wallpaper behind it, blurred this much. */
+  --pane: 60%;
+  --pane-blur: 9px;
 }
 /* A tile's own colour: its hue is set on the tile itself, so the colour has to be worked out there too. */
 .tile { --tc: hsl(var(--h, 210) var(--ts) var(--tl)); }
@@ -47,7 +50,13 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 
 /* A frame with its title set into the top edge. */
 .tile { position: absolute; }
-.frame { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); }
+.frame { position: absolute; inset: 0; display: flex; flex-direction: column; border: 1px solid var(--line); }
+/*
+ * The pane is glass: a little of the wallpaper comes through, blurred so that it gives its colour and not
+ * its shapes behind the words. It is a layer of its own under the frame's contents: a filter on the frame
+ * itself would hold an enlarged page (.hbig, fixed) inside the tile.
+ */
+.frame::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg) var(--pane), transparent); backdrop-filter: blur(var(--pane-blur)); }
 /* The thread ends under the title, not behind it. */
 .tile .frame { padding-top: .75em; }
 /* Every tile's frame has a little of its own colour; the focused one has all of it. */
@@ -277,7 +286,8 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #foot { flex: none; display: flex; align-items: center; gap: 18px; height: 24px; padding: 0 16px 4px; font-size: calc(12px * var(--z)); color: var(--dim); white-space: nowrap; overflow: hidden; }
 #hints { display: flex; gap: 18px; overflow: hidden; }
 .hint b, #list-keys b { color: var(--mid); font-weight: 500; }
-#note { margin-left: auto; color: var(--red); overflow: hidden; text-overflow: ellipsis; }
+/* A note is news and the hints are always there: the note keeps its width (up to three quarters), the hints give way. */
+#note { flex: none; max-width: 75%; margin-left: auto; color: var(--red); overflow: hidden; text-overflow: ellipsis; }
 #note.quiet { color: var(--green); }
 /* The other models: dim while they have nothing to say, the working colour while they answer, green when an answer stands. */
 #models { display: flex; color: var(--dim); }
@@ -353,8 +363,6 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #peek-head .in { color: var(--green); }
 #list-keys .dim { color: var(--faint); }
 /* What was asked stands as a bubble in the list, as in a chat; the answer under it is set as in a tile. */
-#peek > .msg.user { width: fit-content; max-width: 86%; margin-left: -.9em; padding: .45em .9em; border-radius: 12px 12px 12px 3px; background: var(--soft); font-weight: 500; }
-#peek > .msg.user::before { content: none; }
 /* A very long question is cut short here: the tile has all of it. */
 #peek > .msg.user { max-height: 10.4em; overflow: hidden; }
 /* Where the last thing said from the list stands: on its way (a light runs along the rule), at work, or likely lost. */
@@ -425,7 +433,7 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #type-foot { padding: 12px 16px 0; color: var(--fg); }
 #type-preview { padding: 22px 26px 26px; min-width: 0; }
 #type-preview p { margin: 0 0 .8em; }
-#type-preview .lead { font-size: calc(1.22rem * var(--z)); line-height: 1.62; }
+#type-preview .lead { font-weight: 600; }
 #type-preview strong { color: var(--accent); font-weight: 600; }
 #type-preview code { background: var(--soft); padding: .08em .4em; }
 #type-preview pre { margin-top: 1em; }

@@ -367,8 +367,13 @@ The person's format is documented in `docs/themes.md`; this is how it is built.
   `<data>/backgrounds/<theme>/`, where a pasted or dropped one is written (type, first bytes and size
   checked in `lib/lookroutes.js`; 10 MB; 40 a theme). Which wallpaper a theme shows is remembered in the
   browser, like the theme and the typeface.
-- **Tiles are opaque.** A 96% tile was tried: the wallpaper's shapes ghost behind the text. The wallpaper
-  is seen in the gaps (12 px) and on an empty workspace, which is a desktop: the time, the day, one line.
+- **Tiles are glass (2026-12-14).** A tile is 60% its own colour and the wallpaper behind it is blurred
+  9 px (`--pane`, `--pane-blur` in `public/style.css`), as a terminal window over a desktop is. A 96%
+  tile with no blur was tried first and dropped: the wallpaper's shapes ghost behind the text; blurred,
+  it gives its colour and not its shapes. The glass is `.frame::before`, not the frame: a filter on the
+  frame would hold a fixed child (the enlarged Html page) inside the tile. The title and label notches
+  stay solid. The wallpaper is also seen in the gaps (12 px) and on an empty workspace, which is a
+  desktop: the time, the day, one line.
 - **The bar is items** in three groups (`public/bar.js`, `lib/barfile.js`): `<data>/bar.json` orders the
   four built-in ones and names a person's own, each a script in `<data>/bar/` calling
   `FlaudeBar.item({ name, text, every?, click? })`. A person's script runs with the page's own powers;
@@ -1253,6 +1258,11 @@ browser from acting.
 - **Off until Alt+Shift+N.** That key is the only thing that asks the browser's permission; loading the page
   never does. The choice is kept in this browser, as the permission is. The key again turns notices off. If
   the browser refuses, the foot line says where to allow it.
+- **Turning on sends one at once** ("通知開了"), and the foot line says once that Windows must also allow the
+  browser's notices (Settings → System → Notifications): the page cannot see that setting, so whether the test
+  notice arrives is how he finds out. Clicking it only brings the window up. The help sheet line says the same.
+  - The foot's note now keeps its width (up to three quarters of the line) and the key hints give way. Before,
+    both shrank alike, and a long note was cut off in a narrow window.
 - **Notices before this.** The page used to show a notice for a long turn while it was hidden, but only where
   permission had been given some other way, since nothing asked for it. Those now stay on the page's own foot
   line, so there is one source of notices and one switch.

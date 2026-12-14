@@ -89,6 +89,11 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+U (or Ctrl+K) | the list: every conversation in trays (unread, at work, read, closed). Type and Enter answers the chosen one without opening it; Enter alone opens it; Tab jumps to the next unread; Alt+N starts one in the background; Alt+B forks; Alt+A marks read |
 | Alt+← ↑ ↓ → | move to the tile in that direction |
 | Alt+Shift+← ↑ ↓ → | swap with the tile in that direction |
+| Alt+- / Alt+= | this tile narrower / wider (in the row layout, its column) |
+| Alt+Shift+- / Alt+Shift+= | this tile shorter / taller |
+| Alt+0 | this workspace's tiles back to even sizes |
+| Alt + left-drag | move a tile; dropped on another, the two change places |
+| Alt + right-drag | resize a tile from the edges nearest the pointer (the gaps between tiles drag too; double-click a gap to even it) |
 | Alt+W | close the tile (the conversation stays in the list) |
 | Alt+M | this tile full size, and back |
 | Alt+1 … 9 | go to a workspace |

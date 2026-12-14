@@ -120,6 +120,45 @@
       .map(([key, mode]) => [Number(key), { layout: mode.layout, cols: mode.cols }]));
   }
 
+  // How big each tile is, as he made it: per workspace and layout, by tile. In tiling the share of the split
+  // that gives a tile its part (a half is the usual), in a row a column's width against an even one (1).
+  // Kept by tile, so a closed tile's size goes with it and a new one takes the usual.
+  //   sizes: { [n]: { tiling?: { [id]: share }, scroll?: { [id]: factor } } }
+  const SHARE_RANGE = { tiling: [0.05, 0.95, 0.5], scroll: [0.2, 4, 1] };
+  const TILE_ID = /^(c-[0-9a-z]{1,24}|f-[0-9a-f]{12})$/;
+  const sharesOf = (sizes, n, layout) => (sizes && sizes[n] && sizes[n][layout]) || {};
+
+  /** The shares of one workspace's layout, replaced: usual ones are not kept; anything else refuses the lot. */
+  function withShares(sizes, n, layout, shares) {
+    const range = SHARE_RANGE[layout];
+    if (!isSpace(n) || !range || !shares || typeof shares !== 'object' || Array.isArray(shares)) return sizes;
+    const entries = Object.entries(shares);
+    const fine = entries.every(([id, value]) => TILE_ID.test(id) && Number.isFinite(value) && value >= range[0] && value <= range[1]);
+    if (!fine) return sizes;
+    const kept = Object.fromEntries(entries.filter(([, value]) => Math.abs(value - range[2]) > 1e-3).map(([id, value]) => [id, Math.round(value * 1000) / 1000]));
+    const { [layout]: old, ...others } = (sizes && sizes[n]) || {};
+    const space = Object.keys(kept).length ? { ...others, [layout]: kept } : others;
+    const rest = without(sizes || {}, n);
+    return Object.keys(space).length ? { ...rest, [n]: space } : rest;
+  }
+
+  /** The sizes as saved, kept only for tiles still on that workspace. */
+  function tidySizes(saved, spaces) {
+    const out = {};
+    Object.entries(saved && typeof saved === 'object' ? saved : {}).forEach(([key, space]) => {
+      const n = Number(key);
+      const on = spaces && spaces[n] && Array.isArray(spaces[n].tiles) ? spaces[n].tiles : [];
+      if (!isSpace(n) || !space || typeof space !== 'object') return;
+      Object.keys(SHARE_RANGE).forEach((layout) => {
+        const mine = space[layout] && typeof space[layout] === 'object' ? space[layout] : {};
+        const kept = Object.fromEntries(Object.entries(mine).filter(([id]) => on.includes(id)));
+        const next = withShares(out, n, layout, kept);
+        Object.assign(out, next);
+      });
+    });
+    return out;
+  }
+
   // A workspace's own name: one line, a few words; empty means none.
   const NAME_MAX = 40;
   const cleanName = (text) => String(text).replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
@@ -197,5 +236,5 @@
   }
 
   return { COUNT, isSpace, at, allTiles, spaceOf, put, drop, send, relaid, focusFor, step, marks, tidy,
-    LAYOUTS, isLayout, isCols, modeOf, withMode, nextLayout, nextCols, tidyModes, bar, NAME_MAX, withName, tidyNames, nameOf, label };
+    LAYOUTS, isLayout, isCols, modeOf, withMode, sharesOf, withShares, tidySizes, nextLayout, nextCols, tidyModes, bar, NAME_MAX, withName, tidyNames, nameOf, label };
 });

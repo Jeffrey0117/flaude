@@ -33,6 +33,9 @@
     if (code === 'KeyN' && shiftKey) return { name: 'notify' };
     if (code === 'KeyR' && shiftKey) return { name: 'rename-space' };
     if (code === 'KeyG' && shiftKey) return { name: 'carry-new' };
+    // Omarchy's resize keys, Super+- and Super+= (Shift for height), a hundred pixels a press; Alt+0 back to even shares.
+    if (code === 'Minus' || code === 'Equal') return { name: 'size', axis: shiftKey ? 'y' : 'x', px: code === 'Minus' ? -100 : 100 };
+    if (code === 'Digit0' && !shiftKey) return { name: 'even' };
     if (shiftKey) return null;
     if (STEP[code]) return { name: 'step', dir: STEP[code] };
     // Alt+Home is Chrome's home page; Alt+End is free.
@@ -104,6 +107,11 @@
       { keys: 'Alt+W', does: '關掉這一格，對話留在清單裡' },
       { keys: 'Alt+M', does: '這一格放到最大，再按一次還原' },
       { keys: 'Alt+Shift+← ↑ ↓ →', does: '跟旁邊那一格換位置' },
+      { keys: 'Alt+- / Alt+=', does: '這一格窄一點 / 寬一點（左右排就是這一欄）' },
+      { keys: 'Alt+Shift+- / Alt+Shift+=', does: '這一格矮一點 / 高一點' },
+      { keys: 'Alt+0', does: '這個工作區的格子回到一樣大' },
+      { keys: 'Alt + 左鍵拖', does: '搬這一格：放到另一格上就換位置' },
+      { keys: 'Alt + 右鍵拖', does: '拉這一格的大小（拖格子之間的縫也可以，連點兩下縫回到一樣大）' },
     ] },
     { title: '工作區', rows: [
       { keys: 'Alt+1 … 9', does: '到第幾個工作區' },

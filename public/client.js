@@ -402,6 +402,8 @@
     else if (action.name === 'work') startWork();
     else if (action.name === 'carry') carry();
     else if (action.name === 'carry-new') carryNew();
+    else if (action.name === 'size') tiles.resize(action.axis, action.px);
+    else if (action.name === 'even') tiles.even();
     else if (action.name === 'fork' && focused) run('/api/fork', { id: focused });
     else if (action.name === 'close' && focused && tiles.focused().mayClose()) run('/api/close', { id: focused });
     else if (action.name === 'read' && focused) run('/api/read', { id: focused });
@@ -471,6 +473,10 @@
     if (file) look.addWall(file);
   });
 
+  // Alt is Flaude's Super: on its own (or let go after an Alt-drag) it must not wake the browser's menu, which on
+  // Windows takes the keyboard from the page until Alt or Esc is pressed again.
+  document.addEventListener('keydown', (event) => { if (event.key === 'Alt') event.preventDefault(); });
+  document.addEventListener('keyup', (event) => { if (event.key === 'Alt') event.preventDefault(); });
   document.addEventListener('keydown', onKey);
   document.addEventListener('keydown', () => { lastKey = Date.now(); }, true);
   document.addEventListener('input', () => { lastKey = Date.now(); }, true);

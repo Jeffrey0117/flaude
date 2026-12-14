@@ -8,8 +8,9 @@
  * streaming into it and what is typed in its line stays there.
  */
 (function (root) {
-  const { arrange, firstFor, stepAlong, tileAt, pointerTakes, restsIn, firstsFrom, neighbour, swapped, placeOf } = root.FlaudeLayout;
-  const { at, allTiles, step, focusFor, bar: barOf, modeOf, withMode, nextLayout, nextCols, withName } = root.FlaudeSpaces;
+  const { arrange, firstFor, stepAlong, tileAt, pointerTakes, restsIn, firstsFrom, neighbour, swapped, placeOf, columnWidths, dividers, rowDividers,
+    resizeEdge, resizeKey, sharesMap, isSingle } = root.FlaudeLayout;
+  const { at, allTiles, step, focusFor, bar: barOf, modeOf, withMode, nextLayout, nextCols, withName, sharesOf, withShares } = root.FlaudeSpaces;
   const escapeText = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   // Wide enough that the wallpaper is seen between the tiles.
   const GAP = 12;
@@ -29,6 +30,8 @@
     let tiles = {};
     let spaces = {};
     let modes = {};
+    // How big each tile is, as he made it, per workspace and layout (public/spaces.js).
+    let sizes = {};
     let names = {};
     // The column at the left edge of each left-to-right workspace: where its row has been slid to.
     // Noted down for this tab, so a page that loads itself again shows the row where it was.
@@ -51,7 +54,11 @@
 
     const box = () => ({ w: holder.clientWidth, h: holder.clientHeight });
     const mode = () => modeOf(modes, space);
-    const rects = () => arrange(order.length, box(), { focus: Math.max(0, order.indexOf(focus)), full, ...mode(), first: firsts[space] || 0 });
+    const kindNow = () => (mode().layout === 'scroll' ? 'scroll' : 'tiling');
+    const sharesNow = () => { const kept = sharesOf(sizes, space, kindNow()); return order.map((id) => kept[id]); };
+    // How the row fits the screen with the columns' own widths, for the walks along it (public/layout.js).
+    const fitNow = () => ({ widths: columnWidths(order.length, box(), mode().cols, sharesNow()), w: box().w });
+    const rects = () => arrange(order.length, box(), { focus: Math.max(0, order.indexOf(focus)), full, ...mode(), first: firsts[space] || 0, shares: sharesNow() });
     // While a sheet is up the keyboard is the sheet's: a tile does not take it back.
     const sheetUp = () => Boolean(doc.querySelector('.veil:not([hidden])'));
     const inset = (rect) => ({ ...rect, x: rect.x + GAP / 2, y: rect.y + GAP / 2, w: rect.w - GAP, h: rect.h - GAP });
@@ -79,7 +86,7 @@
 
     function draw() {
       // Before the server has said what is open there is no row to slide.
-      if (order.length) slideTo(firstFor(firsts[space] || 0, order.indexOf(focus), order.length, mode().cols));
+      if (order.length) slideTo(firstFor(firsts[space] || 0, order.indexOf(focus), order.length, mode().cols, fitNow()));
       holder.classList.toggle('row', mode().layout === 'scroll');
       const placed = rects();
       // Whatever was just opened, closed, moved or focused: the pointer has not moved since, and the tile
@@ -163,6 +170,7 @@
       setup = workspace.setup || setup;
       spaces = workspace.spaces || {};
       modes = workspace.modes || {};
+      if (!drag.busy()) sizes = workspace.sizes || {};
       names = workspace.names || {};
       files = workspace.files || files;
       space = workspace.space || 1;
@@ -209,7 +217,7 @@
       const placed = rects();
       const along = mode().layout === 'scroll' && (dir === 'left' || dir === 'right') && !placed.some((rect) => rect.hidden);
       if (!along) { setFocus(order[neighbour(placed, from, dir)]); return; }
-      const next = stepAlong(firsts[space] || 0, from, order.length, mode().cols, dir);
+      const next = stepAlong(firsts[space] || 0, from, order.length, mode().cols, dir, fitNow());
       if (next.focus !== from) { setFocus(order[next.focus]); return; }
       slideTo(next.first);
       draw();
@@ -220,10 +228,96 @@
       const from = order.indexOf(focus);
       const to = neighbour(rects(), from, dir);
       if (to === from) return;
+      swapPlaces(from, to);
+    }
+
+    /**
+     * Two tiles change places. In tiling the sizes stay with the places (the two tiles' shares change hands too),
+     * as Hyprland's swap keeps its splits; in a row a column takes its width with it.
+     */
+    function swapPlaces(from, to) {
+      const kind = kindNow();
+      if (kind === 'tiling') {
+        const kept = sharesOf(sizes, space, kind);
+        const [a, b] = [order[from], order[to]];
+        const traded = { ...kept, [a]: kept[b], [b]: kept[a] };
+        sizes = withShares(sizes, space, kind, Object.fromEntries(Object.entries(traded).filter(([, v]) => Number.isFinite(v))));
+      }
       order = swapped(order, from, to);
       draw();
       tell();
+      if (kind === 'tiling') keepShares();
     }
+
+    // ---- Sizes: the keys (Alt+- Alt+= Alt+0), a drag of a tile's edge with Alt and the right button, a drag of a gap.
+    const keepShares = () => say('/api/sizes', { n: space, layout: kindNow(), shares: sharesOf(sizes, space, kindNow()) });
+    function showShares(list) {
+      sizes = withShares(sizes, space, kindNow(), sharesMap(order, list, kindNow()));
+      draw();
+    }
+    // A change by a key glides there (motion allowing); a drag follows the hand with no delay.
+    function eased() {
+      holder.classList.add('easing');
+      clearTimeout(eased.timer);
+      eased.timer = setTimeout(() => holder.classList.remove('easing'), 400);
+    }
+    const sizeContext = () => ({ layout: kindNow(), count: order.length, box: box(), cols: mode().cols, base: sharesNow() });
+    const single = () => isSingle(box(), full);
+
+    function resize(axis, px) {
+      if (!focus || single()) return;
+      const next = resizeKey({ ...sizeContext(), index: order.indexOf(focus), axis, px });
+      if (!next) { onNotice(kindNow() === 'scroll' && axis === 'y' ? '左右排的每一欄都是整個高度' : '這一格旁邊沒有可以讓的地方'); return; }
+      eased();
+      showShares(next);
+      keepShares();
+    }
+
+    function even() {
+      eased();
+      sizes = withShares(sizes, space, kindNow(), {});
+      draw();
+      keepShares();
+    }
+
+    const gapLines = () => {
+      if (single()) return [];
+      const placed = rects();
+      const inner = kindNow() === 'scroll' ? rowDividers(placed, box()) : dividers(order.length, box(), sharesNow());
+      return inner;
+    };
+    const drag = root.FlaudeTileDrag.create(doc, {
+      holder,
+      within: (pos) => within(pos),
+      indexAt: (pos) => tileAt(rects(), pos),
+      rectOf: (index) => rects()[index] || null,
+      lines: gapLines,
+      focus: (index) => setFocus(order[index]),
+      elOf: (index) => (tiles[order[index]] ? tiles[order[index]].el : null),
+      base: sharesNow,
+      sized: (base, what, dx, dy) => {
+        const context = { ...sizeContext(), base };
+        if (what.line) {
+          const line = what.line;
+          const delta = line.axis === 'x' ? dx : dy;
+          showShares(kindNow() === 'scroll' ? resizeEdge({ ...context, index: line.column, side: 'right', delta })
+            : root.FlaudeLayout.moveDivider(order.length, box(), base, line.split, delta));
+          return;
+        }
+        const wide = resizeEdge({ ...context, index: what.index, side: what.sides.x, delta: dx });
+        showShares(resizeEdge({ ...context, base: wide, index: what.index, side: what.sides.y, delta: dy }));
+      },
+      keep: keepShares,
+      swap: (from, to) => swapPlaces(from, to),
+      even: (line) => {
+        const list = sharesNow().slice();
+        if (kindNow() === 'scroll') { list[line.column] = undefined; list[line.column + 1] = undefined; } else list[line.split] = undefined;
+        eased();
+        sizes = withShares(sizes, space, kindNow(), sharesMap(order, list, kindNow()));
+        draw();
+        keepShares();
+      },
+    });
 
     function toggleFull() {
       if (!focus) return;
@@ -270,7 +364,7 @@
     });
 
     return {
-      apply, setConv, setItems, move, swap, toggleFull, toggleLayout, cycleCols, tell, goSpace,
+      apply, setConv, setItems, move, swap, resize, even, toggleFull, toggleLayout, cycleCols, tell, goSpace,
       renameSpace: () => namer.open(aim || space),
       /** What workspace n is called, for the list, notices and labels. */
       spaceLabel: (n) => root.FlaudeSpaces.label(local(), convs, names, n),

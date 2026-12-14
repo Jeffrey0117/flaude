@@ -91,7 +91,8 @@ test('keys: Alt+1..9 is a workspace, with Shift it sends the tile there; bracket
   assert.deepEqual(actionOf(key('BracketRight', { altKey: true })), { name: 'step', dir: 1 });
   assert.deepEqual(actionOf(key('BracketLeft', { altKey: true })), { name: 'step', dir: -1 });
   assert.deepEqual(actionOf(key('KeyY', { altKey: true })), { name: 'type' });
-  assert.equal(actionOf(key('Digit0', { altKey: true })), null);
+  // Omarchy's Super+0 is a tenth workspace, which Flaude has not: Alt+0 evens the tiles' sizes instead (test/shares.test.js).
+  assert.deepEqual(actionOf(key('Digit0', { altKey: true })), { name: 'even' });
   assert.equal(actionOf(key('Digit3')), null);
   assert.ok(KEYS.some((row) => row.keys === 'Alt+1 … 9' && row.does.includes('工作區')));
   assert.ok(KEYS.some((row) => row.keys === 'Alt+Shift+1 … 9'));

@@ -45,6 +45,18 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 /* Left to right: the row of columns slides; a column off the screen goes out of reach once it has left. */
 #tiles.row .tile { transition: left .26s cubic-bezier(.4, 0, .2, 1), width .26s cubic-bezier(.4, 0, .2, 1); }
 #tiles.row .tile.off { visibility: hidden; transition: left .26s cubic-bezier(.4, 0, .2, 1), width .26s cubic-bezier(.4, 0, .2, 1), visibility 0s .26s; }
+/* Sizes (public/tiledrag.js, Alt+- Alt+= Alt+0): a key's change glides; a drag follows the hand at once.
+   Left, top, width and height move here, as the row's slide already does: a tile's text must reflow, not stretch. */
+#tiles.easing .tile { transition: left var(--t-mid) var(--ease-out), top var(--t-mid) var(--ease-out), width var(--t-mid) var(--ease-out), height var(--t-mid) var(--ease-out); }
+#tiles.dragging .tile { transition: none; }
+#tiles.dragging { user-select: none; }
+#tiles.drag-move, #tiles.drag-move * { cursor: grabbing !important; }
+#tiles.drag-size, #tiles.drag-size * { cursor: nwse-resize !important; }
+#tiles.on-gap-x, #tiles.drag-gap.on-gap-x * { cursor: col-resize; }
+#tiles.on-gap-y { cursor: row-resize; }
+#tiles.drag-gap, #tiles.drag-gap * { cursor: grabbing; }
+.tile.lifted { opacity: .55; }
+.tile.drop .frame { outline: 2px solid var(--tc); outline-offset: 3px; }
 #sides { flex: none; width: 23rem; display: flex; flex-direction: column; gap: 10px; padding: 5px; }
 .side { flex: 1; min-height: 0; position: relative; }
 

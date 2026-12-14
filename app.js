@@ -48,7 +48,7 @@ const { FILE_ID } = require('./lib/tidy');
 const { createTimeRoutes } = require('./lib/timeroutes');
 const { ico } = require('./lib/ico');
 const { appFiles } = require('./lib/appmanifest');
-const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkCarry, isConvId } = require('./lib/http');
+const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkSizes, checkCarry, isConvId } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
 // What reaches a Claude Code session by its id: refused outright in a walled copy for one not its own.
@@ -460,6 +460,12 @@ function create(opts) {
     return sendJson(res, 200, { ok: workspace.setMode(wanted.value) });
   }
 
+  function sizes(res, body) {
+    const wanted = checkSizes(body);
+    if (!wanted.ok) return sendJson(res, 400, { error: wanted.error });
+    return sendJson(res, 200, { ok: workspace.setSizes(wanted.value) });
+  }
+
   function move(res, body) {
     const target = FILE_ID.test(String(body.id)) ? { ok: true, value: body.id } : checkTarget(body);
     const n = checkSpace(body);
@@ -508,6 +514,7 @@ function create(opts) {
     if (pathname === '/api/space') return space(res, body);
     if (pathname === '/api/move') return move(res, body);
     if (pathname === '/api/mode') return mode(res, body);
+    if (pathname === '/api/sizes') return sizes(res, body);
     if (pathname === '/api/space/name') return spaceName(res, body);
     if (pathname === '/api/handoff') return carry(res, body);
     return sendJson(res, 404, { error: '沒有這個功能' });

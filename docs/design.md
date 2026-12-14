@@ -1650,3 +1650,90 @@ tool lines then 49 lines of text, 120 ms a line):
 | 240 px added above the row read (an image or frame) | y 167.8 before and after |
 | The pill pressed mid-answer | 0 px left below the view in all 252 frames while the answer went on |
 | End on an empty line; Alt+End | from 400 px above the end to 0 |
+
+## Resizing and moving tiles: Super is Alt (2026-12-14)
+
+**Standing rule (the owner's):** Flaude's window-management keys are Omarchy's bindings with Alt in place of Super.
+When a binding is added or changed, it is looked up in Omarchy's own files, not remembered. Looked up for this section
+in `basecamp/omarchy` master, `default/hypr/bindings/tiling-v2.conf` (`tiling.conf` there is marked deprecated).
+
+| Omarchy (Super) | Does | Flaude (Alt) | State |
+|---|---|---|---|
+| Super+W | close window | Alt+W | already there |
+| Super+arrows | move focus | Alt+arrows | already there |
+| Super+Shift+arrows | swap window | Alt+Shift+arrows | already there |
+| Super+1 … 9 | workspace | Alt+1 … 9 | already there |
+| Super+Shift+1 … 9 | move window to workspace | Alt+Shift+1 … 9 | already there |
+| Super+L | workspace layout toggle | Alt+L | already there |
+| Super+Tab / Shift+Tab | next / previous workspace | Alt+] / Alt+[ | already there, other key (Alt+Tab is Windows' own; see clashes) |
+| Super+- / Super+= | resizeactive -100 0 / 100 0 | Alt+- / Alt+= | **added now** |
+| Super+Shift+- / Super+Shift+= | resizeactive 0 -100 / 0 100 | Alt+Shift+- / Alt+Shift+= | **added now** (tiling only: a row's column is the full height, and says so) |
+| Super + left-drag | movewindow | Alt + left-drag | **added now**: dropped on another tile the two change places |
+| Super + right-drag | resizewindow | Alt + right-drag | **added now**: from the edges nearest where the drag began |
+| (none) | back to even shares | Alt+0 | **added now**: Omarchy's Super+0 is a tenth workspace, which Flaude has not |
+| Super+F | fullscreen | Alt+M | already there, other key (clash below) |
+| Super+Ctrl+F, Super+Alt+F | tiled fullscreen, full width | Alt+M covers both in a page | already there in effect |
+| Super+0 | workspace 10 | none | Flaude has nine workspaces; Alt+0 evens instead |
+| Super+Shift+Alt+1 … 9 | move silently | none | not added: Alt+Shift+n already leaves the focus where it is |
+| Super+Ctrl+Tab | former workspace | none | not added yet; no clash (Alt+Ctrl is AltGr on many keyboards, so a page cannot rely on it) |
+| Super+S | scratchpad | none | **clash**, see below |
+| Super+T | toggle floating | none | **impossible as such**: tiles in a page do not float over each other; and clash |
+| Super+O | pop out | none | **clash**; a tile cannot leave the page without a new browser window |
+| Super+J / Super+P | toggle split / pseudo | none | **clash** |
+| Super+G and group keys | tab groups | none | **clash** |
+| Super+wheel | next / previous workspace | none | not added: the wheel scrolls the thread under it |
+| Super+/ | monitor scaling | none | **impossible**: a page has no say over the display; and clash |
+| Alt+Tab | cycle windows | none | **impossible**: Windows takes it before the page sees it |
+
+**Clashes, left as they are (not rebound; the owner decides):**
+
+| Omarchy key with Alt | Flaude's Alt key today | Proposal |
+|---|---|---|
+| Alt+S (scratchpad) | 送去 (send) | keep 送去; a scratchpad, if wanted, on Alt+` |
+| Alt+T (float) | themes | keep themes; floating has no meaning in the page |
+| Alt+O (pop out) | the side columns | keep |
+| Alt+J (split) | 今天 | keep 今天; Flaude's split direction follows the tile's shape anyway |
+| Alt+P (pseudo) | wallpaper | keep |
+| Alt+G (group) | 帶去做事 | keep; groups are workspaces here |
+| Alt+F (fullscreen) | none in Flaude, but Chrome's menu takes Alt+F before the page | Alt+M stays the full-size key |
+| Alt+K (show keys in Omarchy is Super+K) | Alt+K is what is installed; Flaude's key list is Alt+/ | keep |
+
+**How sizes work.** In tiling every split keeps its share (a half, as before); a drag of the gap, of a tile's edge
+with Alt and the right button, or Alt+- and Alt+= move a split. A tile's right or bottom edge is its own split when it
+runs that way; otherwise its left or top edge is the nearest earlier split that way, so Alt+= on the bottom-right tile
+grows it leftwards. In the row layout a width change is that column's own, from either side. Sizes are kept by tile in
+the workspace file, per workspace and layout (`sizes[n].tiling[id]`, `sizes[n].scroll[id]`, usual values not stored),
+told to every page, and survive a reload. Each tile keeps at least 260 by 150 pixels. A new tile has no entry and so
+takes an even share; a closed tile's entry goes with it and the others' shares stand, so its room goes back to its
+neighbours in proportion. A swap in tiling trades the two tiles' shares, so the places keep their sizes; in a row a
+column carries its width. Alt+M is unaffected (full size ignores the shares). Keys ease into place (`--t-mid`,
+`--ease-out`; off when motion is off); a drag follows the hand with no transition.
+
+**The mouse does not take what is not its own.** Only a press with Alt held on a tile, or a press on the bare gap,
+starts a drag. During a drag no text can be selected, and the click that ends a moved drag is swallowed, so a link
+under the pointer does not open. The context menu is suppressed only for the right-button press that started an
+Alt-drag; a plain right click still gets the browser's menu (measured: `defaultPrevented` true for the drag, false for
+the plain click that followed).
+
+**Alt alone and the browser's menu bar.** The page calls preventDefault on a bare Alt keydown and keyup, which is what
+keeps Chrome and Edge on Windows from moving the keyboard to the menu. Not measured: the test browser is headless and
+has no menu bar, in a tab or in the app window. To check by hand: press and release Alt on Flaude, then press Alt+1;
+the workspace should change.
+
+**The row walks with uneven widths** (`stepAlong`, `firstFor`; `first:focus` after each press, test/shares.test.js):
+
+| Widths (screen 1200, 2 to a screen) | Six presses right from 0:0 | Six presses left from 2:3 |
+|---|---|---|
+| even (600 each) | 0:1 1:1 1:2 2:2 2:3 2:3 | 2:2 1:2 1:1 0:1 0:0 0:0 |
+| 900, 600, 300, 600 | 1:1 1:2 2:2 2:3 2:3 2:3 | 2:2 1:2 1:1 0:0 0:0 0:0 |
+
+The even walk is the owner's walk unchanged. With a wide first column, sliding would take the focused column itself
+out of view, so focus moves on at once and the row brings the new column in. Measured live on the test copy with four
+columns, the first made 982 px wide: right gave 1:1, 1:2, 2:2, 2:3; left gave 2:2, 1:2, 1:1, 0:0. Before this change
+the same keys did nothing (the row slid and slid back), which is why the rule was added.
+
+Measured live (test copy, 1390 by 829 tiles area): Alt+= on the left tile 683 to 783 px; Alt+Shift+= on the top-right
+tile 402 to 503 px; both the same after a reload. Alt + left-drag of the bottom-right tile onto the left one swapped
+them with no selection and no click; Alt + right-drag from the top-right tile's left half moved the middle split 100
+px; a drag of the gap moved it 100 px again and a double-click on the gap evened it; Alt+0 returned to even. Screenshots: resize-keys-light, resize-tiling-light,
+resize-tiling-dark, resize-move-dark, resize-row-light.

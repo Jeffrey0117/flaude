@@ -139,6 +139,16 @@ The format, with complete examples, is one page: [docs/themes.md](docs/themes.md
 
 ![An empty workspace is a desktop: the wallpaper the theme draws, the time, the day](assets/desktop.png)
 
+## What you can hook up
+
+One page, [docs/hooking-up.md](docs/hooking-up.md), with the steps for each:
+
+- **Your phone or another program**, through the door (a Telegram bot is about 60 lines; only your own chat id gets answers).
+- **A service that takes text**: an answer you edited, sent with Alt+S to a webhook of yours.
+- **A website as a window** beside Flaude, on Alt+K.
+- **Another machine**: an ssh tunnel to the page.
+- **Claude's own additions** (MCP servers, skills, CLAUDE.md) come from Claude Code itself; Alt+V shows them.
+
 ## Installed things
 
 Outside things can be installed in Flaude, as Omarchy installs web apps: each gets a name, a key and a

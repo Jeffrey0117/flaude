@@ -1,0 +1,124 @@
+# Hooking things up (接別的東西)
+
+You have Flaude running. This page lists what it can be connected to, each in a few steps, with the file that
+already does it or describes it. It shows the way; it does not build every bridge for you.
+
+## From a phone or another program: the door
+
+**What it is for.** A program on the same machine can read your conversations, say things in them, start
+new ones and answer what Claude asks: a chat bot on your phone, a script, a widget.
+
+1. Start Flaude once. It writes a token to `door.token` in its data folder (`~/.flaude` unless
+   `FLAUDE_DATA_DIR` says otherwise).
+2. Every request sends it: `Authorization: Bearer <token>`, to `http://127.0.0.1:4497/door/v1/…`.
+3. Try it: `node examples/door-client.js inbox`, then `node examples/door-client.js start "hello"`.
+
+Everything the door offers is in [door.md](door.md); [examples/door-client.js](../examples/door-client.js)
+is a working client in plain Node.
+
+**A Telegram bot in about 60 lines.** The shape is a loop: ask Telegram for new messages (long polling with
+`getUpdates`, so no public address is needed), send the text to the door, wait for the turn to finish, send
+the answer back.
+
+**The one rule that matters: answer only your own chat id.** Anyone can find a bot and write to it, and this
+bot is remote control of your machine. Check the chat id of every message against yours, and drop everything
+else without a word.
+
+A sketch of the loop, not a finished program (no retries, no splitting of long answers, no questions answered):
+
+```js
+// Sketch only. TOKEN is your bot's token from BotFather (keep it in an env var); MINE is your own chat id.
+const { createDoorClient } = require('./door-client');
+const door = createDoorClient();
+const tg = (method, body) => fetch(`https://api.telegram.org/bot${process.env.TOKEN}/${method}`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+}).then((res) => res.json());
+
+let offset = 0;
+let conv = '';
+door.events(({ type, data }) => {
+  if (type === 'turn' && data.conv === conv) tg('sendMessage', { chat_id: process.env.MINE, text: data.answer.slice(0, 4096) });
+});
+(async () => {
+  for (;;) {
+    const { result = [] } = await tg('getUpdates', { offset, timeout: 50 });
+    for (const update of result) {
+      offset = update.update_id + 1;
+      const msg = update.message;
+      if (!msg || String(msg.chat.id) !== process.env.MINE || !msg.text) continue; // only you
+      const sent = conv ? await door.say({ conv, text: msg.text }) : await door.start({ text: msg.text });
+      conv = sent.conv;
+    }
+  }
+})();
+```
+
+A real one would add `/list` and `/to` to pick a conversation (`GET inbox`), `/stop` (`POST stop`), buttons
+for permission questions (the `waiting` event and `POST answer`), and long answers split at Telegram's 4096.
+
+**What we do not do for you:** there is no bot in the box. You make it with BotFather, keep its token, and run
+the loop yourself.
+
+## Sending answers somewhere: installed things
+
+**What it is for.** An answer Claude wrote, edited by you, sent to a service of yours with Alt+S: a notes
+app, a team chat's webhook, a posting queue.
+
+1. Put an entry in `installed.json` in the data folder. The least one needs a name and where to send:
+
+   ```json
+   { "things": [
+     { "name": "Hook", "send": { "url": "https://hooks.example/in", "body": { "text": "{text}" },
+       "headers": { "Authorization": "Bearer {secret:HOOK_KEY}" } } }
+   ] }
+   ```
+
+2. Put the secret by name in `installed-secrets.json` beside it: `{ "HOOK_KEY": "..." }`. It is never shown
+   to the page or written to a log.
+3. Alt+K lists what is installed. In a tile, Alt+S on an answer (or a block of it) shows exactly what goes
+   where; Enter sends.
+
+The fields (choices fetched from the service, a status line, what the answer means) are in the README under
+"Installed things" and in [design.md](design.md#installed-things-2026-12-14).
+
+**What we do not do for you:** no ready-made entries for particular services. You write the URL and the body
+your service expects. Only your key press sends; nothing Claude writes can.
+
+## A website as a window
+
+**What it is for.** A site you keep open while you work (a dashboard, docs, your own app) on a key, in a
+window beside Flaude, in your own browser so you are already logged in.
+
+1. Alt+K, then N: a name and an address. Or in `installed.json`: `{ "name": "Docs", "mark": "D", "open": "https://docs.example/" }`.
+2. Alt+K and its number opens it; the same key again brings that window forward.
+
+**What we do not do for you:** the site is not inside Flaude and Claude cannot see it. To have Claude read a
+page your project serves on this machine, ask it to look (its Look tool).
+
+## From another machine
+
+**What it is for.** Flaude on a desk machine, used from a laptop.
+
+Flaude listens on this machine only (`127.0.0.1`). From the other machine, open an ssh tunnel and use the
+page as if it were local:
+
+```
+ssh -N -L 4497:127.0.0.1:4497 user@host
+```
+
+then open <http://127.0.0.1:4497> on the laptop. The door works through the same tunnel.
+
+**What we do not do for you:** no listening on the network, no accounts, no sharing a link. The machine needs
+an ssh server you can log in to.
+
+## Claude's own additions
+
+**What it is for.** MCP servers, skills, `CLAUDE.md` rules, hooks and memory: what makes your Claude yours.
+
+Flaude drives the Claude Code that is already installed and logged in, so whatever you set up for Claude Code
+is there in a work tile: add an MCP server or a skill the way Claude Code's own documentation says. Alt+V shows
+what the focused tile's Claude carries. A chat tile starts light, without your rules and tools; that is the
+point of a chat.
+
+**What we do not do for you:** Flaude adds nothing here and has no settings of its own for it. If Claude Code
+does not see something, Flaude will not either.

@@ -19,7 +19,10 @@ const freePort = () => new Promise((resolve, reject) => {
 });
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
-async function until(check, ms = 10000) {
+// Each wait ends as soon as what it waits for is true; the ceiling is only for a machine under load (another
+// full test run beside this one once took the first answer past 14 s).
+const CEILING_MS = 60000;
+async function until(check, ms = CEILING_MS) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
     const seen = await check();
@@ -84,7 +87,7 @@ async function startEmpty() {
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env, cwd: home, stdio: ['ignore', 'pipe', 'pipe'] });
   let said = '';
   await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`server.js did not start: ${said}`)), 15000);
+    const timer = setTimeout(() => reject(new Error(`server.js did not start: ${said}`)), CEILING_MS);
     const hear = (chunk) => { said += chunk; if (said.includes(`127.0.0.1:${port}`)) { clearTimeout(timer); resolve(); } };
     child.stdout.on('data', hear);
     child.stderr.on('data', hear);
@@ -96,7 +99,7 @@ async function startEmpty() {
 
 const sameDir = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 
-test('first day: an empty machine starts, chats, makes its first project and works in it', { timeout: 60000 }, async () => {
+test('first day: an empty machine starts, chats, makes its first project and works in it', { timeout: 4 * CEILING_MS }, async () => {
   const server = await startEmpty();
   const json = async (url, options) => { const res = await fetch(`${server.base}${url}`, options); return { status: res.status, body: await res.json().catch(() => null) }; };
   const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

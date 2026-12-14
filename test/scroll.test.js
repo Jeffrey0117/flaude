@@ -112,8 +112,8 @@ test('bar: the first five numbers are always there, as on Omarchy\'s bar, with a
   const bar = spaces.bar(held, 2, convs, { 2: { layout: 'scroll', cols: 3 } });
   assert.deepEqual(bar.map((one) => one.n), [1, 2, 3, 4, 5, 7]);
   assert.deepEqual(bar.map((one) => one.occupied), [true, false, false, false, false, true]);
-  assert.deepEqual(bar[1], { n: 2, current: true, occupied: false, dot: '', layout: 'scroll', cols: 3 });
-  assert.deepEqual(bar[5], { n: 7, current: false, occupied: true, dot: 'unread', layout: '', cols: 0 });
+  assert.deepEqual(bar[1], { n: 2, current: true, occupied: false, dot: '', layout: 'scroll', cols: 3, name: '', given: false });
+  assert.deepEqual(bar[5], { n: 7, current: false, occupied: true, dot: 'unread', layout: '', cols: 0, name: '', given: false });
   assert.deepEqual(spaces.bar({}, 9, {}, {}).map((one) => one.n), [1, 2, 3, 4, 5, 9]);
   assert.equal(spaces.bar({}, 1, {}, {})[0].layout, 'tiling');
 });

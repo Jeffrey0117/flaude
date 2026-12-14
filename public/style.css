@@ -256,6 +256,12 @@ textarea { overflow-y: auto; }
 .glyph.g-scroll { border-radius: 50%; }
 .ws.unread::after, .ws.busy::after { content: ""; position: absolute; top: 2px; right: 1px; width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
 .ws.busy::after { background: var(--yellow); animation: blink 1.1s ease-in-out infinite; }
+/* A named workspace (public/spacename.js): its number stays, the name beside it, cut short; a project's name, quieter.
+   The field sits inside #spaces, which is already not a drag region in the app window. */
+.ws.named { width: auto; max-width: 14em; padding: 0 .5em; display: inline-flex; gap: .4em; align-items: center; justify-content: center; }
+.ws .wn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ws .wn.guess { color: var(--dim); }
+.wsname { width: 12em; font: inherit; color: var(--fg); background: var(--soft); border: 1px solid var(--accent); border-radius: 3px; padding: 0 .4em; line-height: 1.5; }
 #clock { color: var(--fg); font-weight: 600; }
 /* The day's figures grow from 3m to 10h05: the room is kept, so the clock beside them stays where it is. */
 #day-lamp { min-width: 11ch; text-align: left; }

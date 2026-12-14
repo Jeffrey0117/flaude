@@ -16,7 +16,7 @@
 
   const stateOf = (summary) => ({ busy: summary.mode !== 'idle', asking: Number(summary.asking) > 0 });
   const folder = (cwd) => String(cwd || '').split(/[\\/]/).filter(Boolean).pop() || '';
-  const where = (summary) => `工作區 ${Number(summary.space) || 1} · ${summary.chat ? '聊天' : folder(summary.cwd)}`;
+  const where = (summary) => `${summary.spaceLabel || `工作區 ${Number(summary.space) || 1}`} · ${summary.chat ? '聊天' : folder(summary.cwd)}`;
 
   /**
    * One conversation's summary as it comes in. What was already so when the page came is not news; a tile

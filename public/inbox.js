@@ -132,7 +132,7 @@
     if (!began) return { since, say: '' };
     const { [summary.id]: gone, ...rest } = since;
     const worth = worthTelling({ worked: now - began, focused: focusId === summary.id, open: summary.open });
-    return { since: rest, say: worth ? `Claude 做完了：${summary.name} · 工作區 ${Number(summary.space) || 1}` : '' };
+    return { since: rest, say: worth ? `Claude 做完了：${summary.name} · ${summary.spaceLabel || `工作區 ${Number(summary.space) || 1}`}` : '' };
   }
 
   /** What the list's line says before anything is typed: what Enter will do with this row. @param {string} state from sendState */

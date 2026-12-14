@@ -26,7 +26,7 @@
   /**
    * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onClose:()=>void}} deps
    */
-  function create(doc, { get, post, onNotice, onClose, memory }) {
+  function create(doc, { get, post, onNotice, onClose, memory, spaceLabel = null }) {
     const $ = (id) => doc.getElementById(id);
     const find = $('find');
     const say = $('say');
@@ -88,7 +88,9 @@
       else if (Date.now() - keyAt >= HOLD_MS) settled = resettle(settled, all);
       const laid = lay(settled, found, { first: order, withClosed, looking: Boolean(needle), keep: chosenId });
       hidden = lay(settled, all, { first: order, withClosed }).hidden;
-      rows = fresh.concat(laid.flatMap((tray) => tray.rows), draft ? [draft] : []);
+      // An open conversation's tag says its workspace by name when it has one (public/spaces.js label).
+      const called = (row) => (spaceLabel && row.open ? { ...row, spaceLabel: spaceLabel(Number(row.space) || 1) } : row);
+      rows = fresh.concat(laid.flatMap((tray) => tray.rows).map(called), draft ? [draft] : []);
       // The chosen one fell out of what is shown: the next one is chosen, and the line goes with its own conversation.
       if (!rows.some((row) => row.id === chosenId)) {
         stash();

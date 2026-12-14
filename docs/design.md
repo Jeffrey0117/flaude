@@ -143,6 +143,7 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | Alt+← ↑ ↓ → | focus the tile in that direction | Super+arrows |
 | Alt+Shift+← ↑ ↓ → | swap with the tile in that direction | Super+Shift+arrows |
 | Alt+L | this workspace's layout: tiling / left to right | Super+L (cycle workspace layout) |
+| Alt+Shift+R | name this workspace, typed in place on the bar (Enter keeps, Esc cancels, empty clears) | (none) |
 | Alt+D | columns to a screen on a left-to-right workspace: 1, 2, 3 |  |
 | Alt+1 … Alt+9 | go to workspace n | Super+1…9 |
 | Alt+Shift+1 … Alt+Shift+9 | take the focused tile to workspace n (and follow it) | Super+Shift+1…9 |
@@ -1269,3 +1270,168 @@ browser from acting.
 - **Checked in Chrome 158.** Windows had notices from Chrome turned off (Settings → System → Notifications),
   which hides every one. The page made them anyway. With Chrome's own popups (`--disable-features=NativeNotifications`)
   they showed, and a click brought the window and the tile up.
+
+## The Look tool (2026-12-14)
+
+Html is for a document Claude writes itself. Look is for a page the project already serves on this machine,
+such as a dev server on `localhost:5173`. Flaude opens that page in a headless Chrome or Edge that it drives
+itself, and reads it back with the same reading as Html. It adds what only the DevTools protocol knows:
+- real screenshots;
+- errors and console lines with their file and line;
+- failed requests;
+- the stylesheet rule and file:line behind each deciding value.
+
+The point is the same as Html's: causes, not only pixels.
+
+**How a call travels.**
+- When Flaude gives the MCP server (`lib/htmlmcp.js`, the same one as Html) the address `FLAUDE_LOOK_URL`
+  (`/tool/look`), it offers `Look` too, with the same key for each process.
+- The server (`lib/looktool.js`) checks the call (`lib/lookargs.js`) and runs it in the headless browser
+  (`lib/headless.js`, `lib/lookpage.js`).
+- It keeps the screenshots the way Html keeps its documents: under `<data>/look`, served from `/look/<id>`,
+  dropped with their tool line, at most 300.
+- It answers with the read-back (`lib/lookback.js`) and the screenshots as images.
+- Nothing goes through the person's page.
+
+**Which tool Claude picks.**
+- **Why it went wrong at first.** Claude Code lists MCP tools by name only, and loads one with `ToolSearch`
+  when it wants it. So when Claude chooses a tool, it has not seen the tool's description. In the first real
+  turn ("looks wrong on a phone"), Claude took screenshots with a browser skill.
+- **The fix.** The MCP server now answers `initialize` with `instructions`, and Claude Code always shows those.
+  They say that when a page the project serves on localhost looks wrong, or after its front end changes, Look
+  is the tool, not screenshots from a browser tool or skill. Html is for documents Claude writes itself.
+- **Result.** In the next turn, Claude loaded Look and used it without being told to.
+- **The descriptions.** Each tool's description says which tool is for what. Both say that for checking
+  layout they beat screenshots from an outside browser, because they return causes.
+
+**The browser and its walls.**
+- **Which browser.** The person's own Chrome, else Edge, found the way `flaude open` finds them
+  (`browserProgram` in `lib/openapp.js`). With neither, a call says so plainly.
+- **How it is started.** Only when a call needs it:
+  - with `--headless=new` and `windowsHide`;
+  - with a scratch profile (`<data>/browser`) that is cleared at each start;
+  - with no extensions, sync, background networking, component updates or sound.
+- **The protocol goes over a pipe** (`--remote-debugging-pipe`, `lib/cdp.js`). No port is opened, so nothing
+  else on the machine can drive the browser.
+- **One fresh incognito context per call** (`Target.createBrowserContext`), disposed after it. No cookies,
+  logins or storage carry from one look to the next.
+- **When it goes:**
+  - after 60 s with no call;
+  - when Flaude stops (`close`);
+  - when Node exits;
+  - when Flaude dies without stopping: the pipe breaks, and Chrome exits.
+- **Checked on Windows:**
+  - 10 to 11 browser processes while it ran;
+  - none a few seconds after the idle stop;
+  - none after the process that had started it was ended by its PID;
+  - no new window seen by a watcher that polled every 10 ms through a whole real turn (21 529 polls).
+- **Addresses.**
+  - Taken: `localhost`, `127.0.0.1` and `[::1]`, over http or https, on any port but Flaude's own. A bare
+    `localhost:3000/x` is read as http. An address is at most 2000 characters.
+  - Refused before the browser starts: anything else. The refusal gives the reason and points to Html.
+- **Requests.** Every request goes through `Fetch.requestPaused` first:
+  - **Blocked:** a document (the page, a frame or a redirect) that leaves this machine, and anything at all
+    sent to Flaude's own port.
+  - **Allowed:** the page's own scripts, styles, fonts and images from CDNs load as they would for the person.
+  - When a page redirects off this machine, the read-back is "Look stopped at <address>" and nothing else.
+  - Nothing is proxied through Flaude.
+
+**Input and its caps.**
+- `url`: required.
+- `viewports`: up to 4 widths (200-2000); the default is 1280. Each width loads the page afresh. Below 768 the
+  page is emulated as a phone, with a mobile viewport, so `<meta name=viewport>` counts.
+- `height`: the viewport height, 300-4000; the default is 900.
+- `measure`: up to 20 selectors, as in Html.
+- `wait_for`: a selector to wait for, or a number of ms (up to 10 000).
+  - A selector is waited for up to 10 s; if it has not appeared by then, the page is read as it is and the
+    read-back says so.
+  - The page always gets its load event plus 600 ms first.
+- `steps` (`lib/looksteps.js`): up to 8. At each width they run in order, before the page is read:
+  - `{click: selector}`: the element is scrolled into view, then gets a real mouse press and release at its
+    middle. If a new document starts loading, its load is waited for, up to 15 s.
+  - `{fill: selector, text}`: focus, select what is there, then `Input.insertText`. The text is at most 2000
+    characters.
+  - `{press: key}`: one character, or Enter, Tab, Escape, Backspace, Delete, Space, the arrows, Home, End,
+    PageUp or PageDown.
+  - `{wait_for: selector}`: up to 10 s.
+  - How long and how much:
+    - An element named in a click or a fill is waited for up to 5 s.
+    - Selectors are at most 200 characters.
+  - When a step fails:
+    - The first step that cannot be done stops the rest. The read-back says which step and why.
+    - A malformed step is refused by its place (`steps[2] needs …`).
+- **Time.** A page has 20 s to load, and the whole call has 60 s. Past that, the call's context is thrown away
+  and the call says that nothing is known.
+
+**What comes back.** Plain text, in the same order as Html's, at most 16 000 characters.
+- **The first line** says:
+  - where it looked, and where it ended if the page redirected;
+  - the size;
+  - the document's size.
+- **How the page is read.** In an isolated world of Look's own (`Page.createIsolatedWorld`), so the page's
+  scripts never see or change the reading. The reading is `readPage` from `lib/harness.js`, the same function
+  the Html harness calls: one module shared by both tools, not two copies.
+- **Each step**, one line each.
+- **The layout's problems with their causes** (`lib/layoutprobe.js`, `lib/causes.js`), as in Html.
+- **Where the deciding values are set** (`lib/looksources.js`):
+  - **What is asked about.** For the first 3 problems: the element found, the others at the same edge, and
+    up to 3 ancestors, through `CSS.getMatchedStylesForNode`.
+  - **Which declaration counts.** For each property that decides that kind of problem, the winning one among
+    the page's own rules and the style attribute:
+    - a later rule beats an earlier one;
+    - `!important` beats plain;
+    - the style attribute beats rules.
+    Only what was written counts: not longhands expanded from a shorthand, and never the browser's defaults.
+  - **Where it is said to be:**
+    - a path on the page's own server, with the line, such as "div.photo: width: 520px from
+      /styles/article.css:29 (rule .feature-media .photo)";
+    - the file in Vite's `data-vite-dev-id`, for a style the dev server put in;
+    - "a <style> in the page, line N";
+    - the full address of a sheet from another server.
+  - **How much:** up to 5 lines a problem and 12 in all.
+- **The other widths' problems**, up to 4 each.
+- **What went wrong:**
+  - uncaught errors, with `url:line:col` (up to 30);
+  - failed requests and 4xx/5xx answers, with the method, the address, the status or network error and the
+    resource type (up to 30). The browser's own `/favicon.ico` request is left out;
+  - what Look stopped (up to 10);
+  - console lines and the browser's own warnings, with their place (up to 50).
+  Each is said once, however many widths there are.
+- **Then, as in Html:** the measured selectors, the structure as laid out, the visible text and the counts.
+- **One screenshot per width**, as images after the text:
+  - taken from the top, as tall as the document up to 2400 px;
+  - as wide as the document reaches, up to twice the width, so what sticks out is in it;
+  - PNG, or, if the PNG is over 900 KB, JPEG at 70% quality at scale 1, 0.6 or 0.4.
+
+**In the tile.**
+- Under the tool line, the screenshots side by side, each at most 280 px tall.
+- A click shows one whole over the page; Esc or 關掉 closes it.
+- Below them, the address as a link and one quiet line: size, problems, errors, failed requests, what was
+  stopped.
+- There is no live frame.
+
+**Permissions.** The same as Html:
+- It is not pre-approved and not read-only: a page of the project may do anything when it loads.
+- Auto mode runs it.
+- Asking mode asks with "在無頭瀏覽器裡看 <address> · <widths> 寬 · 先做 N 步", with the whole input below,
+  steps included.
+- "Always" holds for this conversation only.
+
+**Proof.** It ran on a test copy of Flaude (port 4498) with a throwaway project on 4496. Claude was told only
+"The page at http://localhost:4496/ looks wrong on a phone. Fix it."
+1. It looked at 390 px.
+2. It read that figure.feature-media, a flex item with `flex-shrink: 0`, held a 520 px photo.
+3. It made the photo `width: 100%` with an aspect ratio, and let the row wrap.
+4. It looked again at 390 and 1280: no problems at either width.
+
+A size guide behind a button was read with `steps: [{click: ".guide-open"}]`. The read-back said
+"table.guide-table: white-space: nowrap from /styles/article.css:56".
+
+## Workspace names (2026-12-14)
+
+Alt+Shift+R names the workspace being looked at. The field opens in place on the bar, beside its number: Enter keeps,
+Esc or leaving the field cancels, an empty field takes the name away. The name is one line of at most 40 characters,
+kept in the workspace file (`names`, workspaces 1-9) and sent to every page with the layout. The bar shows
+`1 name` (clipped with an ellipsis past 14em); the current workspace keeps its layout glyph in place of the number.
+A workspace with no name of its own whose work tiles are all in one project shows that folder's name, dimmer; chats
+do not count, and a given name always wins. The list's tag, the inbox line and desktop notices say `工作區 2 name`.

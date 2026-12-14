@@ -408,6 +408,14 @@ function create(opts) {
     return sendJson(res, 200, { ok: workspace.goSpace(n.value) });
   }
 
+  /** Alt+Shift+R: a workspace's name, or none. */
+  function spaceName(res, body) {
+    const n = checkSpace(body);
+    if (!n.ok) return sendJson(res, 400, { error: n.error });
+    if (typeof body.name !== 'string' || body.name.length > 400) return sendJson(res, 400, { error: '名字要是一行字' });
+    return sendJson(res, 200, { ok: workspace.setSpaceName({ n: n.value, name: body.name }) });
+  }
+
   function mode(res, body) {
     const wanted = checkMode(body);
     if (!wanted.ok) return sendJson(res, 400, { error: wanted.error });
@@ -457,6 +465,7 @@ function create(opts) {
     if (pathname === '/api/space') return space(res, body);
     if (pathname === '/api/move') return move(res, body);
     if (pathname === '/api/mode') return mode(res, body);
+    if (pathname === '/api/space/name') return spaceName(res, body);
     if (pathname === '/api/handoff') return carry(res, body);
     return sendJson(res, 404, { error: '沒有這個功能' });
   }

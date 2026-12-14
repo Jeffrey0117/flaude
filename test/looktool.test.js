@@ -85,7 +85,7 @@ test('looktool: at 390 px the read-back names what sticks out and the stylesheet
     assert.match(text, /at 390×900 as a phone/);
     assert.match(text, /div\.hero-media/);
     assert.match(text, /div\.hero-media: width: 520px from \/styles\/article\.css:8 \(rule \.hero-media\)/);
-    assert.match(text, /At 1280×900/);
+    assert.match(text, /\nAt 1280×900; the document is 1280×900:\n/);
     const images = out.result.content.filter((part) => part.type === 'image');
     assert.strictEqual(images.length, 2);
     assert.strictEqual(images[0].mimeType, 'image/png');

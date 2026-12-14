@@ -94,6 +94,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+Shift+1 … 9 | take this tile to that workspace |
 | Alt+] / Alt+[ | next / previous workspace that holds something |
 | Alt+L | this workspace's layout: tiling / left to right |
+| Alt+Shift+R | name this workspace, typed in place on the bar |
 | Alt+D | columns to a screen when left to right: 1, 2, 3 |
 | Alt+I | ask codex and agy for their view: of what is typed in the line, or of Claude's last answer |
 | Alt+C | carry what they said to Claude with the next sentence (Enter with nothing typed sends just that) |

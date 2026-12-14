@@ -31,6 +31,7 @@
     if (/^Digit[1-9]$/.test(code)) return { name: shiftKey ? 'send' : 'space', n: Number(code.slice(5)) };
     if (code === 'KeyY' && shiftKey) return { name: 'motion' };
     if (code === 'KeyN' && shiftKey) return { name: 'notify' };
+    if (code === 'KeyR' && shiftKey) return { name: 'rename-space' };
     if (shiftKey) return null;
     if (STEP[code]) return { name: 'step', dir: STEP[code] };
     return PLAIN[code] ? { name: PLAIN[code] } : null;
@@ -106,6 +107,7 @@
       { keys: 'Alt+Shift+1 … 9', does: '把這一格帶到那個工作區' },
       { keys: 'Alt+] / Alt+[', does: '下一個 / 上一個有東西的工作區' },
       { keys: 'Alt+L', does: '這個工作區換排法：平鋪 / 左右排' },
+      { keys: 'Alt+Shift+R', does: '幫這個工作區取名字：在上面那條列直接打，Enter 留下，Esc 取消，清空就拿掉名字' },
       { keys: 'Alt+D', does: '左右排的時候，一個畫面排幾欄：1、2、3' },
     ] },
     { title: '做事', rows: [

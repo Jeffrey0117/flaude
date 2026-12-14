@@ -9,7 +9,8 @@
  */
 (function (root) {
   const { arrange, firstFor, stepAlong, tileAt, pointerTakes, restsIn, firstsFrom, neighbour, swapped, placeOf } = root.FlaudeLayout;
-  const { at, allTiles, step, focusFor, bar: barOf, modeOf, withMode, nextLayout, nextCols } = root.FlaudeSpaces;
+  const { at, allTiles, step, focusFor, bar: barOf, modeOf, withMode, nextLayout, nextCols, withName } = root.FlaudeSpaces;
+  const escapeText = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   // Wide enough that the wallpaper is seen between the tiles.
   const GAP = 12;
   const AWAY = { x: 0, y: 0, w: 0, h: 0, hidden: true };
@@ -28,6 +29,7 @@
     let tiles = {};
     let spaces = {};
     let modes = {};
+    let names = {};
     // The column at the left edge of each left-to-right workspace: where its row has been slid to.
     // Noted down for this tab, so a page that loads itself again shows the row where it was.
     let firsts = firstsFrom(kept.read());
@@ -61,10 +63,13 @@
      * where something waits; the one being looked at shows its layout (a square tiles, a circle scrolls).
      */
     function drawBar() {
-      const html = barOf(local(), space, convs, modes).map((one) => {
-        const classes = ['ws', one.current ? 'on' : '', one.occupied || one.current ? '' : 'empty', one.dot].filter(Boolean).join(' ');
-        const says = one.current ? `工作區 ${one.n}：${LAYOUT_NAMES[one.layout](one.cols)}（點一下或 Alt+L 換排法）` : `工作區 ${one.n}（Alt+${one.n}）`;
-        const shows = one.current ? `<i class="glyph g-${one.layout}" aria-hidden="true"></i>` : one.n;
+      if (namer.isOpen()) return;
+      const html = barOf(local(), space, convs, modes, names).map((one) => {
+        const classes = ['ws', one.current ? 'on' : '', one.occupied || one.current ? '' : 'empty', one.dot, one.name ? 'named' : ''].filter(Boolean).join(' ');
+        const called = one.name ? ` ${one.name}` : '';
+        const says = escapeText(one.current ? `工作區 ${one.n}${called}：${LAYOUT_NAMES[one.layout](one.cols)}（點一下或 Alt+L 換排法，Alt+Shift+R 取名字）` : `工作區 ${one.n}${called}（Alt+${one.n}）`);
+        const name = one.name ? `<span class="wn${one.given ? '' : ' guess'}">${escapeText(one.name)}</span>` : '';
+        const shows = (one.current ? `<i class="glyph g-${one.layout}" aria-hidden="true"></i>` : one.n) + name;
         return `<button type="button" class="${classes}" data-n="${one.n}" title="${says}" aria-label="${says}">${shows}</button>`;
       }).join('');
       if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
@@ -150,6 +155,7 @@
       setup = workspace.setup || setup;
       spaces = workspace.spaces || {};
       modes = workspace.modes || {};
+      names = workspace.names || {};
       space = workspace.space || 1;
       if (aim === space) aim = 0;
       const open = allTiles(spaces);
@@ -234,6 +240,14 @@
       onNotice('左右排的工作區才能選幾欄（Alt+L 換排法）');
       return null;
     });
+    // Alt+Shift+R: the name shows at once; the server keeps it and tells every page.
+    const namer = root.FlaudeSpaceName.create(doc, {
+      bar,
+      given: (n) => names[n] || '',
+      keep: (n, name) => { names = withName(names, n, name); say('/api/space/name', { n, name }); },
+      done: () => { bar.dataset.html = ''; drawBar(); if (tiles[focus]) tiles[focus].focus(); },
+    });
+
     const goSpace = (n) => { if (n === (aim || space)) return; aim = n; post('/api/space', { n }).catch((err) => { aim = 0; onNotice(err.message); }); };
 
     // The holder changes size with the window and when the side columns fold or open.
@@ -248,6 +262,9 @@
 
     return {
       apply, setConv, setItems, move, swap, toggleFull, toggleLayout, cycleCols, tell, goSpace,
+      renameSpace: () => namer.open(aim || space),
+      /** What workspace n is called, for the list, notices and labels. */
+      spaceLabel: (n) => root.FlaudeSpaces.label(local(), convs, names, n),
       /** This page is about to ask for something that moves the focus: the server's next word is followed. */
       expect: () => { askedAt = Date.now(); },
       stepSpace: (dir) => goSpace(step(local(), aim || space, dir)),

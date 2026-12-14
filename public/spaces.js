@@ -120,19 +120,58 @@
       .map(([key, mode]) => [Number(key), { layout: mode.layout, cols: mode.cols }]));
   }
 
+  // A workspace's own name: one line, a few words; empty means none.
+  const NAME_MAX = 40;
+  const cleanName = (text) => String(text).replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+
+  /** @returns the names with workspace n's set, or taken away when the new one is empty */
+  function withName(names, n, text) {
+    if (!isSpace(n) || typeof text !== 'string') return names || {};
+    const name = cleanName(text);
+    const rest = Object.fromEntries(Object.entries(names || {}).filter(([key]) => Number(key) !== n));
+    return name ? { ...rest, [n]: name } : rest;
+  }
+
+  function tidyNames(saved) {
+    return Object.fromEntries(Object.entries(saved && typeof saved === 'object' ? saved : {})
+      .filter(([key, name]) => isSpace(Number(key)) && typeof name === 'string' && cleanName(name))
+      .map(([key, name]) => [Number(key), cleanName(name)]));
+  }
+
+  const folderName = (cwd) => String(cwd || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() || '';
+
+  /**
+   * What a workspace is called: the name given to it, or else, when its work tiles are all in one project, that
+   * project's folder name (said more quietly: given is false). Chats do not count either way.
+   * @returns {{name:string, given:boolean}}
+   */
+  function nameOf(spaces, convs, names, n) {
+    if (names && names[n]) return { name: names[n], given: true };
+    const folders = at(spaces, n).tiles.map((id) => (convs && convs[id]) || null)
+      .filter((conv) => conv && !conv.chat && conv.cwd).map((conv) => folderName(conv.cwd)).filter(Boolean);
+    const one = folders.length && folders.every((name) => name.toLowerCase() === folders[0].toLowerCase()) ? folders[0] : '';
+    return { name: one, given: false };
+  }
+
+  /** "工作區 2 webshop", or "工作區 2" for one without a name: for the list, notices and labels. */
+  const label = (spaces, convs, names, n) => {
+    const { name } = nameOf(spaces, convs, names, n);
+    return name ? `工作區 ${n} ${name}` : `工作區 ${n}`;
+  };
+
   // Omarchy's bar always shows the first five workspaces, and any further one that exists.
   const ALWAYS = [1, 2, 3, 4, 5];
 
   /**
    * What the bar at the top shows. The workspace being looked at carries its layout, as on Omarchy's bar.
-   * @returns {Array<{n:number, current:boolean, occupied:boolean, dot:''|'unread'|'busy', layout:string, cols:number}>}
+   * @returns {Array<{n:number, current:boolean, occupied:boolean, dot:''|'unread'|'busy', layout:string, cols:number, name:string, given:boolean}>}
    */
-  function bar(spaces, current, convs, modes) {
+  function bar(spaces, current, convs, modes, names) {
     const dots = Object.fromEntries(marks(spaces, current, convs).map((mark) => [mark.n, mark.dot]));
     return Array.from(new Set(ALWAYS.concat(numbers(spaces), current))).sort((a, b) => a - b).map((n) => {
       const mode = modeOf(modes, n);
       return { n, current: n === current, occupied: at(spaces, n).tiles.length > 0, dot: dots[n] || '',
-        layout: n === current ? mode.layout : '', cols: n === current ? mode.cols : 0 };
+        layout: n === current ? mode.layout : '', cols: n === current ? mode.cols : 0, ...nameOf(spaces, convs, names, n) };
     });
   }
 
@@ -158,5 +197,5 @@
   }
 
   return { COUNT, isSpace, at, allTiles, spaceOf, put, drop, send, relaid, focusFor, step, marks, tidy,
-    LAYOUTS, isLayout, isCols, modeOf, withMode, nextLayout, nextCols, tidyModes, bar };
+    LAYOUTS, isLayout, isCols, modeOf, withMode, nextLayout, nextCols, tidyModes, bar, NAME_MAX, withName, tidyNames, nameOf, label };
 });

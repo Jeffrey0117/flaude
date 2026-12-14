@@ -86,7 +86,7 @@
     carry: () => carry() };
   const tiles = self.FlaudeTiles.create(document, { get, post, memory, offers, kept: { read: () => tabKept(FIRSTS_KEY), write: (text) => setTabKept(FIRSTS_KEY, text) }, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
     onDid: (step) => did(step), onDismiss: () => setWelcome(Welcome.dismiss(welcome)) });
-  const list = self.FlaudeList.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus() });
+  const list = self.FlaudeList.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus(), spaceLabel: (n) => tiles.spaceLabel(n) });
   const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => (day.isOpen() ? document.getElementById('day-say').focus() : tiles.refocus()) });
   const day = self.FlaudeToday.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus(), pick });
   // The bar's time item opens the time card; today's results are Alt+J, and one key away from the card.
@@ -196,6 +196,8 @@
   function announce(words) {
     if (words) help.setNotice(words, true);
   }
+  // A notice names the workspace by its name when it has one.
+  const noticeOf = (summary) => notify.onConv({ ...summary, spaceLabel: tiles.spaceLabel(Number(summary.space) || 1) });
   const notify = self.FlaudeNotify.create({
     Notif: self.Notification, win: self, hasFocus: () => document.hasFocus(),
     storage: { get: local, set: setLocal }, setNotice: (words, quiet) => help.setNotice(words, quiet),
@@ -213,7 +215,7 @@
   }
   function watchTurn(summary) {
     const tile = document.visibilityState === 'visible' ? tiles.focused() : null;
-    const out = turnStep(since, summary, Date.now(), tile ? tile.id : '');
+    const out = turnStep(since, { ...summary, spaceLabel: tiles.spaceLabel(Number(summary.space) || 1) }, Date.now(), tile ? tile.id : '');
     since = out.since;
     announce(out.say);
   }
@@ -225,7 +227,7 @@
       day.setBar(data.day);
       watchFleet(data.inbox);
       Object.values(data.convs).forEach(watchTurn);
-      Object.values(data.convs).forEach(notify.onConv);
+      Object.values(data.convs).forEach(noticeOf);
       Object.values(data.convs).forEach(tiles.setConv);
       Object.keys(data.items).forEach((conv) => tiles.setItems(conv, data.items[conv]));
       sides.setAll(data.others || {});
@@ -238,7 +240,7 @@
     },
     stamp(data) { current = data.stamp || ''; catchUp(); },
     workspace: applyWorkspace,
-    conv(summary) { tiles.setConv(summary); list.onConv(summary); day.onConv(); watchTurn(summary); notify.onConv(summary); },
+    conv(summary) { tiles.setConv(summary); list.onConv(summary); day.onConv(); watchTurn(summary); noticeOf(summary); },
     day: day.onDay,
     items(data) { tiles.setItems(data.conv, data.items); },
     item(data) { tiles.onItem(data.conv, data.item); list.onItem(data.conv, data.item); },
@@ -365,6 +367,7 @@
     else if (action.name === 'step') tiles.stepSpace(action.dir);
     else if (action.name === 'full') tiles.toggleFull();
     else if (action.name === 'layout') tiles.toggleLayout();
+    else if (action.name === 'rename-space') tiles.renameSpace();
     else if (action.name === 'cols') tiles.cycleCols();
     else if (action.name === 'sides') sides.toggle();
     else if (action.name === 'others') askOthers();

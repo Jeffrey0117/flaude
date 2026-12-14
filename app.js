@@ -19,6 +19,7 @@ const { createLookTool } = require('./lib/looktool');
 const { createHeadless, findBrowser } = require('./lib/headless');
 const { FRAME_HEADERS } = require('./lib/htmldoc');
 const { createProjects } = require('./lib/projects');
+const { createManager } = require('./lib/manager');
 const { projectNamed, writeChatPrompt } = require('./lib/chatprompt');
 const { spawnClaude, checkClaude, isUuid } = require('./lib/claude');
 const { createScout } = require('./lib/chat');
@@ -266,6 +267,10 @@ function create(opts) {
   const newGate = createGate({ walled: newWall.walled === true, roots: newWall.roots || [] });
   // Flaude's own secret files never go to the page, whatever the wall says.
   const hidden = [path.join(opts.dataDir, SECRETS), path.join(opts.dataDir, DOOR_TOKEN)];
+  // The file manager (Alt+X): every project on the list, not just the latest few; a test copy sees only its own area.
+  const manager = opts.manager || createManager({ walled: fileWall.walled === true, roots: fileWall.roots || [], dataDir: opts.dataDir,
+    projects: opts.projects || createProjects({ dir: opts.transcriptsDir || undefined, exclude: [chatDir], home: homeDir, nearby: true, limit: 1000,
+      scratchOk: fileWall.walled === true && Boolean(opts.transcriptsDir) }) });
   files = createFileRoutes({ walled: fileWall.walled === true, roots: fileWall.roots || [], hidden, emit, openTile: (file) => workspace.openFile(file) });
   files.sync(Object.values(workspace.snapshot().files || {}).map((one) => one.path));
   const typed = createTyped(opts.dataDir);
@@ -612,6 +617,7 @@ function create(opts) {
     if (pathname === '/api/carries') return carries(res, searchParams.get('id') || '');
     if (pathname === '/api/newproject') return newParent().then((parent) => sendJson(res, 200, { parent, sep: path.sep }));
     if (pathname === '/api/projects') return projects.list().then((found) => sendJson(res, 200, { projects: found }));
+    if (pathname === '/api/manager') return manager.list().then((found) => sendJson(res, 200, found));
     if (pathname === '/api/image') { image(res, searchParams.get('id') || ''); return Promise.resolve(); }
     if (ICONS[pathname]) {
       res.writeHead(200, { 'Content-Type': ICONS[pathname].type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" });

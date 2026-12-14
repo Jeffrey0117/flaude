@@ -104,6 +104,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+K | what is installed in Flaude: Enter or its number opens it beside Flaude |
 | Alt+S | send the selection, else a block of the latest answer (several: choose with ↑↓; edited blocks as edited), else the whole answer, to an installed thing that takes text |
 | Alt+Shift+S | 存檔: save the latest answer as a markdown file in the data folder's `docs/`; its name under the card opens it |
+| Alt+X | 檔案: every project with its last Claude work, git state, size and heavy parts, free disk; Enter works there, Shift+Enter chats about it, Ctrl+Enter opens its README, Alt+C copies the path; read-only |
 | Alt+V | what the focused tile's Claude carries: instructions, rules, memory, skills, MCP, hooks (also `/memory`) |
 | Alt+End | to the latest, following it (End on an empty line too); scrolling up stops following |
 | Ctrl+S | in a file tile: save it (a file opens in a tile from Alt+V, a file link or a diff's file name) |

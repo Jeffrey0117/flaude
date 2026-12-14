@@ -1813,3 +1813,38 @@ name (it opened a file tile). Once, the first real click on the name right after
 it did not happen again in the two tries after, one from a fresh reload, and no cause was found. Screenshots: block-hover-light(-crop),
 block-editing-light, block-edited-light, block-choose-light, block-saved-light, block-savedfile-light,
 block-savedfile-beside-light, block-card-dark, block-choose-dark.
+
+
+## The file manager: 檔案, Alt+X (2026-12-14)
+
+One sheet that answers "what do I have, and where is the space": every project on the projects list, rooted where
+most of them stand (the sheet's title names that folder, so a row under it shows only its name). Read-only: it
+opens, it never deletes, moves or renames.
+
+**A row** says when Claude last worked there and in how many conversations (from the transcripts, as the picker
+does), the git state (branch, how many changed files, ↑ ahead ↓ behind, 沒有遠端 when there is no remote, 不是 git),
+and the size with the heavy parts named (a top folder or file of at least 20 MB holding at least a tenth of it,
+at most three, biggest first). A project untouched for 90 days (neither Claude nor any change at its top) is
+dimmed. **The top line**: how many projects, how many untouched for 90 days, their total size (共 … 以上 while some
+are still being measured, 大小量測中 before any is), and the free space on their drives.
+
+**Keys**: type to narrow by name or path · ↑↓ · Enter work there (a work tile in that folder) · Shift+Enter a new
+chat with its line begun `關於 <name>（<path>）：` · Ctrl+Enter its README.md (or CLAUDE.md, package.json) in a
+file tile · Alt+C copy the path · Esc. Alt+X was free; X inside the list (close) is a different map.
+
+**Measuring never blocks the server** (lib/manager.js). `GET /api/manager` answers at once with what is known;
+git (`status --porcelain=v2 --branch` and `remote`, no window, 15 s timeout) and sizes are found afterwards,
+three at a time, and a size shows as it grows, folder by folder. The sheet asks again each second while anything
+is pending. Git is kept a minute, sizes ten minutes, and finished sizes are written to `manager-sizes.json` in
+the data folder, so the next start shows them at once. Only the folders on the projects list are walked, and no
+link or junction inside them is followed. A test copy sees only projects inside its own area (the same wall as
+file tiles); given its own `FLAUDE_TRANSCRIPTS_DIR` it lists those projects even in the temp folder.
+
+**Measured on a scratch tree** of 300 fake projects (40 git repos, 30 with a node_modules of 1000 files, 6 with
+a 60 MB file, 200 with transcripts), never on his real folders: `GET /api/manager` cold 82 ms, warm 55 ms; from
+Alt+X to the rows on screen 107 ms cold and 93 ms warm; other requests during the measuring answered in about
+1.5 ms; all 300 measured within about 8 s. Screenshots: files-light, files-filling-light (the first paint, sizes
+still …), files-dark, files-find-dark, files-chat-light.
+
+**The click on a saved file's name** (the note under "Controls on a block"): not touched here and not
+reproduced, so the note stands.

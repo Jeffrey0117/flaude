@@ -90,6 +90,8 @@
   const tiles = self.FlaudeTiles.create(document, { get, post, memory, offers, delivery, onCarries: (id) => carries.open(id), kept: { read: () => tabKept(FIRSTS_KEY), write: (text) => setTabKept(FIRSTS_KEY, text) }, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
     onDid: (step) => did(step), onDismiss: () => setWelcome(Welcome.dismiss(welcome)) });
   const list = self.FlaudeList.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus(), spaceLabel: (n) => tiles.spaceLabel(n) });
+  // Alt+X: every project, its git state and size (public/filesheet.js); read-only.
+  const fileSheet = self.FlaudeFileSheet.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus(), onChat: (row) => chatAbout(row) });
   const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => (day.isOpen() ? document.getElementById('day-say').focus() : tiles.refocus()) });
   const newProject = self.FlaudeNewProject.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus() });
   const day = self.FlaudeToday.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus(), pick });
@@ -344,7 +346,7 @@
       onPick: (cwd, row) => post('/api/handoff', row.kind === 'back' ? { id: summary.id, back: true } : { id: summary.id, cwd }).then(done, failed) });
   }
 
-  const sheetUp = () => list.isOpen() || help.isOpen() || type.isOpen() || pick.isOpen() || newProject.isOpen() || menu.isOpen() || day.isOpen() || time.isOpen();
+  const sheetUp = () => list.isOpen() || help.isOpen() || type.isOpen() || fileSheet.isOpen() || pick.isOpen() || newProject.isOpen() || menu.isOpen() || day.isOpen() || time.isOpen();
 
   /** What an Alt key asks for. The list closes first when the key is about the tiles. */
   /** Alt+I: the other models are asked what they think: of what stands in the line, or of Claude's last answer. Claude is not asked. */
@@ -380,8 +382,22 @@
     kit.sendFrom({ ...source, tile: card ? tileEl.dataset.id : focused.id });
   }
 
+  /** A chat about a project: a new chat tile, its line begun with the project's name and folder. */
+  async function chatAbout(row) {
+    let made;
+    try { made = await post('/api/new', {}); } catch (err) { help.setNotice(err.message); return; }
+    const begun = Date.now();
+    const put = () => {
+      const tile = tiles.byId(made.id);
+      if (tile && tile.setDraft) { tile.setDraft({ text: `關於 ${row.name}（${row.cwd}）：`, quote: null }); tile.focus(); return; }
+      if (Date.now() - begun < 3000) requestAnimationFrame(put);
+    };
+    put();
+  }
+
   function perform(action) {
-    if (pick.isOpen() || newProject.isOpen() || menu.isOpen()) return;
+    if (pick.isOpen() || newProject.isOpen() || menu.isOpen() || fileSheet.isOpen()) return;
+    if (action.name === 'files') { if (!list.isOpen() && !day.isOpen() && !time.isOpen()) { help.close(); type.close(); fileSheet.open(); } return; }
     if (action.name === 'update') { catchUp(true); return; }
     if (action.name === 'time') { if (!list.isOpen() && !day.isOpen()) { help.close(); type.close(); time.toggle(); } return; }
     if (time.isOpen()) return;
@@ -432,7 +448,7 @@
     const action = actionOf(event);
     // Asking for the new page works from anywhere, a sheet included: a page that is behind is the first thing to mend.
     if (action && action.name === 'update' && isBehind(loaded, current)) { event.preventDefault(); catchUp(true); return; }
-    if (list.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event)) { event.preventDefault(); return; }
+    if (list.onKey(event) || fileSheet.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event)) { event.preventDefault(); return; }
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }
     if (sheetUp()) return;

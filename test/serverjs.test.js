@@ -71,6 +71,9 @@ test('server.js: each family of routes answers as wired by the real server', { t
     assert.equal((await json(`/api/commands?id=${id}`)).status, 200, '/ commands');
     assert.equal((await json('/api/installed')).status, 200, 'installed things');
     assert.equal((await json('/api/newproject')).status, 200, '開新的');
+    const managed = await json('/api/manager');
+    assert.equal(managed.status, 200, 'the file manager');
+    assert.ok(managed.body.rows.every((row) => row.cwd.startsWith(server.dataDir) || row.cwd.startsWith(path.dirname(server.dataDir))), 'a test copy sees only its own area');
     assert.equal((await post('/api/saveanswer', { id, msg: 'i1-1' })).status, 403, '存檔 only on a person\'s press');
     assert.equal((await post('/api/saveanswer', { id, msg: 'i1-1', typed: true })).status, 400, 'not an answer of this conversation');
     assert.equal((await post('/api/blockedit', { id, msg: 'i1-1', i: 0, text: 'x' })).status, 200, 'a block edit');

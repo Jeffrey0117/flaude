@@ -418,6 +418,24 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #pick-rows .none { padding: 18px 16px; color: var(--dim); }
 #pick .cap:not(.foot) { max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* The file manager (public/filesheet.js): wide, one project a row, the facts in columns at the right. */
+#fm .sheet { display: flex; flex-direction: column; width: min(1100px, 96vw); height: min(720px, 86vh); }
+#fm .line { flex: none; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+#fm input { flex: 1; min-width: 0; }
+.fm-top { flex: none; padding: 8px 16px; color: var(--mid); font-size: calc(13px * var(--z)); border-bottom: 1px solid var(--line); }
+#fm-rows { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 0; }
+#fm-rows .none { padding: 18px 16px; color: var(--dim); }
+#fm-rows .row .rb { flex: 1 1 14em; min-width: 0; }
+#fm-rows .row .ru { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fm-c, .fm-g, .fm-s { flex: none; padding-left: 1.2em; font-size: calc(12.5px * var(--z)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fm-c { width: 10em; text-align: right; }
+.fm-g { width: 14em; color: var(--mid); overflow: hidden; text-overflow: ellipsis; }
+.fm-g.busy { color: var(--yellow); }
+.fm-g.lone { color: var(--tc); }
+.fm-s { width: 20em; text-align: right; color: var(--mid); overflow: hidden; text-overflow: ellipsis; }
+#fm-rows .row.quiet .rn { color: var(--mid); font-weight: 400; }
+#fm .cap:not(.foot) { max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* 開新的 (public/newproject.js): one line for the name, and under it the full path it will make. */
 #newp .sheet { display: flex; flex-direction: column; width: min(640px, 94vw); }
 #newp .line { flex: none; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }

@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   // The arrows only, as in Omarchy: there Super+L is the layout and Super+J the split, not directions.
   const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork', KeyJ: 'day', KeyI: 'others', KeyC: 'bring', KeyH: 'time', KeyR: 'update', KeyK: 'kit', KeyS: 'sendto', KeyV: 'carries' };
+  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork', KeyJ: 'day', KeyI: 'others', KeyC: 'bring', KeyH: 'time', KeyR: 'update', KeyK: 'kit', KeyS: 'sendto', KeyV: 'carries', KeyX: 'files' };
   // Omarchy steps through workspaces with Super+Tab; Alt+Tab is Windows' own, so the brackets stand in.
   const STEP = { BracketRight: 1, BracketLeft: -1 };
 
@@ -143,6 +143,7 @@
       { keys: 'Alt+K', does: '裝在 Flaude 裡的東西：Enter 打開（網站在 Flaude 旁邊開成自己的視窗，再按一次回到同一個），N 加一個網站，X 拿掉' },
       { keys: 'Alt+K 1 … 9', does: '直接打開第幾個（上面那條列右邊的小記號，順序一樣）' },
       { keys: 'Alt+S', does: '送去：選起來的字；沒選就是最新回答裡的區塊（幾個就用 ↑↓ 選，預設最後一個；改過就用改過的），沒有區塊才是整則回答；送出前會給你看全文和送去哪裡' },
+      { keys: 'Alt+X', does: '檔案：所有專案，各自 Claude 上次做事的時間和場數、git 狀態、多大（大的是哪幾個資料夾），上面一行是總數、九十天沒動的、共多大、磁碟還剩多少；Enter 到那裡做事，Shift+Enter 聊它，Ctrl+Enter 打開 README，Alt+C 複製路徑；只看不改' },
       { keys: 'Alt+Shift+S', does: '存檔：最新的回答存成 markdown 檔（資料夾裡的 docs/），回答下面會寫檔名，點檔名打開；再按一次告訴你在哪' },
     ] },
     { title: '外觀', rows: [

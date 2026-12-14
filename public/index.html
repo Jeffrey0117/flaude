@@ -66,10 +66,11 @@
     </div>
   </div>
   <div id="newp" class="veil" hidden>
-    <div class="sheet" role="dialog" aria-label="開新的專案">
-      <span class="cap" id="newp-cap"></span>
-      <div class="line"><span class="prompt">+</span><input id="newp-name" type="text" spellcheck="false" autocomplete="off" placeholder="新專案的名字" aria-label="新專案的名字"></div>
-      <div id="newp-path" class="newp-path"></div>
+    <div class="sheet" role="dialog" aria-label="開新專案">
+      <span class="cap" id="newp-cap">開新專案</span>
+      <div class="newp-sub">帶著這場聊天過去</div>
+      <div class="line newp-field"><span class="prompt">&gt;</span><input id="newp-name" type="text" spellcheck="false" autocomplete="off" placeholder="資料夾名字，例如 novel-tool" aria-label="新專案資料夾的名字"></div>
+      <div id="newp-path" class="newp-path" aria-live="polite"></div>
       <span class="cap foot" id="newp-keys"></span>
     </div>
   </div>
@@ -176,6 +177,7 @@
   <script src="/asking.js"></script>
   <script src="/agents.js"></script>
   <script src="/offer.js"></script>
+  <script src="/newname.js"></script>
   <script src="/bang.js"></script>
   <script src="/htmlframe.js"></script>
   <script src="/testbar.js"></script>

@@ -333,8 +333,11 @@
     if (!summary.turns) { help.setNotice('先聊幾句，再帶去做事'); return; }
     help.close();
     type.close();
-    newProject.open(summary, { done: () => { help.setNotice(''); did('work'); } });
+    newProject.open(summary, { done: () => { help.setNotice(''); did('work'); } }, answerOf(tile));
   }
+
+  /** The newest answer of a tile, for the name 開新專案 offers. */
+  const answerOf = (tile) => { const last = tile && tile.latestAnswer ? tile.latestAnswer() : null; return last ? last.text || '' : ''; };
 
   /** Alt+G's picker: where a chat's conclusion goes, the work it came from offered first; 開新的… is the first row. */
   function pickCarry(summary) {
@@ -342,7 +345,7 @@
     const failed = (err) => help.setNotice(err.message);
     const from = summary.fromWork ? tiles.summaryOf(summary.fromWork) : null;
     pick.open({ title: `把「${summary.name}」的結論帶到哪裡做事`, back: from ? { id: from.id, name: from.name, cwd: from.cwd } : null,
-      fresh: () => newProject.open(summary, { done }),
+      fresh: () => newProject.open(summary, { done }, answerOf(tiles.byId(summary.id))),
       onPick: (cwd, row) => post('/api/handoff', row.kind === 'back' ? { id: summary.id, back: true } : { id: summary.id, cwd }).then(done, failed) });
   }
 

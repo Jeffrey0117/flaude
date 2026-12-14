@@ -1872,3 +1872,23 @@ not measured again. Screenshot: files-progress-light.
 
 **The click on a saved file's name** (the note under "Controls on a block"): not touched here and not
 reproduced, so the note stands.
+
+## 開新專案: a sheet that reads at a glance (2026-12-14)
+
+His words on the old one: ugly, not clear where to type, intent unclear. It had the whole chat title as its
+title, an empty band with no visible field, a red 要一個名字 before he had typed anything (a held or repeated
+Enter reached it), and Enter 建立 far to the right.
+
+Now: the title is the act, 開新專案, with 帶著這場聊天過去 dim and small under it. One field, the typing line's `>`
+and caret, a rule under it that takes the accent while it has the caret, the placeholder 資料夾名字，例如
+novel-tool. Under it, always, the path that will be made: the parent dim (shortened to its drive and last
+folder, `C:\…\code\`, the full path on hover) and the name in the accent; an empty name shows the parent and a dim
+`…`. Nothing is red until a typed name cannot be used, and then on the path line in the words the server's rules
+already have. Enter on an empty field shakes the field once (no motion when motion is off) and does nothing; a
+held Enter does not repeat into it. The foot: Enter 建立並帶過去 · Esc 取消. The picker's first row is 開新專案…
+and opens the same sheet.
+
+A name is offered when the chat gives one (public/newname.js): the name in backticks the latest answer uses most
+(not a command, file name or filler word), else the ASCII words of the title; nothing usable leaves the field
+empty. It is selected, so typing replaces it and Enter alone takes it. Screenshots: newname-offered, -empty,
+-bad (light and dark), newname-picker-light, newname-frompicker-light.

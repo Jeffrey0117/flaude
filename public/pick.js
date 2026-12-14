@@ -12,7 +12,7 @@
   function rowHtml(row, n, chosen) {
     if (row.kind === 'new') {
       return `<div class="row fresh${chosen ? ' on' : ''}" role="option" data-n="${n}"><span class="face plain">+</span>`
-        + '<div class="rb"><div class="rn">開新的…</div><div class="ru">建一個新資料夾，取個名字，帶過去做事</div></div><div class="rr"><span class="dim">Alt+Shift+G</span></div></div>';
+        + '<div class="rb"><div class="rn">開新專案…</div><div class="ru">建一個新資料夾，取個名字，帶過去做事</div></div><div class="rr"><span class="dim">Alt+Shift+G</span></div></div>';
     }
     if (row.kind === 'back') {
       return `<div class="row${chosen ? ' on' : ''}" role="option" data-n="${n}"><span class="face plain">↩</span>`

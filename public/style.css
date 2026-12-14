@@ -436,13 +436,24 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #fm-rows .row.quiet .rn { color: var(--mid); font-weight: 400; }
 #fm .cap:not(.foot) { max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* 開新的 (public/newproject.js): one line for the name, and under it the full path it will make. */
-#newp .sheet { display: flex; flex-direction: column; width: min(640px, 94vw); }
-#newp .line { flex: none; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
-#newp input { flex: 1; min-width: 0; }
-.newp-path { padding: 12px 16px 16px; color: var(--mid); font-family: var(--mono, inherit); font-size: calc(13px * var(--z)); overflow-wrap: anywhere; }
+/* 開新專案 (public/newproject.js): what it does on top, one obvious field (the typing line's > and caret, a
+   rule under it that lights when it has the caret), and under it the path that will be made. */
+#newp .sheet { display: flex; flex-direction: column; width: min(600px, 94vw); padding: 18px 20px 2.4em; }
+.newp-sub { color: var(--dim); font-size: calc(12px * var(--z)); margin-bottom: 14px; }
+.newp-field { flex: none; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.newp-field:focus-within { border-bottom-color: var(--accent); }
+.newp-field:focus-within .prompt { color: var(--accent); }
+#newp input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: calc(16px * var(--z)); caret-color: var(--accent); }
+#newp input::placeholder { color: var(--faint); }
+#newp input::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.newp-path { padding: 10px 2px 0; color: var(--mid); font-family: var(--mono, inherit); font-size: calc(13px * var(--z)); overflow-wrap: anywhere; min-height: 1.6em; }
+.newp-path .np { color: var(--dim); }
+.newp-path .nn { color: var(--accent); }
 .newp-path.bad { color: var(--red); font-family: inherit; }
 .newp-path.there { color: var(--yellow); }
+.newp-field.shake { animation: newp-shake var(--t-mid) var(--ease-out); }
+@keyframes newp-shake { 20% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 80% { transform: translateX(-2px); } }
+html[data-motion="off"] .newp-field.shake { animation: none; }
 #pick-rows .row.fresh .rn { color: var(--tc); }
 .offerp { display: flex; flex-wrap: wrap; gap: .6em; }
 

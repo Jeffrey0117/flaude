@@ -138,6 +138,8 @@ function heldSizes() {
   return { asked, holds, measure };
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+// Waits for something that happens after file writes, which are slower when the whole suite runs.
+async function until(ready) { for (let n = 0; n < 200 && !ready(); n += 1) await settle(); }
 const rowsOf = (names, base) => names.map((name, n) => ({ cwd: path.join(base, name), name, at: NOW - n * DAY, count: 1 }));
 
 test('manager: sizes go most recently worked first, and the rows he looks at jump the queue', async () => {
@@ -187,9 +189,9 @@ test('manager: sizes already measured survive a restart even when the pass did n
   const held = heldSizes();
   const before = createManager({ projects, walled: false, roots: [], dataDir, now: () => NOW, git: async () => ({ none: true }), free: async () => 0, measure: held.measure, sizeWorkers: 1 });
   await before.list();
-  await settle();
+  await until(() => held.holds.done1);
   held.holds.done1();
-  await settle();
+  await until(() => held.holds.done2);
   held.holds.done2();
   const file = path.join(dataDir, 'manager-sizes2.json');
   for (let n = 0; n < 100 && !(fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes('done2')); n += 1) await settle();
@@ -199,6 +201,7 @@ test('manager: sizes already measured survive a restart even when the pass did n
   const listed = await after.list();
   assert.deepEqual(listed.rows.map((row) => Boolean(row.size && row.size.done)), [true, true, false]);
   assert.equal(listed.measured, 2);
+  await until(() => again.asked.length);
   await settle();
   assert.deepEqual(again.asked, ['cut'], 'what was measured is not measured again first');
   again.holds.cut();

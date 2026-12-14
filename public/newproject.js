@@ -1,10 +1,12 @@
 /**
- * 開新的: the name of a new project, typed in a sheet in the picker's style, with the full path it will be
- * under it as he types. Enter makes the folder and carries the chat there (the server makes it, and only on
+ * 開新專案: the name of a new project, typed in a sheet in the picker's style, with the full path it will be
+ * under it as he types (the parent dim, the name in the accent). A name is offered from the chat, selected, so
+ * Enter alone is usually enough and typing replaces it. Nothing is red before he has typed something unusable. Enter makes the folder and carries the chat there (the server makes it, and only on
  * this Enter: `typed`). A name already taken is not made again: it says so, and Enter goes there instead.
  */
 (function (root) {
   const { newPath } = root.FlaudeOffer;
+  const { suggestName, pathView, enterDoes } = root.FlaudeNewName;
   const { escapeHtml } = root.FlaudeMd;
   const HINTS = [['Enter', '建立並帶過去'], ['Esc', '取消']];
 
@@ -23,11 +25,30 @@
 
     const isOpen = () => !$('newp').hidden;
 
+    let known = false;
+
     function draw(said, bad) {
-      const shown = newPath(place.parent, place.sep, input.value);
-      const line = said || (existing ? `已經有 ${existing} 了：Enter 改到那裡做事` : shown.ok ? `會建立：${shown.path}` : input.value.trim() ? shown.error : `會建在：${place.parent || '（還不知道）'}`);
-      $('newp-path').textContent = line;
-      $('newp-path').className = `newp-path${bad || (!shown.ok && input.value.trim() && !existing) ? ' bad' : ''}${existing ? ' there' : ''}`;
+      const line = $('newp-path');
+      if (said || existing) {
+        line.textContent = said || `已經有 ${existing} 了：Enter 改到那裡做事`;
+        line.className = `newp-path${bad ? ' bad' : ''}${existing && !said ? ' there' : ''}`;
+        return;
+      }
+      // Before the parent is known there is nothing to say yet, and nothing wrong.
+      if (!known) { line.innerHTML = '<span class="np">…</span>'; line.className = 'newp-path'; return; }
+      const view = pathView(place.parent, place.sep, input.value);
+      line.className = `newp-path${view.state === 'bad' ? ' bad' : ''}`;
+      line.title = view.state === 'ok' ? newPath(place.parent, place.sep, input.value).path : place.parent;
+      line.innerHTML = view.state === 'bad' ? escapeHtml(view.error)
+        : `<span class="np">${escapeHtml(view.parent)}</span>${view.name ? `<span class="nn">${escapeHtml(view.name)}</span>` : '<span class="np">…</span>'}`;
+    }
+
+    function shake() {
+      const field = $('newp').querySelector('.newp-field');
+      field.classList.remove('shake');
+      // Read the layout so the animation starts again when it is asked for twice.
+      void field.offsetWidth;
+      field.classList.add('shake');
     }
 
     function close() {
@@ -39,16 +60,18 @@
     }
 
     /** @param {{id:string, name:string}} summary the chat  @param {{done:Function, failed:Function}} after */
-    async function open(summary, after) {
+    /** @param {{id:string, name:string}} summary the chat  @param {{done:Function}} after  @param {string} [answer] its latest answer, for a name */
+    async function open(summary, after, answer = '') {
       chat = summary;
       then = after;
       existing = '';
-      input.value = '';
-      $('newp-cap').textContent = `把「${summary.name}」的結論帶去一個新專案`;
+      known = false;
+      input.value = suggestName({ title: summary.name, answer });
       $('newp').hidden = false;
       draw();
       input.focus();
-      try { place = await get('/api/newproject'); } catch (err) { onNotice(err.message); }
+      input.select();
+      try { place = await get('/api/newproject'); known = true; } catch (err) { onNotice(err.message); }
       if (isOpen()) draw();
     }
 
@@ -73,7 +96,12 @@
     function onKey(event) {
       if (!isOpen()) return false;
       if (event.key === 'Escape') { close(); return true; }
-      if (event.key === 'Enter' && !event.isComposing) { make(); return true; }
+      if (event.key === 'Enter' && !event.isComposing) {
+        const does = enterDoes({ value: input.value, repeat: event.repeat });
+        if (does === 'make') make();
+        else if (does === 'shake') shake();
+        return true;
+      }
       return event.altKey;
     }
 

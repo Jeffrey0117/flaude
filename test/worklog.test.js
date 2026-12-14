@@ -176,7 +176,9 @@ test('app: the time record is asked for read-only; without transcripts to read t
   const http = require('http');
   const { create } = require('../app');
   const t = setup();
-  t.write('11111111-aaaa', [user(Date.now() - 20 * MIN, '今天的一輪'), reply(Date.now() - 10 * MIN)]);
+  // One moment for both rows: Date.now() read twice can tick between them, and the ten minutes become 600001 ms.
+  const moment = Date.now();
+  t.write('11111111-aaaa', [user(moment - 20 * MIN, '今天的一輪'), reply(moment - 10 * MIN)]);
   const boot = async (extra) => {
     const app = create({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-time-')), checkClaude: async () => 'ok', spawnClaude: () => ({ send() {}, interrupt() {}, close() {} }),
       detectModels: async () => ({ names: [], ask: async () => '' }), sessions: { list: async () => [], load: async () => null }, scout: async () => '', ...extra });

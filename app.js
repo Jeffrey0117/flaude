@@ -617,7 +617,8 @@ function create(opts) {
     if (pathname === '/api/carries') return carries(res, searchParams.get('id') || '');
     if (pathname === '/api/newproject') return newParent().then((parent) => sendJson(res, 200, { parent, sep: path.sep }));
     if (pathname === '/api/projects') return projects.list().then((found) => sendJson(res, 200, { projects: found }));
-    if (pathname === '/api/manager') return manager.list().then((found) => sendJson(res, 200, found));
+    // first: the rows he is looking at, measured next (lib/manager.js caps how many).
+    if (pathname === '/api/manager') return manager.list({ first: searchParams.getAll('first').filter((one) => one.length < 1024) }).then((found) => sendJson(res, 200, found));
     if (pathname === '/api/image') { image(res, searchParams.get('id') || ''); return Promise.resolve(); }
     if (ICONS[pathname]) {
       res.writeHead(200, { 'Content-Type': ICONS[pathname].type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" });

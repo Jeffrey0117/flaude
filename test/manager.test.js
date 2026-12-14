@@ -28,8 +28,8 @@ test('manager face: sizes, ages, git and the top line in words', () => {
     { cwd: 'C:\\code\\old', name: 'old', at: 0, touched: NOW - 200 * DAY, size: { bytes: 1024, done: true } },
     { cwd: 'C:\\code\\big', name: 'big', at: 0, touched: NOW - 10 * DAY, size: null },
   ];
-  assert.equal(face.topLine(rows, { 'C:\\': 10 * 1024 ** 3 }, NOW), '3 個專案 · 1 個 90 天沒動 · 共 3.0 KB 以上 · 剩 10.0 GB');
-  assert.equal(face.topLine([{ cwd: 'C:\\a', name: 'a', at: NOW, touched: NOW, size: null }], {}, NOW), '1 個專案 · 0 個 90 天沒動 · 大小量測中');
+  assert.equal(face.topLine(rows, { 'C:\\': 10 * 1024 ** 3 }, NOW), '3 個專案 · 1 個 90 天沒動 · 共 3.0 KB 以上 · 量了 2 / 3 · 剩 10.0 GB');
+  assert.equal(face.topLine([{ cwd: 'C:\\a', name: 'a', at: NOW, touched: NOW, size: null }], {}, NOW), '1 個專案 · 0 個 90 天沒動 · 量了 0 / 1');
   assert.deepEqual(face.filterRows(rows, 'we').map((row) => row.name), ['webshop']);
   assert.deepEqual(face.filterRows(rows, 'code\\b').map((row) => row.name), ['big']);
 });
@@ -128,4 +128,108 @@ test('manager sheet: rooted where most projects stand; under a name only a folde
   assert.equal(whereOf({ cwd: 'C:\\code\\a' }, 'C:\\code'), '');
   assert.equal(whereOf({ cwd: 'C:\\codes\\a' }, 'C:\\code'), 'C:\\codes\\a');
   assert.equal(whereOf({ cwd: 'D:\\work\\c' }, 'C:\\code'), 'D:\\work\\c');
+});
+
+// A measuring stand-in: each size waits until the test lets it finish, and the order asked is kept.
+function heldSizes() {
+  const asked = [];
+  const holds = {};
+  const measure = (cwd) => { asked.push(path.basename(cwd)); return new Promise((resolve) => { holds[path.basename(cwd)] = () => resolve({ bytes: 100, heavy: [], done: true, newest: 0, readme: '' }); }); };
+  return { asked, holds, measure };
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const rowsOf = (names, base) => names.map((name, n) => ({ cwd: path.join(base, name), name, at: NOW - n * DAY, count: 1 }));
+
+test('manager: sizes go most recently worked first, and the rows he looks at jump the queue', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-fmorder-'));
+  const held = heldSizes();
+  const manager = createManager({ projects: { list: async () => rowsOf(['newest', 'older', 'oldest', 'ancient'], base) }, walled: false, roots: [],
+    now: () => NOW, git: async () => ({ none: true }), free: async () => 0, measure: held.measure, sizeWorkers: 1 });
+  await manager.list();
+  await settle();
+  assert.deepEqual(held.asked, ['newest']);
+  await manager.list({ first: [path.join(base, 'ancient')] });
+  await settle();
+  assert.deepEqual(held.asked, ['newest', 'ancient'], 'the row under the cursor (or matching the filter) does not wait behind a big folder');
+  await manager.list({ first: [path.join(base, 'ancient')] });
+  held.holds.ancient();
+  held.holds.newest();
+  await settle();
+  held.holds.older();
+  await settle();
+  assert.deepEqual(held.asked, ['newest', 'ancient', 'older', 'oldest'], 'each measured once, then the rest by recency');
+  held.holds.oldest();
+  await manager.idle();
+});
+
+test('manager: every row has its git state while the sizes are still being measured', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-fmgit-'));
+  const held = heldSizes();
+  const names = Array.from({ length: 12 }, (_, n) => `p${n}`);
+  const manager = createManager({ projects: { list: async () => rowsOf(names, base) }, walled: false, roots: [],
+    now: () => NOW, git: async () => ({ status: '# branch.head main\n', remotes: 'origin\n' }), free: async () => 0, measure: held.measure });
+  await manager.list();
+  await settle();
+  const listed = await manager.list();
+  assert.ok(listed.rows.every((row) => row.git && row.git.branch === 'main'), 'git does not wait behind the sizes');
+  assert.ok(listed.rows.every((row) => !row.size || !row.size.done));
+  assert.equal(listed.measured, 0);
+  assert.equal(listed.total, 12);
+  names.forEach((name) => { const hold = held.holds[name]; if (hold) hold(); });
+  for (let n = 0; n < 12; n += 1) { await settle(); names.forEach((name) => { const hold = held.holds[name]; if (hold) hold(); }); }
+  await manager.idle();
+});
+
+test('manager: sizes already measured survive a restart even when the pass did not finish', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-fmkeep-'));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-fmdata-'));
+  const projects = { list: async () => rowsOf(['done1', 'done2', 'cut'], base) };
+  const held = heldSizes();
+  const before = createManager({ projects, walled: false, roots: [], dataDir, now: () => NOW, git: async () => ({ none: true }), free: async () => 0, measure: held.measure, sizeWorkers: 1 });
+  await before.list();
+  await settle();
+  held.holds.done1();
+  await settle();
+  held.holds.done2();
+  const file = path.join(dataDir, 'manager-sizes2.json');
+  for (let n = 0; n < 100 && !(fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes('done2')); n += 1) await settle();
+  // The server stops here, with "cut" half measured.
+  const again = heldSizes();
+  const after = createManager({ projects, walled: false, roots: [], dataDir, now: () => NOW + 60000, git: async () => ({ none: true }), free: async () => 0, measure: again.measure, sizeWorkers: 1 });
+  const listed = await after.list();
+  assert.deepEqual(listed.rows.map((row) => Boolean(row.size && row.size.done)), [true, true, false]);
+  assert.equal(listed.measured, 2);
+  await settle();
+  assert.deepEqual(again.asked, ['cut'], 'what was measured is not measured again first');
+  again.holds.cut();
+  await after.idle();
+});
+
+test('manager face: a project inside another is not counted twice in the total', () => {
+  const rows = [
+    { cwd: 'C:\\code', name: 'code', touched: NOW, size: { bytes: 3072, done: true } },
+    { cwd: 'C:\\code\\webshop', name: 'webshop', touched: NOW, size: { bytes: 2048, done: true } },
+    { cwd: 'C:\\codes', name: 'codes', touched: NOW, size: { bytes: 1024, done: true } },
+  ];
+  assert.equal(face.topLine(rows, {}, NOW), '3 個專案 · 0 個 90 天沒動 · 共 4.0 KB');
+});
+
+test('manager: a project inside another is walked once; the outer one shows both', async () => {
+  const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-fmnest-'));
+  const inner = path.join(outer, 'apps', 'webshop');
+  fs.mkdirSync(inner, { recursive: true });
+  fs.writeFileSync(path.join(outer, 'notes.md'), 'x'.repeat(100));
+  fs.writeFileSync(path.join(inner, 'index.js'), 'x'.repeat(5000));
+  const walked = [];
+  const measure = (cwd, onPart, skip) => { walked.push({ cwd, skip }); return walkSize(cwd, onPart, skip); };
+  const manager = createManager({ projects: { list: async () => [{ cwd: outer, name: 'code', at: NOW, count: 1 }, { cwd: inner, name: 'webshop', at: NOW - DAY, count: 1 }] },
+    walled: false, roots: [], now: () => NOW, git: async () => ({ none: true }), free: async () => 0, measure });
+  await manager.list();
+  await manager.idle();
+  const listed = await manager.list();
+  assert.deepEqual(walked.find((one) => one.cwd === outer).skip, [inner], 'the inner project is not walked again from the outer one');
+  assert.equal(listed.rows[1].size.bytes, 5000);
+  assert.equal(listed.rows[0].size.bytes, 5100, 'the outer one shows its own bytes and the inner project');
+  assert.equal(listed.rows[0].size.done, true);
+  assert.equal((await walkSize(outer, () => {}, [inner])).bytes, 100);
 });

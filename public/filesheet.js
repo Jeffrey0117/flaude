@@ -13,6 +13,9 @@
   const Face = root.FlaudeFmFace;
   // While something is still being measured the sheet asks again this often.
   const POLL_MS = 1000;
+  // A move or a typed letter tells the server what he is looking at this soon after, not at the next poll.
+  const LOOK_MS = 250;
+  const FIRST_MAX = 30;
   const KEYS = [['↑↓', '選'], ['Enter', '到這裡做事'], ['Shift+Enter', '聊這個專案'], ['Ctrl+Enter', '打開 README'], ['Alt+C', '複製路徑'], ['Esc', '離開']];
 
   /** Under the name only a folder that is not the main root (which the sheet's title already says). */
@@ -69,9 +72,19 @@
       if (on) on.scrollIntoView({ block: 'nearest' });
     }
 
+    /** The rows he is looking at (the one under the cursor, then those matching what he typed), to be measured next. */
+    function looked() {
+      const typed = find.value.trim();
+      const chosen = rows[at] ? [rows[at]] : [];
+      const matching = typed ? rows.slice(0, FIRST_MAX) : [];
+      return chosen.concat(matching.filter((row) => row !== rows[at])).filter((row) => !row.size || !row.size.done).map((row) => row.cwd);
+    }
+
     async function load() {
+      clearTimeout(timer);
+      const query = looked().map((cwd) => `first=${encodeURIComponent(cwd)}`).join('&');
       let answer;
-      try { answer = await get('/api/manager'); } catch (err) { onNotice(err.message); return; }
+      try { answer = await get(`/api/manager${query ? `?${query}` : ''}`); } catch (err) { onNotice(err.message); return; }
       if (!isOpen()) return;
       all = answer.rows;
       free = answer.free;
@@ -128,6 +141,7 @@
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         if (rows.length) at = (at + (event.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
         draw();
+        lookSoon();
         return true;
       }
       if (event.key === 'Enter' || (event.altKey && event.code === 'KeyC')) { act(event); return true; }
@@ -135,7 +149,14 @@
       return event.altKey;
     }
 
-    find.addEventListener('input', () => { at = 0; draw(); });
+    function lookSoon() {
+      const row = rows[at];
+      if (!all.length || (row && row.size && row.size.done && !find.value.trim())) return;
+      clearTimeout(timer);
+      timer = setTimeout(load, LOOK_MS);
+    }
+
+    find.addEventListener('input', () => { at = 0; draw(); lookSoon(); });
     $('fm-rows').addEventListener('click', (event) => {
       const el = event.target.closest('.row');
       if (!el) return;

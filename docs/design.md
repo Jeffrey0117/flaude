@@ -1846,5 +1846,29 @@ Alt+X to the rows on screen 107 ms cold and 93 ms warm; other requests during th
 1.5 ms; all 300 measured within about 8 s. Screenshots: files-light, files-filling-light (the first paint, sizes
 still …), files-dark, files-find-dark, files-chat-light.
 
+**After the first pass on his real projects (341 of them)**: 18 sized after two to three minutes, 650 jobs
+pending. Changed:
+
+- *A job being done was queued again* by every poll (the sheet asks each second), so the big ones were walked
+  over and over: that was the 650. A lane now knows what it is doing and queues a project once.
+- *Git has its own four workers*, so every row has its git state within seconds whatever the sizes do.
+- *Order*: never measured first, most recently worked first; a size known but older than six hours (was ten
+  minutes, which after a restart meant measuring everything again) only after those. The row under the cursor,
+  and up to 30 matching what he typed, go to a worker of their own and never wait behind a big folder (the sheet
+  tells the server a quarter second after a move or a letter).
+- *Progress*: the top line says 量了 18 / 341 while the pass runs; a big folder's size grows on screen every 64 MB.
+- *Kept across a restart*: each finished size is written at once (to a side file, then moved over the old one),
+  so a deploy mid-pass keeps everything measured so far, and the next start measures only the rest.
+- *A project inside another* (a folder Claude worked in that holds other projects) is walked once: the outer
+  walk skips the inner project and adds its size, and the total counts it once. The cache is a new file
+  (`manager-sizes2.json`) because the old sizes counted inner projects twice.
+- *Walks read 16 folders at once*: a 40,000-file node_modules took 350 ms instead of 520 ms (warm disk).
+
+Measured on the scratch tree with four projects of 40,000 files each (96 MB, worked on most recently, so first in
+the queue) and the 300 small ones: the first list in 115 ms with git on 116 rows after 0.6 s and on all 304 by
+1.5 s; the last row asked for was measured 0.9 s after the start (3.4 s before it had a worker of its own); a
+server stopped after 5 of 304 started again with those 5 (and the 3 finished before the stop) shown at once and
+not measured again. Screenshot: files-progress-light.
+
 **The click on a saved file's name** (the note under "Controls on a block"): not touched here and not
 reproduced, so the note stands.

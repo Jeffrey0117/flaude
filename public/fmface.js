@@ -48,14 +48,27 @@
 
   const untouched = (row, now) => !row.touched || now - row.touched > UNTOUCHED_DAYS * DAY;
 
-  /** "12 個專案 · 3 個 90 天沒動 · 共 4.2 GB（以上, while some are still being measured）· 剩 80.1 GB" */
+  const keyOf = (cwd) => String(cwd).toLowerCase().replace(/[\\/]+$/, '');
+  /** A row standing inside another row's folder: its bytes are already in that one's. */
+  function inside(row, rows) {
+    const mine = keyOf(row.cwd);
+    return rows.some((other) => { const theirs = keyOf(other.cwd); return mine.length > theirs.length && mine.startsWith(theirs) && /[\\/]/.test(mine[theirs.length]); });
+  }
+
+  /**
+   * "12 個專案 · 3 個 90 天沒動 · 共 4.2 GB 以上 · 量了 8 / 12 · 剩 80.1 GB": the total is "以上" (at least) and
+   * the progress shows while some are still being measured, so a long first pass reads as progress.
+   */
   function topLine(rows, free, now) {
-    const total = rows.reduce((sum, row) => sum + (row.size ? row.size.bytes : 0), 0);
-    const partial = rows.some((row) => !row.size || !row.size.done);
+    const outer = rows.filter((row) => !inside(row, rows));
+    const total = outer.reduce((sum, row) => sum + (row.size ? row.size.bytes : 0), 0);
+    const measured = rows.filter((row) => row.size && row.size.done).length;
+    const partial = measured < rows.length;
     const left = Object.values(free || {}).reduce((sum, n) => sum + n, 0);
-    return [`${rows.length} 個專案`, `${rows.filter((row) => untouched(row, now)).length} 個 ${UNTOUCHED_DAYS} 天沒動`,
-      // Nothing measured yet says so, rather than 0 B.
-      !total && partial ? '大小量測中' : `共 ${bytes(total)}${partial ? ' 以上' : ''}`].concat(left ? [`剩 ${bytes(left)}`] : []).join(' · ');
+    return [`${rows.length} 個專案`, `${rows.filter((row) => untouched(row, now)).length} 個 ${UNTOUCHED_DAYS} 天沒動`]
+      .concat(total ? [`共 ${bytes(total)}${partial ? ' 以上' : ''}`] : [])
+      .concat(partial ? [`量了 ${measured} / ${rows.length}`] : [])
+      .concat(left ? [`剩 ${bytes(left)}`] : []).join(' · ');
   }
 
   /** Rows whose name or folder holds what was typed, case aside. */

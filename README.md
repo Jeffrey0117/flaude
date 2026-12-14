@@ -82,6 +82,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+Enter | a new chat tile |
 | Alt+Shift+Enter | pick a project and open a work tile in its folder |
 | Alt+G | take this chat's conclusion to work in a project; from a work tile, take where it stands to a chat beside it (and back) |
+| Alt+Shift+G | 開新的: take this chat's conclusion to a new project folder, named as you type (the full path shown under it) |
 | Alt+J | today: the outcomes to get done, handed out to the AIs, with time at work |
 | Alt+H | time: how long you were there today, how long the AIs worked, turns and commits; D opens every day's record |
 | Alt+R | update: when the bar says a new version is ready, switch to it now (what you typed stays) |

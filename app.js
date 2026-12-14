@@ -42,6 +42,8 @@ const { createWorklog } = require('./lib/worklog');
 const { createInstalledRoutes } = require('./lib/installedroutes');
 const { carriesOf } = require('./lib/carries');
 const { createFileRoutes } = require('./lib/fileroutes');
+const { commonParent, makeProjectFolder } = require('./lib/newproject');
+const { createGate } = require('./lib/filedoc');
 const { FILE_ID } = require('./lib/tidy');
 const { createTimeRoutes } = require('./lib/timeroutes');
 const { ico } = require('./lib/ico');
@@ -94,6 +96,7 @@ const SETUP_HELP = {
  * @param {string} [opts.publicDir] where the page's files are, changed in tests
  * @param {Function} [opts.spawnClaude] [opts.checkClaude] [opts.detectModels] [opts.sessions] [opts.running] [opts.takeover] [opts.files] replaced in tests
  * @param {{walled:boolean, roots:string[]}} [opts.fileWall] where a test copy may read and write files (lib/fileroutes.js)
+ * @param {{walled:boolean, roots:string[], parent?:string}} [opts.newProjects] where 開新的 may make a project folder, and a parent instead of the derived one
  * @param {number} [opts.fleetMs] how often the sessions running outside Flaude are looked at
  * @returns {{handler:(req, res)=>void, close:()=>void, ready:Promise<void>}}
  */
@@ -255,6 +258,8 @@ function create(opts) {
   // File tiles: a test copy reads and writes only inside its own area (server.js says which), as it touches no session of his.
   // Not opts.files: that is the @ completion's file finder (lib/files.js), replaced in tests.
   const fileWall = opts.fileWall || { walled: false, roots: [] };
+  const newWall = opts.newProjects || { walled: false, roots: [] };
+  const newGate = createGate({ walled: newWall.walled === true, roots: newWall.roots || [] });
   files = createFileRoutes({ walled: fileWall.walled === true, roots: fileWall.roots || [], emit, openTile: (file) => workspace.openFile(file) });
   files.sync(Object.values(workspace.snapshot().files || {}).map((one) => one.path));
   const typed = createTyped(opts.dataDir);
@@ -374,6 +379,7 @@ function create(opts) {
 
   /** 帶去做事: a chat's conclusion becomes the first sentence of a work conversation in a project. */
   async function carry(res, body) {
+    if (body.create !== undefined) return carryToNew(res, body);
     // A project by name (the button under a chat's answer): only one on this machine's list of projects.
     const named = typeof body.project === 'string' ? projectNamed(await projects.list().catch(() => []), body.project) : null;
     if (named === '') return sendJson(res, 409, { error: '這個名字不在這台電腦的專案清單裡，請從清單選', unknown: true });
@@ -383,6 +389,22 @@ function create(opts) {
     if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
     const made = await workspace.handoff(checked.value.id, checked.value.cwd, { back: checked.value.back });
     return made.error ? sendJson(res, 409, { error: made.error }) : sendJson(res, 200, { id: made.id });
+  }
+
+  /** Where 開新的 makes a project: given (a test copy's), or where most of his projects are. */
+  const newParent = async () => newWall.parent || commonParent(await projects.list().catch(() => []));
+
+  /**
+   * 開新的: an empty folder under the name he typed, then the hand-off there. Only on his own Enter (the typed
+   * proof the `!` line uses); an existing folder is not touched but offered instead.
+   */
+  async function carryToNew(res, body) {
+    if (body.typed !== true) return sendJson(res, 403, { error: '要自己按 Enter 才會建資料夾' });
+    if (!checkTarget({ id: body.id }).ok) return sendJson(res, 400, { error: '對話代號不對' });
+    const made = makeProjectFolder({ parent: await newParent(), name: body.create, gate: newGate });
+    if (made.exists) return sendJson(res, 409, { error: made.error, exists: true, path: made.path });
+    if (!made.ok) return sendJson(res, made.bad ? 400 : 409, { error: made.error, bad: made.bad === true });
+    return carry(res, { id: body.id, cwd: made.path });
   }
 
   function newTile(res, body) {
@@ -558,6 +580,7 @@ function create(opts) {
     if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
     if (pathname === '/api/carries') return carries(res, searchParams.get('id') || '');
+    if (pathname === '/api/newproject') return newParent().then((parent) => sendJson(res, 200, { parent, sep: path.sep }));
     if (pathname === '/api/projects') return projects.list().then((found) => sendJson(res, 200, { projects: found }));
     if (pathname === '/api/image') { image(res, searchParams.get('id') || ''); return Promise.resolve(); }
     if (ICONS[pathname]) {

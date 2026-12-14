@@ -34,6 +34,8 @@ const app = create({
   walled: !copy.outside,
   // File tiles: a copy reads and writes only in its data folder and FLAUDE_FILES_ROOT, unless FLAUDE_REAL_FILES=1 (lib/filedoc.js).
   fileWall: { walled: !copy.main && setting('REAL_FILES') !== '1', roots: [dataDir, setting('FILES_ROOT')].filter(Boolean) },
+  // 開新的: a copy makes a project folder only in its data folder or FLAUDE_NEW_ROOT, which then stands in for the derived parent.
+  newProjects: { walled: !copy.main, roots: [dataDir, setting('NEW_ROOT')].filter(Boolean), parent: setting('NEW_ROOT') || '' },
   relayAt: readNumber('RELAY_AT', undefined),
   batonTimeoutMs: readNumber('BATON_TIMEOUT_MS', undefined),
   askTimeoutMs: readNumber('ASK_TIMEOUT_MS', undefined),

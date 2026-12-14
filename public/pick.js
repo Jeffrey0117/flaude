@@ -10,6 +10,10 @@
   const { PICK_HINTS } = root.FlaudeKeys;
 
   function rowHtml(row, n, chosen) {
+    if (row.kind === 'new') {
+      return `<div class="row fresh${chosen ? ' on' : ''}" role="option" data-n="${n}"><span class="face plain">+</span>`
+        + '<div class="rb"><div class="rn">開新的…</div><div class="ru">建一個新資料夾，取個名字，帶過去做事</div></div><div class="rr"><span class="dim">Alt+Shift+G</span></div></div>';
+    }
     if (row.kind === 'back') {
       return `<div class="row${chosen ? ' on' : ''}" role="option" data-n="${n}"><span class="face plain">↩</span>`
         + `<div class="rb"><div class="rn">帶回原本那一格：${escapeHtml(row.name)}</div><div class="ru">${escapeHtml(row.cwd)} · 同一場對話接著做，不另開</div></div></div>`;
@@ -29,11 +33,17 @@
     let loaded = false;
     let onPick = null;
     let back = null;
+    // 開新的…: offered as the first row when a chat's conclusion is carried; chosen, it opens the name sheet.
+    let fresh = null;
 
     const isOpen = () => !$('pick').hidden;
 
+    // Enter alone still goes where it went before 開新的 was a row: the row after it.
+    const startAt = () => (fresh && !find.value.trim() ? 1 : 0);
+    const rowsNow = () => (fresh && !find.value.trim() ? [{ kind: 'new' }] : []).concat(carryRows(all, find.value, back));
+
     function draw() {
-      rows = carryRows(all, find.value, back);
+      rows = rowsNow();
       at = Math.min(at, Math.max(0, rows.length - 1));
       const none = !loaded && !rows.length ? '正在找這台電腦做過事的專案…'
         : all.length === 0 ? '這台電腦還沒有在哪個專案裡做過事。貼上一個資料夾的路徑，就從那裡開始。' : '沒有符合的專案。貼上資料夾的路徑也可以。';
@@ -46,6 +56,7 @@
       if (!isOpen()) return;
       $('pick').hidden = true;
       onPick = null;
+      fresh = null;
       onClose();
     }
 
@@ -53,13 +64,14 @@
      * @param {{title:string, onPick:(cwd:string, row:object)=>void, back?:object|null}} what the words on the frame, what to do
      *   with the folder chosen, and the work conversation offered first when a chat goes back to where it came from
      */
-    async function open({ title, onPick: then, back: first = null }) {
+    async function open({ title, onPick: then, back: first = null, fresh: onFresh = null }) {
       onPick = then;
       back = first;
+      fresh = onFresh;
       $('pick-cap').textContent = title;
       $('pick').hidden = false;
       find.value = '';
-      at = 0;
+      at = startAt();
       draw();
       find.focus();
       try { all = (await get('/api/projects')).projects; } catch (err) { onNotice(err.message); }
@@ -67,22 +79,25 @@
       if (!isOpen()) return;
       // The list from last time was on screen meanwhile: what is chosen stays the same project.
       const chosen = rows[at] ? rows[at].cwd : '';
-      at = back && at === 0 ? 0 : keepAt(carryRows(all, find.value, back), chosen, at);
+      // Nothing moved yet: the row Enter alone means (the way back, else the latest project), not 開新的….
+      at = (back || fresh) && at <= startAt() ? startAt() : keepAt(rowsNow(), chosen, at);
       draw();
     }
 
     function choose() {
       const row = rows[at];
       const then = onPick;
+      const making = fresh;
       if (!row || !then) return;
       close();
-      then(row.cwd, row);
+      if (row.kind === 'new') making();
+      else then(row.cwd, row);
     }
 
     /** @returns {boolean} whether the key was the picker's: while it is up, every key is */
     function onKey(event) {
       if (!isOpen()) return false;
-      if (event.key === 'Escape') { if (find.value) { find.value = ''; at = 0; draw(); } else close(); return true; }
+      if (event.key === 'Escape') { if (find.value) { find.value = ''; at = startAt(); draw(); } else close(); return true; }
       if (event.key === 'Enter' && !event.isComposing) { choose(); return true; }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         at = rows.length ? (at + (event.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length : 0;
@@ -93,7 +108,7 @@
       return event.altKey;
     }
 
-    find.addEventListener('input', () => { at = 0; draw(); });
+    find.addEventListener('input', () => { at = startAt(); draw(); });
     $('pick-rows').addEventListener('click', (event) => {
       const el = event.target.closest('.row');
       if (!el) return;

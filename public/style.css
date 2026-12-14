@@ -406,6 +406,16 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #pick-rows .none { padding: 18px 16px; color: var(--dim); }
 #pick .cap:not(.foot) { max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* 開新的 (public/newproject.js): one line for the name, and under it the full path it will make. */
+#newp .sheet { display: flex; flex-direction: column; width: min(640px, 94vw); }
+#newp .line { flex: none; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+#newp input { flex: 1; min-width: 0; }
+.newp-path { padding: 12px 16px 16px; color: var(--mid); font-family: var(--mono, inherit); font-size: calc(13px * var(--z)); overflow-wrap: anywhere; }
+.newp-path.bad { color: var(--red); font-family: inherit; }
+.newp-path.there { color: var(--yellow); }
+#pick-rows .row.fresh .rn { color: var(--tc); }
+.offerp { display: flex; flex-wrap: wrap; gap: .6em; }
+
 /* What is installed (public/kitsheet.js), in the picker's style; a mark is its own small face. */
 #kit .sheet { display: flex; flex-direction: column; width: min(640px, 94vw); max-height: min(520px, 80vh); outline: none; }
 #kit-rows { flex: 1; min-height: 4em; overflow-y: auto; padding: 6px 0; }

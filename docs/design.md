@@ -139,6 +139,7 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | Alt+Enter | new chat tile | Super+Return |
 | Alt+Shift+Enter | the project picker: Enter opens a work tile in that project's folder | |
 | Alt+G | take this chat to work ("帶去做事"): pick a project, the chat's handoff becomes the first sentence of a new work tile there; while the chat's latest answer offers a project (its button), straight there | |
+| Alt+Shift+G | 開新的: the chat's conclusion to a project folder made now, named in a sheet that shows the full path | |
 | Alt+W | close the tile (the conversation stays in the list) | Super+W |
 | Alt+← ↑ ↓ → | focus the tile in that direction | Super+arrows |
 | Alt+Shift+← ↑ ↓ → | swap with the tile in that direction | Super+Shift+arrows |
@@ -341,6 +342,22 @@ it and enjoy it." The answer is in the product, not in a manual.
   chat ends its hand-off with it. Nothing goes without the click or the key. Measured once: asked to add a
   line to a project's README, the chat answered two sentences ending `帶去做事：offer-probe`, and one click
   opened the work tile there with the hand-off, which made the change.
+- **開新的: or a project that does not exist yet (2026-12-14).** Beside that button, always, is a second one,
+  `開新的  Alt+Shift+G`, also as the first row `開新的…` of the Alt+G picker (Enter alone there still goes to the
+  row after it, as before). No guess marking, no 換一個, and the chat prompt is as it was. It opens a sheet in
+  the picker's style (`public/newproject.js`): a line for the name, and under it the full path it will make,
+  `<parent>\<name>`, updated as he types. The parent is derived, never written in: the folder most of his
+  projects sit in, the latest used breaking a tie (`commonParent` in `lib/newproject.js`, `GET /api/newproject`).
+  The name is one folder: separators, dots-only names, `< > : " | ? *`, control characters, Windows device names
+  and a trailing dot are refused, on the page as he types and again by the server (`checkNewName`, one function
+  in `public/offer.js` both use). Enter posts `{id, create, typed: true}` to `/api/handoff`; without `typed`
+  the server refuses (403), as it does for the `!` line. The server makes an empty folder (no `git init`, no
+  files) and hands the chat over there as for any project. A name already there is not touched: the sheet says
+  `已經有 <path> 了：Enter 改到那裡做事`, and Enter takes the chat to that folder. `{project}` with a name not on
+  the list still creates nothing. A test copy of Flaude makes folders only in its data folder or in
+  `FLAUDE_NEW_ROOT`, which then stands in for the derived parent; checked on one: the name `a/b` refused as
+  typed, `shop-old` (there) offered instead, `shop-new` made empty under the scratch root and the work tile
+  opened in it.
 - **The numbers, once, where it happens.** The work tile begins with one quiet line: 從聊天帶來 · 聊了 12
   回合、行李 3 萬，只帶 400 字過來. The chat gets 已帶到 <project> 做事. No banners.
 - **Welcome** (`public/welcome.js`). While it has not been finished or dismissed, an empty chat tile shows one

@@ -34,6 +34,23 @@ test('offer: the button says where it goes and its key; a name not known on this
   assert.match(offerHtml({ name: '<x>' }, true), /&lt;x&gt;/);
 });
 
+test('offer: beside it, always, 開新的 with its own key; no guess marking, nothing to swap', () => {
+  const html = offerHtml({ name: 'webshop' }, true);
+  assert.match(html, /<button type="button" class="offer live"[^>]*>.*帶去 webshop 做事.*<\/button><button type="button" class="offer new live"[^>]*><span class="ow">開新的<\/span><kbd>Alt\+Shift\+G<\/kbd><\/button>/);
+  assert.match(offerHtml({ name: '' }, true), /class="offer new live"/, 'also when no project was named');
+  assert.match(offerHtml({ name: 'webshop' }, false), /class="offer new" disabled/, 'spent with the other');
+  assert.doesNotMatch(html, /換一個|猜/);
+});
+
+test('offer: the name of a new project is checked on the page as the server does, and the path shown is the parent and the name', () => {
+  const { newPath } = require('../public/offer.js');
+  assert.deepEqual(newPath('C:\\code', '\\', ' shop2 '), { ok: true, path: 'C:\\code\\shop2', name: 'shop2' });
+  assert.deepEqual(newPath('/home/a/code/', '/', 'x'), { ok: true, path: '/home/a/code/x', name: 'x' });
+  assert.equal(newPath('C:\\code', '\\', 'a/b').ok, false);
+  assert.equal(newPath('C:\\code', '\\', '..').ok, false);
+  assert.equal(newPath('', '\\', 'x').ok, false);
+});
+
 test('offer: Alt+G goes straight to the project only while the chat\'s latest answer offers a known one', () => {
   const chat = { chat: true, turns: 3 };
   assert.deepEqual(carryPlan(chat, { name: 'webshop' }, ['webshop', 'blog']), { kind: 'project', name: 'webshop' });

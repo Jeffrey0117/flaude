@@ -27,10 +27,43 @@
     return { name, body: above.join('\n').replace(/\s+$/, '') };
   }
 
-  /** The button; only the chat's latest answer has a live one, the rest are shown spent. */
+  /**
+   * The buttons: the project the answer named (or the picker), and beside it, always, 開新的 (a new project
+   * folder, named by him). Only the chat's latest answer has live ones; the rest are shown spent.
+   */
   function offerHtml(offer, live) {
     const words = offer.name ? `帶去 ${escape(offer.name)} 做事` : '帶去做事';
-    return `<p class="offerp"><button type="button" class="offer${live ? ' live' : ''}" data-name="${escape(offer.name)}"${live ? '' : ' disabled'}><span class="ow">${words}</span><kbd>Alt+G</kbd></button></p>`;
+    const state = live ? ' live' : '';
+    const off = live ? '' : ' disabled';
+    return `<p class="offerp"><button type="button" class="offer${state}" data-name="${escape(offer.name)}"${off}><span class="ow">${words}</span><kbd>Alt+G</kbd></button>`
+      + `<button type="button" class="offer new${state}"${off}><span class="ow">開新的</span><kbd>Alt+Shift+G</kbd></button></p>`;
+  }
+
+  const NAME_MAX = 120;
+  // Windows keeps none of these in a name, and these names are devices there.
+  const NOT_IN_NAME = /[<>:"|?*\u0000-\u001f]/;
+  const DEVICES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
+  /** A new project's name: one folder. The server checks it again (lib/newproject.js). @returns {{ok:true, value:string}|{ok:false, error:string}} */
+  function checkNewName(raw) {
+    if (typeof raw !== 'string') return { ok: false, error: '要一個名字' };
+    const name = raw.trim();
+    if (!name) return { ok: false, error: '要一個名字' };
+    if (/[\\/]/.test(name)) return { ok: false, error: '名字裡不能有斜線：只建一層資料夾' };
+    if (/^\.+$/.test(name)) return { ok: false, error: '名字不能只有點' };
+    if (NOT_IN_NAME.test(name)) return { ok: false, error: '名字裡不能有 < > : " | ? * 這些字' };
+    if (DEVICES.test(name)) return { ok: false, error: `${name} 在 Windows 是保留的名字` };
+    if (/[. ]$/.test(name)) return { ok: false, error: '名字不能用點或空白結尾' };
+    if (name.length > NAME_MAX) return { ok: false, error: '名字太長了' };
+    return { ok: true, value: name };
+  }
+
+  /** The full path 開新的 would make, shown under the name as he types. */
+  function newPath(parent, sep, raw) {
+    if (!parent) return { ok: false, error: '這台電腦還沒有做過事的專案，不知道要建在哪裡' };
+    const checked = checkNewName(raw);
+    if (!checked.ok) return checked;
+    return { ok: true, path: `${parent.replace(/[\\/]+$/, '')}${sep}${checked.value}`, name: checked.value };
   }
 
   /**
@@ -63,10 +96,12 @@
    */
   function markOffers(container, liveId, known) {
     container.querySelectorAll('.offer').forEach((button) => {
+      const isNew = button.classList.contains('new');
       const holder = button.closest('[data-id]');
       const live = Boolean(holder) && holder.dataset.id === liveId;
       button.classList.toggle('live', live);
       button.disabled = !live;
+      if (isNew) return;
       const name = button.dataset.name;
       const words = name && (!known || known.includes(name.toLowerCase())) ? `帶去 ${name} 做事` : '帶去做事';
       const label = button.querySelector('.ow');
@@ -74,5 +109,5 @@
     });
   }
 
-  return { offerOf, offerHtml, carryPlan, liveOffer, markOffers };
+  return { offerOf, offerHtml, carryPlan, liveOffer, markOffers, checkNewName, newPath };
 });

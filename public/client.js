@@ -16,7 +16,8 @@
     const res = await fetch(url, options).catch(() => { throw Object.assign(new Error('連不到 Flaude（它沒在跑）。打的字還在，等它回來再按一次 Enter'), { offline: true }); });
     const data = await res.json().catch(() => ({}));
     // busy: it is at work somewhere else, and asking once more is the second yes. unknown: no such project here.
-    if (!res.ok) throw Object.assign(new Error(data.error || '沒有成功'), { busy: data.busy === true, unknown: data.unknown === true });
+    // exists: a new project's name is taken, by the folder at `path`.
+    if (!res.ok) throw Object.assign(new Error(data.error || '沒有成功'), { busy: data.busy === true, unknown: data.unknown === true, exists: data.exists === true, path: typeof data.path === 'string' ? data.path : '' });
     return data;
   }
   const HELD_KEY = 'flaude.outbox';
@@ -83,13 +84,14 @@
   const projectNames = () => (Date.now() - named.at < 60000 ? Promise.resolve(named.names)
     : get('/api/projects').then((found) => { named = { at: Date.now(), names: found.projects.filter((row) => !row.home).map((row) => row.name.toLowerCase()) }; return named.names; }));
   const offers = { names: projectNames, // The press that reached the button focused its tile first (mousedown), so it is Alt+G there.
-    carry: () => carry() };
+    carry: () => carry(), fresh: () => carryNew() };
   // 送去 from a card's button; the installed things are known once `kit` below has its view.
   const delivery = { can: () => kit.receivers().length > 0, send: (source) => kit.sendFrom(source) };
   const tiles = self.FlaudeTiles.create(document, { get, post, memory, offers, delivery, onCarries: (id) => carries.open(id), kept: { read: () => tabKept(FIRSTS_KEY), write: (text) => setTabKept(FIRSTS_KEY, text) }, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
     onDid: (step) => did(step), onDismiss: () => setWelcome(Welcome.dismiss(welcome)) });
   const list = self.FlaudeList.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus(), spaceLabel: (n) => tiles.spaceLabel(n) });
   const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => (day.isOpen() ? document.getElementById('day-say').focus() : tiles.refocus()) });
+  const newProject = self.FlaudeNewProject.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus() });
   const day = self.FlaudeToday.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus(), pick });
   // The bar's time item opens the time card; today's results are Alt+J, and one key away from the card.
   // What is installed: the sheet (Alt+K), the bar's marks, the windows beside Flaude.
@@ -319,16 +321,28 @@
     else go([]);
   }
 
-  /** Alt+G's picker: where a chat's conclusion goes, the work it came from offered first. */
+  /** Alt+Shift+G, or 開新的: the chat's conclusion to a project folder made now, under a name he types. */
+  function carryNew() {
+    const tile = tiles.focused();
+    const summary = tile ? tile.summary() : null;
+    if (!summary || !summary.chat) return;
+    if (!summary.turns) { help.setNotice('先聊幾句，再帶去做事'); return; }
+    help.close();
+    type.close();
+    newProject.open(summary, { done: () => { help.setNotice(''); did('work'); } });
+  }
+
+  /** Alt+G's picker: where a chat's conclusion goes, the work it came from offered first; 開新的… is the first row. */
   function pickCarry(summary) {
     const done = () => { help.setNotice(''); did('work'); };
     const failed = (err) => help.setNotice(err.message);
     const from = summary.fromWork ? tiles.summaryOf(summary.fromWork) : null;
     pick.open({ title: `把「${summary.name}」的結論帶到哪裡做事`, back: from ? { id: from.id, name: from.name, cwd: from.cwd } : null,
+      fresh: () => newProject.open(summary, { done }),
       onPick: (cwd, row) => post('/api/handoff', row.kind === 'back' ? { id: summary.id, back: true } : { id: summary.id, cwd }).then(done, failed) });
   }
 
-  const sheetUp = () => list.isOpen() || help.isOpen() || type.isOpen() || pick.isOpen() || menu.isOpen() || day.isOpen() || time.isOpen();
+  const sheetUp = () => list.isOpen() || help.isOpen() || type.isOpen() || pick.isOpen() || newProject.isOpen() || menu.isOpen() || day.isOpen() || time.isOpen();
 
   /** What an Alt key asks for. The list closes first when the key is about the tiles. */
   /** Alt+I: the other models are asked what they think: of what stands in the line, or of Claude's last answer. Claude is not asked. */
@@ -365,7 +379,7 @@
   }
 
   function perform(action) {
-    if (pick.isOpen() || menu.isOpen()) return;
+    if (pick.isOpen() || newProject.isOpen() || menu.isOpen()) return;
     if (action.name === 'update') { catchUp(true); return; }
     if (action.name === 'time') { if (!list.isOpen() && !day.isOpen()) { help.close(); type.close(); time.toggle(); } return; }
     if (time.isOpen()) return;
@@ -387,6 +401,7 @@
     if (action.name === 'new') run('/api/new', {}).then((ok) => { if (ok) did('tile'); });
     else if (action.name === 'work') startWork();
     else if (action.name === 'carry') carry();
+    else if (action.name === 'carry-new') carryNew();
     else if (action.name === 'fork' && focused) run('/api/fork', { id: focused });
     else if (action.name === 'close' && focused && tiles.focused().mayClose()) run('/api/close', { id: focused });
     else if (action.name === 'read' && focused) run('/api/read', { id: focused });
@@ -412,7 +427,7 @@
     const action = actionOf(event);
     // Asking for the new page works from anywhere, a sheet included: a page that is behind is the first thing to mend.
     if (action && action.name === 'update' && isBehind(loaded, current)) { event.preventDefault(); catchUp(true); return; }
-    if (list.onKey(event) || pick.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event)) { event.preventDefault(); return; }
+    if (list.onKey(event) || pick.onKey(event) || newProject.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event)) { event.preventDefault(); return; }
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }
     if (sheetUp()) return;

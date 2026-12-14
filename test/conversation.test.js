@@ -360,3 +360,14 @@ test('a command whose output is a test run carries the run, read from the whole 
   assert.equal(runOf('t2'), undefined, 'only what a command printed');
   assert.deepEqual(runOf('t3').before, { passed: 1, failed: 1 });
 });
+
+test('a tool\'s result says how long the tool took, from when its line was written', () => {
+  const t = setup();
+  t.conv.submit({ text: '跑' });
+  const proc = t.claude.procs[0];
+  proc.opts.onRow({ type: 'assistant', message: { id: 'm1', content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'ls' } }] } });
+  proc.opts.onRow({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'a' }] } });
+  const took = t.items().find((it) => it.toolId === 't1').took;
+  assert.equal(typeof took, 'number');
+  assert.ok(took >= 0 && took < 5000, String(took));
+});

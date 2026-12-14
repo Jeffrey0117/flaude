@@ -232,3 +232,27 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 @keyframes bar-wipe { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes cell-in { from { opacity: .3; } to { opacity: 1; } }
 @keyframes bar-wash { from { transform: translateX(-100%); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+/* A tool that is running looks alive: a short sweep in the tile's colour runs along a faint track, and its
+   seconds count beside it. Only while its tile is at work (or the person's own command runs): a line left
+   without a result by a stopped turn stays still. When it is done it settles into a tick or a red mark. */
+.tool summary .tlive, .tool summary .tsec, .tool summary .tk, .tool summary .took { align-self: center; flex: none; }
+.tlive { position: relative; width: 3.2em; height: 2px; overflow: hidden; border-radius: 1px; background: color-mix(in srgb, var(--tc, var(--accent)) 18%, transparent); }
+.tlive i { position: absolute; inset: 0; width: 45%; background: linear-gradient(90deg, transparent, var(--tc, var(--accent)), transparent); transform: translateX(-100%); }
+.tile.busy .toolrow.running .tlive i, .toolrow.own.running .tlive i { animation: tool-sweep 1.3s var(--ease-out) infinite; }
+.tsec { color: var(--dim); font-size: calc(11.5px * var(--z)); font-variant-numeric: tabular-nums; }
+.tsec:empty { display: none; }
+.tile:not(.busy) .toolrow.running:not(.own) .tlive, .tile:not(.busy) .toolrow.running:not(.own) .tsec { display: none; }
+.tk { position: relative; width: .7em; height: .7em; opacity: .7; }
+.tk i { position: absolute; inset: 0; }
+.tk.ok i { width: .34em; height: .62em; left: .2em; top: -.06em; border: solid var(--green); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.tk.bad i { width: .44em; height: .44em; left: .13em; top: .13em; border-radius: 50%; background: var(--red); }
+.took { color: var(--dim); font-size: calc(11.5px * var(--z)); }
+.toolrow.settled .tk { animation: tick-in var(--t-mid) var(--ease-spring) both; }
+.toolrow.settled .took { animation: fade-in var(--t-mid) var(--ease-out) both; }
+/* New lines come in with a small rise rather than popping. */
+.msg.enter { animation: rise-in var(--t-mid) var(--ease-out) both; }
+@keyframes tool-sweep { from { transform: translateX(-100%); } to { transform: translateX(230%); } }
+@keyframes tick-in { 0% { transform: scale(0); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); opacity: .7; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { transform: translateY(6px); opacity: 0; } }

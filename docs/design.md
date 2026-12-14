@@ -1001,6 +1001,19 @@ first three failures by name (`public/testbar.js`). The printed output stays one
   `--t-slow`, `--ease-out`).
 - **Also on `!` lines,** whose output keeps its last 200 lines.
 
+## A running tool looks alive (2026-12-14)
+
+- **While it runs,** the end of a tool's line has a short sweep in the tile's colour along a faint track,
+  and its seconds counting after the first one (`public/live.js`: one timer for the page, counting only
+  lines that can be seen).
+- **Only while the tile is at work, or the person's own `!` command runs.** A line that a stopped turn left
+  without a result does not keep moving.
+- **When it is done,** the line settles into a tick, or a red dot when it failed, with how long it took when
+  that was a second or more. The time is measured on the server, from when the line was written to its result.
+  The settle plays once, only on a line seen running; a thread drawn whole (a reload) is drawn still.
+- **New lines rise in** a few pixels and fade in, rather than popping. This applies only to what arrives while
+  the thread is watched.
+
 ## Not done
 
 - From the table above: a `!` shell line, rewind, thinking shown, a drawn todo

@@ -399,6 +399,8 @@
   };
   tick();
   setInterval(tick, 5000);
+  // A running tool line counts its seconds (public/live.js).
+  self.FlaudeLive.startTicking(document);
 
   // A picture pasted or dropped where there is no tile becomes a wallpaper of the theme that is on.
   const pictureIn = (files) => Array.from(files || []).find((file) => file.type.startsWith('image/'));

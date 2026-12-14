@@ -12,6 +12,7 @@
   const { offerOf, offerHtml } = root.FlaudeOffer;
   const { boxHtml } = root.FlaudeHtml;
   const { runHtml, freshItem } = root.FlaudeTestBar;
+  const { madeAt, tookText } = root.FlaudeLive;
   // An edit this short is shown open: it is read faster than it is clicked.
   const OPEN_LINES = 16;
   // The plan Claude Code writes to its own folder is shown as the plan it then asks about, not twice.
@@ -84,13 +85,27 @@
     // A test run is drawn as its bar (public/testbar.js); what it printed stays in the fold.
     const shown = blocked ? { html: '', whole: false } : item.run ? { html: runHtml(item.run, freshItem(item)), whole: false } : shownOutput(item);
     const result = blocked ? `<p class="hw">${escapeHtml(hookWords(item.result))}</p>` : item.result && !shown.whole ? `<pre>${escapeHtml(item.result)}</pre>` : '';
-    const running = item.own && item.result === undefined ? '<span class="hk run">跑著，Esc 停</span>' : '';
     return `<details class="tool${item.isError ? ' bad' : ''}"${blocked ? ' open' : ''}><summary><span class="tn">${escapeHtml(item.name)}</span>${summary}`
-      + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}${running}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>${shown.html}`
+      + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}${stateHtml(item, blocked)}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>${shown.html}`
       // A sub-agent it started: one quiet line under it, live (public/agents.js).
       + agentHtml(item.agent, Date.now())
       // What the Html tool rendered: the frame and what Claude read back (public/htmlframe.js).
       + boxHtml(item.html);
+  }
+
+  const isRunning = (item) => item.result === undefined && !hookSaidNo(item);
+
+  /**
+   * The end of a tool's line: while it runs, a sweep in the tile's colour and its seconds (counted by
+   * public/live.js); once done, a tick or a red mark, and how long it took when that was long enough to notice.
+   */
+  function stateHtml(item, blocked) {
+    if (blocked) return '';
+    if (isRunning(item)) {
+      return `<span class="tlive"><i></i></span><span class="tsec" data-from="${madeAt(item)}"></span>${item.own ? '<span class="hk run">跑著，Esc 停</span>' : ''}`;
+    }
+    const took = tookText(item.took);
+    return `<span class="tk ${item.isError ? 'bad' : 'ok'}"><i></i></span>${took ? `<span class="took">${took}</span>` : ''}`;
   }
 
   /** "已接力 · 行李 31 萬 → 9 萬": the number it dropped to is the one thing on the line that matters. */
@@ -108,7 +123,7 @@
     const flags = `${item.queued ? ' queued' : ''}${item.unsent ? ' unsent' : ''}${item.cut ? ' cut' : ''}`;
     if (item.kind === 'user') return { className: `msg user${flags}`, parts: null, html: userHtml(item), blocks: [] };
     // own: a `!` command the person ran themselves (lib/bang.js), marked `!` in the prompt column.
-    if (item.kind === 'tool') return { className: `msg toolrow${item.asked ? ' asked' : ''}${item.own ? ' own' : ''}`, parts: null, html: toolHtml(item), blocks: [] };
+    if (item.kind === 'tool') return { className: `msg toolrow${item.asked ? ' asked' : ''}${item.own ? ' own' : ''}${isRunning(item) ? ' running' : ''}`, parts: null, html: toolHtml(item), blocks: [] };
     if (item.kind === 'line') return { className: 'msg line', parts: null, html: lineHtml(item), blocks: [] };
     if (item.kind === 'error') return { className: 'msg error', parts: null, html: escapeHtml(item.text), blocks: [] };
     // An answer ending in `帶去做事：<project>` shows that line as a button, not as words (public/offer.js).
@@ -150,6 +165,8 @@
     // Items above what is drawn, oldest first: not in the page until scrolled to.
     let older = [];
     let era = 0;
+    // Whether what is drawn now arrives while the thread is watched (a rise) or is the thread being drawn whole (still).
+    let arriving = false;
 
     /** The element for one item, made or brought up to date; not placed. */
     function render(item, now) {
@@ -159,7 +176,10 @@
       const before = drawn[item.id];
       const wasOpen = Boolean(node.querySelector('details.tool[open]'));
       const agentOpen = Boolean(node.querySelector('details.agent[open]'));
-      node.className = `${view.className}${item.era < now && item.kind !== 'line' ? ' old' : ''}`;
+      // A line that was running and is now done plays its settle once; one that came in while watching, its rise.
+      const settled = existing && (existing.classList.contains('settled') || (existing.classList.contains('running') && !/\brunning\b/.test(view.className)));
+      const entering = existing ? existing.classList.contains('enter') : arriving;
+      node.className = `${view.className}${item.era < now && item.kind !== 'line' ? ' old' : ''}${settled ? ' settled' : ''}${entering ? ' enter' : ''}`;
       node.dataset.id = item.id;
       node.dataset.era = item.era;
       if (view.parts) patchParts(node, view.parts, before && before.parts ? before.parts : []);
@@ -176,7 +196,9 @@
       era = now;
       // One not drawn yet is kept as it now is, for when it is scrolled to.
       if (older.some((one) => one.id === item.id)) { older = older.map((one) => (one.id === item.id ? item : one)); return; }
+      arriving = true;
       const { node, fresh } = render(item, now);
+      arriving = false;
       if (fresh) container.appendChild(node);
     }
 
@@ -187,7 +209,7 @@
       era = now;
       const from = scroller ? firstShown(items.length, SHOWN) : 0;
       older = items.slice(0, from);
-      items.slice(from).forEach((item) => draw(item, now));
+      items.slice(from).forEach((item) => { if (!older.some((one) => one.id === item.id)) container.appendChild(render(item, now).node); });
       // A stretch of short items that does not fill the screen could not be scrolled up from: draw more now.
       while (scroller && older.length && scroller.scrollHeight < scroller.clientHeight * 2) more();
     }

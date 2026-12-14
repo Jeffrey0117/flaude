@@ -228,6 +228,14 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .hdock iframe { border: 0; background: #fff; }
 .hbig { position: fixed; inset: 4vh 4vw; z-index: 50; background: #fff; border: 1px solid var(--faint); box-shadow: 0 12px 48px rgba(0, 0, 0, .35); }
 .hbig iframe { width: 100%; height: 100%; border: 0; }
+/* A Look (public/htmlframe.js): its screenshots side by side, each the height of a short page, whole when clicked. */
+.lshots { display: flex; gap: 8px; align-items: flex-start; overflow-x: auto; max-width: 100%; }
+.lshot { flex: none; padding: 0; border: 1px solid var(--faint); background: none; cursor: zoom-in; }
+.lshot img { display: block; height: auto; max-height: 280px; max-width: 360px; }
+.lbox .hread a { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lbox .hread span { flex: none; }
+.hbig.lbig { overflow: auto; background: var(--bg); text-align: center; }
+.hbig.lbig img { display: inline-block; max-width: 100%; }
 .hbig .hx { position: absolute; top: 6px; right: 6px; font: inherit; color: var(--fg); background: var(--bg, #fff); border: 1px solid var(--faint); padding: 2px 10px; cursor: pointer; }
 
 /* A test run drawn (public/testbar.js): cells in the palette's green, red and a quiet grey; a fresh one fills in

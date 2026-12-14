@@ -2,7 +2,8 @@
  * The Html tool on the page. A document Claude rendered is shown under its tool line in a sandboxed frame
  * (served from /html/<id> with its own walls: lib/htmldoc.js); a frame is only running while it is near the
  * screen, and a click opens it larger over the page. A render Claude is waiting on is also run here, once,
- * in a frame of its own at the size asked, and what its harness reports goes to the server.
+ * in a frame of its own at the size asked, and what its harness reports goes to the server. A Look (the page a
+ * project serves, seen by a headless browser) shows its real screenshots instead, and the address as a link.
  */
 (function (root, factory) {
   const api = factory();
@@ -14,8 +15,22 @@
   const escape = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const sizeOf = (html) => ({ width: Number(html.width) > 0 ? Math.round(html.width) : 0, height: Number(html.height) > 0 ? Math.round(html.height) : 480 });
 
+  /** Under a Look's tool line: its screenshots, one per width, to click and see whole; the address; one quiet line. */
+  function lookHtml(html) {
+    const url = typeof html.url === 'string' && /^https?:\/\//.test(html.url) ? html.url : '';
+    const shots = (Array.isArray(html.shots) ? html.shots : []).filter((shot) => shot && ID.test(String(shot.id)));
+    const read = html.read ? html.read : null;
+    const imgs = shots.map((shot) => `<button type="button" class="lshot" data-shot="${shot.id}" title="${Math.round(Number(shot.width)) || ''} px 寬 · 點開看整張">`
+      + `<img src="/look/${shot.id}" alt="${Math.round(Number(shot.width)) || ''} px 寬的截圖" loading="lazy"></button>`).join('');
+    const link = url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(url)}</a>` : '';
+    const line = read ? escape(read.line) : '正在看…';
+    return `<div class="hbox lbox">${imgs ? `<div class="lshots">${imgs}</div>` : ''}`
+      + `<p class="hread${read && read.errors ? ' bad' : ''}">${link}<span>${line}</span></p></div>`;
+  }
+
   /** Under a tool line: the place of the frame (it is put in when near the screen) and one quiet line. */
   function boxHtml(html) {
+    if (html && html.look) return lookHtml(html);
     if (!html || !ID.test(String(html.id))) return '';
     const { width, height } = sizeOf(html);
     const read = html.read ? html.read : null;
@@ -142,8 +157,19 @@
       big.appendChild(frameFor(doc, id, 0, 0));
       doc.body.appendChild(big);
     }
+    // A screenshot whole, over the page, scrolled when taller than the screen.
+    function openShot(id) {
+      if (!ID.test(String(id))) return;
+      closeBig();
+      big = doc.createElement('div');
+      big.className = 'hbig lbig';
+      big.innerHTML = `<button type="button" class="hx" title="Esc">關掉</button><img src="/look/${id}" alt="截圖">`;
+      doc.body.appendChild(big);
+    }
     doc.addEventListener('click', (event) => {
       if (event.target.closest('.hbig .hx')) { closeBig(); return; }
+      const shot = event.target.closest('.lshot');
+      if (shot) { openShot(shot.dataset.shot); return; }
       const zoom = event.target.closest('.hz');
       const box = zoom && zoom.closest('.hbox');
       if (box) open(box.querySelector('.hframe').dataset.render);

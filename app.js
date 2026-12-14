@@ -15,6 +15,8 @@ const { createTakeover } = require('./lib/takeover');
 const { walledSessions, NOTHING_RUNNING, NO_TAKEOVER, WALLED } = require('./lib/copy');
 const { createRenders, RENDER_ID } = require('./lib/renders');
 const { createHtmlTool } = require('./lib/htmltool');
+const { createLookTool } = require('./lib/looktool');
+const { createHeadless, findBrowser } = require('./lib/headless');
 const { FRAME_HEADERS } = require('./lib/htmldoc');
 const { createProjects } = require('./lib/projects');
 const { projectNamed, writeChatPrompt } = require('./lib/chatprompt');
@@ -131,6 +133,11 @@ function create(opts) {
   // The Html tool (lib/htmltool.js): its documents, and the calls waiting for a page to report.
   const renders = createRenders({ dir: path.join(opts.dataDir, 'html') });
   const htmlTool = createHtmlTool({ renders, emit, pages: () => clients.length, attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields) });
+  // The Look tool (lib/looktool.js): a headless browser started when a call needs it, and the screenshots it took.
+  const shots = createRenders({ dir: path.join(opts.dataDir, 'look'), ext: 'shot' });
+  const headless = opts.headless || createHeadless({ program: findBrowser(), profileDir: path.join(opts.dataDir, 'browser') });
+  const lookTool = createLookTool({ headless, shots, ownPort: opts.port, convOf: htmlTool.convOf,
+    attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields) });
   const toolDir = path.join(opts.dataDir, 'mcp');
   // Tool files of processes from before a restart: their keys are gone with the server that made them.
   try { fs.rmSync(toolDir, { recursive: true, force: true }); } catch { /* nothing there */ }
@@ -144,7 +151,7 @@ function create(opts) {
     const key = htmlTool.issue(how.conv);
     const file = path.join(toolDir, `${crypto.randomBytes(12).toString('hex')}.json`);
     const server = { type: 'stdio', command: process.execPath, args: [HTMLMCP],
-      env: { FLAUDE_TOOL_URL: `http://127.0.0.1:${opts.port}/tool/html`, FLAUDE_TOOL_KEY: key } };
+      env: { FLAUDE_TOOL_URL: `http://127.0.0.1:${opts.port}/tool/html`, FLAUDE_LOOK_URL: `http://127.0.0.1:${opts.port}/tool/look`, FLAUDE_TOOL_KEY: key } };
     fs.mkdirSync(toolDir, { recursive: true });
     fs.writeFileSync(file, JSON.stringify({ mcpServers: { flaude: server } }), { mode: 0o600 });
     const done = () => { htmlTool.release(key); try { fs.rmSync(file, { force: true }); } catch { /* already gone */ } };
@@ -158,7 +165,7 @@ function create(opts) {
 
   const workspace = createWorkspace({
     spawnClaude: startWith,
-    dropRenders: (ids) => renders.drop(ids),
+    dropRenders: (ids) => { renders.drop(ids); shots.drop(ids); },
     emit,
     store,
     others,
@@ -420,6 +427,7 @@ function create(opts) {
     const body = await readJson(req, BIG[pathname]);
     if (pathname === '/api/rest') return rest(res, body);
     if (pathname === '/tool/html') return toolCall(res, body);
+    if (pathname === '/tool/look') return lookCall(res, body);
     if (pathname === '/api/html/report') return htmlReport(res, body);
     asked.set(res, idIn(body));
     if (look.post(res, pathname, body)) return undefined;
@@ -472,6 +480,22 @@ function create(opts) {
     return done.status === 403 ? sendJson(res, 403, { error: 'unknown key' }) : sendJson(res, 200, done.result);
   }
 
+  /** A call of the Look tool: answered when the headless browser has looked. */
+  async function lookCall(res, body) {
+    const done = await lookTool.call({ key: body.key, toolUseId: body.toolUseId, args: body.args });
+    return done.status === 403 ? sendJson(res, 403, { error: 'unknown key' }) : sendJson(res, 200, done.result);
+  }
+
+  /** A screenshot Look took, shown under its tool line: PNG or JPEG by its first bytes, and nothing else. */
+  function lookShot(res, id) {
+    const bytes = shots.read(id, { binary: true });
+    if (!bytes) { sendJson(res, 404, { error: '沒有這張' }); return; }
+    const png = bytes[0] === 0x89 && bytes[1] === 0x50;
+    res.writeHead(200, { 'Content-Type': png ? 'image/png' : 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'" });
+    res.end(bytes);
+  }
+
   /** A page ran an Html document and says what happened. */
   function htmlReport(res, body) {
     if (!RENDER_ID.test(String(body.id))) return sendJson(res, 400, { error: '代號不對' });
@@ -489,6 +513,7 @@ function create(opts) {
   function get(res, url) {
     const { pathname, searchParams } = url;
     if (pathname.startsWith('/html/')) { htmlDoc(res, pathname.slice(6)); return Promise.resolve(); }
+    if (pathname.startsWith('/look/')) { lookShot(res, pathname.slice(6)); return Promise.resolve(); }
     if (pathname === '/api/state') { sendJson(res, 200, snapshot()); return Promise.resolve(); }
     if (pathname === '/api/busy') { sendJson(res, 200, busy()); return Promise.resolve(); }
     if (pathname === '/api/typed') { sendJson(res, 200, typed.handle('GET', pathname, {}).json); return Promise.resolve(); }
@@ -530,6 +555,7 @@ function create(opts) {
     clearInterval(naming);
     clearTimeout(firstNaming);
     workspace.shutdown();
+    headless.stop();
     door.close();
     clients.forEach((res) => res.end());
     clients = [];

@@ -59,3 +59,16 @@ test('a folder the browser cannot be asked about does not stop the search', () =
   const made = appCommand({ platform: 'win32', env: WIN_ENV, url: URL, exists: files.exists, readdir: () => { throw new Error('EACCES'); } });
   assert.strictEqual(made.program, chrome);
 });
+
+const { browserProgram } = require('../lib/openapp');
+
+test('the browser program itself (for the Look tool): Chrome first, then Edge, on each system; null with none', () => {
+  const chrome = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  const edge = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+  assert.strictEqual(browserProgram({ platform: 'win32', env: WIN_ENV, ...machine([edge, chrome]) }), chrome);
+  assert.strictEqual(browserProgram({ platform: 'win32', env: WIN_ENV, ...machine([edge]) }), edge);
+  assert.strictEqual(browserProgram({ platform: 'win32', env: WIN_ENV, ...machine([]) }), null);
+  const macEdge = '/Applications/Microsoft Edge.app';
+  assert.strictEqual(browserProgram({ platform: 'darwin', env: {}, ...machine([macEdge]) }), '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge');
+  assert.strictEqual(browserProgram({ platform: 'linux', env: { PATH: '/usr/bin:/bin' }, ...machine(['/usr/bin/chromium']) }), '/usr/bin/chromium');
+});

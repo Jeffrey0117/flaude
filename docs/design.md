@@ -147,6 +147,7 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | Alt+K | what is installed: Enter or 1-9 opens it beside Flaude, N adds a site, X twice removes | Super+Shift+letter (web apps) |
 | Alt+S | 送去: the selection in an answer, or the focused tile's latest answer, to an installed thing that takes text | (none) |
 | Alt+V | what the focused tile's Claude carries (also `/memory` in a tile) | (none) |
+| Alt+End | to the latest, following it (also End on an empty line) | (none) |
 | Alt+D | columns to a screen on a left-to-right workspace: 1, 2, 3 |  |
 | Alt+1 … Alt+9 | go to workspace n | Super+1…9 |
 | Alt+Shift+1 … Alt+Shift+9 | take the focused tile to workspace n (and follow it) | Super+Shift+1…9 |
@@ -1538,23 +1539,43 @@ project chain, the memory index and skill descriptions.
 
 ## The thread does not chase the answer (2026-12-14)
 
-public/follow.js decides where a tile's thread stands while Claude writes.
+public/follow.js decides where a tile's thread stands while Claude writes. Following is a state he
+chooses, not a distance guess.
 
-- **On send** his sentence goes to the top of the view (12 px down) and stays there; the answer is written
-  below it and runs past the bottom without the view moving. Empty room under the thread (`.room`) makes
-  that possible while the answer is short; it shrinks as the answer grows, so the page never ends in more
-  blank than one view.
-- **While the end is out of sight** a pill at the bottom says `↓ 還在寫` (or `↓ 寫完了` once the turn is
-  over). Pressing it goes to the end and keeps up with it; scrolling to the real end himself does the same.
-- **His own scroll** (a wheel turned up, or reading on down) ends following. From then on nothing drawn,
-  folded, loaded or resized moves the row he is reading: the first row in view and how far down it starts
-  are kept, and the view is put back by exactly what moved that row. Rows are measured by layout (offsets),
-  not by their box on screen, so a row still rising into place is measured where it will stand. A view the
-  browser pulls up only because the page got taller (the working line going away) is not taken for his
-  scroll. The browser's own scroll anchoring is off for the thread, so a change is not corrected twice.
+- **On send** his sentence goes to the top of the view (12 px down) and stays there: the view moves at
+  once and what is in it slides the same distance (transform only, `--t-mid`, none with movement off). The
+  answer is written below it and runs past the bottom without the view moving. Empty room under the thread
+  (`.room`) makes that possible while the answer is short; it shrinks as the answer grows, so the page
+  never ends in more blank than one view.
+- **While the end is out of sight** a pill just above the working line says `↓ 還在寫`, or `↓ 到最新` once
+  the turn is over. The pill, End (in the thread, or on an empty typing line) and Alt+End go to the end and
+  follow it from then on; scrolling to the real end himself does the same.
+- **Any upward intent ends following at once**: a wheel turned up, PageUp, ↑ or Home in the thread, a touch,
+  dragging the scrollbar (any scroll the page did not make). A chunk of the answer never undoes it: a scroll
+  of his is taken into account before anything is drawn over it.
+- **Nothing that is not his scroll moves the row he reads**: a turn folding when it ends, a test bar settling,
+  an image or an Html/Look frame gaining height, older rows drawn above, the tile resized. The row he reads is
+  the one across a line a third down the view, kept with how far down it stood and with the next few rows as
+  stand-ins (when that row itself folds away, the first stand-in still there is kept in place). Rows are
+  measured by layout (offsets), not by their box on screen, so a row still rising into place is measured
+  where it will stand. A view the browser pulls up only because the view got taller (the working line going
+  away) is not taken for his scroll. The browser's own scroll anchoring is off for the thread.
+- **A tool-heavy turn** (rows of tool lines, little prose) follows the same rule: his sentence stays at the
+  top and the tool lines fill the view below it, then run past the bottom unchased; the working line says
+  which step is running, so nothing is missed by not following, and when the turn folds its tool lines the
+  answer he is reading stays where it is.
+- **A tile out of sight** (another workspace, the strip scrolled) is put where its mode says when it comes
+  back: pinned or where he was reading stays as it was left, as public/still.js has it for movement; only a
+  tile he had set to follow the end shows the end.
 
-Measured on the real page (headless, a 748 px view, three real turns): his sentence stood at 12 px for every
-frame from the first word to the end of the answer; after a wheel turned up mid-answer the view did not move
-in the 194 frames up to the pill, nor, in another turn, in 1532 frames through the end of the turn and its
-folding; after the pill the end stayed in view (0 px below) while the answer went on.
+Measured on the real page with a stand-in for claude that streams a long answer slowly (a 748 px view, three
+tool lines then 49 lines of text, 120 ms a line):
 
+| What | Result |
+|---|---|
+| Pinned, the answer past the fold | scrollTop 403 in all 425 frames; his sentence at 12 px in every frame, also through the turn ending and its tool lines folding (313 more frames) |
+| One wheel notch up mid-answer | scrollTop 1834 in all 507 frames to the end of the turn; the row read at y 167.8 throughout |
+| The tool lines folding above the answer he reads | the view moved 160 px so the answer row went from y 416.5 to 415.8 |
+| 240 px added above the row read (an image or frame) | y 167.8 before and after |
+| The pill pressed mid-answer | 0 px left below the view in all 252 frames while the answer went on |
+| End on an empty line; Alt+End | from 400 px above the end to 0 |

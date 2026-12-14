@@ -455,6 +455,8 @@
       // ↑ ↓ bring back what was typed (public/recall.js); the menus above had the arrows first.
       if (recall.onKey(event)) { event.preventDefault(); return; }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // End on an empty line: to the latest, following it (public/follow.js); in a line with text End stays the caret's.
+      if (event.key === 'End' && !event.shiftKey && !input.value) { event.preventDefault(); follow.toEnd(); return; }
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
         send();
@@ -528,6 +530,8 @@
       setPlace: (place) => { q('.pl').textContent = place; },
       setFocused: (on) => el.classList.toggle('focused', on),
       toggleProcess: () => folds.toggleAll(),
+      /** Alt+End: to the latest, following it. */
+      latest: () => follow.toEnd(),
       /** The newest answer as it is to be used (edited, if it was), for 送去. */
       latestAnswer: () => answers.latest(),
       redecorate: () => answers.decorate(),

@@ -25,10 +25,26 @@
     return row ? { id: row.id, offset: row.top - top } : null;
   }
 
-  /** Where the view has to be for the anchored row to stand where it stood; null when it is gone. */
+  // Rows kept as stand-ins after the one being read, for when that one folds away.
+  const STANDINS = 6;
+
+  /**
+   * The row he reads: the one across a line `line` px down the view (a third of it: the eye is rarely on the
+   * row half cut off at the top), and the few after it, each with how far down the view it starts.
+   */
+  function anchorsOf(rows, top, line) {
+    const at = rows.findIndex((one) => one.top + one.height > top + line);
+    return at < 0 ? [] : rows.slice(at, at + STANDINS).map((one) => ({ id: one.id, offset: one.top - top }));
+  }
+
+  /** Where the view has to be for the anchored row (or the first stand-in still there) to stand where it stood; null when none is. */
   function topFor(anchor, rows) {
-    const row = anchor && rows.find((one) => one.id === anchor.id);
-    return row ? row.top - anchor.offset : null;
+    const list = Array.isArray(anchor) ? anchor : [anchor];
+    for (const one of list) {
+      const row = one && rows.find((candidate) => candidate.id === one.id);
+      if (row) return row.top - one.offset;
+    }
+    return null;
   }
 
   const roomFor = ({ view, sentenceTop, contentEnd }) => Math.max(0, Math.round(view - (contentEnd - sentenceTop) - MARGIN));
@@ -36,8 +52,11 @@
   /** What is below the view, not counting the empty room: the pill's words, or '' when the end is in sight. */
   function pillOf({ busy, top, view, height, room }) {
     if (height - room - top - view <= NEAR) return '';
-    return busy ? '↓ 還在寫' : '↓ 寫完了';
+    return busy ? '↓ 還在寫' : '↓ 到最新';
   }
+
+  /** A key that moves the thread up: he wants to read above, and following ends at once. */
+  const upward = (event) => !event.altKey && !event.ctrlKey && !event.metaKey && ['PageUp', 'ArrowUp', 'Home'].includes(event.key);
 
   /** The view went up only because it cannot go as far as before (the view got taller, the thread shorter). */
   const isClamp = ({ top, was, view, height }) => top < was && Math.abs(top - (height - view)) <= 1;
@@ -94,17 +113,31 @@
       if (ours < 0 || Math.abs(scroller.scrollTop - ours) <= 1) return;
       if (!isClamp({ ...shape(), was: ours })) mode = modeAfterScroll(mode, shape());
       ours = scroller.scrollTop;
-      anchor = anchorOf(rows(), scroller.scrollTop);
+      anchor = anchorsOf(rows(), scroller.scrollTop, scroller.clientHeight / 3);
     }
 
     function pinNewSentence(all) {
-      if (waitingAfter === null) return;
+      if (waitingAfter === null) return false;
       const users = all.filter((row) => row.user);
       const last = users[users.length - 1];
-      if (!last || last.id === waitingAfter) return;
+      if (!last || last.id === waitingAfter) return false;
       waitingAfter = null;
       pinId = last.id;
       mode = 'pin';
+      return true;
+    }
+
+    /**
+     * His sentence going up to the top: the view moves at once (so nothing measured is in between) and what is
+     * in it slides the same distance, short and eased, on transform only; nothing with movement off.
+     */
+    function glide(by) {
+      const col = scroller.querySelector('.col');
+      const doc = scroller.ownerDocument;
+      if (!col || !col.animate || Math.abs(by) < 2 || doc.documentElement.dataset.motion === 'off') return;
+      const ms = parseFloat(getComputedStyle(doc.documentElement).getPropertyValue('--t-mid')) * 1000 || 320;
+      const ease = getComputedStyle(doc.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out';
+      col.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: ms, easing: ease });
     }
 
     /** After anything was drawn, folded, loaded or resized: put the view where the mode says. */
@@ -112,21 +145,28 @@
       if (!scroller.clientHeight) return;
       noticeHim();
       let all = rows();
-      pinNewSentence(all);
+      const justSent = pinNewSentence(all);
+      const before = scroller.scrollTop;
       const pinned = all.find((row) => row.id === pinId);
       const end = all.length ? Math.max(...all.map((row) => row.top + row.height)) : 0;
       const roomPx = pinned && mode !== 'end' ? roomFor({ view: scroller.clientHeight, sentenceTop: pinned.top, contentEnd: end }) : 0;
       if (roomNow() !== roomPx) { room.style.height = `${roomPx}px`; all = rows(); }
       if (mode === 'end') setTop(scroller.scrollHeight);
-      else if (mode === 'pin' && pinned) setTop(all.find((row) => row.id === pinId).top - MARGIN);
+      else if (mode === 'pin' && pinned) { setTop(all.find((row) => row.id === pinId).top - MARGIN); if (justSent) glide(scroller.scrollTop - before); }
       else { const top = topFor(anchor, all); if (top !== null && Math.abs(top - scroller.scrollTop) > 0.5) setTop(top); }
       ours = scroller.scrollTop;
-      anchor = anchorOf(all, scroller.scrollTop);
+      anchor = anchorsOf(all, scroller.scrollTop, scroller.clientHeight / 3);
       drawPill();
     }
 
     /** He is sending: the sentence that comes after `lastUserId` goes to the top when it is drawn. */
     function sent(lastUserId) { waitingAfter = lastUserId || ''; }
+
+    function leave() {
+      if (mode === 'free') return;
+      mode = 'free';
+      anchor = anchorsOf(rows(), scroller.scrollTop, scroller.clientHeight / 3);
+    }
 
     function toEnd() {
       mode = 'end';
@@ -136,7 +176,12 @@
 
     scroller.addEventListener('scroll', () => { noticeHim(); drawPill(); }, { passive: true });
     // A wheel turned up leaves the pin at once, before a frame of the answer can put the view back.
-    scroller.addEventListener('wheel', (event) => { if (event.deltaY < 0 && mode !== 'free') { mode = 'free'; anchor = anchorOf(rows(), scroller.scrollTop); } }, { passive: true });
+    scroller.addEventListener('wheel', (event) => { if (event.deltaY < 0) leave(); }, { passive: true });
+    scroller.addEventListener('keydown', (event) => {
+      if (upward(event)) leave();
+      else if (event.key === 'End' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) toEnd();
+    });
+    scroller.addEventListener('touchmove', leave, { passive: true });
     pill.addEventListener('click', toEnd);
     if (typeof ResizeObserver === 'function') {
       const watcher = new ResizeObserver(() => settle());
@@ -147,5 +192,5 @@
     return { settle, sent, toEnd, mode: () => mode };
   }
 
-  return { create, anchorOf, topFor, roomFor, pillOf, modeAfterScroll, isClamp, MARGIN };
+  return { create, anchorOf, anchorsOf, topFor, roomFor, pillOf, modeAfterScroll, isClamp, upward, MARGIN };
 });

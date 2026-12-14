@@ -26,7 +26,7 @@ test('follow: the room under his sentence lets it stand at the top while the ans
 
 test('follow: the pill shows while the end is out of sight: still writing, or written', () => {
   assert.equal(pillOf({ busy: true, top: 0, view: 600, height: 2000, room: 0 }), '↓ 還在寫');
-  assert.equal(pillOf({ busy: false, top: 0, view: 600, height: 2000, room: 0 }), '↓ 寫完了');
+  assert.equal(pillOf({ busy: false, top: 0, view: 600, height: 2000, room: 0 }), '↓ 到最新');
   assert.equal(pillOf({ busy: true, top: 1400, view: 600, height: 2000, room: 0 }), '', 'at the end');
   assert.equal(pillOf({ busy: true, top: 1000, view: 600, height: 2000, room: 400 }), '', 'what is below is only the empty room');
 });
@@ -44,4 +44,28 @@ test('follow: a view the browser pulled up because the page got taller or the th
   assert.equal(isClamp({ top: 7994, was: 8034, view: 788, height: 8782 }), true);
   assert.equal(isClamp({ top: 7900, was: 8034, view: 788, height: 8782 }), false, 'above the furthest point: he scrolled');
   assert.equal(isClamp({ top: 8040, was: 8034, view: 788, height: 8828 }), false, 'down is never the browser');
+});
+
+test('follow: a key that moves the thread up is his intent to read above, at once', () => {
+  const { upward } = require('../public/follow.js');
+  ['PageUp', 'ArrowUp', 'Home'].forEach((key) => assert.equal(upward({ key }), true, key));
+  ['PageDown', 'ArrowDown', 'End', 'a'].forEach((key) => assert.equal(upward({ key }), false, key));
+  assert.equal(upward({ key: 'ArrowUp', altKey: true }), false, 'Alt+arrow moves the focus, not the thread');
+});
+
+test('follow: Alt+End goes to the latest and follows it; the help sheet says so with End', () => {
+  const { actionOf, KEYS } = require('../public/keys.js');
+  assert.deepEqual(actionOf({ altKey: true, code: 'End' }), { name: 'latest' });
+  assert.ok(KEYS.some((row) => row.keys === 'Alt+End' && row.does.includes('End')));
+});
+
+test('follow: the row he reads is the one across a line a third down the view, with the next few as stand-ins for when it folds away', () => {
+  const { anchorsOf } = require('../public/follow.js');
+  // His sentence at the top, three tool lines, then the answer: the reading line (top + 200) falls in a tool line.
+  const rows = [{ id: 'q', top: 1000, height: 40 }, { id: 't1', top: 1040, height: 60 }, { id: 't2', top: 1100, height: 60 }, { id: 't3', top: 1160, height: 60 }, { id: 'a', top: 1220, height: 1400 }];
+  const anchors = anchorsOf(rows, 1000, 200);
+  assert.deepEqual(anchors.map((one) => one.id), ['t3', 'a']);
+  // The turn ends: the tool lines fold to nothing and are no longer rows; the answer is where the eye was.
+  const folded = [{ id: 'q', top: 1000, height: 40 }, { id: 'a', top: 1040, height: 1400 }];
+  assert.equal(topFor(anchors, folded), 1000 - 180, 'the answer stands at the same y as before');
 });

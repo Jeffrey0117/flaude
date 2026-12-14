@@ -98,6 +98,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+K | what is installed in Flaude: Enter or its number opens it beside Flaude |
 | Alt+S | send the selection, or the latest answer (as edited), to an installed thing that takes text |
 | Alt+V | what the focused tile's Claude carries: instructions, rules, memory, skills, MCP, hooks (also `/memory`) |
+| Alt+End | to the latest, following it (End on an empty line too); scrolling up stops following |
 | Alt+D | columns to a screen when left to right: 1, 2, 3 |
 | Alt+I | ask codex and agy for their view: of what is typed in the line, or of Claude's last answer |
 | Alt+C | carry what they said to Claude with the next sentence (Enter with nothing typed sends just that) |

@@ -22,7 +22,7 @@
    *   offers?:{names:()=>Promise<string[]|null>, carry:(id:string)=>void},
    *   kept?:{read:()=>string, write:(text:string)=>void}} deps  `offers`: the 帶去做事 button under a chat's answer (public/offer.js);  `kept` is a note that outlives a reload of the page
    */
-  function create(doc, { get, post, onNotice, onFocus, onDid, onDismiss, memory, offers, delivery, kept = { read: () => '', write: () => {} } }) {
+  function create(doc, { get, post, onNotice, onFocus, onDid, onDismiss, memory, offers, delivery, onCarries, kept = { read: () => '', write: () => {} } }) {
     const holder = doc.getElementById('tiles');
     const bar = doc.getElementById('spaces');
     const vacant = doc.getElementById('vacant');
@@ -136,7 +136,7 @@
 
     function ensure(id) {
       if (tiles[id]) return;
-      const tile = root.FlaudeTile.create(doc, id, { get, post, onNotice, onFocus: (which) => setFocus(which), onDid, onDismiss, memory, offers, delivery });
+      const tile = root.FlaudeTile.create(doc, id, { get, post, onNotice, onFocus: (which) => setFocus(which), onDid, onDismiss, memory, offers, delivery, onCarries });
       tile.setWelcome(welcome);
       tiles = { ...tiles, [id]: tile };
       holder.appendChild(tile.el);

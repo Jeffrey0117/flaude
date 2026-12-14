@@ -40,6 +40,7 @@ const { version } = require('./package.json');
 const Favicon = require('./public/favicon.js');
 const { createWorklog } = require('./lib/worklog');
 const { createInstalledRoutes } = require('./lib/installedroutes');
+const { carriesOf } = require('./lib/carries');
 const { createTimeRoutes } = require('./lib/timeroutes');
 const { ico } = require('./lib/ico');
 const { appFiles } = require('./lib/appmanifest');
@@ -484,6 +485,14 @@ function create(opts) {
     res.end(found.buffer);
   }
 
+  /** What a tile's Claude starts with (lib/carries.js): names, sizes and dates, never what the files say. */
+  async function carries(res, id) {
+    const where = checkTarget({ id }).ok ? workspace.startedWithOf(id) : null;
+    if (!where) { sendJson(res, 404, { error: '沒有這一格' }); return; }
+    const claudeDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+    sendJson(res, 200, { cwd: where.cwd, chat: where.chat, home: os.homedir(), ...(await carriesOf({ cwd: where.cwd, claudeDir, loaded: where.loaded })) });
+  }
+
   async function peek(res, id) {
     if (!checkTarget({ id }).ok) { sendJson(res, 400, { error: '對話代號不對' }); return; }
     sendJson(res, 200, await workspace.peek(id));
@@ -534,6 +543,7 @@ function create(opts) {
     if (pathname === '/api/typed') { sendJson(res, 200, typed.handle('GET', pathname, {}).json); return Promise.resolve(); }
     if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
+    if (pathname === '/api/carries') return carries(res, searchParams.get('id') || '');
     if (pathname === '/api/projects') return projects.list().then((found) => sendJson(res, 200, { projects: found }));
     if (pathname === '/api/image') { image(res, searchParams.get('id') || ''); return Promise.resolve(); }
     if (ICONS[pathname]) {

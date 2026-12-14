@@ -62,7 +62,7 @@
    * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void}} deps
    */
   function create(doc, id, { get, post, onNotice, onFocus, onDid, onDismiss, memory, offers = { names: () => Promise.resolve(null), carry: () => {} },
-    delivery = { can: () => false, send: () => {} } }) {
+    delivery = { can: () => false, send: () => {} }, onCarries = () => {} }) {
     const el = doc.createElement('section');
     el.className = 'tile';
     el.dataset.id = id;
@@ -412,6 +412,8 @@
 
     async function send() {
       const typed = input.value;
+      // /memory has no menu in this mode: it opens the sheet of what this tile's Claude carries instead.
+      if (/^\/memory\s*$/.test(typed.trim())) { input.value = ''; fit(); drawLine(); onCarries(id); return; }
       if (root.FlaudeBang.sendsAsCommand(typed, summary) && !sending) { sendCommand(typed); return; }
       if (!typed.trim() && !carrying && !sending && pics.length === 0 && lostSentence()) { sayAgain(lostSentence()); return; }
       if ((!typed.trim() && !carrying) || sending) return;

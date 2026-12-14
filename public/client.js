@@ -86,7 +86,7 @@
     carry: () => carry() };
   // 送去 from a card's button; the installed things are known once `kit` below has its view.
   const delivery = { can: () => kit.receivers().length > 0, send: (source) => kit.sendFrom(source) };
-  const tiles = self.FlaudeTiles.create(document, { get, post, memory, offers, delivery, kept: { read: () => tabKept(FIRSTS_KEY), write: (text) => setTabKept(FIRSTS_KEY, text) }, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
+  const tiles = self.FlaudeTiles.create(document, { get, post, memory, offers, delivery, onCarries: (id) => carries.open(id), kept: { read: () => tabKept(FIRSTS_KEY), write: (text) => setTabKept(FIRSTS_KEY, text) }, onNotice: help.setNotice, onFocus: (id) => sides.setConv(id),
     onDid: (step) => did(step), onDismiss: () => setWelcome(Welcome.dismiss(welcome)) });
   const list = self.FlaudeList.create(document, { get, post, memory, onNotice: help.setNotice, onClose: () => tiles.refocus(), spaceLabel: (n) => tiles.spaceLabel(n) });
   const pick = self.FlaudePick.create(document, { get, onNotice: help.setNotice, onClose: () => (day.isOpen() ? document.getElementById('day-say').focus() : tiles.refocus()) });
@@ -96,6 +96,9 @@
   const kit = self.FlaudeKit.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus(),
     onView: () => tiles.redecorate(),
     onResult: (source, text, bad) => { const tile = tiles.byId(source.tile); if (tile && source.card) tile.noteSent(source.card, text, bad); help.setNotice(text, !bad); } });
+  // Alt+V or /memory: what the focused tile's Claude carries. A file opens as a tile once there are file tiles; until then its path is copied.
+  const carries = self.FlaudeCarries.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(),
+    openFile: (file) => navigator.clipboard.writeText(file).then(() => help.setNotice(`已複製路徑：${file}`, true), () => help.setNotice(file, true)) });
   const time = self.FlaudeTime.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(), openBoard: () => day.open() });
   document.getElementById('day-lamp').addEventListener('click', () => perform({ name: 'time' }));
 
@@ -366,6 +369,7 @@
     if (action.name === 'list') { help.close(); type.close(); list.toggle(); if (list.isOpen()) did('list'); return; }
     if (action.name === 'keys') { type.close(); help.toggle(); return; }
     if (action.name === 'sendto') { if (!list.isOpen()) { help.close(); type.close(); sendToFrom(); } return; }
+    if (action.name === 'carries') { if (!list.isOpen()) { help.close(); type.close(); carries.open(tiles.focusId()); } return; }
     if (action.name === 'kit') { if (!list.isOpen()) { help.close(); type.close(); kit.toggle(); } return; }
     if (action.name === 'motion') { switchMotion(); return; }
     if (action.name === 'notify') { notify.toggle(); return; }
@@ -402,7 +406,7 @@
     const action = actionOf(event);
     // Asking for the new page works from anywhere, a sheet included: a page that is behind is the first thing to mend.
     if (action && action.name === 'update' && isBehind(loaded, current)) { event.preventDefault(); catchUp(true); return; }
-    if (list.onKey(event) || pick.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event)) { event.preventDefault(); return; }
+    if (list.onKey(event) || pick.onKey(event) || menu.onKey(event) || day.onKey(event) || time.onKey(event) || kit.onKey(event) || carries.onKey(event)) { event.preventDefault(); return; }
     if (!action && type.onKey(event)) { event.preventDefault(); return; }
     if (action) { event.preventDefault(); perform(action); return; }
     if (sheetUp()) return;

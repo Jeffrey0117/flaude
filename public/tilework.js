@@ -8,6 +8,7 @@
   const { escapeHtml } = root.FlaudeMd;
   const MENU_ROWS = 8;
   const FILES_AFTER_MS = 90;
+  const OWN_COMMANDS = ['memory'];
   const TAKE = '終端機那份會停，對話在這裡繼續。Enter 確定　Esc 取消';
   const TAKE_FIRST = '終端機那份會停，對話在這裡繼續；有圖或引用的這句，接過來後再按 Enter 送。Enter 確定　Esc 取消';
   const TAKE_BUSY = '它在終端機那邊還在跑，接過來會中斷那一輪。再按一次 Enter 才接　Esc 取消';
@@ -105,6 +106,8 @@
       if (event.key !== 'Enter' || event.shiftKey) return false;
       // A command typed whole is sent by Enter, as in a terminal; anything shorter is completed first.
       if (token.kind === 'slash' && rows[at].pick === token.query) { closeMenu(); return false; }
+      // Flaude's own: /memory opens what the tile carries (public/carriessheet.js), not a longer command that has the word in it.
+      if (token.kind === 'slash' && OWN_COMMANDS.includes(token.query)) { closeMenu(); return false; }
       accept(at);
       return true;
     }

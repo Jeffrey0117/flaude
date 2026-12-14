@@ -146,6 +146,7 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | Alt+Shift+R | name this workspace, typed in place on the bar (Enter keeps, Esc cancels, empty clears) | (none) |
 | Alt+K | what is installed: Enter or 1-9 opens it beside Flaude, N adds a site, X twice removes | Super+Shift+letter (web apps) |
 | Alt+S | 送去: the selection in an answer, or the focused tile's latest answer, to an installed thing that takes text | (none) |
+| Alt+V | what the focused tile's Claude carries (also `/memory` in a tile) | (none) |
 | Alt+D | columns to a screen on a left-to-right workspace: 1, 2, 3 |  |
 | Alt+1 … Alt+9 | go to workspace n | Super+1…9 |
 | Alt+Shift+1 … Alt+Shift+9 | take the focused tile to workspace n (and follow it) | Super+Shift+1…9 |
@@ -1502,3 +1503,32 @@ Only a person's key press sends. `/api/installed/options` and `/api/installed/se
 has no such route; no tool and nothing in an answer's text calls them. A fixed option must be one of its
 choices. Each send is a line in `<data>/installed-sends.log`: when, which thing, `ok <status>` or `failed`;
 never the text and never the receiver's words, which may quote it.
+
+## What a tile's Claude carries (2026-12-14)
+
+Alt+V, or `/memory` typed whole in a tile, opens a sheet for the focused tile (public/carriessheet.js,
+lib/carries.js, `GET /api/carries?id=`): what its Claude starts with, grouped as Claude meets it, each row
+with its size as an estimate and when it last changed. Enter opens a file (until file tiles exist, it
+copies the path). The route answers names, paths, sizes and dates, never what the files say.
+
+**Confirmed by the session.** The `system/init` row of every turn (Claude Code 2.1.346) names the skills,
+MCP servers (with status and source), plugins (with their folders) and `memory_paths.auto`. lib/rows.js keeps
+these as `loaded`; the conversation saves them (`startedWith`), so the sheet is confirmed also after Flaude
+restarts, until the next turn says otherwise. Before a tile's first turn the sheet says so and shows only
+what is on disk.
+
+**Found on disk, not confirmed.** The init row does not name instruction files, rules or hooks, so they are
+found the way Claude Code reads them: `~/.claude/CLAUDE.md` and every `.md` under `~/.claude/rules` (a
+linked folder followed); then, in every folder from the drive's root down to the tile's, `CLAUDE.md`,
+`CLAUDE.local.md`, `.claude/CLAUDE.md` and `.claude/rules/**.md` (what is already counted as the user's is
+not counted again); the memory index `MEMORY.md` (loaded at start) and the other memory files (read when
+asked for); hooks from `~/.claude/settings.json`, `settings.local.json`, the project's `.claude/settings*.json`
+and each plugin's `hooks/hooks.json`, one row per event and matcher. Checked against this machine: the
+eleven `~/.claude/rules` files the sheet lists are exactly the ones a Claude Code session here shows as
+loaded. CLAUDE.md files in subfolders, which Claude Code reads only when it works there, are not listed.
+
+**The estimate** is about four characters a token for English and code and one per CJK character. A skill
+counts only its description (all it brings until used); a skill with no file here (Claude Code's own, or
+one that comes from claude.ai) says so and counts nothing; MCP servers and hooks count nothing (tool
+descriptions are deferred; a hook adds only what it prints). "一開始就帶著的" adds instructions, the
+project chain, the memory index and skill descriptions.

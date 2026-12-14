@@ -93,6 +93,7 @@ const SETUP_HELP = {
  * @param {string} [opts.themesDir] the themes Flaude comes with; a person's own are in the data folder
  * @param {string} [opts.publicDir] where the page's files are, changed in tests
  * @param {Function} [opts.spawnClaude] [opts.checkClaude] [opts.detectModels] [opts.sessions] [opts.running] [opts.takeover] [opts.files] replaced in tests
+ * @param {{walled:boolean, roots:string[]}} [opts.fileWall] where a test copy may read and write files (lib/fileroutes.js)
  * @param {number} [opts.fleetMs] how often the sessions running outside Flaude are looked at
  * @returns {{handler:(req, res)=>void, close:()=>void, ready:Promise<void>}}
  */
@@ -252,7 +253,8 @@ function create(opts) {
   // What is installed on this desk (lib/installed.js): its status is asked only while a page is open.
   const installed = createInstalledRoutes({ dataDir: opts.dataDir, emit, pagesOpen: () => clients.length > 0 });
   // File tiles: a test copy reads and writes only inside its own area (server.js says which), as it touches no session of his.
-  const fileWall = opts.files || { walled: false, roots: [] };
+  // Not opts.files: that is the @ completion's file finder (lib/files.js), replaced in tests.
+  const fileWall = opts.fileWall || { walled: false, roots: [] };
   files = createFileRoutes({ walled: fileWall.walled === true, roots: fileWall.roots || [], emit, openTile: (file) => workspace.openFile(file) });
   files.sync(Object.values(workspace.snapshot().files || {}).map((one) => one.path));
   const typed = createTyped(opts.dataDir);

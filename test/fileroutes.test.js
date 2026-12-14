@@ -110,3 +110,26 @@ test('fileroutes: a sandboxed Html frame (an opaque origin, Origin: null) and an
   assert.equal(isLocalRequest(req('http://127.0.0.1:4497')), true);
   assert.equal(isLocalRequest({ headers: { host: 'evil.example:4497' } }), false, 'a name pointed at this machine');
 });
+
+test('file routes: the file wall is its own option; @ completion (opts.files) still answers beside it', async () => {
+  const http = require('http');
+  const { create } = require('../app');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-wall-'));
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-wallwork-'));
+  fs.writeFileSync(path.join(work, 'cart.js'), 'x');
+  const app = create({ dataDir: dir, checkClaude: async () => 'ok', spawnClaude: () => ({ send() {}, interrupt() {}, close() {} }),
+    detectModels: async () => ({ names: [], ask: async () => '' }), sessions: { list: async () => [], load: async () => null }, scout: async () => '',
+    fileWall: { walled: true, roots: [dir] } });
+  await app.ready;
+  const server = http.createServer(app.handler);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const id = (await (await fetch(`${base}/api/new`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cwd: work }) })).json()).id;
+    const found = await fetch(`${base}/api/files?id=${id}&q=cart`);
+    assert.equal(found.status, 200);
+    assert.deepEqual((await found.json()).files.map((one) => (one.path || one).toString()).some((one) => one.includes('cart.js')), true);
+    const walled = await fetch(`${base}/api/file?path=${encodeURIComponent(path.join(work, 'cart.js'))}`, { headers: { 'x-flaude': 'page' } });
+    assert.equal(walled.status, 403, 'the wall from fileWall holds');
+  } finally { app.close(); server.close(); }
+});

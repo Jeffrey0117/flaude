@@ -101,7 +101,15 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 .bag.red .gauge i { background: var(--red); }
 
 /* A tile scrolls down and never sideways: code, a table and a formula scroll inside their own box. */
-.scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 0 6px; outline: none; container: chat / inline-size; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 0 6px; outline: none; container: chat / inline-size; overflow-anchor: none; position: relative; }
+/* public/follow.js keeps the row being read in place itself; the browser's own anchoring would move it a second time. */
+.scroll .room { pointer-events: none; }
+.tailbox { position: sticky; bottom: 0; height: 0; display: flex; align-items: flex-start; justify-content: center; pointer-events: none; }
+.tail { pointer-events: auto; transform: translateY(calc(-100% - 10px)); padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--tc); font: inherit; cursor: pointer; box-shadow: 0 2px 10px color-mix(in srgb, var(--fg) 18%, transparent);
+  animation: tail-in var(--t-mid) var(--ease-out); }
+.tail:hover { border-color: var(--tc); }
+@keyframes tail-in { from { opacity: 0; transform: translateY(calc(-100% - 4px)); } }
 /*
  * Width, as a terminal window has it: nothing is centred. The thread starts a small gutter from the
  * tile's left edge and the line to type in starts on the same edge. Running words stop at --measure

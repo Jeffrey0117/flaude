@@ -21,7 +21,9 @@
     // The frame's own light while the tile works (style.css): one element, over the border.
     + '<div class="glow" aria-hidden="true"></div>'
     + '<header class="th"><span class="where"><b class="kind"></b><span class="wn"></span></span><span class="st"></span><span class="mdl" title="這一格用的模型。打 /model 換"></span><span class="pm" role="button"></span><span class="turns"></span><span class="bag" title="行李：每說一句，Claude 要重讀的份量。太重的時候會自己接力到新的一場。"></span></header>'
-    + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div></div></div>'
+    + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div></div><div class="room"></div>'
+    // The end out of sight, said at the bottom of the view (public/follow.js); it takes no room itself.
+    + '<div class="tailbox"><button type="button" class="tail" hidden></button></div></div>'
     // The working line: out of the thread, so however far it is scrolled the line stays above the input.
     + '<div class="pulse" role="status" hidden><div class="col"><i class="pd"></i><span class="pw"></span><span class="secs"></span><span class="pk">Esc 停</span></div></div>'
     + '<div class="box"><div class="col">'
@@ -97,8 +99,9 @@
     let wasBusy;
     let timer = 0;
 
-    const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120;
-    const toBottom = () => { scroller.scrollTop = scroller.scrollHeight; };
+    // Where the thread stands while Claude writes: it does not chase the answer (public/follow.js).
+    const follow = root.FlaudeFollow.create(scroller, q('.thread'), { room: q('.room'), pill: q('.tail'), busy: () => Boolean(summary) && summary.mode !== 'idle' });
+    const lastUserId = () => { const users = order.filter((key) => items[key].kind === 'user'); return users.length ? users[users.length - 1] : ''; };
 
     /**
      * The working line, pinned above the input while Claude is at work: the step happening now (the running
@@ -189,22 +192,20 @@
       if (q('.hello').dataset.html !== html) { q('.hello').innerHTML = html; q('.hello').dataset.html = html; }
     }
 
-    /** Folds what is finished; a thread at its end stays at its end when it gets shorter. */
+    /** Folds what is finished; the row being read stays where it is (public/follow.js). */
     function drawFolds(force) {
-      const stick = nearBottom();
       const all = order.map((key) => items[key]);
       folds.apply(all, Boolean(summary) && summary.mode !== 'idle', force);
       // What the turn says last is its answer, drawn as a card (public/answer.js).
       root.FlaudeAnswer.mark(q('.thread'), root.FlaudeAnswer.answersOf(all));
       answers.decorate();
-      if (stick) toBottom();
+      follow.settle();
     }
 
     function drawItem(itemId) {
-      const stick = nearBottom();
       list.draw(items[itemId], summary ? summary.era : 0);
       answers.decorate();
-      if (stick) toBottom();
+      follow.settle();
     }
 
     function flush() {
@@ -244,7 +245,7 @@
       drawOffer();
       drawHello();
       drawPlaceholder();
-      toBottom();
+      follow.settle();
     }
 
     function onItem(item) {
@@ -305,8 +306,6 @@
         chip.append(img, name);
         holder.appendChild(chip);
       });
-      // The chips take room from the thread: keep its end in view.
-      if (pics.length > 0) toBottom();
     }
 
     function setPics(next) {
@@ -397,6 +396,7 @@
     async function sendCommand(typed) {
       recall.record(typed);
       sending = true;
+      follow.sent(lastUserId());
       input.value = '';
       fit();
       drawLine();
@@ -429,6 +429,7 @@
         ...(used.length ? { images: used.map(({ type, data }) => ({ type, data })) } : {}) };
       // Clear right away so a second Enter cannot send the same sentence twice.
       sending = true;
+      follow.sent(lastUserId());
       const heldPics = pics;
       input.value = '';
       pics = [];
@@ -493,13 +494,11 @@
       if (event.target.closest('.wx')) { onDismiss(); input.focus(); }
     }
 
-    // A tile out of sight has no height to scroll in: what it was following is picked up again when it comes back.
-    let following = true;
+    // A tile out of sight has no height to scroll in: it is put where its mode says when it comes back.
     function setRect(rect) {
       const back = el.hidden && !rect.hidden;
-      if (!el.hidden && rect.hidden) following = nearBottom();
       el.hidden = rect.hidden;
-      if (back && following) requestAnimationFrame(toBottom);
+      if (back) requestAnimationFrame(follow.settle);
       el.style.left = `${rect.x}px`;
       el.style.top = `${rect.y}px`;
       el.style.width = `${rect.w}px`;

@@ -1535,3 +1535,26 @@ counts only its description (all it brings until used); a skill with no file her
 one that comes from claude.ai) says so and counts nothing; MCP servers and hooks count nothing (tool
 descriptions are deferred; a hook adds only what it prints). "一開始就帶著的" adds instructions, the
 project chain, the memory index and skill descriptions.
+
+## The thread does not chase the answer (2026-12-14)
+
+public/follow.js decides where a tile's thread stands while Claude writes.
+
+- **On send** his sentence goes to the top of the view (12 px down) and stays there; the answer is written
+  below it and runs past the bottom without the view moving. Empty room under the thread (`.room`) makes
+  that possible while the answer is short; it shrinks as the answer grows, so the page never ends in more
+  blank than one view.
+- **While the end is out of sight** a pill at the bottom says `↓ 還在寫` (or `↓ 寫完了` once the turn is
+  over). Pressing it goes to the end and keeps up with it; scrolling to the real end himself does the same.
+- **His own scroll** (a wheel turned up, or reading on down) ends following. From then on nothing drawn,
+  folded, loaded or resized moves the row he is reading: the first row in view and how far down it starts
+  are kept, and the view is put back by exactly what moved that row. Rows are measured by layout (offsets),
+  not by their box on screen, so a row still rising into place is measured where it will stand. A view the
+  browser pulls up only because the page got taller (the working line going away) is not taken for his
+  scroll. The browser's own scroll anchoring is off for the thread, so a change is not corrected twice.
+
+Measured on the real page (headless, a 748 px view, three real turns): his sentence stood at 12 px for every
+frame from the first word to the end of the answer; after a wheel turned up mid-answer the view did not move
+in the 194 frames up to the pill, nor, in another turn, in 1532 frames through the end of the turn and its
+folding; after the pill the end stayed in view (0 px below) while the answer went on.
+

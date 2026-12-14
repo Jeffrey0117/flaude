@@ -2,6 +2,7 @@
  * Makes one kind of size bigger or smaller in the project's stylesheets. Blanks: which, times.
  * `which` is a CSS custom property (--radius) or a property (font-size, padding, gap, border-radius): every
  * length in its declarations is multiplied by `times`. Percentages, unitless numbers and 0 stay as they are.
+ * With `element` (a selector as the stylesheet writes it, with or without `@ file:line`) only that rule is changed.
  */
 module.exports = async ({ params, tools }) => {
   const which = params.which.trim().toLowerCase();
@@ -22,6 +23,12 @@ module.exports = async ({ params, tools }) => {
     const now = was * times;
     const whole = unit === 'px' && Number.isInteger(was);
     return `${whole ? Math.max(1, Math.round(now)) : Number(now.toFixed(3))}${unit}`;
+  }
+
+  if (params.element) {
+    const scale = (value) => value.replace(length, (one, before, number, unit) => `${before}${scaled(number, unit)}`);
+    const done = tools.css.change(params.element, (property, value) => (property.toLowerCase() === which ? scale(value) : undefined));
+    return { note: `${done.selector}（${done.file}:${done.line}）${done.changed.map((one) => `${one.property}: ${one.was} → ${one.now}`).join('；')}` };
   }
 
   let places = 0;

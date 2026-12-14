@@ -30,6 +30,7 @@ test('action sheet: Alt+N opens it, and the key sheet says what it is', () => {
 test('action sheet: a row says what a person would say, the blanks and how often it was used; Enter\'s sentence names the action and its blanks', () => {
   assert.equal(blanksOf(ACTION), 'variable（字） · color（顏色）');
   assert.equal(blanksOf({ params: [] }), '沒有空格');
+  assert.equal(blanksOf({ params: [{ name: 'element', kind: 'element', optional: true }] }), 'element（元素，可不填）');
   assert.equal(usedOf(ACTION), '用過 3 次');
   assert.equal(usedOf({ used: 0 }), '還沒用過');
   assert.equal(sentenceOf(ACTION), '用 css-color 這個動作（把一個 CSS 顏色變數改成另一個顏色）：variable = 、color = #2563eb');

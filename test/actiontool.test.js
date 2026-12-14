@@ -45,7 +45,7 @@ test('actions: the list Claude reads is one short line an action, and can be nar
     const all = await at.call('ka', 'Actions', {});
     assert.equal(all.error, false);
     assert.deepEqual(all.text.split('\n').map((line) => line.split(' — ')[0]), ['add-page', 'css-color', 'css-size', 'new-site', 'replace-text', 'site-title']);
-    assert.match(all.text, /^css-color — .+ \(from:text, color:color\)$/m);
+    assert.match(all.text, /^css-color — .+ \(from:text, color:color, element\?:element\)$/m);
     assert.ok(all.text.length < 600, 'the whole list is paid for on every use');
     assert.doesNotMatch(all.text, /run\.js|module\.exports|made/);
     assert.equal((await at.call('ka', 'Actions', { query: '導覽列' })).text.split('\n').length, 1);
@@ -67,6 +67,10 @@ test('actions: Act runs on the conversation\'s project, says what really changed
     assert.deepEqual(at.lines.at(-1).fields.act.says, '換一個顏色：指定 CSS 變數（--accent），或指定現在的顏色（#b45309），換成新的顏色');
     assert.equal(at.lines.at(-1).fields.act.file, path.join(at.dataDir, 'actions', 'css-color', 'run.js'));
     assert.equal(git(at.first, ['log', '--oneline']).trim().split('\n').length, 1, 'nothing is committed for him');
+    const pointed = await at.call('ka', 'Act', { name: 'css-color', params: { from: 'color', color: 'teal', element: 'h1 @ /style.css:5' } });
+    assert.equal(pointed.error, false, pointed.text);
+    assert.match(read(at.first, 'style.css'), /h1 \{ color: teal; \}/);
+    assert.deepEqual(at.ledger(at.first)[1].params, { from: 'color', color: 'teal', element: 'h1 @ /style.css:5' }, 'the element pointed at is in the ledger line');
   } finally { at.done(); }
 });
 

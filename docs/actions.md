@@ -38,21 +38,33 @@ actions/
 
 - `name`：小寫英文、數字、連字號。資料夾的名字就是動作的名字。
 - `says`：一行，人會怎麼說這件事。
-- `params`：空格。`kind` 是 `text`、`color`、`number`、`choice`（要給 `options`）、`path`（專案裡的路徑）。可以有 `default`。
+- `params`：空格。`kind` 是 `text`、`color`、`number`、`choice`（要給 `options`）、`path`（專案裡的路徑）、`element`（樣式表裡的一條規則，見下面）。可以有 `default`；加 `"optional": true` 的空格可以不填。
 - `where`：適合哪種專案，用講的。
 
 第一次用的時候，Flaude 會把自己帶的幾個放進去。之後這個資料夾就是你的，刪掉的不會自己長回來。
 
 | 動作 | 做什麼 | 空格 |
 | --- | --- | --- |
-| `css-color` | 換一個顏色。指定變數（`--accent`）就改它的定義；指定現在的顏色（`#b45309`）就把樣式表裡每一處換掉 | `from`、`color` |
-| `css-size` | 放大或縮小。指定變數（`--radius`）或屬性（`font-size`、`padding`、`gap`、`border-radius`），裡面的長度乘上倍數。指定屬性時全站那個屬性一起變；百分比和 0 不動 | `which`、`times` |
+| `css-color` | 換一個顏色。指定變數（`--accent`）就改它的定義；指定現在的顏色（`#b45309`）就把樣式表裡每一處換掉。填了 `element` 就只改那一條規則，這時 `from` 也可以是屬性（`background`） | `from`、`color`、`element`（可不填） |
+| `css-size` | 放大或縮小。指定變數（`--radius`）或屬性（`font-size`、`padding`、`gap`、`border-radius`），裡面的長度乘上倍數。指定屬性時全站那個屬性一起變；填了 `element` 就只改那一條規則。百分比和 0 不動 | `which`、`times`、`element`（可不填） |
 | `replace-text` | 改一段字或改名：文字檔裡出現的每一處都換掉。一字不差、分大小寫；檔名不動，lock 檔不動 | `from`、`to` |
 | `new-site` | 在還沒有網站的資料夾開一個靜態網站的骨架（首頁、樣式表、manifest）。顏色和大小都放在變數裡，上面幾個動作接得上 | `name`、`title` |
 | `site-title` | 換站名：分頁標題、大標、manifest | `title` |
 | `add-page` | 靜態網站加一頁，並放進每一頁的導覽列 | `slug`、`title` |
 
-這幾個都是「知道要改哪裡」之後的那一步。「那個按鈕在哪個檔」這種定位，動作不會幫你找：`css-size` 指定 `font-size` 是全站的字一起放大，不是只有某一個元素。
+### 只改某一個元素：`element`
+
+`element` 這種空格填的是樣式表裡那條規則的選擇器，照樣式表寫的樣子：
+
+- `.hero h1`：選擇器是這個的那條規則。
+- `.hero h1 @ style.css:12`：同一個選擇器有好幾條規則時（例如 `@media` 裡還有一條），用檔名和行號指定是哪一條。
+- `@ style.css:12`：只給位置也可以。
+
+這個值不用自己找。`Look` 可以直接問「這個元素的這個屬性是哪條規則設的」（`sets: [{ selector: "main .card", properties: ["padding"] }]`），它用真的瀏覽器看過之後回答，並且把那條規則寫成可以直接填進 `element` 的樣子（`as an action's element: .card @ /css/style.css:2`）。繼承來的值（例如文字顏色）會追到上層設定它的那條規則。`Look` 回報版面問題時列出的規則和行號也可以照樣拿來用。
+
+規則是在專案的 `.css` 檔和網頁的 `<style>` 區塊裡找的。找不到、找到好幾條、或那條規則沒有設定那個屬性，動作都不會動手，會說出看到了哪些規則和它們的位置。`.scss`、`.less`、巢狀寫法、`style=""` 屬性、元件檔（`.vue`、`.svelte`）裡的樣式目前不找。
+
+現在是 Claude 用 `Look` 找出那條規則；在畫面上直接點一個元素來指定，還沒有做。
 
 動作只會從這個資料夾讀。Flaude 不會從網路下載或安裝動作。
 
@@ -133,6 +145,7 @@ module.exports = async ({ dir, params, tools }) => {
 | `tools.list(folder?)` | 列出檔案（不含 `.git`、`node_modules`） |
 | `tools.exists(path)` | 有沒有這個檔 |
 | `tools.remove(path)` | 刪一個檔 |
+| `tools.css.change(element, (property, value) => 新的值)` | 改 `element` 指的那一條規則：每個宣告問一次，回傳新的值就改，不回傳就不動。剛好一條規則被改到才會寫檔 |
 
 - 專案裡沒有它要的東西時，請丟錯誤（`throw`），不要安靜地什麼都不做。
 - 回傳的 `note` 會顯示在結果裡。

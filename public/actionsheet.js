@@ -10,7 +10,7 @@
   else root.FlaudeActions = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   const escapeText = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const KINDS = { text: '字', color: '顏色', number: '數字', choice: '選一個', path: '路徑' };
+  const KINDS = { text: '字', color: '顏色', number: '數字', choice: '選一個', path: '路徑', element: '元素' };
   const EMPTY = '還沒有動作。Claude 動手做完一個之後還會再用到的改動，會把它記成動作；記下來的時候那一格會寫「記成動作」。';
   const HEAD = '做過一次的改動，留下來重複用：Enter 把它變成一句話放進這一格，Tab 在這裡填空、直接套在這一格的專案上（不經過 Claude）。';
   const FOOT = {
@@ -27,7 +27,7 @@
   }
 
   /** Under an action's line: its blanks by name and kind. */
-  const blanksOf = (action) => (action.params || []).map((one) => `${one.name}（${KINDS[one.kind] || one.kind}）`).join(' · ') || '沒有空格';
+  const blanksOf = (action) => (action.params || []).map((one) => `${one.name}（${KINDS[one.kind] || one.kind}${one.optional ? '，可不填' : ''}）`).join(' · ') || '沒有空格';
   const usedOf = (action) => (action.used > 0 ? `用過 ${action.used} 次` : '還沒用過');
 
   /** One changed file as the sheet says it: its path, whether it is new or gone, and its lines. */

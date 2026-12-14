@@ -139,13 +139,14 @@ test('the scout runs each hook with the sentence on stdin, joins what they print
   const slow = path.join(dir, 'slow.cjs');
   const broken = path.join(dir, 'broken.cjs');
   fs.writeFileSync(echo, "const i = JSON.parse(require('fs').readFileSync(0, 'utf8')); process.stdout.write(`got ${i.prompt} in ${i.cwd} for ${i.session_id}\\n`);");
-  fs.writeFileSync(slow, "setTimeout(() => process.stdout.write('late'), 5000);");
+  fs.writeFileSync(slow, "setTimeout(() => process.stdout.write('late'), 30000);");
   fs.writeFileSync(broken, "process.stdout.write('half'); process.exit(3);");
-  const scout = createScout({ hooks: [echo, path.join(dir, 'missing.cjs'), slow, broken], home: 'C:\\home', timeoutMs: 700 });
+  // Room for node to start on a busy machine (a full run starts many at once); the slow hook is far past it.
+  const scout = createScout({ hooks: [echo, path.join(dir, 'missing.cjs'), slow, broken], home: 'C:\\home', timeoutMs: 5000 });
   const started = Date.now();
   const found = await scout({ sentence: '嗨', sessionId: ID });
   assert.equal(found, `got 嗨 in C:\\home for ${ID}`);
-  assert.ok(Date.now() - started < 3000);
+  assert.ok(Date.now() - started < 15000, 'the slow one is not waited for');
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

@@ -17,7 +17,8 @@ const { create } = require('../app');
 
 const BASH = findBash(process.env);
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-const until = async (check, ms = 5000) => {
+// Generous: a full run starts many processes at once, and a machine under load is slow to start node.
+const until = async (check, ms = 20000) => {
   for (const end = Date.now() + ms; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, 30))) if (await check()) return true;
   return false;
 };
@@ -60,13 +61,15 @@ test('shell: a command runs in the folder, says its exit code, and its output is
   assert.equal(quiet.output.trim(), '[]', 'no stdin');
 });
 
-test('shell: a time limit and a stop end the command and everything it started', { skip: !BASH }, async () => {
+test('shell: a time limit and a stop end the command and everything it started', { skip: !BASH, timeout: 90000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-stop-'));
   const sleeper = 'node -e "console.log(process.pid); setTimeout(() => {}, 30000)"';
-  const timed = runShell({ bash: BASH, command: sleeper, cwd: dir, timeoutMs: 1500 });
+  // Long enough for node to start and say its pid under load: an empty output would read as pid 0, the whole group.
+  const timed = runShell({ bash: BASH, command: sleeper, cwd: dir, timeoutMs: 8000 });
   const late = await timed.done;
   assert.equal(late.timedOut, true);
   const pid = Number(late.output.trim());
+  assert.ok(pid > 0, `the child said its pid: ${JSON.stringify(late.output)}`);
   assert.ok(await until(() => !alive(pid)), 'the grandchild is gone too');
   const run = runShell({ bash: BASH, command: sleeper, cwd: dir });
   let seen = '';
@@ -76,7 +79,7 @@ test('shell: a time limit and a stop end the command and everything it started',
   run.stop();
   const stopped = await run.done;
   assert.equal(stopped.stopped, true);
-  assert.ok(Date.now() - started < 5000);
+  assert.ok(Date.now() - started < 15000);
   assert.ok(await until(() => !alive(Number(seen.trim()))));
 });
 
@@ -140,7 +143,8 @@ async function boot() {
   return { call, door, procs, runs, stop: () => { app.close(); server.close(); } };
 }
 
-const wait = () => new Promise((resolve) => setTimeout(resolve, 20));
+// The server patches an item a moment after the shell ends: wait for that, not for a fixed time.
+const settle = (check) => until(check, 10000);
 
 test('bang route: only a typed ! line in a work tile runs; the output goes with the next sentence', async () => {
   const t = await boot();
@@ -156,19 +160,19 @@ test('bang route: only a typed ! line in a work tile runs; the output goes with 
     assert.equal((await t.call('/api/state')).body.convs[work].shell, true);
     assert.equal((await t.call('/api/send', { conv: work, text: '!ls', typed: true })).status, 409, 'one at a time per tile');
     t.runs[0].end({ code: 1, output: 'FAIL a.test.js' });
-    await wait();
+    await settle(async () => (await t.call('/api/state')).body.items[work][0].result !== undefined);
     items = (await t.call('/api/state')).body.items[work];
     assert.deepEqual([items[0].result, items[0].isError], ['FAIL a.test.js', true]);
     assert.equal((await t.call('/api/state')).body.convs[work].shell, false);
     await t.call('/api/send', { conv: work, text: '修好失敗的' });
-    await wait();
+    await settle(() => t.procs.length && t.procs[0].sent.length);
     const said = t.procs[0].sent[0];
     assert.match(said, /^<flaude-shell>[\s\S]*\$ npm test[\s\S]*FAIL a\.test\.js[\s\S]*<\/flaude-shell>\n\n修好失敗的$/);
     items = (await t.call('/api/state')).body.items[work];
     assert.equal(items[items.length - 1].text, '修好失敗的', 'the bubble is what was typed');
     t.procs[0].opts.onRow({ type: 'result', is_error: false, result: 'ok' });
     await t.call('/api/send', { conv: work, text: '再一次' });
-    await wait();
+    await settle(() => t.procs[0].sent.length > 1);
     assert.equal(t.procs[0].sent[1], '再一次', 'given once');
   } finally { t.stop(); }
 });
@@ -179,7 +183,7 @@ test('bang route: an untyped ! line, the door, a chat tile, and a quote never ru
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'webshop-'));
     const work = (await t.call('/api/new', { cwd: dir })).body.id;
     assert.equal((await t.call('/api/send', { conv: work, text: '!rm -rf x' })).status, 202);
-    await wait();
+    await settle(() => t.procs.length && t.procs[0].sent.length);
     assert.equal(t.runs.length, 0);
     assert.equal(t.procs[0].sent[0], '!rm -rf x', 'not marked as typed: a sentence to Claude like any other');
     assert.equal((await t.door('/door/v1/say', { conv: work, text: '!rm -rf x', typed: true })).status, 400);
@@ -202,7 +206,7 @@ test('bang route: Esc (stop) ends a command that is running, and says so', async
     await t.call('/api/send', { conv: work, text: '!npm run dev', typed: true });
     assert.deepEqual((await t.call('/api/stop', { id: work })).body, { stopped: true });
     assert.equal(t.runs[0].stopped, true);
-    await wait();
+    await settle(async () => (await t.call('/api/state')).body.items[work][0].result !== undefined);
     const item = (await t.call('/api/state')).body.items[work][0];
     assert.equal(item.isError, true);
     assert.match(item.result, /partial[\s\S]*停了/);

@@ -1,8 +1,7 @@
 /**
- * The turn's own progress. While Claude works, a thin line under the tile's top edge in the tile's colour
- * creeps on and breathes; when the answer lands it runs out to full and fades. The baggage figure in the
- * header is a small gauge that fills as the conversation grows, yellow and then red at the same thresholds as
- * the figure itself. The movement is in style.css; here, what state each is in.
+ * The baggage figure in the header as a small gauge that fills as the conversation grows, yellow and then red
+ * at the same thresholds as the figure itself; and the moment a turn ends, when the frame gives its pulse
+ * (the frame itself: public/working.js and style.css).
  */
 (function (root, factory) {
   const api = factory();
@@ -39,27 +38,5 @@
     bag.className = `bag${gauge.level === 'ok' ? '' : ` ${gauge.level}`}`;
   }
 
-  /** Moves the top line into its phase. Landing starts from where the creeping line is now, then runs to full. */
-  function drawLine(line, phase) {
-    const bar = line.firstElementChild;
-    if (phase === 'work') {
-      if (!line.classList.contains('work')) { line.classList.remove('land'); line.classList.add('work'); }
-      return;
-    }
-    if (phase !== 'land') return;
-    // Held where the breathing line is now (its length and its brightness), then let go into the landing.
-    const now = getComputedStyle(bar);
-    bar.style.transform = now.transform;
-    bar.style.opacity = now.opacity;
-    line.classList.remove('work');
-    void bar.offsetWidth;
-    line.classList.add('land');
-    bar.style.transform = '';
-    bar.style.opacity = '';
-    const done = () => { line.classList.remove('land'); bar.removeEventListener('transitionend', done); };
-    bar.addEventListener('transitionend', (event) => { if (event.propertyName === 'opacity') done(); });
-    setTimeout(done, 2000);
-  }
-
-  return { gaugeOf, gaugeHtml, phaseOf, drawGauge, drawLine };
+  return { gaugeOf, gaugeHtml, phaseOf, drawGauge };
 });

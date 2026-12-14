@@ -1045,13 +1045,28 @@ An Edit or Write is drawn as a real diff (`public/diff.js`), in the line and in 
 
 ## The turn's own progress (2026-12-14)
 
-`public/turnline.js`; the movement is in `style.css`.
-- **The turn line.** While Claude works, a thin line a hair under the tile's top edge, in the tile's colour,
-  creeps on and breathes; it creeps toward 88% over a minute and a half. When the answer lands, it runs out
-  to full from where it was and fades.
-  - It used to sit on the edge itself, but in a focused tile, whose frame is the same colour, it read as a
-    thicker frame.
-  - A page just opened never plays a landing. An idle tile has nothing moving.
+`public/working.js` and `public/turnline.js`; the movement is in `style.css`.
+- **The working line is pinned.** It sits in its own row between the thread and the input, so it is in view
+  however far the thread is scrolled up, and it covers nothing. It used to be the last thing in the thread and
+  scrolled away with it.
+  - It names what is happening now: the running tool and its own short description ("Bash · 跑測試"), else
+    thinking, working or writing.
+  - The seconds count from when the sentence was sent, so they agree with the tool line and survive a
+    reload. It ends with "Esc 停".
+  - When Claude is waiting on an answer it says so in the asking colour, without the Esc hint.
+  - It does not move; its dot is still.
+- **The frame is alive while the tile works.** One element per tile (`.glow`) lies over the border. A light in
+  the tile's colour travels round all four sides, once every 3.2 seconds.
+  - An unfocused tile at work shows it more quietly, so it is plain which of four tiles are busy.
+  - A tile waiting on the person (a question or a permission) has a steady ring in the asking colour.
+  - When the answer lands, one ripple of the tile's colour moves out from the frame and fades. Then it is
+    still. A page just opened never plays a landing.
+  - A breathing border with a brighter top was tried as well. At its brightest it was an even ring, too like
+    the steady ring that means "waiting on you", so the travelling light was kept.
+  - It replaces the thin turn line under the top edge, which said the same thing. The label's dot no longer
+    blinks either: the frame is the one thing on a tile that moves.
+  - With motion off nothing runs; the working line still shows. A tile on another workspace is not drawn, so
+    nothing runs there.
 - **The baggage gauge.** The baggage used to be a meter along the top edge. It is now a small gauge beside
   its figure in the header. It fills toward the relay point (or the red level when the server has not said
   one) and turns yellow and red at the figure's own levels.

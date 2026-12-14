@@ -18,10 +18,12 @@
     login: ['Claude Code 還沒登入。', '在終端機執行 <code>claude auth login</code>，登入後重新整理這一頁。'],
   };
   const HTML = '<div class="frame">'
-    + '<div class="tline" aria-hidden="true"><i></i></div>'
+    // The frame's own light while the tile works (style.css): one element, over the border.
+    + '<div class="glow" aria-hidden="true"></div>'
     + '<header class="th"><span class="where"><b class="kind"></b><span class="wn"></span></span><span class="st"></span><span class="mdl" title="這一格用的模型。打 /model 換"></span><span class="pm" role="button"></span><span class="turns"></span><span class="bag" title="行李：每說一句，Claude 要重讀的份量。太重的時候會自己接力到新的一場。"></span></header>'
-    + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div>'
-    + '<div class="pulse" role="status" hidden><span class="spin"></span> <span class="pw"></span> <span class="secs"></span></div></div></div>'
+    + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div></div></div>'
+    // The working line: out of the thread, so however far it is scrolled the line stays above the input.
+    + '<div class="pulse" role="status" hidden><div class="col"><i class="pd"></i><span class="pw"></span><span class="secs"></span><span class="pk">Esc 停</span></div></div>'
     + '<div class="box"><div class="col">'
     + '<div class="quote" hidden><span class="qt"></span><button class="qd" type="button" title="Esc">不引用</button></div>'
     + '<div class="carry" hidden><span class="ct"></span><button class="cd" type="button" title="Esc">不帶了</button></div>'
@@ -91,8 +93,9 @@
     const toBottom = () => { scroller.scrollTop = scroller.scrollHeight; };
 
     /**
-     * The line under the thread while Claude is at work, with the seconds: between sending and the first
-     * word (a chat looks things up first) there is nothing else on the page to say it was heard.
+     * The working line, pinned above the input while Claude is at work: the step happening now (the running
+     * tool's own short description), the seconds, and Esc to stop (public/working.js). Between sending and the
+     * first word (a chat looks things up first) it is what says the sentence was heard.
      */
     function drawPulse() {
       const busy = Boolean(summary) && summary.mode !== 'idle';
@@ -103,12 +106,16 @@
       if (ticking && !timer) timer = setInterval(drawPulse, 1000);
       if (!ticking && timer) { clearInterval(timer); timer = 0; }
       self.FlaudeAgents.tick(q('.thread'), Date.now());
-      q('.pulse').hidden = !busy;
-      if (!busy) return;
-      const last = items[order[order.length - 1]];
-      const words = summary.asking ? 'Claude 在等你回答' : summary.doing === 'compacting' ? '正在壓縮這場對話…' : summary.mode === 'relay' ? '正在接力到新的一場…' : summary.mode === 'pack' ? (summary.chat ? '正在整理要帶去做事的重點…' : '正在寫現況，要帶去旁邊聊…') : !last || last.kind === 'user' ? 'Claude 正在想…' : last.kind === 'tool' ? 'Claude 正在做事…' : 'Claude 正在輸入…';
-      if (q('.pw').textContent !== words) q('.pw').textContent = words;
-      q('.secs').textContent = `${Math.round((Date.now() - busySince) / 1000)} 秒`;
+      const working = root.FlaudeWorking.workingOf(summary, order.map((key) => items[key]));
+      q('.pulse').hidden = !working;
+      if (!working) return;
+      if (q('.pw').textContent !== working.words) q('.pw').textContent = working.words;
+      q('.pk').hidden = !working.stop;
+      q('.pulse').classList.toggle('asking', !working.stop);
+      // From when the turn began (its sentence's id carries the time), so a reload or a second page agrees with the tool line.
+      const asked = order.map((key) => items[key]).filter((item) => item.kind === 'user').pop();
+      const since = Math.min(busySince, (asked && root.FlaudeLive.madeAt(asked)) || busySince);
+      q('.secs').textContent = root.FlaudeLive.elapsedText(Date.now() - since) || '0 秒';
     }
 
     /** The empty line says what Enter would do when that is not the usual thing. */
@@ -140,15 +147,31 @@
       drawPlaceholder();
       q('.st').className = `st${failed ? ' bad' : ''}`;
       q('.turns').textContent = summary.turns ? `${summary.turns} 回合` : '';
-      // The baggage as a small gauge, and the turn's line along the top edge (public/turnline.js).
+      // The baggage as a small gauge (public/turnline.js); the frame at work, waiting, or landing.
       root.FlaudeTurnLine.drawGauge(q('.bag'), summary);
-      root.FlaudeTurnLine.drawLine(q('.tline'), root.FlaudeTurnLine.phaseOf(wasBusy, busy));
-      wasBusy = busy;
+      drawFrame(busy);
       drawPulse();
       q('.nm').textContent = project && summary.name !== project ? `${project} › ${summary.name}` : summary.name;
       el.classList.toggle('busy', busy);
       el.classList.toggle('unread', summary.unreadAt > 0);
       drawHello();
+    }
+
+    /**
+     * The frame says the tile is at work (moving in its colour), waiting on the person (steady in the asking
+     * colour), or still; when a turn ends it gives one short pulse. A page just opened never plays a landing.
+     */
+    function drawFrame(busy) {
+      const state = root.FlaudeWorking.frameState(summary);
+      el.classList.toggle('working', state === 'work');
+      el.classList.toggle('asking', state === 'ask');
+      if (root.FlaudeTurnLine.phaseOf(wasBusy, busy) === 'land') {
+        el.classList.remove('landed');
+        void el.offsetWidth;
+        el.classList.add('landed');
+      }
+      if (busy) el.classList.remove('landed');
+      wasBusy = busy;
     }
 
     function drawHello() {

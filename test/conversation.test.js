@@ -4,6 +4,11 @@ const { createConversation } = require('../lib/conversation');
 const { BATON_PROMPT } = require('../lib/relay');
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// A timer's effect, waited for rather than guessed at: a full run on a busy machine is late by tens of milliseconds.
+const until = async (check, ms = 10000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await wait(5)) if (check()) return true;
+  return false;
+};
 
 /** A stand-in for the claude process: records what it was sent and lets the test play rows back. */
 function fakeClaude() {
@@ -164,7 +169,7 @@ test('relay timeout: the round is interrupted, then the conversation carries on 
   const old = t.claude.procs[0];
   t.claude.reply(old, 'a', 300000);
   t.conv.submit({ text: '二' });
-  await wait(30);
+  await until(() => old.interrupted);
   assert.equal(old.interrupted, true);
   old.opts.onRow({ type: 'result', is_error: true, result: '' });
   assert.equal(t.conv.snapshot().state.relay, 'failed');
@@ -177,7 +182,7 @@ test('relay timeout with a stuck process: it is closed and the queued message re
   const old = t.claude.procs[0];
   t.claude.reply(old, 'a', 300000);
   t.conv.submit({ text: '二' });
-  await wait(60);
+  await until(() => old.closed && t.claude.procs.length === 2 && t.claude.procs[1].sent.length);
   assert.equal(old.closed, true);
   assert.equal(t.claude.procs.length, 2);
   assert.equal(t.claude.procs[1].opts.resume, t.claude.procs[0].opts.sessionId);
@@ -273,7 +278,7 @@ test('an idle claude process is closed and the next sentence resumes the session
   const t = setup({ deps: { idleMs: 10 } });
   t.conv.submit({ text: '一' });
   t.claude.reply(t.claude.procs[0], 'a', 5000);
-  await wait(30);
+  await until(() => t.claude.procs[0].closed);
   assert.equal(t.claude.procs[0].closed, true);
   t.conv.submit({ text: '二' });
   assert.equal(t.claude.procs[1].opts.resume, t.claude.procs[0].opts.sessionId);

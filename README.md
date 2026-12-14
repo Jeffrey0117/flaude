@@ -171,6 +171,12 @@ gets every key first: a tab never sees Ctrl+W, Ctrl+N, Ctrl+T, Ctrl+Tab or Ctrl+
 its tabs. `flaude open` opens the installed app. If it is not installed, it opens Chrome or Edge as an app
 window (`--app=`).
 
+**Desktop notices.** Alt+Shift+N turns them on. The first time, the browser asks whether Flaude may show
+notices; nothing asks on its own. While Flaude's window is not the one in use, a tile that finishes, or one
+that is waiting on your answer, shows a notice, and clicking it brings that tile up. Press Alt+Shift+N again
+to turn them off. On Windows, the browser's notices must also be allowed in Settings → System →
+Notifications.
+
 | Setting | Default | Meaning |
 |---|---|---|
 | `FLAUDE_PORT` | 4497 | the port |

@@ -1238,3 +1238,24 @@ browser from acting.
   (`requestFullscreen`). There it gives a tab the same reserved keys. Outside fullscreen, `lock()` resolves
   but changes nothing. In the installed window it adds nothing for these keys; system keys such as Alt+Tab
   were not tried.
+
+## Desktop notices (2026-12-14)
+
+`public/notify.js`.
+- **What shows a notice.** When Flaude's window is not the one in use, a tile whose turn ends gets one ("webshop
+  做完了"), and so does a tile that starts waiting on an answer ("webshop 在等你回答"). The body says where the
+  tile is (its workspace, its folder or "聊天").
+  - Nothing is said for what was already so when the page came, for a conversation without a tile, or for a
+    turn with a sentence queued behind it.
+  - A click brings the window up and focuses that tile.
+- **One notice a tile.** Each carries the tag `flaude-<id>`, so a newer one replaces the older one, and a tab
+  and the app window showing the same news make one notice, not two.
+- **Off until Alt+Shift+N.** That key is the only thing that asks the browser's permission; loading the page
+  never does. The choice is kept in this browser, as the permission is. The key again turns notices off. If
+  the browser refuses, the foot line says where to allow it.
+- **Notices before this.** The page used to show a notice for a long turn while it was hidden, but only where
+  permission had been given some other way, since nothing asked for it. Those now stay on the page's own foot
+  line, so there is one source of notices and one switch.
+- **Checked in Chrome 158.** Windows had notices from Chrome turned off (Settings → System → Notifications),
+  which hides every one. The page made them anyway. With Chrome's own popups (`--disable-features=NativeNotifications`)
+  they showed, and a click brought the window and the tile up.

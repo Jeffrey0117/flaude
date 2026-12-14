@@ -192,14 +192,15 @@
   }
   document.getElementById('inbox-lamp').addEventListener('click', () => perform({ name: 'list' }));
 
-  /** News of work that ended: the page's own quiet line, and the browser's notice where the person already allows it (never asked for here). */
+  /** News of work that ended, on the page's own quiet line. Desktop notices are public/notify.js's, one a tile. */
   function announce(words) {
-    if (!words) return;
-    help.setNotice(words, true);
-    try {
-      if (document.visibilityState !== 'visible' && self.Notification && Notification.permission === 'granted') new Notification('Flaude', { body: words, silent: true });
-    } catch { /* the line on the page is enough */ }
+    if (words) help.setNotice(words, true);
   }
+  const notify = self.FlaudeNotify.create({
+    Notif: self.Notification, win: self, hasFocus: () => document.hasFocus(),
+    storage: { get: local, set: setLocal }, setNotice: (words, quiet) => help.setNotice(words, quiet),
+    onOpen: (id) => { tiles.expect(); post('/api/open', { id }).catch((err) => help.setNotice(err.message)); },
+  });
   let fleet = { most: 0 };
   let since = {};
   let settling = 0;
@@ -224,6 +225,7 @@
       day.setBar(data.day);
       watchFleet(data.inbox);
       Object.values(data.convs).forEach(watchTurn);
+      Object.values(data.convs).forEach(notify.onConv);
       Object.values(data.convs).forEach(tiles.setConv);
       Object.keys(data.items).forEach((conv) => tiles.setItems(conv, data.items[conv]));
       sides.setAll(data.others || {});
@@ -236,7 +238,7 @@
     },
     stamp(data) { current = data.stamp || ''; catchUp(); },
     workspace: applyWorkspace,
-    conv(summary) { tiles.setConv(summary); list.onConv(summary); day.onConv(); watchTurn(summary); },
+    conv(summary) { tiles.setConv(summary); list.onConv(summary); day.onConv(); watchTurn(summary); notify.onConv(summary); },
     day: day.onDay,
     items(data) { tiles.setItems(data.conv, data.items); },
     item(data) { tiles.onItem(data.conv, data.item); list.onItem(data.conv, data.item); },
@@ -342,6 +344,7 @@
     if (action.name === 'list') { help.close(); type.close(); list.toggle(); if (list.isOpen()) did('list'); return; }
     if (action.name === 'keys') { type.close(); help.toggle(); return; }
     if (action.name === 'motion') { switchMotion(); return; }
+    if (action.name === 'notify') { notify.toggle(); return; }
     if (action.name === 'type') { if (!list.isOpen()) { help.close(); type.toggle(); } return; }
     if (action.name === 'themes') { if (!list.isOpen()) { help.close(); type.close(); menu.toggle(); } return; }
     if (action.name === 'palette') { look.cycle(action.back); did('palette'); return; }

@@ -236,3 +236,10 @@ test('manager: a project inside another is walked once; the outer one shows both
   assert.equal(listed.rows[0].size.done, true);
   assert.equal((await walkSize(outer, () => {}, [inner])).bytes, 100);
 });
+
+test('file manager words: listing until the first answer, then the empty machine is told so, and how to make one', () => {
+  const face = require('../public/fmface');
+  assert.equal(face.noneWords({ loaded: false, total: 0 }), '正在列專案…');
+  assert.match(face.noneWords({ loaded: true, total: 0 }), /還沒有專案.*Alt\+G.*開新專案/);
+  assert.equal(face.noneWords({ loaded: true, total: 3 }), '沒有符合的專案');
+});

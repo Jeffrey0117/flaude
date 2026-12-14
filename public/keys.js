@@ -121,6 +121,8 @@
       { keys: 'Shift+Tab', does: '換這一格的權限：自動 / 每次問 / 改檔不問 / 只規劃' },
       { keys: 'Alt+B', does: '分岔：從這一格的全部內容開一格新的' },
       { keys: 'Alt+End', does: '到最新，之後跟著寫到哪看到哪（輸入列空著時 End 也可以）；往上捲就不跟了' },
+      { keys: 'Ctrl+S', does: '檔案格：存檔（Alt+V 的 Enter、回答裡的檔案、改動上的檔名都會開成檔案格）' },
+      { keys: 'Ctrl+Shift+V', does: 'Markdown 檔案格：看排好的樣子 / 看原始碼' },
       { keys: 'Alt+V', does: '這一格的 Claude 帶了什麼：你的指示和規則、專案的 CLAUDE.md、記憶、技能、MCP、hooks，各多大、何時改的（在格子裡打 /memory 也會開）' },
       { keys: 'Ctrl+O', does: '做完的回合，過程收成一行（測試結果留著）：全部打開，再按一次收回；點那一行只開那一段' },
       { keys: 'Enter', does: '對話開在終端機裡的時候：接過來在這裡聊（會先問一次）' },

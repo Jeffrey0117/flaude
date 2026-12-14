@@ -77,7 +77,8 @@
   function labelHtml(file) {
     const path = String(file || '');
     const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1;
-    return `<div class="df"><span class="dd">${escapeHtml(path.slice(0, cut))}</span><b>${escapeHtml(path.slice(cut))}</b></div>`;
+    // The whole path is kept for a click, which opens the file in a tile (public/client.js).
+    return `<div class="df"${/^([A-Za-z]:[\\/]|\/)/.test(path) ? ` data-path="${escapeHtml(path)}" title="打開 ${escapeHtml(path)}"` : ''}><span class="dd">${escapeHtml(path.slice(0, cut))}</span><b>${escapeHtml(path.slice(cut))}</b></div>`;
   }
 
   /** @param {{file:string, del:string, add:string}} diff */

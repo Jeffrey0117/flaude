@@ -659,3 +659,24 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
 /* The answer landed: one ripple of the tile's colour outward from the frame, then still. */
 .tile.landed .glow { background: var(--tc); animation: frame-land .9s var(--ease-out) both; }
 @keyframes frame-land { 0% { opacity: 0; transform: scale(1); } 20% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.025, 1.04); } }
+
+/* A file tile (public/filetile.js): the frame and header of a tile, in no colour of its own; under it the rendering,
+   the editor frame, a picture, or a line saying what the file is. */
+.tile.filet { --tc: var(--mid); }
+.filet .fdir { color: var(--dim); font-weight: 400; }
+.filet .th .fcopy { pointer-events: auto; cursor: pointer; color: var(--dim); }
+.filet .th .fcopy:hover { color: var(--fg); }
+.filet.dirty .th .st { color: var(--yellow); }
+.filet .fbody { position: relative; flex: 1; min-height: 0; overflow: hidden; margin-top: .9em; }
+.filet .fedit { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+.filet .fread { position: absolute; inset: 0; overflow-y: auto; padding: 6px 22px 22px 6px; outline: none; }
+.filet .fpic { position: absolute; inset: 0 0 2.4em; display: flex; align-items: center; justify-content: center; overflow: auto; }
+.filet .fpic img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.filet .fwhat { margin: 0; padding: 18px 22px; color: var(--mid); }
+.filet .fpic + .fwhat { position: absolute; left: 0; right: 0; bottom: 0; padding: .5em 22px; }
+.filet .fbar { margin: 1.1em 12px 0; padding: .55em .9em; border: 1px solid color-mix(in srgb, var(--yellow) 45%, var(--line)); background: color-mix(in srgb, var(--yellow) 10%, var(--bg)); color: var(--fg); line-height: 1.6; }
+.filet .fbar + .fbody { margin-top: .4em; }
+.filet .fbar button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.diff .df[data-path] { cursor: pointer; }
+.diff .df[data-path]:hover b { text-decoration: underline; text-underline-offset: 3px; }
+

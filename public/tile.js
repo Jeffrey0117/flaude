@@ -539,6 +539,7 @@
       focus: () => { if (doc.activeElement !== input) input.focus({ preventScroll: true }); },
       summary: () => summary,
       offer: offerNow,
+      mayClose: () => true,
       // What stands in the line right now, and putting it back after the page has loaded itself again.
       // Pictures of a draft set aside while an earlier sentence is looked at (↑) are still waiting.
       draft: () => ({ id, text: input.value, quote, pics: pics.length + (draftPics ? draftPics.length : 0) }),

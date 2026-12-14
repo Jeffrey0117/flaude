@@ -1,0 +1,3 @@
+Monaco Editor 0.52.2 (npm monaco-editor), the min/vs build: the editor core, basic-languages, and the json, css, html and typescript language workers.
+Translations (nls.messages.*.js) are left out: the editor is in English.
+Licence: LICENSE (MIT), third-party notices: ThirdPartyNotices.txt.

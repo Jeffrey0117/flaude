@@ -1,0 +1,56 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { createWorkspace } = require('../lib/workspace');
+const { createStore } = require('../lib/store');
+const { createOthers } = require('../lib/others');
+const { tidy } = require('../lib/tidy');
+
+function workspace(dir) {
+  const said = [];
+  const ws = createWorkspace({ store: createStore(dir), emit: (type, data) => said.push({ type, data }), others: createOthers({ emit: () => {} }),
+    spawnClaude: () => ({ send() {}, interrupt() {}, close() {} }), relayAt: 250000, homeDir: 'C:\\home', chatDir: 'C:\\data\\chat',
+    saveBaton: () => 'b.md', sessions: { list: async () => [], load: async () => null }, keepImage: () => 'i', saveDelayMs: 0 });
+  return { ws, said };
+}
+
+test('filetiles: a file opens in a tile beside the focused one, and the same file again goes to that tile', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-filetiles-'));
+  const { ws, said } = workspace(dir);
+  const first = ws.snapshot().tiles[0];
+  const { id } = ws.openFile('C:\\code\\webshop\\README.md');
+  assert.match(id, /^f-[0-9a-f]{12}$/);
+  const now = ws.snapshot();
+  assert.deepEqual(now.tiles, [first, id]);
+  assert.equal(now.focus, id);
+  assert.equal(now.files[id].path, 'C:\\code\\webshop\\README.md');
+  assert.equal(now.convs[id], undefined, 'a file tile is not a conversation');
+  assert.equal(ws.openFile('c:\\CODE\\webshop\\readme.md').id, id, 'the same file, however it is spelled on Windows');
+  assert.equal(ws.snapshot().tiles.length, 2);
+  assert.ok(said.every((one) => one.type !== 'conv' || one.data), 'no empty conversation is told for a file tile');
+  ws.shutdown();
+});
+
+test('filetiles: file tiles are kept across a restart, and closing one forgets it', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-filetiles-'));
+  const { ws } = workspace(dir);
+  const { id } = ws.openFile('C:\\code\\a.md');
+  ws.shutdown();
+  const again = workspace(dir).ws;
+  assert.ok(again.snapshot().tiles.includes(id));
+  assert.equal(again.snapshot().files[id].path, 'C:\\code\\a.md');
+  assert.equal(again.close(id), true);
+  assert.equal(again.snapshot().files[id], undefined);
+  assert.ok(!again.snapshot().tiles.includes(id));
+  again.shutdown();
+});
+
+test('filetiles: the workspace file keeps only file tiles of the right shape that are open', () => {
+  const saved = { space: 1, spaces: { 1: { tiles: ['f-0123456789ab', 'f-zz', 'f-aaaaaaaaaaaa'], focus: 'f-0123456789ab' } },
+    files: { 'f-0123456789ab': { path: 'C:\\a.md', at: 1 }, 'f-zz': { path: 'C:\\b.md' }, 'f-bbbbbbbbbbbb': { path: 'C:\\closed.md' }, 'f-aaaaaaaaaaaa': { path: 5 } }, convs: {} };
+  const got = tidy(saved, 'C:\\home');
+  assert.deepEqual(Object.keys(got.files), ['f-0123456789ab']);
+  assert.deepEqual(got.spaces[1].tiles, ['f-0123456789ab']);
+});

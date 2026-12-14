@@ -42,6 +42,8 @@
     let full = false;
     let setup = 'ok';
     let convs = {};
+    // The file tiles open anywhere: id → {path} (public/filetile.js).
+    let files = {};
     let held = {};
     let welcome = { done: {}, off: true };
     // The workspace last asked for, until the server says it is in front: a second key pressed before then counts from it.
@@ -136,6 +138,12 @@
 
     function ensure(id) {
       if (tiles[id]) return;
+      if (files[id]) {
+        const opened = root.FlaudeFileTile.create(doc, id, { file: files[id].path, onNotice, onFocus: (which) => setFocus(which) });
+        tiles = { ...tiles, [id]: opened };
+        holder.appendChild(opened.el);
+        return;
+      }
       const tile = root.FlaudeTile.create(doc, id, { get, post, onNotice, onFocus: (which) => setFocus(which), onDid, onDismiss, memory, offers, delivery, onCarries });
       tile.setWelcome(welcome);
       tiles = { ...tiles, [id]: tile };
@@ -156,6 +164,7 @@
       spaces = workspace.spaces || {};
       modes = workspace.modes || {};
       names = workspace.names || {};
+      files = workspace.files || files;
       space = workspace.space || 1;
       if (aim === space) aim = 0;
       const open = allTiles(spaces);
@@ -270,6 +279,8 @@
       stepSpace: (dir) => goSpace(step(local(), aim || space, dir)),
       sendTo: (n) => { if (focus && n !== space) say('/api/move', { id: focus, n }); },
       onItem: (conv, item) => { if (tiles[conv]) tiles[conv].onItem(item); },
+      /** A file open in a tile changed on disk (lib/fileroutes.js). */
+      onFile: (change) => Object.values(tiles).filter((tile) => tile.kind === 'file' && tile.file.toLowerCase() === String(change.path).toLowerCase()).forEach((tile) => tile.onDisk(change)),
       onDelta: (conv, id, text) => { if (tiles[conv]) tiles[conv].onDelta(id, text); },
       focused: () => tiles[focus] || null,
       /** The tile an element of the page belongs to. */

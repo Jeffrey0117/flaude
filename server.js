@@ -32,6 +32,8 @@ const app = create({
   // Where a claude process's Html tool calls back to (lib/htmlmcp.js).
   port,
   walled: !copy.outside,
+  // File tiles: a copy reads and writes only in its data folder and FLAUDE_FILES_ROOT, unless FLAUDE_REAL_FILES=1 (lib/filedoc.js).
+  files: { walled: !copy.main && setting('REAL_FILES') !== '1', roots: [dataDir, setting('FILES_ROOT')].filter(Boolean) },
   relayAt: readNumber('RELAY_AT', undefined),
   batonTimeoutMs: readNumber('BATON_TIMEOUT_MS', undefined),
   askTimeoutMs: readNumber('ASK_TIMEOUT_MS', undefined),

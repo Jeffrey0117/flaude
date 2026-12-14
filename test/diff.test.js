@@ -28,7 +28,13 @@ test('diff: drawn as rows, escaped, with the unchanged stretch between two chang
 
 test('diff: the file is a small label, its folder quieter than its name', () => {
   const html = diffHtml({ file: 'C:\\w\\src\\a.js', del: 'a', add: 'b' });
-  assert.match(html, /<div class="df"><span class="dd">C:\\w\\src\\<\/span><b>a\.js<\/b><\/div>/);
+  assert.match(html, /<div class="df"[^>]*><span class="dd">C:\\w\\src\\<\/span><b>a\.js<\/b><\/div>/);
+});
+
+test('diff: a full path on the label is kept for a click, which opens the file in a tile; a bare name is not', () => {
+  assert.match(diffHtml({ file: 'C:\\w\\src\\a.js', del: 'a', add: 'b' }), /data-path="C:\\w\\src\\a\.js"/);
+  assert.doesNotMatch(diffHtml({ file: 'a.js', del: 'a', add: 'b' }), /data-path/);
+  assert.match(diffHtml({ file: 'C:\\a"b.js', del: 'a', add: 'b' }), /data-path="C:\\a&quot;b\.js"/, 'escaped');
 });
 
 test('diff: a long one shows its start and says how many more lines there are', () => {

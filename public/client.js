@@ -24,7 +24,7 @@
   const FIRSTS_KEY = 'flaude.firsts';
   const SAYS = /^\/api\/(send|start|fork|takeover)$/;
   // What this page asks for that moves the focus: the server's next word about the workspace is followed here.
-  const FOCUSES = /^\/api\/(new|open|move|handoff|fork|takeover)$/;
+  const FOCUSES = /^\/api\/(new|open|move|handoff|fork|takeover|file\/open)$/;
   const local = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
   const setLocal = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* kept in this page only */ } };
   // Sentences on their way are kept in this tab's own storage (public/reload.js): another tab's are not this one's to put back.
@@ -96,9 +96,9 @@
   const kit = self.FlaudeKit.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus(),
     onView: () => tiles.redecorate(),
     onResult: (source, text, bad) => { const tile = tiles.byId(source.tile); if (tile && source.card) tile.noteSent(source.card, text, bad); help.setNotice(text, !bad); } });
-  // Alt+V or /memory: what the focused tile's Claude carries. A file opens as a tile once there are file tiles; until then its path is copied.
+  // Alt+V or /memory: what the focused tile's Claude carries; Enter opens a file in a file tile.
   const carries = self.FlaudeCarries.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(),
-    openFile: (file) => navigator.clipboard.writeText(file).then(() => help.setNotice(`已複製路徑：${file}`, true), () => help.setNotice(file, true)) });
+    openFile: (file) => openFile(file) });
   const time = self.FlaudeTime.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(), openBoard: () => day.open() });
   document.getElementById('day-lamp').addEventListener('click', () => perform({ name: 'time' }));
 
@@ -259,17 +259,20 @@
     inbox(counts) { showInbox(counts); watchFleet(counts); },
     html(job) { frames.run(job); },
     installed: (view) => kit.setView(view),
+    file: (change) => tiles.onFile(change),
   };
   // The Html tool's frames, and the renders Claude is waiting on (public/htmlframe.js).
   const frames = self.FlaudeHtml.create(document, { post,
     widthOf: (conv) => { const thread = document.querySelector(`.tile[data-id="${conv}"] .thread`); return thread ? thread.clientWidth : 0; } });
 
-  // A file a model pointed at: a click copies its path. It is never opened from here.
+  /** A file in a tile beside the focused one (public/filetile.js); the server says where it went. */
+  const openFile = (path) => post('/api/file/open', { path }).then(() => help.setNotice(''), (err) => help.setNotice(err.message));
+
+  // A file a model pointed at, or the file a diff is of: a click opens it in a file tile.
   document.addEventListener('click', (event) => {
-    const file = event.target.closest ? event.target.closest('.fl') : null;
+    const file = event.target.closest ? event.target.closest('.fl, .df[data-path]') : null;
     if (!file) return;
-    const path = file.dataset.path || '';
-    navigator.clipboard.writeText(path).then(() => help.setNotice(`已複製路徑：${path}`, true), () => help.setNotice(path, true));
+    if (file.dataset.path) openFile(file.dataset.path);
   });
 
   function connect() {
@@ -383,7 +386,7 @@
     else if (action.name === 'work') startWork();
     else if (action.name === 'carry') carry();
     else if (action.name === 'fork' && focused) run('/api/fork', { id: focused });
-    else if (action.name === 'close' && focused) run('/api/close', { id: focused });
+    else if (action.name === 'close' && focused && tiles.focused().mayClose()) run('/api/close', { id: focused });
     else if (action.name === 'read' && focused) run('/api/read', { id: focused });
     else if (action.name === 'process' && tiles.focused()) tiles.focused().toggleProcess();
     else if (action.name === 'latest' && tiles.focused()) tiles.focused().latest();

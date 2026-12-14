@@ -148,6 +148,8 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
 | Alt+S | 送去: the selection in an answer, or the focused tile's latest answer, to an installed thing that takes text | (none) |
 | Alt+V | what the focused tile's Claude carries (also `/memory` in a tile) | (none) |
 | Alt+End | to the latest, following it (also End on an empty line) | (none) |
+| Ctrl+S | in a file tile: save | (none) |
+| Ctrl+Shift+V | in a markdown file tile: rendered / source | (none) |
 | Alt+D | columns to a screen on a left-to-right workspace: 1, 2, 3 |  |
 | Alt+1 … Alt+9 | go to workspace n | Super+1…9 |
 | Alt+Shift+1 … Alt+Shift+9 | take the focused tile to workspace n (and follow it) | Super+Shift+1…9 |
@@ -1512,8 +1514,7 @@ never the text and never the receiver's words, which may quote it.
 
 Alt+V, or `/memory` typed whole in a tile, opens a sheet for the focused tile (public/carriessheet.js,
 lib/carries.js, `GET /api/carries?id=`): what its Claude starts with, grouped as Claude meets it, each row
-with its size as an estimate and when it last changed. Enter opens a file (until file tiles exist, it
-copies the path). The route answers names, paths, sizes and dates, never what the files say.
+with its size as an estimate and when it last changed. Enter opens the file in a file tile (below). The route answers names, paths, sizes and dates, never what the files say.
 
 **Confirmed by the session.** The `system/init` row of every turn (Claude Code 2.1.346) names the skills,
 MCP servers (with status and source), plugins (with their folders) and `memory_paths.auto`. lib/rows.js keeps
@@ -1536,6 +1537,58 @@ counts only its description (all it brings until used); a skill with no file her
 one that comes from claude.ai) says so and counts nothing; MCP servers and hooks count nothing (tool
 descriptions are deferred; a hook adds only what it prints). "一開始就帶著的" adds instructions, the
 project chain, the memory index and skill descriptions.
+
+## File tiles (2026-12-14)
+
+A file of his opens in a tile beside the one he is in: Enter in the Alt+V sheet, a click on a file a model
+linked, a click on the file name over a diff. It is a tile of the workspace like a conversation: Alt+arrows
+reach it, Alt+W closes it, it comes back after a reload, the same file twice is the same tile
+(lib/workspace.js `openFile`, `files` in the workspace file, ids `f-` and twelve hex).
+
+**What it shows** (public/filetile.js). Markdown rendered as an answer is; Ctrl+Shift+V flips to its source and
+back (VS Code's key), keeping the line. Other text opens in the editor. A picture shows as itself; a binary
+file, one over 2 MB, a folder or a missing file says what it is, never its bytes. lib/filedoc.js decides:
+UTF-8, UTF-8 with BOM and UTF-16 LE are text; a NUL in the first 8000 bytes, or bytes that are not UTF-8, are
+binary.
+
+**Saving.** Ctrl+S, a person's key, posts with the same `typed` proof the `!` line uses; without it the route
+refuses (`要自己按 Ctrl+S 才會存`). The file is written to a hidden sibling and renamed over the old one, in its
+own encoding and BOM, with its own line endings (the majority of CRLF and LF it had). The save carries the
+version (sha1) the tile opened; if the disk has moved on, nothing is written and the tile shows both sides
+(disk left, his right, still editable): Ctrl+S then keeps his, `改用磁碟上的` takes the disk's.
+
+**A change on disk** (fs.watchFile on open file tiles, once a second): with nothing unsaved, the tile takes it
+in place, the changed lines lit for four seconds and named in the foot line; with unsaved edits it asks:
+`看兩邊`, `載入磁碟上的（丟掉你的）`, `先不管`. Unsaved text is kept for the tab across a reload
+(sessionStorage, for the same version). Alt+W on unsaved edits says so once; a second Alt+W closes.
+
+**The editor** is Monaco 0.52.2, vendored in `public/vendor/monaco/` (12 MB, 97 files: the min/vs core,
+basic-languages, the json, css, html and typescript workers, MIT, with LICENSE and ThirdPartyNotices.txt;
+translations left out). It loads only when a text file opens. It runs in a frame of Flaude's own,
+`/editor.html` (public/editorframe.js), and takes its colours from the page's palette (re-defined when the
+theme changes) and Flaude's monospace face. Inside it every Alt key is Flaude's (Monaco's Alt+Up/Down line
+moves give way), Ctrl+S saves, and the pointer is passed up so focus still follows it.
+
+**What changed in the content security policy.** The page's policy is unchanged:
+`default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' blob:; frame-ancestors 'none'`.
+Monaco under it, with only `worker-src 'self'` added, loads but breaks: measured in a headless browser,
+184 policy violations (`style-src-elem` and `style-src-attr` inline), no syntax colours and line numbers out
+of place, because it positions lines and writes its theme as inline styles. So the editor document alone,
+`/editor.html` and the files under `/vendor/monaco/`, is served with
+`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self'; frame-ancestors 'self'`.
+That is: inline styles and workers allowed in that one document, scripts still this server's own only (no
+`unsafe-eval`, none needed: 0 script violations), and it shows nothing but the file's text, which Monaco
+draws as text. Measured with it: 0 violations, full colours, the workers running.
+
+**Who can reach the routes.** `GET /api/file`, `GET /api/file/image`, `POST /api/file/open`,
+`POST /api/file/save` (lib/fileroutes.js) answer only Flaude's own page: the Host/Origin check every page route
+has, and for reads a header (`x-flaude: page`) another site cannot send without a preflight Flaude never
+answers. Checked against the running server: no header 403; `Origin: null` (what a sandboxed frame sends) 403;
+another site 403; a foreign Host 403; the door 401 (it has no file routes). The Html tool's frames cannot try:
+their policy is `sandbox allow-scripts` with `connect-src 'none'` and `frame-src 'none'`, so they cannot
+fetch at all nor frame the editor. A picture is sent with `default-src 'none'` and nosniff. There are no
+walls beyond these: he opens and saves what his account can. A test copy of Flaude reads and writes only
+inside its own data folder and `FLAUDE_FILES_ROOT`, unless started with `FLAUDE_REAL_FILES=1`.
 
 ## The thread does not chase the answer (2026-12-14)
 

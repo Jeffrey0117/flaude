@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <!-- The editor of a file tile (public/editorframe.js), in a frame of Flaude's own page: Monaco needs inline
+       styles, which only this document allows (lib/http.js EDITOR_CSP); Flaude's page does not. -->
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/editorframe.css">
+</head>
+<body>
+  <div id="ed"></div>
+  <div id="both" hidden></div>
+  <script src="/vendor/monaco/vs/loader.js"></script>
+  <script src="/filetext.js"></script>
+  <script src="/editorframe.js"></script>
+</body>
+</html>

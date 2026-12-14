@@ -41,6 +41,8 @@ const Favicon = require('./public/favicon.js');
 const { createWorklog } = require('./lib/worklog');
 const { createInstalledRoutes } = require('./lib/installedroutes');
 const { carriesOf } = require('./lib/carries');
+const { createFileRoutes } = require('./lib/fileroutes');
+const { FILE_ID } = require('./lib/tidy');
 const { createTimeRoutes } = require('./lib/timeroutes');
 const { ico } = require('./lib/ico');
 const { appFiles } = require('./lib/appmanifest');
@@ -114,7 +116,10 @@ function create(opts) {
   // The day's board hears what the page hears: a turn that ends is an answer to a line, and time at work.
   let today = null;
   let door = null;
+  let files = null;
   function emit(type, data) {
+    // The files open in tiles are watched while they are open (lib/fileroutes.js).
+    if (type === 'workspace' && files) files.sync(Object.values(data.files || {}).map((one) => one.path));
     const frame = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
     clients.forEach((res) => res.write(frame));
     if (today && type !== 'day') today.onEvent(type, data);
@@ -246,6 +251,10 @@ function create(opts) {
 
   // What is installed on this desk (lib/installed.js): its status is asked only while a page is open.
   const installed = createInstalledRoutes({ dataDir: opts.dataDir, emit, pagesOpen: () => clients.length > 0 });
+  // File tiles: a test copy reads and writes only inside its own area (server.js says which), as it touches no session of his.
+  const fileWall = opts.files || { walled: false, roots: [] };
+  files = createFileRoutes({ walled: fileWall.walled === true, roots: fileWall.roots || [], emit, openTile: (file) => workspace.openFile(file) });
+  files.sync(Object.values(workspace.snapshot().files || {}).map((one) => one.path));
   const typed = createTyped(opts.dataDir);
   // What came of each sentence, without its words (lib/sendlog.js). The conversation asked for is remembered beside the response.
   const sendlog = createSendLog(opts.dataDir);
@@ -428,7 +437,7 @@ function create(opts) {
   }
 
   function move(res, body) {
-    const target = checkTarget(body);
+    const target = FILE_ID.test(String(body.id)) ? { ok: true, value: body.id } : checkTarget(body);
     const n = checkSpace(body);
     const bad = [target, n].find((one) => !one.ok);
     if (bad) return sendJson(res, 400, { error: bad.error });
@@ -463,6 +472,9 @@ function create(opts) {
     if (pathname === '/api/fork') return begin(res, body, true);
     if (pathname === '/api/start') return begin(res, body, false);
     if (pathname === '/api/watch') return watch(res, body);
+    const filed = files.post(pathname, body);
+    if (filed) return sendJson(res, filed.status, filed.json);
+    if (pathname === '/api/close' && FILE_ID.test(String(body.id))) return sendJson(res, 200, { ok: workspace.close(body.id) });
     if (pathname === '/api/close') return onTarget(res, body, (id) => workspace.close(id));
     if (pathname === '/api/read') return onTarget(res, body, (id) => workspace.markRead(id));
     if (pathname === '/api/stop') return onTarget(res, body, (id) => ({ stopped: workspace.stop(id) }));
@@ -570,6 +582,7 @@ function create(opts) {
     if (req.method === 'POST' && resting() && BEGINS_WORK.test(url.pathname)) { sendJson(res, 503, { error: 'Flaude 正在重新啟動，這句話還沒送出，等它回來再送一次', restarting: true }); return; }
     if (door.handle(req, res, url)) return;
     if (req.method === 'GET' && url.pathname === '/events') { openEvents(req, res, url.searchParams.get('stamp')); return; }
+    if (req.method === 'GET' && files.get(req, res, url, (status, json) => sendJson(res, status, json))) return;
     if (req.method === 'GET') { get(res, url).catch(fail); return; }
     if (req.method === 'POST') { post(req, res, url.pathname).catch(fail); return; }
     sendJson(res, 404, { error: '沒有這一頁' });
@@ -584,6 +597,7 @@ function create(opts) {
     workspace.shutdown();
     headless.stop();
     installed.close();
+    files.close();
     door.close();
     clients.forEach((res) => res.end());
     clients = [];

@@ -1,0 +1,7 @@
+/* The editor frame of a file tile (public/editorframe.js): the editor fills it; its colours come from Flaude's palette. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+#ed, #both { position: absolute; inset: 0; }
+#both[hidden], #ed[hidden] { display: none; }
+/* Lines a change on disk brought in, for a few seconds. --changed is set from the palette. */
+.flaude-changed { background: var(--changed, rgba(128, 128, 128, .25)); }
+.flaude-changed-mark { border-left: 3px solid var(--changed-edge, #888); }

@@ -1922,3 +1922,15 @@ Largest difference of any channel, before → after: tokyo-night 208 → 0, catp
 wallpaper on rose-pine (glass over it) 203 → 0. The gaps are real: the line row inside a gap differs from the
 line beside it by 88 to 210. Screenshots: header-dark, header-light, header-wall (and -crop), header-before-*
 for the old ones, header-many-light (side panes and small tiles).
+
+## The bottom label in a gap of the frame too (2026-12-14)
+
+Same complaint as the header, same cure. The label in the middle of the bottom edge (`short 1/2`) was a box
+filled with the theme's background (the tile's colour when focused) with a border and a ring of background
+round it: a sticker on glass and wallpaper. Now it is words centred on the bottom line, in a real gap
+(public/framecut.js cuts the bottom band as it cuts the top: `attach(frame, label)`), with the same halo round
+the letters as the header. The focused tile's label is in its colour as text; an unfocused one is at 70%.
+未讀 on it is green words, still a button. Measured the same way as the header (the label's whole box, its words
+transparent against the label hidden), largest channel difference before → after: tokyo-night 210 → 0,
+catppuccin-latte 190 → 0, the busy wallpaper on rose-pine 217 → 0. Screenshots: footer-dark, footer-light,
+footer-wall (each with -crop), footer-before-*.

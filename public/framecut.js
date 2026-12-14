@@ -28,12 +28,18 @@
     }, []);
   }
 
-  /** The mask for .cut: opaque except the gaps in the top band. */
-  function cutMask(ranges, band) {
-    if (!ranges.length) return 'none';
+  /** One band's image: opaque except the gaps. */
+  function bandImage(ranges) {
+    if (!ranges.length) return 'linear-gradient(#000 0 0)';
     const stops = ranges.reduce((all, [from, to], n) => all.concat(`#000 ${n ? ranges[n - 1][1] : 0}px ${from}px`, `transparent ${from}px ${to}px`), []);
-    const end = ranges[ranges.length - 1][1];
-    return `linear-gradient(to right, ${stops.join(', ')}, #000 ${end}px) top / 100% ${band}px no-repeat, linear-gradient(#000 0 0) bottom / 100% calc(100% - ${band}px) no-repeat`;
+    return `linear-gradient(to right, ${stops.join(', ')}, #000 ${ranges[ranges.length - 1][1]}px)`;
+  }
+
+  /** The mask for .cut: opaque except the gaps in the top band (the header) and the bottom band (the label). */
+  function cutMask(top, bottom, band) {
+    if (!top.length && !bottom.length) return 'none';
+    return `${bandImage(top)} top / 100% ${band}px no-repeat, linear-gradient(#000 0 0) center / 100% calc(100% - ${band * 2}px) no-repeat, `
+      + `${bandImage(bottom)} bottom / 100% ${band}px no-repeat`;
   }
 
   /** The pieces that show: the place at the left, and the figures at the right as one stretch. */
@@ -43,8 +49,12 @@
     return boxes.map((box) => ({ left: box.left, right: box.right }));
   }
 
-  /** Keeps a frame's gaps where its header's pieces are. @returns {() => void} redraw now */
-  function attach(frame) {
+  /**
+   * Keeps a frame's gaps where its header's pieces and its bottom label are.
+   * @param {Element} frame  @param {Element} [label] the label on the bottom edge (a sibling of the frame)
+   * @returns {() => void} redraw now
+   */
+  function attach(frame, label = null) {
     const header = frame.querySelector('.th');
     const cut = frame.querySelector('.cut');
     if (!header || !cut || typeof ResizeObserver !== 'function') return () => {};
@@ -54,12 +64,18 @@
       queued = 0;
       const box = cut.getBoundingClientRect();
       const pad = parseFloat(getComputedStyle(header).fontSize) * 0.5;
-      const mask = cutMask(rangesOf({ left: box.left, width: box.width }, piecesOf(header), pad), BAND);
+      const wrap = { left: box.left, width: box.width };
+      const below = label && label.getBoundingClientRect().width > 0 ? [label.getBoundingClientRect()] : [];
+      const mask = cutMask(rangesOf(wrap, piecesOf(header), pad), rangesOf(wrap, below, pad), BAND);
       if (mask !== last) { last = mask; cut.style.mask = mask; cut.style.webkitMask = mask; }
     };
     const soon = () => { if (!queued) queued = requestAnimationFrame(draw); };
     const watch = new ResizeObserver(soon);
     watch.observe(frame);
+    if (label) {
+      watch.observe(label);
+      new MutationObserver(soon).observe(label, { childList: true, subtree: true, characterData: true, attributes: true });
+    }
     const observeAll = () => [...header.children].forEach((el) => watch.observe(el));
     observeAll();
     // A piece that appears (a status word, the gauge) is watched from then on.

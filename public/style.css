@@ -211,23 +211,25 @@ textarea { overflow-y: auto; }
 .pic b { font-weight: 500; }
 
 /*
- * The label in the middle of the bottom edge: the name and the tile's place, seated in a notch of the
- * frame as the title is at the top. A square chip, outlined; filled in when focused. The ring in the
- * tile's background is the notch. It stands mostly inside the frame, so it never reaches a neighbour.
+ * The label in the middle of the bottom edge: the name and the tile's place, standing in a real gap of the
+ * frame's bottom line as the header does at the top (public/framecut.js cuts it). No fill and no border: the
+ * focused tile's label is in its colour, an unfocused one quieter. Centred on the line, so it reaches as far
+ * below the frame as the header reaches above it.
  */
 .label {
-  position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); z-index: 3;
-  display: flex; align-items: center; gap: .7em; max-width: 72%; height: 19px; padding: 0 .9em;
-  border: 1px solid color-mix(in srgb, var(--tc) 55%, var(--line)); background: var(--bg); color: var(--tc);
-  box-shadow: -7px 0 0 var(--bg), 7px 0 0 var(--bg);
-  font-size: calc(11.5px * var(--z)); line-height: 1; white-space: nowrap;
+  position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); z-index: 3;
+  display: flex; align-items: center; gap: .7em; max-width: 72%; height: 19px; padding: 0 .2em;
+  border: 0; color: color-mix(in srgb, var(--tc) 70%, var(--mid));
+  text-shadow: 0 0 2px var(--bg), 0 0 5px var(--bg), 0 0 9px color-mix(in srgb, var(--bg) 60%, transparent);
+  font-size: calc(11.5px * var(--z)); line-height: 1; white-space: nowrap; transition: opacity var(--t-fast);
 }
-.tile.focused .label { border-color: var(--tc); background: var(--tc); color: var(--bg); }
+.tile:not(.focused) .label { opacity: .7; }
+.tile.focused .label { color: var(--tc); }
 .label .nm { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .label .pl { flex: none; opacity: .75; font-variant-numeric: tabular-nums; }
 .label .dot { flex: none; display: none; width: 7px; height: 7px; }
 /* An answer not yet read says so on the label, and a click there reads it. */
-.label .ub { display: none; align-self: stretch; align-content: center; margin-right: calc(-.9em - 1px); padding: 0 .7em; background: var(--green); color: var(--bg); font-size: calc(10.5px * var(--z)); font-weight: 600; line-height: 1; }
+.label .ub { display: none; align-self: stretch; align-content: center; padding: 0; border: 0; background: none; color: var(--green); cursor: pointer; font-size: calc(10.5px * var(--z)); font-weight: 600; line-height: 1; }
 .tile.unread .label .ub { display: block; }
 .tile.unread.busy .label .ub { display: none; }
 .tile.unread .label .dot { display: block; background: var(--green); }

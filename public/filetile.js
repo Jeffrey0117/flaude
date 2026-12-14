@@ -52,7 +52,7 @@
     el.className = 'tile filet';
     el.dataset.id = id;
     el.innerHTML = HTML;
-    root.FlaudeFrameCut.attach(el.querySelector('.frame'));
+    root.FlaudeFrameCut.attach(el.querySelector('.frame'), el.querySelector('.label'));
     const q = (selector) => el.querySelector(selector);
     const body = q('.fbody');
     const cut = Math.max(file.lastIndexOf('\\'), file.lastIndexOf('/')) + 1;

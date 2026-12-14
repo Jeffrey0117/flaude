@@ -69,7 +69,7 @@
     el.className = 'tile';
     el.dataset.id = id;
     el.innerHTML = HTML;
-    root.FlaudeFrameCut.attach(el.querySelector('.frame'));
+    root.FlaudeFrameCut.attach(el.querySelector('.frame'), el.querySelector('.label'));
     const q = (selector) => el.querySelector(selector);
     const input = q('textarea');
     const scroller = q('.scroll');

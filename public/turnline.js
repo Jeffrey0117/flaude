@@ -17,7 +17,7 @@
   function gaugeOf({ baggage, relayAt, level }) {
     if (!(baggage > 0)) return null;
     const fill = Math.min(1, baggage / (relayAt > 0 ? relayAt : USUAL_RELAY));
-    return { fill: Math.round(fill * 1000) / 1000, level: level || 'ok', text: `行李 ${wan(baggage)}` };
+    return { fill: Math.round(fill * 1000) / 1000, level: level || 'ok', text: `行李 ${wan(baggage)}`, figure: wan(baggage) };
   }
 
   const gaugeHtml = () => '<span class="bn"></span><span class="gauge" aria-hidden="true"><i></i></span>';
@@ -33,7 +33,9 @@
     const gauge = gaugeOf(summary);
     if (!gauge) { if (bag.textContent) bag.textContent = ''; bag.className = 'bag'; return; }
     if (!bag.querySelector('.gauge')) bag.innerHTML = gaugeHtml();
-    bag.querySelector('.bn').textContent = gauge.text;
+    // The frame carries the figure alone (shown past the first warning, or on hover); the word is in the tooltip.
+    bag.querySelector('.bn').textContent = gauge.figure;
+    bag.title = `${gauge.text}：每說一句，Claude 要重讀的份量。太重的時候會自己接力到新的一場。`;
     bag.querySelector('.gauge i').style.transform = `scaleX(${gauge.fill})`;
     bag.className = `bag${gauge.level === 'ok' ? '' : ` ${gauge.level}`}`;
   }

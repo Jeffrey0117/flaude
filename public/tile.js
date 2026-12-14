@@ -18,8 +18,8 @@
     login: ['Claude Code 還沒登入。', '在終端機執行 <code>claude auth login</code>，登入後重新整理這一頁。'],
   };
   const HTML = '<div class="frame">'
-    // The frame's own light while the tile works (style.css): one element, over the border.
-    + '<div class="glow" aria-hidden="true"></div>'
+    // The frame's line and its light while the tile works (style.css), cut where the header stands (public/framecut.js).
+    + '<div class="cut" aria-hidden="true"><div class="edge"></div><div class="glow"></div></div>'
     + '<header class="th"><span class="where"><b class="kind"></b><span class="wn"></span></span><span class="st"></span><span class="mdl" title="這一格用的模型。打 /model 換"></span><span class="pm" role="button"></span><span class="turns"></span><span class="bag" title="行李：每說一句，Claude 要重讀的份量。太重的時候會自己接力到新的一場。"></span></header>'
     + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div></div><div class="room"></div>'
     // The end out of sight, said at the bottom of the view (public/follow.js); it takes no room itself.
@@ -69,6 +69,7 @@
     el.className = 'tile';
     el.dataset.id = id;
     el.innerHTML = HTML;
+    root.FlaudeFrameCut.attach(el.querySelector('.frame'));
     const q = (selector) => el.querySelector(selector);
     const input = q('textarea');
     const scroller = q('.scroll');

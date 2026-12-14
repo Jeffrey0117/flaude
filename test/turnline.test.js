@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { gaugeOf, phaseOf, gaugeHtml } = require('../public/turnline.js');
 
 test('turnline: the gauge fills toward the relay point and takes the level\'s colour', () => {
-  assert.deepEqual(gaugeOf({ baggage: 175000, relayAt: 350000, level: 'ok' }), { fill: 0.5, level: 'ok', text: '行李 18 萬' });
+  assert.deepEqual(gaugeOf({ baggage: 175000, relayAt: 350000, level: 'ok' }), { fill: 0.5, level: 'ok', text: '行李 18 萬', figure: '18 萬' });
   assert.equal(gaugeOf({ baggage: 900000, relayAt: 350000, level: 'red' }).fill, 1);
   assert.equal(gaugeOf({ baggage: 35000, relayAt: 0, level: 'yellow' }).fill, 0.1, 'no relay point known: the usual one');
   assert.equal(gaugeOf({ baggage: 35000, relayAt: 0, level: 'yellow' }).level, 'yellow');

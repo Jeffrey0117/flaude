@@ -95,8 +95,9 @@
         const el = doc.createElement('section');
         el.className = 'side';
         el.dataset.col = name;
-        el.innerHTML = `<div class="frame"><header class="th"><span class="where">${escapeHtml(name)}</span><span class="st"></span></header>`
+        el.innerHTML = `<div class="frame"><div class="cut" aria-hidden="true"><div class="edge"></div></div><header class="th"><span class="where">${escapeHtml(name)}</span><span class="st"></span></header>`
           + '<div class="scroll" tabindex="-1"><div class="state" role="status" hidden></div><div class="thread"></div></div></div>';
+        root.FlaudeFrameCut.attach(el.querySelector('.frame'));
         holder.appendChild(el);
         return [name, { el, list: createList(el.querySelector('.thread')) }];
       }));

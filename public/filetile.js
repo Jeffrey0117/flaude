@@ -11,7 +11,7 @@
   const SMALL = 520;
   const DRAFT = 'flaude.filedraft.';
   const DRAFT_MS = 500;
-  const HTML = '<div class="frame"><header class="th"><span class="where"><b class="kind">檔案</b><span class="wn"></span></span>'
+  const HTML = '<div class="frame"><div class="cut" aria-hidden="true"><div class="edge"></div></div><header class="th"><span class="where"><b class="kind">檔案</b><span class="wn"></span></span>'
     + '<span class="st"></span><span class="fcopy" role="button" title="複製這個檔案的完整路徑">複製路徑</span></header>'
     + '<div class="fbar" role="status" hidden></div><div class="fbody"></div></div>'
     + '<div class="label"><i class="dot"></i><span class="nm"></span><span class="pl"></span></div>';
@@ -52,6 +52,7 @@
     el.className = 'tile filet';
     el.dataset.id = id;
     el.innerHTML = HTML;
+    root.FlaudeFrameCut.attach(el.querySelector('.frame'));
     const q = (selector) => el.querySelector(selector);
     const body = q('.fbody');
     const cut = Math.max(file.lastIndexOf('\\'), file.lastIndexOf('/')) + 1;

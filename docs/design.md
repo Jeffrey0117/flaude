@@ -1892,3 +1892,33 @@ A name is offered when the chat gives one (public/newname.js): the name in backt
 (not a command, file name or filler word), else the ASCII words of the title; nothing usable leaves the field
 empty. It is selected, so typing replaces it and Enter alone takes it. Screenshots: newname-offered, -empty,
 -bad (light and dark), newname-picker-light, newname-frompicker-light.
+
+## Tile headers in a real gap of the frame (2026-12-14)
+
+His words: still ugly. On glass and wallpaper themes the header pieces sat on pale patches unlike what was
+behind the frame, like stickers on the border, and the frame line said too much.
+
+**The patches.** A header piece used to hide the frame line under it with a fill of the theme's background; on
+glass (a tile is 60% background over a blurred wallpaper) and above the frame (the bare wallpaper) that fill can
+never match. No cover can: the words straddle the frame's edge, glass below and wallpaper above. So the line
+itself is broken. The frame draws no line of its own (a transparent border keeps its place); the line is .edge,
+inside .cut, a layer reaching 12 px past the frame (room for the light's ripple when a turn ends) that also holds
+the light travelling round a working tile. public/framecut.js masks .cut where the header's pieces stand, half an
+em either side, re-measured whenever a piece or the frame changes size (ResizeObserver, and a MutationObserver for
+pieces that appear). Nothing is laid behind the words. The glass now reaches under the line (inset -1px), so a gap
+shows glass below the line and wallpaper above it, as everywhere else along the edge. The words keep a soft halo
+of the theme's background round each letter for a busy wallpaper; it follows the glyphs, so no box shows. Side
+panes and file tiles get the same cut.
+
+**Fewer words.** The gauge alone carries the baggage; its figure (`1 萬`, without 行李) shows past the first
+warning or while the pointer is on the gauge, and the tooltip says 行李 and what it means. `N 回合` stays, dim.
+The permission word is as it was (the current mode, highlighted when it is not 自動). An unfocused tile's header
+is at 70%.
+
+**Measured, not eyeballed.** For each header piece (the kind chip, filled on purpose, left out), two shots of the
+same screen: one with the words, their halo and the dots made transparent (anything laid behind them still
+paints), one with the whole header hidden. Inside every piece's box the two are compared pixel by pixel.
+Largest difference of any channel, before → after: tokyo-night 208 → 0, catppuccin-latte 204 → 0, a busy picture
+wallpaper on rose-pine (glass over it) 203 → 0. The gaps are real: the line row inside a gap differs from the
+line beside it by 88 to 210. Screenshots: header-dark, header-light, header-wall (and -crop), header-before-*
+for the old ones, header-many-light (side panes and small tiles).

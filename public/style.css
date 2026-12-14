@@ -62,42 +62,47 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 
 /* A frame with its title set into the top edge. */
 .tile { position: absolute; }
-.frame { position: absolute; inset: 0; display: flex; flex-direction: column; border: 1px solid var(--line); }
+.frame { position: absolute; inset: 0; display: flex; flex-direction: column; border: 1px solid transparent; }
+/*
+ * The frame's line is .edge, inside .cut, which reaches past the frame (room for the light's ripple) and is
+ * masked where the header stands (public/framecut.js): the header sits in a real gap of the line, with nothing
+ * laid behind its words, so glass or a wallpaper shows behind them exactly as it does beside them.
+ */
+.cut { position: absolute; inset: -12px; z-index: 1; pointer-events: none; }
+.edge { position: absolute; inset: 12px; border: 1px solid var(--line); }
+.side .edge { border-color: var(--line); }
 /*
  * The pane is glass: a little of the wallpaper comes through, blurred so that it gives its colour and not
  * its shapes behind the words. It is a layer of its own under the frame's contents: a filter on the frame
  * itself would hold an enlarged page (.hbig, fixed) inside the tile.
  */
-.frame::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg) var(--pane), transparent); backdrop-filter: blur(var(--pane-blur)); }
+.frame::before { content: ""; position: absolute; inset: -1px; z-index: -1; background: color-mix(in srgb, var(--bg) var(--pane), transparent); backdrop-filter: blur(var(--pane-blur)); }
 /* The thread ends under the title, not behind it. */
 .tile .frame { padding-top: .75em; }
 /* Every tile's frame has a little of its own colour; the focused one has all of it. */
-.tile .frame { border-color: color-mix(in srgb, var(--tc) 38%, var(--line)); }
-.tile.focused .frame { border-color: var(--tc); box-shadow: 0 0 0 1px var(--tc); }
+.tile .edge { border-color: color-mix(in srgb, var(--tc) 38%, var(--line)); }
+.tile.focused .edge { border-color: var(--tc); box-shadow: 0 0 0 1px var(--tc); }
 .tile:not(.focused) .scroll { opacity: .8; transition: opacity .2s; }
 /*
- * Two notches cut into the top edge, as a sheet's name is: at the left what the tile is (its kind and
- * place), at the right its figures (state, model, permission mode, turns, baggage). Each is one unbroken
- * piece of the tile's background, with no marks round it, so the frame never runs through the words; the words
- * are --mid and --dim, never --faint, so they read in every theme.
+ * Two pieces in gaps of the top edge, as a sheet's name is: at the left what the tile is (its kind and place),
+ * at the right its figures (state, model, permission mode when not 自動, turns, the baggage gauge). Nothing is
+ * painted behind them: the gaps are cut in the line itself (.cut). The words are --mid and --dim, never
+ * --faint, so they read in every theme; an unfocused tile's header is quieter.
  */
 .th { position: absolute; top: -.8em; left: 12px; right: 12px; z-index: 2; display: flex; font-size: calc(12px * var(--z)); line-height: 1.6; color: var(--mid); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 /* Only the place name gives way when the frame is narrow: a status word is never cut. */
-.th > span { flex: none; background: var(--bg); }
+.th > span { flex: none; }
+.tile:not(.focused) .th { opacity: .7; }
+/* Over a busy wallpaper the words keep a soft halo of the theme's background round each letter: it follows the
+   glyphs, so no box shows. */
+.th { transition: opacity var(--t-fast); text-shadow: 0 0 2px var(--bg), 0 0 5px var(--bg), 0 0 9px color-mix(in srgb, var(--bg) 60%, transparent); }
 .th > span:empty { display: none; }
-.th .where { flex: 0 1 auto; min-width: 0; color: var(--tc); font-weight: 500; margin-right: auto; padding: 0 .6em; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
-.th .where::before, .th .where::after, .th::before, .th::after { color: color-mix(in srgb, var(--tc) 38%, var(--line)); font-weight: 600; }
-.tile.focused .th .where::before, .tile.focused .th .where::after, .tile.focused .th::before, .tile.focused .th::after { color: var(--tc); }
-/* The figures: the header's own two marks open and close their notch (set in order round them), a middle dot stands between two. */
+.th .where { flex: 0 1 auto; min-width: 0; color: var(--tc); font-weight: 500; margin-right: auto; padding: 0 .2em; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
+/* The figures: a middle dot stands between two. */
 .th > span { order: 2; }
 .th .where { order: 0; }
-.th::before, .th::after { flex: none; background: var(--bg); }
-.th::before { content: ""; order: 1; padding: 0 .3em; }
-.th::after { content: ""; order: 3; padding: 0 .3em; }
-.th:not(:has(> span:not(.where):not(:empty)))::before, .th:not(:has(> span:not(.where):not(:empty)))::after { content: none; }
 .th > span:not(.where):not(:empty) ~ span:not(:empty)::before { content: "·"; margin: 0 .55em; color: var(--faint); }
 .side .th .where { color: var(--mid); }
-.side .th .where::before, .side .th .where::after { color: var(--line); }
 /* A work tile wears its kind, filled in its colour, before the project's name. */
 .kind { margin-right: .6em; padding: .05em .45em; background: var(--tc); color: var(--bg); font-weight: 600; }
 .kind:empty { display: none; }
@@ -105,7 +110,10 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 .th .bag.red, .th .st.bad { color: var(--red); }
 
 /* The baggage as a small gauge beside its figure: it fills toward the relay point, yellow then red. */
-.th .bag { display: inline-flex; align-items: center; gap: .45em; }
+.th .bag { display: inline-flex; align-items: center; gap: .45em; pointer-events: auto; }
+/* The gauge alone carries the baggage; its figure shows past the first warning, or while the pointer is on it. */
+.th .bag .bn { display: none; }
+.th .bag:hover .bn, .th .bag.yellow .bn, .th .bag.red .bn { display: inline; }
 .gauge { position: relative; width: 2.4em; height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--fg) 13%, transparent); }
 .gauge i { position: absolute; inset: 0; background: var(--dim); transform-origin: left; transform: scaleX(0); transition: transform 1.2s var(--ease-out); }
 .tile.focused .gauge i { background: var(--mid); }
@@ -694,7 +702,7 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
  * tile's colour; an unfocused tile at work shows it more quietly. Waiting on the person it is steady in the asking colour. When a turn ends it pulses once.
  */
 @property --fa { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.glow { position: absolute; inset: -2px; z-index: 1; padding: 3px; pointer-events: none; opacity: 0;
+.glow { position: absolute; inset: 10px; z-index: 1; padding: 3px; pointer-events: none; opacity: 0;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .tile.working .glow { opacity: 1; }

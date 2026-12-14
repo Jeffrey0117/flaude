@@ -71,6 +71,38 @@ test('snapshots: a folder with no repository is snapshotted too; ignored files, 
   } finally { fs.rmSync(dataDir, { recursive: true, force: true }); drop(dir); }
 });
 
+test('snapshots: pruning a store drops the states not kept and nothing of the ones kept, and never the project\'s files', async () => {
+  const at = setUp();
+  try {
+    const count = (repo) => fs.readdirSync(path.join(repo.store, 'objects')).filter((name) => /^[0-9a-f]{2}$/.test(name))
+      .reduce((sum, name) => sum + fs.readdirSync(path.join(repo.store, 'objects', name)).length, 0);
+    const first = await at.snaps.snapshot(at.dir);
+    write(at.dir, 'style.css', 'h1 { color: red }\n');
+    write(at.dir, 'big.txt', 'x'.repeat(5000));
+    const second = await at.snaps.snapshot(at.dir);
+    fs.rmSync(path.join(at.dir, 'big.txt'));
+    blue(at.dir);
+    const third = await at.snaps.snapshot(at.dir);
+    const before = count(third.repo);
+    const state = at.own();
+    assert.deepEqual(await at.snaps.prune(third.repo, [first.tree, third.tree]), { ok: true });
+    assert.ok(count(third.repo) < before, 'what only the dropped state held is gone');
+    assert.deepEqual((await at.snaps.changes(third.repo, first.tree, third.tree)).map((one) => one.path), ['style.css']);
+    await assert.rejects(at.snaps.changes(third.repo, second.tree, third.tree), 'a dropped state cannot be compared: it fails, it does not guess');
+    const copy = path.join(tempDir('actcopy'), 'p');
+    await at.snaps.checkout(third.repo, first.tree, copy);
+    assert.equal(read(copy, 'style.css'), SITE['style.css'], 'a kept state is whole');
+    fs.rmSync(path.dirname(copy), { recursive: true, force: true });
+    assert.equal(read(at.dir, 'style.css'), SITE['style.css'].replace('#b45309', '#2563eb'));
+    assert.equal(at.own(), state, 'the project\'s own repository is not touched');
+    assert.deepEqual(await at.snaps.restore(third.repo, first.tree), ['style.css']);
+    assert.equal(read(at.dir, 'style.css'), SITE['style.css'], 'and the project can still be put back to a kept state');
+    assert.deepEqual(await at.snaps.prune(third.repo, []), { ok: true });
+    const again = await at.snaps.snapshot(at.dir);
+    assert.equal(again.tree, first.tree, 'a store emptied of every state takes the next snapshot as before');
+  } finally { at.done(); }
+});
+
 test('keep gate: an action that reproduces the hand-made change is let through', async () => {
   const at = setUp();
   try {

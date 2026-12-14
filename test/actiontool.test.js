@@ -172,6 +172,22 @@ test('actions: a change made a turn ago can still be kept: the replay starts fro
   } finally { at.done(); }
 });
 
+test('actions: after many turns the store has been cleared of old states and the latest hand-made change is still kept', async () => {
+  const at = setUp();
+  try {
+    for (let n = 0; n < 12; n += 1) {
+      write(at.first, 'notes.txt', `turn ${n}\n`);
+      await at.say('c-a', `第 ${n} 句`);
+    }
+    blue(at.first);
+    const kept = await at.call('ka', 'Keep', KEEP);
+    assert.equal(kept.error, false, kept.text);
+    const store = path.join(at.dataDir, 'snap', fs.readdirSync(path.join(at.dataDir, 'snap')).find((name) => name.startsWith('first-')));
+    assert.ok(fs.readdirSync(path.join(store, 'refs', 'keep')).length >= 11, 'the states of the last turn starts are the ones held on to');
+    assert.equal(read(at.first, 'notes.txt'), 'turn 11\n');
+  } finally { at.done(); }
+});
+
 test('actions: the page runs an action on the focused tile\'s project only on the person\'s own Enter', async () => {
   const at = setUp();
   try {

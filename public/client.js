@@ -276,7 +276,11 @@
 
   // A file a model pointed at, or the file a diff is of: a click opens it in a file tile.
   document.addEventListener('click', (event) => {
-    const file = event.target.closest ? event.target.closest('.fl, .df[data-path]') : null;
+    const FILE = '.fl, .df[data-path]';
+    // A name redrawn between the press and the release (a card's note, just after 存檔) is a new element: the click
+    // then lands on what holds both, so the name is looked for under the pointer as well.
+    const under = () => { const at = document.elementFromPoint(event.clientX, event.clientY); return at && at.closest ? at.closest(FILE) : null; };
+    const file = (event.target.closest ? event.target.closest(FILE) : null) || (event.detail ? under() : null);
     if (!file) return;
     // On a tool line the name sits in its fold's summary: opening the file does not also open the fold.
     event.preventDefault();

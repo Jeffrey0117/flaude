@@ -90,6 +90,17 @@
   self.addEventListener('blur', () => setTimeout(() => {
     if (document.activeElement === frame && !inside && Date.now() - tabbedAt > TAB_MS) { frame.blur(); self.focus(); }
   }, 0));
+  // The scenes' loops play only while one is on screen, and not at all for a reader who asked for less motion:
+  // then the first frame stands as a still.
+  const loops = all('video.loop');
+  const still = self.matchMedia('(prefers-reduced-motion: reduce)');
+  if (loops.length && 'IntersectionObserver' in self) {
+    const seen = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
+      if (isIntersecting && !still.matches) target.play().catch(() => { /* the poster stays */ });
+      else target.pause();
+    }), { threshold: 0.35 });
+    loops.forEach((video) => seen.observe(video));
+  }
   // A theme changed inside the frame (Alt+T there) is followed out here.
   self.addEventListener('storage', (event) => { if (event.key === KEY && names.includes(event.newValue)) { theme = event.newValue; paint(theme); } });
   self.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!read()) { theme = pick('', prefersDark()); paint(theme); } });

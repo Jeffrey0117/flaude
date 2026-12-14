@@ -103,8 +103,9 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 .th .where { order: 0; }
 .th > span:not(.where):not(:empty) ~ span:not(:empty)::before { content: "·"; margin: 0 .55em; color: var(--faint); }
 .side .th .where { color: var(--mid); }
-/* A work tile wears its kind, filled in its colour, before the project's name. */
-.kind { margin-right: .6em; padding: .05em .45em; background: var(--tc); color: var(--bg); font-weight: 600; }
+/* A work tile wears its kind, filled in its colour, before the project's name; the header's halo is not for it
+   (in the background colour round letters of the background colour, it blurred them into the fill). */
+.kind { margin-right: .6em; padding: .05em .45em; background: var(--tc); color: var(--bg); font-weight: 600; text-shadow: none; }
 .kind:empty { display: none; }
 .th .bag.yellow { color: var(--yellow); }
 .th .bag.red, .th .st.bad { color: var(--red); }

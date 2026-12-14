@@ -1,25 +1,20 @@
 /**
  * The site's one page, as a function of its text: every word a visitor reads comes from site/text/<lang>.json,
- * and the page is whole without JavaScript. The figures are drawn in ASCII, the same in every language.
+ * and the page is whole without JavaScript.
  *
- * The order is a manual's: the mark and one line, the live Flaude, what it is for, how to get it, then one
- * section a feature (a heading, a sentence, a way into the manual, one picture, three short columns).
+ * The order is the owner's: advertise first, play second. The mark and his first line; three turning points
+ * (the terminal is strong but blind, a page gives it eyes, the page becomes an OS), each a run of scenes with
+ * one picture taken from the real page; the turn of mind and the live Flaude to try; one line to install;
+ * then the deeper sections, the keys and the questions.
+ *
+ * Headlines are his words, not ours: COPY says which are his lines (verbatim) and which are places he is to
+ * fill; the page marks them with data-copy so they can be found and changed.
  */
 const Mark = require('../public/mark.js');
 
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const FIGURES = {
-  tiles: [
-    ' 1 2 3                  16:00                2 new · 1 at work ',
-    '┌─ webshop ───────────────────┐ ┌─ chat ─────────────────────┐',
-    '│ > fix the deploy            │ │ > SSE or WebSocket?        │',
-    '│ * working                   │ │ o use SSE                  │',
-    '│                             │ ├─ reports ──────────────────┤',
-    '│                             │ │ > why is this query slow?  │',
-    '│                             │ │ * working                  │',
-    '└─────────────────────────────┘ └────────────────────────────┘',
-  ],
   modes: [
     '┌─ chat ─────────────────┐            ┌─ work ──────────────────┐',
     '│ no rules, no tools     │   Alt+G    │ your rules, hooks, MCP  │',
@@ -53,13 +48,30 @@ const MODES = FIGURES.modes;
 const FEATURES = [
   { id: 'inbox', shot: 'list.png', size: [1600, 1000], anchor: 'keys' },
   { id: 'day', shot: 'today.png', size: [1280, 800], anchor: 'day' },
-  { id: 'tiles', fig: 'tiles', anchor: 'keys' },
   { id: 'modes', fig: 'modes', anchor: 'how', note: true },
   { id: 'back', fig: 'back', anchor: 'day' },
   { id: 'asks', fig: 'asks', anchor: 'keys' },
   { id: 'more', anchor: '' },
 ];
 const COMMANDS = (command, repo) => [command, `${command} start`, `git clone ${repo}`];
+
+/**
+ * The three turning points and their scenes, in order. A scene is a short loop recorded from the real page
+ * (assets/scenes/<id>.webm, its first frame <id>.png for a reader without motion or script), or, for the
+ * terminal, a figure drawn from the words in the text.
+ */
+const ACTS = [
+  { id: 'blind', scenes: ['terminal'] },
+  { id: 'eyes', scenes: ['html', 'send', 'tests'] },
+  { id: 'os', scenes: ['tiles', 'file', 'disk', 'door', 'themes'] },
+];
+const SCENE_SIZE = [1024, 600];
+
+/**
+ * Whose words each headline is: 'his' is a line of the owner's, used as he said it (the English is a translation
+ * for him to check); 'owner' is a plain placeholder he is to replace with a line of his own.
+ */
+const COPY = { 'hero.h1': 'his', 'acts.0.h2': 'owner', 'acts.1.h2': 'owner', 'acts.2.h2': 'his', 'turn.h2': 'his' };
 
 /**
  * @param {object} t the page's text in one language (site/text/*.json)
@@ -70,6 +82,8 @@ const COMMANDS = (command, repo) => [command, `${command} start`, `git clone ${r
 function render(t, { base, otherHref, repo, command, themes, demoLang }) {
   const e = escapeHtml;
   const demoSrc = `${base}demo/index.html${demoLang === 'en' ? '?lang=en' : ''}`;
+  // The frame on the page gets a scene made for its width (two tiles); the busy one is for the full page.
+  const demoFrame = `${base}demo/index.html?view=embed${demoLang === 'en' ? '&lang=en' : ''}`;
   const blob = `${repo}/blob/master/`;
   const manual = (anchor) => `${blob}${t.readme}${anchor ? `#${t.anchors[anchor]}` : ''}`;
   const cmd = (line) => `<div class="cmd"><span class="prompt">$</span><code>${e(line)}</code><button type="button" class="copy" data-copy="${e(line)}" data-done="${e(t.hero.copied)}">${e(t.hero.copy)}</button></div>`;
@@ -77,15 +91,26 @@ function render(t, { base, otherHref, repo, command, themes, demoLang }) {
   const small = (rows, cls) => `<span class="mark ${cls}" role="img" aria-label="Flaude"><pre class="md">${rows.join('\n')}</pre><pre class="ms">${rows.join('\n')}</pre></span>`;
   const cols = (list) => `<div class="cols">${list.map(([title, body]) => `<div><h3>${e(title)}</h3><p>${e(body)}</p></div>`).join('')}</div>`;
   /** A section opens with the notched rule and its name, then the heading, one sentence, and the way on. */
-  const section = (id, part, href, body, cls = '') => `<section id="${id}"${cls ? ` class="${cls}"` : ''}><div class="wrap">
+  const copyOf = (key) => (COPY[key] ? ` data-copy="${COPY[key]}"` : '');
+  const section = (id, part, href, body, cls = '', copyKey = '') => `<section id="${id}"${cls ? ` class="${cls}"` : ''}><div class="wrap">
   <div class="rule" aria-hidden="true"><span>${e(part.label)}</span></div>
-  <div class="head"><div><h2>${e(part.h2)}</h2>${part.sub ? `<p class="sub">${e(part.sub)}</p>` : ''}</div>${href ? more(href, part.link) : ''}</div>
+  <div class="head"><div><h2${copyOf(copyKey)}>${e(part.h2)}</h2>${part.sub ? `<p class="sub">${e(part.sub)}</p>` : ''}</div>${href ? more(href, part.link) : ''}</div>
   ${body}
 </div></section>`;
   const fig = (name) => `<pre class="fig" aria-hidden="true">${e(FIGURES[name].join('\n'))}</pre>`;
+  /** One scene: its line, then its picture; a loop plays only while it is in view (site.js), and never without motion. */
+  const scene = (id, part) => {
+    const [w, h] = SCENE_SIZE;
+    const media = part.fig ? `<pre class="fig term" role="img" aria-label="${e(part.alt)}">${e(part.fig.join('\n'))}</pre>`
+      : `<video class="screen loop" muted loop playsinline preload="none" width="${w}" height="${h}" poster="${base}assets/scenes/${id}.png" aria-label="${e(part.alt)}">`
+        + `<source src="${base}assets/scenes/${id}.webm" type="video/webm"></video>`;
+    return `<figure class="scene" id="scene-${id}"><figcaption>${e(part.line)}</figcaption>${media}</figure>`;
+  };
+  const acts = ACTS.map((act, i) => section(act.id, t.acts[i], '', `<div class="scenes">${act.scenes.map((id, k) => scene(id, t.acts[i].scenes[k])).join('')}</div>`,
+    'act', `acts.${i}.h2`)).join('\n');
   const shot = (file, [w, h], alt) => `<img class="screen" src="${base}assets/${file}" width="${w}" height="${h}" alt="${e(alt)}" loading="lazy">`;
 
-  const nav = [['demo', '#demo'], ['features', '#inbox'], ['keys', '#keys'], ['manual', manual('')]]
+  const nav = [['why', '#blind'], ['demo', '#demo'], ['features', '#inbox'], ['keys', '#keys'], ['manual', manual('')]]
     .map(([id, href]) => `<a href="${e(href)}">${e(t.nav[id])}</a>`).join('');
   const features = FEATURES.map((feature) => {
     const part = t.features[feature.id];
@@ -94,7 +119,10 @@ function render(t, { base, otherHref, repo, command, themes, demoLang }) {
     return section(feature.id, part, manual(feature.anchor), `${stage}${cols(part.cols)}${note}`);
   }).join('\n');
   const lines = COMMANDS(command, repo);
-  const cards = t.install.cards.map((card, i) => `<div class="card"><h3>${e(card.t)}<span>${e(card.tag)}</span></h3><p>${e(card.b)}</p>${cmd(lines[i])}</div>`).join('');
+  // One line to install, big; the other two ways folded under it.
+  const card = (one, i) => `<div class="card"><h3>${e(one.t)}<span>${e(one.tag)}</span></h3><p>${e(one.b)}</p>${cmd(lines[i])}</div>`;
+  const cards = `<div class="one">${card(t.install.cards[0], 0)}</div>`
+    + `<details class="others"><summary>${e(t.install.more)}</summary><div class="cards">${t.install.cards.slice(1).map((one, i) => card(one, i + 1)).join('')}</div></details>`;
   const word = (theme) => (theme.dark ? t.themes.dark : t.themes.light);
   const names = themes.map((theme) => `<button type="button" class="tn" data-pick="${e(theme.name)}">${e(theme.name)}</button>`).join('<i>/</i>');
   // A theme's colours reach whatever carries its name (demo/themes.css), so each small tile and each row is drawn in its own.
@@ -134,26 +162,25 @@ function render(t, { base, otherHref, repo, command, themes, demoLang }) {
 </div></header>
 <main>
 <section class="hero" id="home">
-  <a class="news" href="#inbox">${e(t.hero.news)}</a>
   ${Mark.html()}
-  <h1>${e(t.hero.h1)}</h1>
+  <h1${copyOf('hero.h1')}>${e(t.hero.h1)}</h1>
   <p class="sub">${t.hero.sub.map((line) => `<span>${e(line)}</span>`).join('')}</p>
   <p class="acts"><a class="btn solid" href="#install">${e(t.hero.get)}</a><a class="btn" href="#demo">${e(t.hero.try)}</a></p>
+  <a class="down" href="#blind" aria-label="${e(t.nav.why)}"></a>
 </section>
+${acts}
+<section id="turn" class="turn"><div class="wrap"><p class="say"${copyOf('turn.h2')}>${e(t.turn.h2)}</p><p class="sub">${e(t.turn.sub)}</p></div></section>
 ${section('demo', t.demo, demoSrc, `<div class="live">
-    <iframe src="${demoSrc}" title="Flaude" loading="lazy"></iframe>
+    <iframe src="${demoFrame}" title="Flaude" loading="lazy"></iframe>
     <img class="shot d" src="${base}assets/hero-dark.png" width="1600" height="900" alt="${e(t.demo.alt)}" loading="lazy">
     <img class="shot l" src="${base}assets/hero-light.png" width="1600" height="900" alt="${e(t.demo.alt)}" loading="lazy">
   </div>
   <p class="chips">${keyChips}</p>
   <p class="note narrow">${e(t.demo.small)}</p>`, 'stage')}
-${section('about', t.about, '', `<div class="two"><div class="prose">${t.about.body.map((line) => `<p>${e(line)}</p>`).join('')}</div>
-  <div class="creed"><p class="say">${e(t.about.creed)}</p><p>${e(t.about.fact)}</p></div></div>`)}
-${section('install', t.install, manual('run'), `<div class="cards">${cards}</div><p class="note">${e(t.install.note)}</p>`)}
+${section('install', t.install, manual('run'), `${cards}<p class="note">${e(t.install.note)}</p>`)}
 ${features}
 ${section('themes', t.themes, `${blob}docs/themes.md`, `<p class="names">${names}</p>
   <div class="minis">${minis}</div>
-  ${shot('desktop.png', [1600, 900], t.themes.alt)}
   ${cols(t.themes.cols)}`)}
 ${section('keys', t.keys, manual('keys'), `<dl class="keys">${keys}</dl>`)}
 ${section('faq', t.faq, '', `<dl class="faq">${faq}</dl>`)}
@@ -178,4 +205,4 @@ ${section('faq', t.faq, '', `<dl class="faq">${faq}</dl>`)}
 `;
 }
 
-module.exports = { render, escapeHtml, FIGURES, MODES };
+module.exports = { render, escapeHtml, FIGURES, MODES, ACTS, COPY, SCENE_SIZE };

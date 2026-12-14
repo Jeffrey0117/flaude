@@ -5,7 +5,7 @@ const os = require('os');
 const path = require('path');
 const vm = require('vm');
 const { build, REPO, COMMAND } = require('../site/build');
-const { render } = require('../site/page');
+const { render, ACTS, COPY } = require('../site/page');
 const zh = require('../site/text/zh.json');
 const en = require('../site/text/en.json');
 
@@ -19,6 +19,7 @@ function shapeOf(value) {
   if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map((key) => [key, shapeOf(value[key])]));
   return typeof value;
 }
+const escapeWords = (words) => words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const wordsOf = (value) => (typeof value === 'string' ? [value] : Object.values(value).flatMap(wordsOf));
 
 test('site text: both languages are complete, a feature is three short columns, and they keep to the house rules', () => {
@@ -48,7 +49,7 @@ test('site page: every word is in the document itself, and it says plainly that 
   assert.match(en.foot.disclaimer, /not affiliated/);
   assert.ok(!/<script(?![^>]*src=)/.test(html), 'no inline script: the words do not depend on one');
   // The wordmark stands at the top, and a section break is the rule with a notch, never a bare line of dashes.
-  assert.ok(html.indexOf('class="marks"') > 0 && html.indexOf('class="marks"') < html.indexOf('<h1>'));
+  assert.ok(html.indexOf('class="marks"') > 0 && html.indexOf('class="marks"') < html.indexOf('<h1'));
   assert.ok(html.includes(`<span>${zh.features.inbox.label}</span>`) && !/<hr/.test(html));
   // The install line stands on the page to be copied, and the manual is the repository's own guide.
   assert.ok(html.includes(`data-copy="${COMMAND}"`) && html.includes(`${REPO}/blob/master/README.zh-TW.md`));
@@ -60,6 +61,49 @@ test('site page: every word is in the document itself, and it says plainly that 
   (html.match(/href="#[^"]+"/g) || []).forEach((href) => assert.ok(html.includes(`id="${href.slice(7, -1)}"`), `no section for ${href}`));
   // House rules that are about the whole page: no person is named, and nothing is said of price.
   assert.ok(!/作者|author|免費|訂閱|subscription|\bfree\b/i.test(html.replace(/<pre[^]*?<\/pre>/g, '')));
+});
+
+test('site story: his lines head the page, the reasons come as scenes before the demo, and every scene has its picture', () => {
+  const html = render(zh, { base: '', otherHref: 'en/', repo: REPO, command: COMMAND, themes: [], demoLang: 'zh' });
+  // His own words, as he said them; the English is a translation he has to check.
+  assert.equal(zh.hero.h1, 'Claude 有了 bash 就超神，有了 html 呢');
+  assert.equal(zh.acts[2].h2, '最好的不是 bash，不是 html，是 os');
+  assert.equal(zh.turn.h2, '靠北，我真的要離開終端機！');
+  // Whose words each headline is stands on it, and every headline that carries a mark is one the list knows.
+  const at = (t, key) => key.split('.').reduce((value, part) => value[part], t);
+  const marked = [...html.matchAll(/data-copy="(his|owner)">([^<]*)</g)].map((m) => [m[1], m[2]]);
+  assert.equal(marked.length, Object.keys(COPY).length);
+  Object.entries(COPY).forEach(([key, whose]) => {
+    [zh, en].forEach((t) => assert.equal(typeof at(t, key), 'string', key));
+    assert.ok(marked.some(([mark, words]) => mark === whose && words === escapeWords(at(zh, key))), `${key} is not marked ${whose}`);
+  });
+  // The order: the claim, the three turns, the reader's turn of mind, then trying it, installing it, and the rest.
+  const order = ['id="home"', 'id="blind"', 'id="eyes"', 'id="os"', 'id="turn"', 'id="demo"', 'id="install"', 'id="inbox"', 'id="keys"', 'id="faq"'].map((id) => html.indexOf(id));
+  order.forEach((place, n) => assert.ok(place > (n ? order[n - 1] : 0), `out of order at ${n}`));
+  ACTS.forEach((act, i) => [zh, en].forEach((t) => assert.equal(t.acts[i].scenes.length, act.scenes.length, act.id)));
+  ACTS.flatMap((act) => act.scenes).filter((id) => id !== 'terminal').forEach((id) => {
+    ['webm', 'png'].forEach((kind) => {
+      const file = path.join(out, 'assets', 'scenes', `${id}.${kind}`);
+      assert.ok(fs.existsSync(file), `no ${id}.${kind}`);
+      assert.ok(fs.statSync(file).size < 700 * 1024, `${id}.${kind} is too heavy for a page of loops`);
+    });
+    assert.ok(html.includes(`assets/scenes/${id}.webm`) && html.includes(`poster="assets/scenes/${id}.png"`));
+  });
+  // The frame on the page is the two-tile scene made for its width; the page-sized link is the busy one.
+  assert.ok(html.includes('src="demo/index.html?view=embed"') && html.includes('href="demo/index.html"'));
+  // The quiet rule is a line and a word: the notched brackets of the terminal are not on the site.
+  [html, read('site.css'), read('site.js')].forEach((text) => assert.ok(!/[┫┣]/.test(text)));
+});
+
+test('site build: the same sources make the same files, and every script parses', () => {
+  const again = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-site-'));
+  build({ out: again });
+  const filesOf = (root, dir = '') => fs.readdirSync(path.join(root, dir), { withFileTypes: true })
+    .flatMap((entry) => (entry.isDirectory() ? filesOf(root, path.join(dir, entry.name)) : [path.join(dir, entry.name)])).sort();
+  assert.deepEqual(filesOf(again), filesOf(out));
+  filesOf(out).forEach((file) => assert.ok(fs.readFileSync(path.join(out, file)).equals(fs.readFileSync(path.join(again, file))), `${file} differs between two builds`));
+  filesOf(out).filter((file) => file.endsWith('.js')).forEach((file) => assert.doesNotThrow(() => new vm.Script(read(file), { filename: file }), file));
+  fs.rmSync(again, { recursive: true, force: true });
 });
 
 test('site build: both languages, the live demo and its files, and nothing that points at the server root', () => {
@@ -154,6 +198,9 @@ test('site demo: the real workspace runs in the page, answers from the seed, and
   assert.ok(await until(() => heard.some(([type]) => type === 'snapshot')));
   const first = heard.find(([type]) => type === 'snapshot')[1];
   assert.deepEqual(first.tiles, ['c-web', 'c-sse', 'c-sql']);
+  // The frame on the home page asks for the scene made for its width: two tiles, each wide enough for its header.
+  const framed = demoPage('?view=embed&lang=en');
+  assert.deepEqual([...(await framed.get('/api/state')).tiles], ['c-web', 'c-sse']);
   assert.equal(first.convs['c-sse'].name, 'SSE or WebSocket');
   assert.deepEqual(first.models, ['codex', 'agy']);
 

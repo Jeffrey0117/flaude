@@ -322,9 +322,21 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #foot { flex: none; display: flex; align-items: center; gap: 18px; height: 24px; padding: 0 16px 4px; font-size: calc(12px * var(--z)); color: var(--dim); white-space: nowrap; overflow: hidden; }
 #hints { display: flex; gap: 18px; overflow: hidden; }
 .hint b, #list-keys b { color: var(--mid); font-weight: 500; }
-/* A note is news and the hints are always there: the note keeps its width (up to three quarters), the hints give way. */
-#note { flex: none; max-width: 75%; margin-left: auto; color: var(--red); overflow: hidden; text-overflow: ellipsis; }
+/* A note stands over the foot's right end, on the desk's colour, and goes by itself: the key hints keep their places under it. */
+#note { position: fixed; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; height: calc(24px * var(--z) + 4px); max-width: 72vw;
+  padding: 0 16px 4px 20px; font-size: calc(12px * var(--z)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--desk); box-shadow: -16px 0 12px var(--desk); color: var(--red); }
+#note:empty { display: none; }
 #note.quiet { color: var(--green); }
+/* The one line that says what a strange word means (public/tip.js). */
+#tip { position: fixed; z-index: 60; max-width: 360px; padding: 5px 10px; background: var(--bg); color: var(--mid); border: 1px solid var(--line);
+  border-radius: 4px; font-size: calc(12px * var(--z)); line-height: 1.5; pointer-events: none; }
+#tip[hidden] { display: none; }
+/* Where to report a problem, under the keys. */
+#help-about { padding: 0 30px 16px; font-size: calc(12px * var(--z)); }
+#help-about a { color: var(--accent); }
+/* A typed folder that is not there: said in its row, which Enter leaves alone. */
+#pick .row.gone .rn { color: var(--red); }
 /* The other models: dim while they have nothing to say, the working colour while they answer, green when an answer stands. */
 #models { display: flex; color: var(--dim); }
 .mb { padding: 0 .95em; }

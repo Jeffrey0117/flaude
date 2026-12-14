@@ -18,7 +18,8 @@ const root = path.join(__dirname, '..');
 const mark = require(path.join(root, 'public', 'mark.js'));
 const dataDir = process.env.FLAUDE_DATA_DIR || process.env.KE_DATA_DIR || path.join(os.homedir(), '.flaude');
 const pidFile = path.join(dataDir, 'flaude.pid');
-const command = process.argv[2] || 'run';
+// A flag alone (`flaude --no-open`) is the plain run with that flag.
+const command = !process.argv[2] || process.argv[2].startsWith('--') ? 'run' : process.argv[2];
 
 function readPid() {
   try { return JSON.parse(fs.readFileSync(pidFile, 'utf8')); } catch { return null; }

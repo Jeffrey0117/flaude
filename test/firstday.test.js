@@ -76,6 +76,8 @@ async function startEmpty() {
   const port = await freePort();
   const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH || process.env.Path || ''}`, HOME: home, USERPROFILE: home, TEMP: temp, TMP: temp, TMPDIR: temp, FLAUDE_PORT: String(port) };
   Object.keys(env).filter((name) => /^(FLAUDE_|KE_|CLAUDE_)/.test(name) && name !== 'FLAUDE_PORT').forEach((name) => { delete env[name]; });
+  // A first run opens the browser (lib/startup.js): never from a test, on the screen of whoever runs it.
+  env.FLAUDE_NO_BROWSER = '1';
   delete env.Path;
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env, cwd: home, stdio: ['ignore', 'pipe', 'pipe'] });
   let said = '';
@@ -98,6 +100,7 @@ test('first day: an empty machine starts, chats, makes its first project and wor
   const post = (url, body) => json(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   try {
     assert.equal(fs.existsSync(path.join(server.home, '.flaude')), true, 'its data folder is made in the home folder');
+    assert.match(server.said(), /關掉.*停.*Ctrl\+C/, 'the terminal says the window keeps it running');
     assert.equal((await fetch(`${server.base}/`)).status, 200, 'the page');
     const state = await json('/api/state');
     assert.equal(state.status, 200, 'state answers');
@@ -140,6 +143,15 @@ test('first day: an empty machine starts, chats, makes its first project and wor
     }, 20000);
     assert.ok(working, `and the work tile is at work there: ${JSON.stringify((await json('/api/state')).body.convs[work])}`);
     assert.equal((await json(`/api/carries?id=${work}`)).status, 200);
+    const missing = await json(`/api/isfolder?path=${encodeURIComponent(path.join(server.home, 'no-such'))}`);
+    assert.deepEqual(missing.body, { ok: false, error: '找不到這個資料夾' }, 'a typed folder that is not there is said so');
+    assert.equal((await json(`/api/isfolder?path=${encodeURIComponent(folder)}`)).body.ok, true);
+    assert.equal((await post('/api/new', { create: 'second-tool' })).status, 403, 'a folder is made only on his Enter');
+    const second = await post('/api/new', { create: 'second-tool', typed: true });
+    assert.equal(second.status, 200, `Alt+Shift+Enter's 開新專案 makes a folder and a tile: ${JSON.stringify(second.body)}`);
+    assert.equal(fs.statSync(path.join(parent.body.parent, 'second-tool')).isDirectory(), true);
+    assert.equal((await post('/api/new', { create: 'second-tool', typed: true })).body.exists, true, 'made once, then offered');
+    assert.ok(sameDir(parent.body.home, server.home), 'the sheet is told where home is, to show the parent from ~');
     const after = await json('/api/projects');
     assert.ok(after.body.projects.some((one) => sameDir(one.cwd, folder)), 'the new project is on the list afterwards');
   } finally {

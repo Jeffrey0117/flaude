@@ -58,9 +58,10 @@ Cure, in order of preference:
    - With no projects, the sheet's title said 還沒有專案 while its body said 正在列專案…, and it never changed.
    - **Fixed in this commit.** Once the server has answered, the sheet says
      "這台電腦還沒有專案。在聊天裡按 Alt+G，選「開新專案」，就有第一個。" and the title stops saying 還沒有專案 while it is still listing.
-7. **A stopped server is noticed only on Enter, and nothing says how to start it.** confused.
+7. **A stopped server is said in a small line that does not say how to start it.** confused.
    `firstday-20-server-stopped.png`, `firstday-21-typing-while-stopped.png`.
-   - The page looks normal until he sends. Then a short red line far right says 連不到 Flaude，它可能被關掉了.
+   - Within seconds a short red line far right says 連不到 Flaude，它可能被關掉了, cutting the key hints. (The first
+     version of this page said it appeared only on Enter; the screenshot taken before Enter shows it already there.)
    - Closing the terminal window that `npx` runs in is the usual way this happens.
    - Getting back works well: once the server is up, the page reconnects by itself and the kept sentence sends
      (`firstday-23-sent-after-back.png`).
@@ -121,7 +122,6 @@ Cure, in order of preference:
 - **A turn that never ends.** It shows "Claude 正在想 30 秒 · Esc 停", and Esc stops it with 已停下 (`firstday-19-endless-stopped.png`).
 - **Esc closes every sheet:** Alt+I, K, X, /, U, J, T.
 - **Alt+K with nothing installed** says what it is and how to add one (`firstday-09-alt-k-nothing.png`).
-- **The mouse wheel over the top bar** does nothing.
 - **The back button** leaves to the previous page, as any site does.
 - **Themes (Alt+T)** lists every palette with its colours, light or dark, and how to add his own (`firstday-32-alt-t-themes.png`).
 
@@ -137,4 +137,23 @@ These need a visible browser window or a real Claude, which this walk did not us
 - moving and resizing tiles with the mouse;
 - the wallpaper picker.
 
-A right click shows no menu of Flaude's own; the browser's menu could not be seen headless.
+The right click and the mouse wheel over the top bar were tried with the wrong form of mouse event and did nothing
+at all, so they count as not walked either.
+
+## Cured
+
+All but one of the stumbles above were cured in the commit after this page:
+- 1, 2, 17: 開新專案 is the first row in both pickers and is chosen when there is no project; the parent is shown from `~`.
+- 3: the list's foot says `已關閉 N · Ctrl+K H 顯示`.
+- 4, 12: an empty new tile shows the welcome until its items are done, without the other models where there are none.
+- 5: a typed folder's row says 沒有這個資料夾, and Enter leaves the sheet as it is.
+- 6: fixed with the walk.
+- 7, 8: the page says the server is gone with the line that starts it, until it is back. The terminal says the window
+  keeps Flaude running, and the first run opens the browser (`--no-open` to prevent).
+- 9: the words explain themselves on hover and focus. [glossary.md](glossary.md) has them all.
+- 10, 16: the key sheet starts with talking and tiles and ends with where to report a problem.
+- 11: notices stand over the foot's end and go after a few seconds or at the next key.
+- 14: no pill while Claude has written nothing yet.
+- 15: the no-claude line gives both commands, install and log in.
+
+Not cured, on purpose for now: 13, the chat and its work tile with the same name in the list.

@@ -64,24 +64,8 @@
   // The keys of the list itself, named on that page too, for looking up.
   const PREFIX_EVERYDAY = ['↑↓ 換對話', 'Alt+↑↓ 捲回覆', 'Alt+A 已讀', 'Shift+Tab 回剛剛那個', 'Alt+N 新對話', 'Alt+X 關掉', 'Enter 沒打字就打開'];
 
-  // By what one wants to do, the most used first in each group.
+  // By what one wants to do, the most used first in each group; talking and tiles first, what a first day needs.
   const KEY_GROUPS = [
-    { title: '今天', rows: [
-      { keys: 'Alt+J', does: '今天：列出今天要拿到的結果，一行一條；? 開頭是要做的決定，+ 是要開的專案' },
-      { keys: 'Alt+R', does: '更新：列上出現「新版」時，馬上換成新版（打到一半的字會留著）' },
-      { keys: 'Alt+H', does: '時間：今天在場多久、AI 做了多久、幾個回合、幾個 commit；D 看每一天（點上面那條列的時間也可以）' },
-      { keys: 'Enter', does: '看選到哪一條：寫下、交給 Claude、回它一句（不用打開）、寫下決定' },
-      { keys: 'Alt+P', does: '選一個專案，把這一條交到那裡做' },
-      { keys: 'Alt+M', does: '換誰做：Claude，或只查不改的其他模型' },
-      { keys: '今天裡 Alt+H', does: '同一條再交給一場新的對話' },
-      { keys: 'Alt+S', does: '這一條太大：請 Claude 拆成幾個小的；回來後 Alt+S 一條一條收下，Alt+Shift+S 不要' },
-      { keys: 'Alt+O', does: '把負責這一條的對話打開成一格' },
-      { keys: 'Alt+D', does: '完成（由你說了算），再按一次改回來' },
-      { keys: 'Alt+↑ ↓', does: '調順序' },
-      { keys: 'Ctrl+↑ ↓', does: '叫回在這裡打過的字' },
-      { keys: 'Alt+X', does: '拿掉這一條' },
-      { keys: 'Alt+Y', does: '回頭看前一天（只能看）' },
-    ] },
     { title: '說話', rows: [
       { keys: 'Enter', does: '送出，Claude 還在答也可以送' },
       { keys: 'Shift+Enter', does: '換行' },
@@ -90,23 +74,13 @@
       { keys: '選字，Alt+Q', does: '選一段回覆裡的字，按旁邊的「問 AI」或 Alt+Q：它變成引用，接著打你要問的' },
       { keys: 'Esc', does: '停下 Claude，或取消引用' },
     ] },
-    { title: '問其他模型', rows: [
-      { keys: 'Enter', does: '只問 Claude；旁邊的 codex、agy（有裝才有）不會動' },
-      { keys: 'Alt+I', does: '問旁邊兩家的看法：輸入列有字就看「我正要這樣說」，沒字就看 Claude 上一個回答。字留在輸入列' },
-      { keys: 'Alt+C', does: '把它們的看法帶給 Claude：跟下一句一起送，不打字直接 Enter 也可以；再按一次取消' },
-    ] },
-    { title: 'Claude 問你的時候', rows: [
-      { keys: '1 2 3', does: '按數字回答：允許、不允許，或選一個選項' },
-      { keys: 'Enter', does: '允許（計畫：照這個做）' },
-      { keys: '打字 + Enter', does: '不允許，並告訴它改怎麼做；問題則是用自己的話回答' },
-      { keys: 'Esc', does: '不允許，這一輪停下來' },
-    ] },
     { title: '格子', rows: [
       { keys: 'Alt+Enter', does: '開一格新的聊天' },
       { keys: 'Alt+← ↑ ↓ →', does: '換到旁邊那一格' },
+      { keys: 'Alt+1 … 9', does: '到第幾個工作區（每個工作區一組格子）' },
+      { keys: 'Alt+W', does: '關掉這一格，對話留在清單裡' },
       { keys: 'Alt+U', does: '清單：所有對話，不用打開就能看、能回（Ctrl+K 也可以）' },
       { keys: 'Alt+A', does: '這一格的回覆標為已讀（點格子下面的「未讀」也可以）' },
-      { keys: 'Alt+W', does: '關掉這一格，對話留在清單裡' },
       { keys: 'Alt+M', does: '這一格放到最大，再按一次還原' },
       { keys: 'Alt+Shift+← ↑ ↓ →', does: '跟旁邊那一格換位置' },
       { keys: 'Alt+- / Alt+=', does: '這一格窄一點 / 寬一點（左右排就是這一欄）' },
@@ -116,7 +90,6 @@
       { keys: 'Alt + 右鍵拖', does: '拉這一格的大小（拖格子之間的縫也可以，連點兩下縫回到一樣大）' },
     ] },
     { title: '工作區', rows: [
-      { keys: 'Alt+1 … 9', does: '到第幾個工作區' },
       { keys: 'Alt+Shift+1 … 9', does: '把這一格帶到那個工作區' },
       { keys: 'Alt+] / Alt+[', does: '下一個 / 上一個有東西的工作區' },
       { keys: 'Alt+L', does: '這個工作區換排法：平鋪 / 左右排' },
@@ -139,6 +112,17 @@
       { keys: 'Ctrl+O', does: '做完的回合，過程收成一行（測試結果留著）：全部打開，再按一次收回；點那一行只開那一段' },
       { keys: 'Enter', does: '對話開在終端機裡的時候：接過來在這裡聊（會先問一次）' },
     ] },
+    { title: 'Claude 問你的時候', rows: [
+      { keys: '1 2 3', does: '按數字回答：允許、不允許，或選一個選項' },
+      { keys: 'Enter', does: '允許（計畫：照這個做）' },
+      { keys: '打字 + Enter', does: '不允許，並告訴它改怎麼做；問題則是用自己的話回答' },
+      { keys: 'Esc', does: '不允許，這一輪停下來' },
+    ] },
+    { title: '問其他模型', rows: [
+      { keys: 'Enter', does: '只問 Claude；旁邊的 codex、agy（有裝才有）不會動' },
+      { keys: 'Alt+I', does: '問旁邊兩家的看法：輸入列有字就看「我正要這樣說」，沒字就看 Claude 上一個回答。字留在輸入列' },
+      { keys: 'Alt+C', does: '把它們的看法帶給 Claude：跟下一句一起送，不打字直接 Enter 也可以；再按一次取消' },
+    ] },
     { title: '裝好的', rows: [
       { keys: 'Alt+K', does: '裝在 Flaude 裡的東西：Enter 打開（網站在 Flaude 旁邊開成自己的視窗，再按一次回到同一個），N 加一個網站，X 拿掉' },
       { keys: 'Alt+K 1 … 9', does: '直接打開第幾個（上面那條列右邊的小記號，順序一樣）' },
@@ -154,6 +138,22 @@
       { keys: 'Alt+Shift+N', does: '桌面通知：開 / 關。Flaude 不在前面時，格子做完或在等你回答就跳通知，點一下回到那格（第一次按會問瀏覽器；Windows 的設定 → 系統 → 通知 裡也要允許這個瀏覽器）' },
       { keys: 'Alt+O', does: '收起 / 打開旁邊的 codex、agy' },
       { keys: '?', does: '這張按鍵表（打字中用 Alt+/）' },
+    ] },
+    { title: '今天', rows: [
+      { keys: 'Alt+J', does: '今天：列出今天要拿到的結果，一行一條；? 開頭是要做的決定，+ 是要開的專案' },
+      { keys: 'Alt+R', does: '更新：列上出現「新版」時，馬上換成新版（打到一半的字會留著）' },
+      { keys: 'Alt+H', does: '時間：今天在場多久、AI 做了多久、幾個回合、幾個 commit；D 看每一天（點上面那條列的時間也可以）' },
+      { keys: 'Enter', does: '看選到哪一條：寫下、交給 Claude、回它一句（不用打開）、寫下決定' },
+      { keys: 'Alt+P', does: '選一個專案，把這一條交到那裡做' },
+      { keys: 'Alt+M', does: '換誰做：Claude，或只查不改的其他模型' },
+      { keys: '今天裡 Alt+H', does: '同一條再交給一場新的對話' },
+      { keys: 'Alt+S', does: '這一條太大：請 Claude 拆成幾個小的；回來後 Alt+S 一條一條收下，Alt+Shift+S 不要' },
+      { keys: 'Alt+O', does: '把負責這一條的對話打開成一格' },
+      { keys: 'Alt+D', does: '完成（由你說了算），再按一次改回來' },
+      { keys: 'Alt+↑ ↓', does: '調順序' },
+      { keys: 'Ctrl+↑ ↓', does: '叫回在這裡打過的字' },
+      { keys: 'Alt+X', does: '拿掉這一條' },
+      { keys: 'Alt+Y', does: '回頭看前一天（只能看）' },
     ] },
   ];
   const KEYS = KEY_GROUPS.flatMap((group) => group.rows);
@@ -190,5 +190,8 @@
   // The foot names a few keys only, as the U panel's does; the rest are a Ctrl+K away.
   const LIST_HINTS = [['Enter', '回覆，沒打字就打開'], ['Tab', '下個沒讀的'], ['Ctrl+↑', '打過的字'], ['Alt+N', '新對話'], ['Ctrl+K', '全部按鍵']];
 
-  return { actionOf, listActionOf, prefixActionOf, KEYS, KEY_GROUPS, LIST_KEYS, HINTS, hintsFor, LIST_HINTS, PREFIX_HINT, PREFIX_EVERYDAY, PICK_HINTS };
+  /** The list's foot while closed conversations are left out: how many, and the keys that show them. */
+  const closedHint = (hidden, withClosed) => (hidden > 0 && !withClosed ? `已關閉 ${hidden} · Ctrl+K H 顯示` : '');
+
+  return { closedHint, actionOf, listActionOf, prefixActionOf, KEYS, KEY_GROUPS, LIST_KEYS, HINTS, hintsFor, LIST_HINTS, PREFIX_HINT, PREFIX_EVERYDAY, PICK_HINTS };
 });

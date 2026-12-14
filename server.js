@@ -7,6 +7,8 @@ const { create } = require('./app');
 const { lookupHooks } = require('./lib/chat');
 const { projectsDir } = require('./lib/sessions');
 const { copyOf } = require('./lib/copy');
+const { startLines, shouldOpen, pageSeen } = require('./lib/startup');
+const { browserCommand } = require('./lib/here');
 
 /** FLAUDE_X, or the older KE_X name. */
 function setting(name) {
@@ -25,6 +27,8 @@ function readNumber(name, fallback) {
 const port = readNumber('PORT', 4497);
 const dataDir = setting('DATA_DIR') || path.join(os.homedir(), '.flaude');
 const pidFile = path.join(dataDir, 'flaude.pid');
+// Read before the server starts: a page connecting right away must not make this a later run.
+const firstRun = !pageSeen(dataDir);
 // Not on ~/.flaude: a test or development copy, walled off from the sessions outside Flaude (lib/copy.js).
 const copy = copyOf({ dataDir, env: process.env });
 const app = create({
@@ -53,8 +57,17 @@ server.on('error', (err) => {
 server.listen(port, '127.0.0.1', () => {
   fs.mkdirSync(dataDir, { recursive: true });
   fs.writeFileSync(pidFile, JSON.stringify({ pid: process.pid, port }));
-  process.stdout.write(`flaude: http://127.0.0.1:${port} (pid ${process.pid})\n`);
+  process.stdout.write(`${startLines({ port, pid: process.pid })}\n`);
+  if (shouldOpen({ argv: process.argv, env: process.env, seen: !firstRun })) openBrowser(`http://127.0.0.1:${port}`);
 });
+
+/** The first run only: the page opens in his browser; with no way to open one, the address above is enough. */
+function openBrowser(url) {
+  const [program, args] = browserCommand(process.platform, url);
+  const opened = require('child_process').spawn(program, args, { detached: true, stdio: 'ignore', windowsHide: true });
+  opened.on('error', () => undefined);
+  opened.unref();
+}
 
 function stop() {
   app.close();

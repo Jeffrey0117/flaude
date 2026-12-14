@@ -5,8 +5,8 @@
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
   const { KEY_GROUPS, LIST_KEYS, hintsFor } = root.FlaudeKeys;
+  const { noticeFate } = root.FlaudeNotice;
 
-  const QUIET_MS = 12000;
   const table = (rows) => rows.map((row) => `<dt>${escapeHtml(row.keys)}</dt><dd>${escapeHtml(row.does)}</dd>`).join('');
 
   function create(doc) {
@@ -26,16 +26,31 @@
       .map((group) => `<section><h3>${escapeHtml(group.title)}</h3><dl>${table(group.rows)}</dl></section>`).join('');
     $('help').addEventListener('mousedown', (event) => { if (event.target === $('help')) close(); });
 
-    let fading = 0;
-    /** The one line at the foot's end. quiet: news, not trouble; it goes by itself. */
-    function setNotice(message, quiet) {
-      clearTimeout(fading);
-      $('note').textContent = message;
-      $('note').classList.toggle('quiet', Boolean(quiet));
-      if (quiet && message) fading = setTimeout(() => { if ($('note').textContent === message) $('note').textContent = ''; }, QUIET_MS);
+    /** The last line of the key sheet: where a problem is reported, the address read from package.json by the server. */
+    function setAbout(about) {
+      const issues = about && /^https:\/\//.test(about.issues || '') ? about.issues : '';
+      $('help-about').innerHTML = issues ? `遇到問題、想要什麼：<a href="${escapeHtml(issues)}" target="_blank" rel="noopener noreferrer">${escapeHtml(issues)}</a>` : '';
     }
 
-    return { toggle, close, isOpen, setNotice, setModels: drawHints };
+    let fading = 0;
+    let fate = noticeFate('trouble');
+    /**
+     * The one line over the foot's end. how: true for news (not trouble), 'stay' for what stays true until it is
+     * replaced (the server being gone); otherwise trouble, which goes after a few seconds or at the next key.
+     */
+    function setNotice(message, how) {
+      clearTimeout(fading);
+      const kind = how === 'stay' ? 'stay' : how ? 'news' : 'trouble';
+      fate = noticeFate(kind);
+      $('note').textContent = message;
+      $('note').classList.toggle('quiet', kind === 'news');
+      if (message && fate.ms) fading = setTimeout(() => { if ($('note').textContent === message) $('note').textContent = ''; }, fate.ms);
+    }
+
+    /** A key was pressed: trouble said before it has been read. */
+    function keyed() { if (fate.onKey && $('note').textContent) setNotice(''); }
+
+    return { toggle, close, isOpen, setNotice, keyed, setAbout, setModels: drawHints };
   }
 
   root.FlaudeHelp = { create };

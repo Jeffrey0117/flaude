@@ -115,6 +115,8 @@
   function lineHtml(item) {
     const text = escapeHtml(item.text);
     const arrow = text.lastIndexOf('→');
+    // A hand-off's line says what 行李 and 只帶 N 字 mean on hover and on keyboard focus (public/tip.js).
+    if (/只帶 \d+ 字/.test(item.text)) return `<span tabindex="0" data-tip="carried">${text}</span>`;
     if (!item.relay || arrow === -1) return `<span>${text}</span>`;
     return `<span>${text.slice(0, arrow + 1)}<b class="drop">${text.slice(arrow + 1)}</b></span>`;
   }

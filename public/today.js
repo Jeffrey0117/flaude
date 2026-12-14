@@ -189,7 +189,8 @@
       if (!bar) return;
       lamp.textContent = Day.barText(bar);
       lamp.classList.toggle('due', Boolean(bar.due));
-      lamp.title = bar.due ? `已經做了 ${bar.due} 小時，按 Alt+J 看一下方向` : '今天在場多久、拿到幾個結果。點一下看時間（Alt+H）';
+      // Its words show on hover and on keyboard focus (public/tip.js).
+      lamp.dataset.tipText = bar.due ? `已經做了 ${bar.due} 小時，按 Alt+J 看一下方向` : `${root.FlaudeTip.HELP_WORDS.day}點一下看時間（Alt+H）。`;
     }
 
     /** A sign of the person in this page. Time in other windows cannot be seen from here. */

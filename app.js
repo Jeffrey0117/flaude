@@ -51,6 +51,8 @@ const { FILE_ID } = require('./lib/tidy');
 const { createTimeRoutes } = require('./lib/timeroutes');
 const { ico } = require('./lib/ico');
 const { appFiles } = require('./lib/appmanifest');
+const { markSeen } = require('./lib/startup');
+const { aboutOf } = require('./lib/about');
 const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkSizes, checkCarry, isConvId } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
@@ -84,9 +86,11 @@ const REPORT_BODY = 1200 * 1024;
 const HTMLMCP = path.join(__dirname, 'lib', 'htmlmcp.js');
 const BIG = { '/api/send': SEND_BODY, '/api/wallpaper': WALL_BODY, '/tool/html': TOOL_BODY, '/api/html/report': REPORT_BODY };
 const SETUP_HELP = {
-  missing: '這台電腦還沒裝 Claude Code',
-  login: 'Claude Code 還沒登入',
+  missing: '這台電腦還沒裝 Claude Code：在終端機執行 npm install -g @anthropic-ai/claude-code，再執行 claude auth login 登入',
+  login: 'Claude Code 還沒登入：在終端機執行 claude auth login',
 };
+// Where to report a problem and the line that starts Flaude again, from package.json (lib/about.js).
+const ABOUT = aboutOf();
 
 /**
  * @param {object} opts
@@ -256,7 +260,7 @@ function create(opts) {
 
   // The page is what its files held when this server started (lib/page.js); a tab with another stamp loads itself again.
   const page = loadPage(publicDir, PAGE_FILES);
-  const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp });
+  const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp, about: ABOUT });
 
   // What is installed on this desk (lib/installed.js): its status is asked only while a page is open.
   const installed = createInstalledRoutes({ dataDir: opts.dataDir, emit, pagesOpen: () => clients.length > 0 });
@@ -314,6 +318,8 @@ function create(opts) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     res.write(`event: snapshot\ndata: ${JSON.stringify(snapshot())}\n\n`);
     clients = clients.concat(res);
+    // A page has found this Flaude: later starts no longer open the browser (lib/startup.js).
+    markSeen(opts.dataDir);
     req.on('close', () => {
       clients = clients.filter((other) => other !== res);
       stamps = stamps.filter((one) => one.res !== res);
@@ -422,10 +428,23 @@ function create(opts) {
   }
 
   function newTile(res, body) {
+    if (body.create !== undefined) return newFolderTile(res, body);
     if (body.cwd === undefined) return sendJson(res, 200, { id: workspace.newTile({ work: body.work === true }) });
     const checked = checkCwd(body);
     if (!checked.ok) return sendJson(res, 400, { error: checked.error });
     return sendJson(res, 200, { id: workspace.newTile({ cwd: checked.value }) });
+  }
+
+  /**
+   * Alt+Shift+Enter's 開新專案: an empty folder under the name he typed, and a work tile in it. Only on his own
+   * Enter, as 開新的 from a chat; an existing folder is not touched but offered instead.
+   */
+  async function newFolderTile(res, body) {
+    if (body.typed !== true) return sendJson(res, 403, { error: '要自己按 Enter 才會建資料夾' });
+    const made = makeProjectFolder({ parent: await newParent(), name: body.create, gate: newGate, makeParent: true });
+    if (made.exists) return sendJson(res, 409, { error: made.error, exists: true, path: made.path });
+    if (!made.ok) return sendJson(res, made.bad ? 400 : 409, { error: made.error, bad: made.bad === true });
+    return sendJson(res, 200, { id: workspace.newTile({ cwd: made.path }) });
   }
 
   /** The routes that take one conversation (or session) and do one thing with it. */
@@ -618,7 +637,9 @@ function create(opts) {
     if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
     if (pathname === '/api/carries') return carries(res, searchParams.get('id') || '');
-    if (pathname === '/api/newproject') return newParent().then((parent) => sendJson(res, 200, { parent, sep: path.sep }));
+    if (pathname === '/api/newproject') return newParent().then((parent) => sendJson(res, 200, { parent, sep: path.sep, home: homeDir }));
+    // A folder typed in the picker: whether it is there, before Enter goes anywhere with it.
+    if (pathname === '/api/isfolder') { const checked = checkCwd({ cwd: searchParams.get('path') || '' }); sendJson(res, 200, checked.ok ? { ok: true } : { ok: false, error: checked.error }); return Promise.resolve(); }
     if (pathname === '/api/projects') return projects.list().then((found) => sendJson(res, 200, { projects: found }));
     // first: the rows he is looking at, measured next (lib/manager.js caps how many).
     if (pathname === '/api/manager') return manager.list({ first: searchParams.getAll('first').filter((one) => one.length < 1024) }).then((found) => sendJson(res, 200, found));

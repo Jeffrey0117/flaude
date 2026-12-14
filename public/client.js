@@ -246,6 +246,8 @@
       Object.values(data.convs).forEach(tiles.setConv);
       Object.keys(data.items).forEach((conv) => tiles.setItems(conv, data.items[conv]));
       sides.setAll(data.others || {});
+      about = data.about || about;
+      help.setAbout(about);
       applyWorkspace(data);
       // The server has to be told the page is here and looking before it can count an answer as read.
       tiles.tell();
@@ -287,6 +289,9 @@
     if (file.dataset.path) openFile(file.dataset.path);
   });
 
+  // Where to report a problem and the line that starts Flaude, as the server said (lib/about.js).
+  let about = { start: '啟動 Flaude 的那一行', issues: '' };
+
   function connect() {
     // The server is told which page this tab runs, so `flaude status` can say how many are behind.
     const source = new EventSource(`/events?stamp=${encodeURIComponent(loaded)}`);
@@ -294,12 +299,15 @@
       source.addEventListener(type, (event) => handlers[type](JSON.parse(event.data)));
     });
     source.onopen = () => help.setNotice('');
-    source.onerror = () => help.setNotice('連不到 Flaude，它可能被關掉了');
+    // The page tries again by itself; meanwhile it says so, with the line that starts Flaude, until it is back.
+    source.onerror = () => help.setNotice(`連不到 Flaude，它沒在跑了。在終端機再跑一次 ${about.start}，這一頁會自己接回來`, 'stay');
   }
 
   /** Alt+Shift+Enter: choose a project, and a tile opens to work in its folder. */
   function startWork() {
-    pick.open({ title: '到哪個專案做事', onPick: (cwd) => post('/api/new', { cwd }).then(() => { help.setNotice(''); did('work'); }, (err) => help.setNotice(err.message)) });
+    const done = () => { help.setNotice(''); did('work'); };
+    pick.open({ title: '到哪個專案做事', fresh: () => newProject.open(null, { done }), carry: false,
+      onPick: (cwd) => post('/api/new', { cwd }).then(done, (err) => help.setNotice(err.message)) });
   }
 
   /**
@@ -504,7 +512,8 @@
   document.addEventListener('keydown', (event) => { if (event.key === 'Alt') event.preventDefault(); });
   document.addEventListener('keyup', (event) => { if (event.key === 'Alt') event.preventDefault(); });
   document.addEventListener('keydown', onKey);
-  document.addEventListener('keydown', () => { lastKey = Date.now(); }, true);
+  document.addEventListener('keydown', () => { lastKey = Date.now(); help.keyed(); }, true);
+  self.FlaudeTip.attach(document);
   document.addEventListener('input', () => { lastKey = Date.now(); }, true);
   document.addEventListener('compositionstart', () => { composing = true; }, true);
   document.addEventListener('compositionend', () => { composing = false; lastKey = Date.now(); }, true);

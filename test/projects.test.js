@@ -106,7 +106,7 @@ test('welcome: each thing ticks off when it is done, and the list is gone for go
 test('keys: Alt+G takes a chat to work; the sheet is grouped by what one wants to do, in plain words', () => {
   assert.deepEqual(actionOf(key('KeyG', { altKey: true })), { name: 'carry' });
   assert.deepEqual(actionOf(key('Enter', { altKey: true, shiftKey: true })), { name: 'work' });
-  assert.deepEqual(KEY_GROUPS.map((group) => group.title), ['今天', '說話', '問其他模型', 'Claude 問你的時候', '格子', '工作區', '做事', '裝好的', '外觀']);
+  assert.deepEqual(KEY_GROUPS.map((group) => group.title), ['說話', '格子', '工作區', '做事', 'Claude 問你的時候', '問其他模型', '裝好的', '外觀', '今天'], 'talking and tiles first (docs/first-day.md)');
   assert.deepEqual(actionOf(key('KeyI', { altKey: true })), { name: 'others' });
   assert.deepEqual(actionOf(key('KeyC', { altKey: true })), { name: 'bring' });
   // The foot names the key that asks the other models only where there are any; the way to all keys stays last.
@@ -118,8 +118,8 @@ test('keys: Alt+G takes a chat to work; the sheet is grouped by what one wants t
   assert.equal(withModels.length, HINTS.length);
   assert.equal(withModels.some(([keys]) => keys === 'Alt+L'), false);
   assert.deepEqual(KEYS, KEY_GROUPS.flatMap((group) => group.rows));
-  assert.ok(KEY_GROUPS[6].rows.some((row) => row.keys === 'Alt+G'));
-  assert.ok(KEY_GROUPS[6].rows.some((row) => row.keys === 'Alt+Shift+Enter' && row.does.includes('專案')));
+  assert.ok(KEY_GROUPS.find((group) => group.title === '做事').rows.some((row) => row.keys === 'Alt+G'));
+  assert.ok(KEY_GROUPS.find((group) => group.title === '做事').rows.some((row) => row.keys === 'Alt+Shift+Enter' && row.does.includes('專案')));
   const words = KEYS.concat(HINTS.map(([keys, does]) => ({ keys, does }))).map((row) => row.does).join(' ');
   assert.equal(/session|token|cwd|relay|skill/i.test(words), false);
 });

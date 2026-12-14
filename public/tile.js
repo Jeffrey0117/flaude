@@ -8,19 +8,19 @@
   const { hueOf } = root.FlaudePalette;
   const { escapeHtml } = root.FlaudeMd;
   const A = root.FlaudeAsking;
-  const { STEPS, showing } = root.FlaudeWelcome;
+  const { stepsFor, showing } = root.FlaudeWelcome;
   const PIC_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
   const MAX_PICS = 8;
   const MAX_PIC_BYTES = 5 * 1024 * 1024;
   const SMALL = 560;
   const SETUP = {
-    missing: ['這台電腦還沒裝 Claude Code。', '在終端機執行 <code>npm install -g @anthropic-ai/claude-code</code>，裝好後重新整理這一頁。'],
+    missing: ['這台電腦還沒裝 Claude Code。', '在終端機執行 <code>npm install -g @anthropic-ai/claude-code</code> 裝好，再執行 <code>claude auth login</code> 用你的訂閱登入，然後重新整理這一頁。'],
     login: ['Claude Code 還沒登入。', '在終端機執行 <code>claude auth login</code>，登入後重新整理這一頁。'],
   };
   const HTML = '<div class="frame">'
     // The frame's line and its light while the tile works (style.css), cut where the header stands (public/framecut.js).
     + '<div class="cut" aria-hidden="true"><div class="edge"></div><div class="glow"></div></div>'
-    + '<header class="th"><span class="where"><b class="kind"></b><span class="wn"></span></span><span class="st"></span><span class="mdl" title="這一格用的模型。打 /model 換"></span><span class="pm" role="button"></span><span class="turns"></span><span class="bag" title="行李：每說一句，Claude 要重讀的份量。太重的時候會自己接力到新的一場。"></span></header>'
+    + '<header class="th"><span class="where"><b class="kind"></b><span class="wn"></span></span><span class="st"></span><span class="mdl" title="這一格用的模型。打 /model 換"></span><span class="pm" role="button" tabindex="0" data-tip="pm"></span><span class="turns" tabindex="0" data-tip="turns"></span><span class="bag" tabindex="0" data-tip="bag"></span></header>'
     + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div></div><div class="room"></div>'
     // The end out of sight, said at the bottom of the view (public/follow.js); it takes no room itself.
     + '<div class="tailbox"><button type="button" class="tail" hidden></button></div></div>'
@@ -38,8 +38,8 @@
   const SENT_PICS = 5;
 
   /** The first minute: what this is in a sentence, and a few things to try that tick off as they are done. */
-  function welcomeHtml(welcome) {
-    const steps = STEPS.map((step) => `<li class="${welcome.done[step.id] ? 'done' : ''}"><span class="tick">${welcome.done[step.id] ? '[x]' : '[ ]'}</span>`
+  function welcomeHtml(welcome, hasModels) {
+    const steps = stepsFor(hasModels).map((step) => `<li class="${welcome.done[step.id] ? 'done' : ''}"><span class="tick">${welcome.done[step.id] ? '[x]' : '[ ]'}</span>`
       + `<span class="td">${escapeHtml(step.does)}</span><kbd>${escapeHtml(step.keys)}</kbd></li>`).join('');
     return root.FlaudeMark.html()
       + '<p class="lead">用鍵盤跟 Claude 說話、做事，一格是一場對話。</p>'
@@ -49,14 +49,14 @@
   }
 
   /** An empty tile says what kind it is, in one line. */
-  function helloHtml(summary, setup, welcome) {
+  function helloHtml(summary, setup, welcome, hasModels) {
     const trouble = SETUP[setup];
     if (trouble) return `<p class="lead">${trouble[0]}</p><p>${trouble[1]}</p>`;
     if (summary && !summary.chat) {
       return `<p>做事：在 <b>${escapeHtml(baseName(summary.cwd))}</b> 這個資料夾裡動手，帶著你的規則和工具。說要做什麼就開始。</p>`
         + '<p class="dim">要討論方向時按 <kbd>Alt+G</kbd>：旁邊開一格聊天（輕、便宜），談完再按一次帶回這一格。</p>';
     }
-    if (showing(welcome)) return welcomeHtml(welcome);
+    if (showing(welcome)) return welcomeHtml(welcome, hasModels);
     return '<p>聊天：輕、便宜，只能讀檔和上網查。有結論再按 <kbd>Alt+G</kbd> 帶去專案裡做事。</p>';
   }
 
@@ -99,6 +99,7 @@
     }
     let summary = null;
     let setup = 'ok';
+    let hasModels = false;
     let welcome = { done: {}, off: true };
     let items = {};
     let order = [];
@@ -115,7 +116,9 @@
     let timer = 0;
 
     // Where the thread stands while Claude writes: it does not chase the answer (public/follow.js).
-    const follow = root.FlaudeFollow.create(scroller, q('.thread'), { room: q('.room'), pill: q('.tail'), busy: () => Boolean(summary) && summary.mode !== 'idle' });
+    // Thinking: at work, and his sentence is still the last thing in the thread, so nothing is below to go to.
+    const thinking = () => order.length > 0 && items[order[order.length - 1]].kind === 'user';
+    const follow = root.FlaudeFollow.create(scroller, q('.thread'), { room: q('.room'), pill: q('.tail'), busy: () => Boolean(summary) && summary.mode !== 'idle', thinking });
     const lastUserId = () => { const users = order.filter((key) => items[key].kind === 'user'); return users.length ? users[users.length - 1] : ''; };
 
     /**
@@ -166,7 +169,7 @@
       q('.st').textContent = [failed, relaying, summary.queued ? `排隊 ${summary.queued}` : '', summary.tasks ? `背景 ${summary.tasks}` : ''].filter(Boolean).join(' · ');
       const mode = A.modeOf(summary.permMode);
       q('.pm').textContent = summary.chat ? '' : mode.name;
-      q('.pm').title = `權限：${mode.name}（${mode.says}）。Shift+Tab 換下一種`;
+      q('.pm').dataset.tipText = `權限：${mode.name}，${mode.says}。Shift+Tab 換下一種。`;
       q('.pm').className = `pm${mode.id === 'auto' ? '' : ' on'}`;
       q('.mdl').textContent = summary.chat || !summary.model ? '' : summary.model.replace(/^claude-/, '');
       el.classList.toggle('held', Boolean(summary.outside));
@@ -203,7 +206,7 @@
     function drawHello() {
       const empty = order.length === 0;
       q('.hello').hidden = !empty;
-      const html = empty ? helloHtml(summary, setup, welcome) : '';
+      const html = empty ? helloHtml(summary, setup, welcome, hasModels) : '';
       if (q('.hello').dataset.html !== html) { q('.hello').innerHTML = html; q('.hello').dataset.html = html; }
     }
 
@@ -528,7 +531,7 @@
 
     return {
       el, id, setSummary, setItems, onItem, onDelta, setQuote, setCarry, carrying: () => carrying, escape, setRect,
-      setSetup: (status) => { setup = status; drawHello(); },
+      setSetup: (status, models = hasModels) => { setup = status; hasModels = models; drawHello(); },
       setWelcome: (next) => { welcome = next; drawHello(); },
       setPlace: (place) => { q('.pl').textContent = place; },
       setFocused: (on) => el.classList.toggle('focused', on),

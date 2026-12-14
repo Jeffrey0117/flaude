@@ -44,6 +44,8 @@
     let askedAt = 0;
     let full = false;
     let setup = 'ok';
+    // Whether codex or agy is here: the welcome offers asking them only then.
+    let hasModels = false;
     let convs = {};
     // The file tiles open anywhere: id → {path} (public/filetile.js).
     let files = {};
@@ -155,7 +157,7 @@
       tile.setWelcome(welcome);
       tiles = { ...tiles, [id]: tile };
       holder.appendChild(tile.el);
-      tile.setSetup(setup);
+      tile.setSetup(setup, hasModels);
       if (convs[id]) tile.setSummary(convs[id]);
       if (held[id]) tile.setItems(held[id]);
       const { [id]: used, ...rest } = held;
@@ -168,6 +170,7 @@
       const asked = Date.now() - askedAt < ASKED_MS;
       askedAt = 0;
       setup = workspace.setup || setup;
+      hasModels = Array.isArray(workspace.models) ? workspace.models.length > 0 : hasModels;
       spaces = workspace.spaces || {};
       modes = workspace.modes || {};
       if (!drag.busy()) sizes = workspace.sizes || {};
@@ -182,7 +185,7 @@
         const { [id]: gone, ...rest } = tiles;
         tiles = rest;
       });
-      Object.values(tiles).forEach((tile) => tile.setSetup(setup));
+      Object.values(tiles).forEach((tile) => tile.setSetup(setup, hasModels));
       const front = at(spaces, space);
       order = front.tiles.slice();
       full = Boolean(front.full);

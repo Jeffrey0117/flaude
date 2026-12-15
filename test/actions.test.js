@@ -65,6 +65,28 @@ test('actions library: the starters are copied once into a new data folder, and 
   } finally { [dataDir, starters].forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })); }
 });
 
+test('actions library: a starter whose words changed gets them where Flaude\'s own copy is still there; one changed by hand or taken out is left', () => {
+  const dataDir = tempDir('actreword');
+  const starters = tempDir('actstart2');
+  const put = (name, says, run = 'module.exports = async () => ({});') => {
+    fs.mkdirSync(path.join(starters, name), { recursive: true });
+    fs.writeFileSync(path.join(starters, name, 'action.json'), JSON.stringify({ name, says, params: [], made: '2026-01-01T00:00:00.000Z' }));
+    fs.writeFileSync(path.join(starters, name, 'run.js'), run);
+  };
+  try {
+    ['one', 'two', 'three'].forEach((name) => put(name, `舊的 ${name}`));
+    assert.deepEqual(createActions({ dataDir, starters }).list().map((one) => one.says), ['舊的 one', '舊的 three', '舊的 two']);
+    // His own hands on two.js, and three taken out; then Flaude comes with new words for all three.
+    fs.writeFileSync(path.join(dataDir, 'actions', 'two', 'run.js'), 'module.exports = async () => ({ note: "mine" });');
+    fs.rmSync(path.join(dataDir, 'actions', 'three'), { recursive: true, force: true });
+    ['one', 'two', 'three'].forEach((name) => put(name, `新的 ${name}`));
+    const later = createActions({ dataDir, starters });
+    assert.deepEqual(later.list().map((one) => [one.name, one.says]), [['one', '新的 one'], ['two', '舊的 two']]);
+    assert.match(fs.readFileSync(path.join(dataDir, 'actions', 'two', 'run.js'), 'utf8'), /mine/);
+    assert.equal(later.read('one').made, '2026-01-01T00:00:00.000Z');
+  } finally { fs.rmSync(dataDir, { recursive: true, force: true }); fs.rmSync(starters, { recursive: true, force: true }); }
+});
+
 test('ledger: one line a time per project, read back in order, and counted by action without the keeps', () => {
   const dataDir = tempDir('actledger');
   const project = tempDir('actproj');
@@ -80,6 +102,15 @@ test('ledger: one line a time per project, read back in order, and counted by ac
     assert.equal(lines[1].said.length, 400);
     assert.equal(lines.length, 3, 'two ways of writing one folder are one ledger');
     assert.deepEqual(ledger.uses(), { accent: 1, 'add-page': 1 });
+    // What was said for each action before, for matching a typed sentence: lines without a sentence teach nothing.
+    const other = tempDir('actproj2');
+    ledger.append(other, { said: '主色換成綠色', action: 'accent', params: { color: 'green' }, changed: ['style.css'] });
+    const sayings = ledger.sayings(project);
+    assert.deepEqual(Object.keys(sayings), ['accent']);
+    assert.deepEqual(sayings.accent.map((one) => [one.text.slice(0, 7), one.params.color, one.here]), [['把主色改成藍色', '#2563eb', true], ['xxxxxxx', 'red', true], ['主色換成綠色', 'green', false]]);
+    assert.equal(sayings.accent[0].project, projectId(project), 'a project is named by the ledger\'s own name for it, not by its path');
+    assert.equal(ledger.sayings().accent.every((one) => one.here === false), true);
+    fs.rmSync(other, { recursive: true, force: true });
     const file = path.join(dataDir, 'ledger', `${projectId(project)}.jsonl`);
     assert.equal(fs.readFileSync(file, 'utf8').trim().split('\n').length, 3);
     fs.appendFileSync(file, 'a broken line\n');

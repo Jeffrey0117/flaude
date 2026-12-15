@@ -32,9 +32,12 @@ function setUp() {
   };
   /** The person says something in a tile: a turn begins, and the project is snapshotted before Claude gets to its first edit. */
   const say = (conv, text) => { n += 1; routes.onEvent('item', { conv, item: { id: `i${n}`, kind: 'user', text, queued: false } }); return routes.idle(); };
-  const ledger = (dir) => routes.ledger.read(dir).map(({ when, ...line }) => line);
+  const ledger = (dir) => routes.ledger.read(dir).map(({ when, tree, ...line }) => line);
+  /** Claude is done answering: the conversation goes from working to quiet, which is where its turn ends. */
+  const quiet = (conv) => { routes.onEvent('conv', { id: conv, mode: 'working' }); routes.onEvent('conv', { id: conv, mode: 'idle' }); return routes.idle(); };
+  const undone = async (conv) => (await routes.get('/api/actions', new URLSearchParams({ id: conv }))).json.undone.map(({ when, ...row }) => row);
   const done = () => { fs.rmSync(dataDir, { recursive: true, force: true }); [first, second, stranger].forEach(drop); };
-  return { dataDir, first, second, stranger, routes, lines, call, say, ledger, done };
+  return { dataDir, first, second, stranger, routes, lines, call, say, quiet, undone, ledger, done };
 }
 
 const blue = (dir) => write(dir, 'style.css', read(dir, 'style.css').replace(/(--accent:\s*)[^;]+/, '$1#2563eb'));
@@ -211,6 +214,59 @@ test('actions: a turn does not wait for its snapshot, and a project with no snap
   } finally { drop(dir); }
 });
 
+test('ledger: a turn that changed files by hand is a line by itself, with paths and counts and no content; the sheet offers the latest to keep', async () => {
+  const at = setUp();
+  try {
+    await at.say('c-a', '把主色改成藍色');
+    blue(at.first);
+    write(at.first, 'notes.txt', 'one\ntwo\n');
+    await at.quiet('c-a');
+    assert.deepEqual(at.ledger(at.first), [{ said: '把主色改成藍色', action: null, changed: ['notes.txt', 'style.css'], files: 2, added: 3, removed: 1, conv: 'c-a' }]);
+    assert.doesNotMatch(JSON.stringify(at.routes.ledger.read(at.first)), /2563eb|one/, 'what the files say is not in the ledger');
+    assert.match(at.routes.ledger.read(at.first)[0].tree, /^[0-9a-f]{40}$/, 'the state before it, by which Keep can find it');
+    assert.deepEqual(await at.undone('c-a'), [{ said: '把主色改成藍色', files: 2, added: 3, removed: 1, keepable: true }]);
+    assert.deepEqual(await at.undone('c-b'), [], 'another project\'s tile is not offered it');
+    // A turn that changed nothing, one that only ran an action, and a quiet moment with no turn open: no line.
+    await at.say('c-a', '這個站在賣什麼？');
+    await at.quiet('c-a');
+    await at.quiet('c-a');
+    await at.say('c-a', '主色換成紅色');
+    assert.equal((await at.call('ka', 'Act', { name: 'css-color', params: { from: '--accent', color: 'red' } })).error, false);
+    await at.quiet('c-a');
+    assert.deepEqual(at.ledger(at.first).map((line) => line.action), [null, 'css-color']);
+    assert.deepEqual(at.routes.ledger.uses(), { 'css-color': 1 }, 'a hand-made change is not a use of anything');
+    assert.deepEqual(Object.keys(at.routes.ledger.sayings(at.first)), ['css-color'], 'and it is not a sentence for any action');
+    // A sentence that waited in line begins without a quiet moment between: the turn before it ends there.
+    await at.say('c-b', '加一行字');
+    write(at.second, 'index.html', `${read(at.second, 'index.html')}<p>new</p>\n`);
+    await at.say('c-b', '再加一行');
+    assert.deepEqual(at.ledger(at.second).map((line) => [line.said, line.action, line.changed]), [['加一行字', null, ['index.html']]]);
+  } finally { at.done(); }
+});
+
+test('ledger: a hand-made change that was kept is no longer offered; one too old to replay says so', async () => {
+  const at = setUp();
+  try {
+    await at.say('c-a', '把主色改成藍色');
+    blue(at.first);
+    await at.quiet('c-a');
+    assert.equal((await at.undone('c-a')).length, 1);
+    await at.say('c-a', '把剛才那次改動記成動作');
+    const kept = await at.call('ka', 'Keep', KEEP);
+    assert.equal(kept.error, false, kept.text);
+    await at.quiet('c-a');
+    assert.deepEqual(at.ledger(at.first).map((line) => [line.action, Boolean(line.kept)]), [[null, false], ['accent', true]]);
+    assert.deepEqual(await at.undone('c-a'), [], 'kept: it is an action now');
+    // Nine turns later the state before a change is no longer one Keep looks at.
+    await at.say('c-b', '加一行字');
+    write(at.second, 'index.html', `${read(at.second, 'index.html')}<p>new</p>\n`);
+    await at.quiet('c-b');
+    assert.equal((await at.undone('c-b'))[0].keepable, true);
+    for (let n = 0; n < 9; n += 1) { await at.say('c-b', `問題 ${n}`); await at.quiet('c-b'); }
+    assert.deepEqual(await at.undone('c-b'), [{ said: '加一行字', files: 1, added: 1, removed: 0, keepable: false }]);
+  } finally { at.done(); }
+});
+
 test('actions: the page runs an action on the focused tile\'s project only on the person\'s own Enter', async () => {
   const at = setUp();
   try {
@@ -224,12 +280,22 @@ test('actions: the page runs an action on the focused tile\'s project only on th
     assert.deepEqual(ran.json.changed, [{ path: 'style.css', status: 'M', added: 1, removed: 1 }]);
     assert.equal(ran.json.project, 'first');
     assert.deepEqual(at.ledger(at.first), [{ said: '', action: 'css-color', params: { from: '--accent', color: '#2563eb' }, changed: ['style.css'] }]);
+    // Said in the sheet's line: the sentence is in the ledger with the run, and the library hands it back for matching.
+    const said = await at.routes.post('/api/actions/run', { ...body, typed: true, said: `  把主色換成紅色${'。'.repeat(500)}`, params: { from: '--accent', color: 'red' } });
+    assert.equal(said.status, 200);
+    assert.equal(at.ledger(at.first)[1].said.length, 400, 'cut like any sentence, and trimmed');
+    assert.match(at.ledger(at.first)[1].said, /^把主色換成紅色。/);
+    const listed = (await at.routes.get('/api/actions', new URLSearchParams({ id: 'c-a' }))).json.actions.find((one) => one.name === 'css-color');
+    assert.deepEqual(listed.said.map((one) => [one.text.slice(0, 7), one.params, one.here]), [['把主色換成紅色', { from: '--accent', color: 'red' }, true]]);
+    assert.equal((await at.routes.get('/api/actions', new URLSearchParams())).json.actions.find((one) => one.name === 'css-color').said[0].here, false, 'without a tile no line is this project\'s');
+    assert.equal((await at.routes.post('/api/actions/run', { ...body, typed: true, said: { no: 1 }, params: { from: '--accent', color: 'blue' } })).status, 200, 'a said that is not a sentence is no sentence');
+    assert.equal(at.ledger(at.first)[2].said, '');
     const failed = await at.routes.post('/api/actions/run', { ...body, typed: true, params: { from: '--nothing', color: 'red' } });
     assert.equal(failed.status, 409);
     assert.match(failed.json.error, /no stylesheet here defines --nothing/);
     const seen = await at.routes.get('/api/ledger', new URLSearchParams({ id: 'c-a' }));
     assert.equal(seen.json.project, 'first');
-    assert.equal(seen.json.lines.length, 1);
+    assert.equal(seen.json.lines.length, 3);
     assert.equal((await at.routes.get('/api/ledger', new URLSearchParams({ id: 'c-zzz' }))).status, 404);
     assert.equal(at.routes.post('/api/actions/add', {}), null, 'there is no route that takes an action from outside');
     assert.equal(at.routes.post('/api/actions', {}), null);

@@ -139,7 +139,8 @@ an ssh server you can log in to.
 ## From your phone, anywhere (用手機)
 
 **What it is for.** Reading your conversations and answering Claude from your phone while you are away from
-the desk.
+the desk. The same steps, in Traditional Chinese and plain words, with the list of what has not yet been tried
+on a real phone: [phone.md](phone.md).
 
 **What turning it on means, in plain words: a paired phone can make Claude run things on this computer.**
 Whoever holds that phone, unlocked, can. It is off until you turn it on, and it stays off unless you do.

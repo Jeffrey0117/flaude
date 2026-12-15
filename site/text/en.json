@@ -26,10 +26,12 @@
       "A desktop tiled with conversations, all keyboard.",
       "The point is finished work, not watching it run."
     ],
-    "get": "Install",
     "try": "Try it first",
     "copy": "copy",
     "copied": "copied"
+  },
+  "video": {
+    "alt": "Flaude at work: several tiles busy at once, the one that finishes first lights up; an answer is a card, two words changed and it is sent."
   },
   "acts": [
     {
@@ -108,7 +110,7 @@
   ],
   "turn": {
     "h2": "Damn. I am really leaving the terminal.",
-    "sub": "Here it is. Click inside and use the keyboard."
+    "sub": "Back to the home page, and try it right there."
   },
   "demo": {
     "label": "demo",
@@ -285,6 +287,16 @@
         [
           "Replies set like an article",
           "Headings, tables, code and math, all set properly. Paste a picture with Ctrl+V and it goes along."
+        ]
+      ],
+      "also": [
+        [
+          "A change, kept",
+          "Something Claude changed once by hand, once Flaude has seen it done again, is kept as a small program to run in any project."
+        ],
+        [
+          "From your phone",
+          "Open an https tunnel of your own and pair by QR code. Read the conversations, say something, answer its questions."
         ]
       ]
     }

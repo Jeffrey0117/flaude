@@ -166,6 +166,8 @@
   <div id="actions" class="veil" hidden>
     <div class="sheet" role="dialog" aria-label="動作" tabindex="-1">
       <span class="cap">動作</span>
+      <div id="actions-target" role="status"></div>
+      <div class="line newp-field" id="actions-sayline"><span class="prompt">&gt;</span><input id="actions-say" type="text" spellcheck="false" autocomplete="off" maxlength="400" aria-label="說一句要做什麼" placeholder="說一句要做什麼，例如：把主色換成 #7c3aed"></div>
       <div id="actions-head"></div>
       <div id="actions-rows" role="listbox"></div>
       <span class="cap foot" id="actions-keys"></span>
@@ -247,6 +249,7 @@
   <script src="/kit.js"></script>
   <script src="/carriessheet.js"></script>
   <script src="/pairsheet.js"></script>
+  <script src="/actionsay.js"></script>
   <script src="/actionsheet.js"></script>
   <script src="/tiledrag.js"></script>
   <script src="/tiles.js"></script>

@@ -113,7 +113,8 @@
   // Alt+N: the kept actions; Enter leaves a sentence in the focused tile's line, Tab runs one on its project (public/actionsheet.js).
   const actions = self.FlaudeActions.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus(),
     focused: () => { const summary = tiles.summaryOf(tiles.focusId()); return summary ? { id: summary.id, chat: Boolean(summary.chat), project: String(summary.cwd || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() } : null; },
-    say: (id, text) => { const tile = tiles.byId(id); if (tile) tile.setDraft({ ...tile.draft(), text }); } });
+    say: (id, text) => { const tile = tiles.byId(id); if (tile) tile.setDraft({ ...tile.draft(), text }); },
+    send: (id, text) => post('/api/send', { conv: id, text, typed: true }).catch((err) => help.setNotice(err.message)) });
   const time = self.FlaudeTime.create(document, { get, onNotice: help.setNotice, onClose: () => tiles.refocus(), openBoard: () => day.open() });
   document.getElementById('day-lamp').addEventListener('click', () => perform({ name: 'time' }));
 

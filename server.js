@@ -11,6 +11,7 @@ const { startLines, shouldOpen, pageSeen } = require('./lib/startup');
 const { browserCommand } = require('./lib/here');
 const { sourceOf } = require('./lib/update');
 const { RESTART_CODE } = require('./lib/updater');
+const { trace } = require('./lib/updatetrace');
 const { readRemote } = require('./lib/remoteconfig');
 
 /** FLAUDE_X, or the older KE_X name. */
@@ -66,16 +67,18 @@ const app = create({
 
 const server = http.createServer(app.handler);
 server.on('error', (err) => {
+  trace(`server: cannot listen: ${err.message}`);
   process.stderr.write(`flaude: cannot listen on 127.0.0.1:${port} — ${err.message}\n`);
   process.exit(1);
 });
 server.listen(port, '127.0.0.1', () => {
   fs.mkdirSync(dataDir, { recursive: true });
   fs.writeFileSync(pidFile, JSON.stringify({ pid: process.pid, port }));
+  trace(`server: listening on ${port}`);
   process.stdout.write(`${startLines({ port, pid: process.pid })}\n`);
   if (shouldOpen({ argv: process.argv, env: process.env, seen: !firstRun })) openBrowser(`http://127.0.0.1:${port}`);
   // Under `flaude` (lib/supervise.js): it is told this one is up, which is how a new version proves itself.
-  app.ready.then(() => { if (process.send) process.send({ up: true }); });
+  app.ready.then(() => { trace('server: up'); if (process.send) process.send({ up: true }); });
 });
 
 // On 127.0.0.1 too: only the tunnel on this machine reaches it, and it answers a paired phone (lib/remote.js).
@@ -102,6 +105,7 @@ function stop() {
 }
 /** The new version is in place: this server ends so the supervisor starts it. */
 function restartForUpdate() {
+  trace('server: ending for the new version');
   app.close();
   server.close();
   if (phoneServer) phoneServer.close();

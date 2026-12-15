@@ -5,7 +5,7 @@ const os = require('os');
 const path = require('path');
 const vm = require('vm');
 const { build, REPO, COMMAND } = require('../site/build');
-const { render, ACTS, COPY } = require('../site/page');
+const { render, renderWhy, ACTS, COPY, HOME_COPY, FILM } = require('../site/page');
 const zh = require('../site/text/zh.json');
 const en = require('../site/text/en.json');
 
@@ -37,12 +37,14 @@ test('site text: both languages are complete, a feature is three short columns, 
   });
 });
 
-test('site page: every word is in the document itself, and it says plainly that it is unofficial', () => {
-  const html = render(zh, { base: '', otherHref: 'en/', repo: REPO, command: COMMAND, themes: [{ name: 'tokyo-night', dark: true }, { name: 'rose-pine-dawn', dark: false }], demoLang: 'zh' });
-  // The language code is for the page's maker, not its reader.
+test('site page: every word is in the documents themselves, and it says plainly that it is unofficial', () => {
+  const opts = { base: '', otherHref: 'en/', repo: REPO, command: COMMAND, themes: [{ name: 'tokyo-night', dark: true }, { name: 'rose-pine-dawn', dark: false }], demoLang: 'zh' };
+  const html = render(zh, opts);
+  const why = renderWhy(zh, { ...opts, base: '../', home: '../', otherHref: '../en/why/' });
+  // The language code is for the page's maker, not its reader; every other word is on the home page or the why page.
   wordsOf(zh).filter((words) => words !== zh.lang).forEach((words) => {
     const shown = words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    assert.ok(html.includes(shown), `missing from the page: ${words}`);
+    assert.ok(html.includes(shown) || why.includes(shown), `missing from the pages: ${words}`);
   });
   assert.ok(html.includes(COMMAND) && html.includes(REPO));
   assert.match(zh.foot.disclaimer, /非官方/);
@@ -63,22 +65,37 @@ test('site page: every word is in the document itself, and it says plainly that 
   assert.ok(!/作者|author|免費|訂閱|subscription|\bfree\b/i.test(html.replace(/<pre[^]*?<\/pre>/g, '')));
 });
 
-test('site story: his lines head the page, the reasons come as scenes before the demo, and every scene has its picture', () => {
-  const html = render(zh, { base: '', otherHref: 'en/', repo: REPO, command: COMMAND, themes: [], demoLang: 'zh' });
+test('site story: the home page is his line, the film, trying it and installing it; the reasons are on the why page', () => {
+  const opts = { base: '', otherHref: 'en/', repo: REPO, command: COMMAND, themes: [], demoLang: 'zh' };
+  const html = render(zh, opts);
+  const why = renderWhy(zh, { ...opts, base: '../', home: '../', otherHref: '../en/why/' });
   // His own words, as he said them; the English is a translation he has to check.
   assert.equal(zh.hero.h1, '把 Claude Code 從黑視窗搬出來。');
   assert.equal(zh.turn.h2, '靠北，我真的要離開終端機！');
   // Whose words each headline is stands on it, and every headline that carries a mark is one the list knows.
   const at = (t, key) => key.split('.').reduce((value, part) => value[part], t);
-  const marked = [...html.matchAll(/data-copy="(his|owner)">([^<]*)</g)].map((m) => [m[1], m[2]]);
-  assert.equal(marked.length, Object.keys(COPY).length);
+  const marksOf = (page) => [...page.matchAll(/data-copy="(his|owner)">([^<]*)</g)].map((m) => [m[1], m[2]]);
+  assert.equal(marksOf(html).length, HOME_COPY.length);
+  assert.equal(marksOf(why).length, Object.keys(COPY).length - HOME_COPY.length);
   Object.entries(COPY).forEach(([key, whose]) => {
     [zh, en].forEach((t) => assert.equal(typeof at(t, key), 'string', key));
+    const marked = marksOf(HOME_COPY.includes(key) ? html : why);
     assert.ok(marked.some(([mark, words]) => mark === whose && words === escapeWords(at(zh, key))), `${key} is not marked ${whose}`);
   });
-  // The order: the claim, the three turns, the reader's turn of mind, then trying it, installing it, and the rest.
-  const order = ['id="home"', 'id="blind"', 'id="eyes"', 'id="os"', 'id="turn"', 'id="demo"', 'id="install"', 'id="inbox"', 'id="keys"', 'id="faq"'].map((id) => html.indexOf(id));
+  // The home page: the claim with the line to install, the film, trying it, installing it, and the rest; no scenes, and not his 靠北 line.
+  const order = ['id="home"', `data-copy="${COMMAND}"`, 'id="film"', 'id="demo"', 'id="install"', 'id="inbox"', 'id="keys"', 'id="faq"'].map((id) => html.indexOf(id));
   order.forEach((place, n) => assert.ok(place > (n ? order[n - 1] : 0), `out of order at ${n}`));
+  ['id="blind"', 'id="eyes"', 'id="os"', 'id="turn"', 'assets/scenes/', escapeWords(zh.turn.h2)].forEach((gone) => assert.ok(!html.includes(gone), `still on the home page: ${gone}`));
+  assert.ok(html.includes('href="why/"') && why.includes('aria-current="page"'));
+  // The film: large, muted, looping, inline, with its first frame shown before it plays, both kinds of file.
+  const film = /<video[^>]*class="screen loop"[^>]*>/.exec(html.slice(html.indexOf('id="film"')))[0];
+  ['muted', 'loop', 'playsinline', `poster="assets/${FILM.poster}"`].forEach((part) => assert.ok(film.includes(part), `the film is not ${part}`));
+  assert.ok(html.includes(`src="assets/${FILM.webm}"`) && html.includes(`src="assets/${FILM.mp4}"`));
+  [FILM.webm, FILM.mp4, FILM.poster].forEach((file) => assert.ok(fs.statSync(path.join(out, 'assets', file)).size < 2.5 * 1024 * 1024, `${file} is too heavy`));
+  // The why page: the three turns in order, his line last with the way back to trying it.
+  const turns = ['id="blind"', 'id="eyes"', 'id="os"', 'id="turn"'].map((id) => why.indexOf(id));
+  turns.forEach((place, n) => assert.ok(place > (n ? turns[n - 1] : 0), `why page out of order at ${n}`));
+  assert.ok(why.indexOf('href="../#demo"', why.indexOf('id="turn"')) > 0, 'his line leads back to trying it');
   ACTS.forEach((act, i) => [zh, en].forEach((t) => assert.equal(t.acts[i].scenes.length, act.scenes.length, act.id)));
   ACTS.flatMap((act) => act.scenes).filter((id) => id !== 'terminal').forEach((id) => {
     ['webm', 'png'].forEach((kind) => {
@@ -86,7 +103,7 @@ test('site story: his lines head the page, the reasons come as scenes before the
       assert.ok(fs.existsSync(file), `no ${id}.${kind}`);
       assert.ok(fs.statSync(file).size < 700 * 1024, `${id}.${kind} is too heavy for a page of loops`);
     });
-    assert.ok(html.includes(`assets/scenes/${id}.webm`) && html.includes(`poster="assets/scenes/${id}.png"`));
+    assert.ok(why.includes(`../assets/scenes/${id}.webm`) && why.includes(`poster="../assets/scenes/${id}.png"`));
   });
   // The frame on the page is the two-tile scene made for its width; the page-sized link is the busy one.
   assert.ok(html.includes('src="demo/index.html?view=embed"') && html.includes('href="demo/index.html"'));
@@ -106,14 +123,18 @@ test('site build: the same sources make the same files, and every script parses'
 });
 
 test('site build: both languages, the live demo and its files, and nothing that points at the server root', () => {
-  ['index.html', 'en/index.html', 'site.css', 'site.js', '.nojekyll', 'demo/index.html', 'demo/core.js', 'demo/server.js', 'demo/hours.js', 'demo/seed.js',
+  ['index.html', 'en/index.html', 'why/index.html', 'en/why/index.html', 'assets/video/brag-web.webm', 'site.css', 'site.js', '.nojekyll', 'demo/index.html', 'demo/core.js', 'demo/server.js', 'demo/hours.js', 'demo/seed.js',
     'demo/client.js', 'demo/vendor/katex.min.js', 'demo/vendor/fonts/JetBrainsMono-Regular.woff2', 'demo/vendor/KATEX-LICENSE']
     .forEach((file) => assert.ok(fs.existsSync(path.join(out, file)), `missing ${file}`));
   assert.match(read('index.html'), /lang="zh-Hant"/);
   assert.match(read('en', 'index.html'), /lang="en"/);
   assert.match(read('en', 'index.html'), /href="\.\.\/site\.css"/);
+  // Each why page goes back to its own language's home, and across to the other language's why page.
+  assert.match(read('en', 'why', 'index.html'), /href="\.\.\/\.\.\/site\.css"/);
+  assert.ok(read('en', 'why', 'index.html').includes('href="../#demo"') && read('en', 'why', 'index.html').includes('href="../../why/"'));
+  assert.ok(read('why', 'index.html').includes('href="../en/why/"'));
   // Pages serves the site under /<repo>/: an address that starts at the root would miss.
-  ['index.html', 'en/index.html', 'demo/index.html', 'demo/fonts.css'].forEach((file) => {
+  ['index.html', 'en/index.html', 'why/index.html', 'en/why/index.html', 'demo/index.html', 'demo/fonts.css'].forEach((file) => {
     assert.ok(!/(src|href)="\/|url\(\//.test(read(file)), `${file} points at the server root`);
   });
   const demo = read('demo', 'index.html');

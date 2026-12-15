@@ -1,6 +1,6 @@
 /* Flaude's site, in Flaude's own look: one typeface, square corners, hairlines, the palettes of the app.
-   The page advertises first and lets you play second: the mark and a line, three turning points told in scenes,
-   the live Flaude, then the manual's front. */
+   The home page: the mark and his line with the line to install, the film, the live Flaude, then the manual's
+   front. The why page: three turning points told in scenes. */
 :root {
   --mono: "Flaude JetBrains Mono", "Sarasa Mono TC", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", monospace;
   --bar: 56px;
@@ -68,6 +68,16 @@ h1 { margin: clamp(36px, 6vh, 60px) 0 0; font-size: clamp(21px, 2.5vw, 31px); li
 .hero .sub { margin: 18px 0 0; color: var(--mid); }
 .hero .sub span { display: block; }
 .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 34px 0 0; }
+/* The line to install, under his two lines: the first thing to copy. */
+.hero .get { margin: 30px 0 0; }
+.hero .get .cmd { width: fit-content; max-width: min(34rem, 100%); font-size: 14px; }
+.hero .acts { margin-top: 22px; }
+
+/* The film of Flaude at work, large, right under the first screen. */
+/* As wide as the page allows while the whole film still fits on one screen under the bar. */
+main > section.film:not(.hero) { padding: 0 0 var(--gap); background: none; }
+.film video { display: block; width: 100%; max-width: calc((100svh - var(--bar) - 32px) * 16 / 9); height: auto; margin: 0 auto; background: var(--desk); border-color: var(--line); }
+@media (min-width: 1300px) { .film .wrap { width: min(86rem, 100vw - 4rem); } }
 
 /* A section: its name in the accent colour in a gap of one thin rule (as a tile's title sits in its frame), a heading,
    one sentence, the way into the manual. */
@@ -113,6 +123,17 @@ h2 { font-size: clamp(23px, 2.5vw, 28px); line-height: 1.35; letter-spacing: -.0
 .turn { padding: clamp(72px, 12vw, 140px) 0 0; text-align: center; }
 .turn .say { margin: 0; font-size: clamp(26px, 3.6vw, 44px); line-height: 1.3; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
 .turn .sub { margin: 18px 0 0; color: var(--mid); }
+/* The why page: the same scenes, told more quietly than a home page would. */
+.why main > section.why-top { padding: clamp(48px, 7vw, 80px) 0 0; background: none; }
+.why main > section.why-top + section { padding-top: 40px; }
+.why-top h1 { margin: 0; font-size: clamp(19px, 2vw, 24px); color: var(--mid); }
+.why .act h2 { font-size: clamp(20px, 2.2vw, 26px); }
+.why .scene figcaption { font-size: clamp(15px, 1.3vw, 17px); font-weight: 400; }
+.why main > section:nth-of-type(odd):not(.hero) { background: none; }
+.why .turn .say { font-size: clamp(22px, 2.6vw, 32px); }
+.why .turn { padding-bottom: var(--gap); }
+/* The two newest things, one line each, under the three. */
+.cols.also { margin-top: 28px; }
 main > section.turn + section { padding-top: clamp(48px, 6vw, 72px); background: none; }
 
 /* The ways to get it, one to a row: what it is called, what it does, the line to paste, never cut short. */

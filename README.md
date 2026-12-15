@@ -107,7 +107,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+Shift+S | 存檔: save the latest answer as a markdown file in the data folder's `docs/`; its name under the card opens it |
 | Alt+X | 檔案: every project with its last Claude work, git state, size and heavy parts, free disk; Enter works there, Shift+Enter chats about it, Ctrl+Enter opens its README, Alt+C copies the path; read-only |
 | Alt+V | what the focused tile's Claude carries: instructions, rules, memory, skills, MCP, hooks (also `/memory`) |
-| Alt+N | 動作: changes made once and kept as small programs with blanks; Enter puts one into the tile's line as a sentence, Tab fills the blanks there and runs it on the tile's project without a turn ([docs/actions.md](docs/actions.md), 中文) |
+| Alt+N | 動作: changes made once and kept as small programs with blanks; type what you want and Enter shows the one that fits with its blanks filled from your sentence (matched in the page, no model), Enter again runs it on the tile's project without a turn; with nothing typed, Enter puts one into the tile's line as a sentence and Tab opens its blanks ([docs/actions.md](docs/actions.md), 中文) |
 | Alt+End | to the latest, following it (End on an empty line too); scrolling up stops following |
 | Ctrl+S | in a file tile: save it (a file opens in a tile from Alt+V, a file link or a diff's file name) |
 | Ctrl+Shift+V | in a markdown file tile: rendered or source |

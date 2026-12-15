@@ -232,10 +232,39 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .tool .ts.fl { border-bottom: 0; }
 .tool .ts.fl:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 
-/* What a command printed, under its line: short output, and the end of what a failed one said. */
-.msg.toolrow > pre.to { margin: 1px 0 8px; padding: 2px 10px; max-height: 280px; overflow: auto; font-size: calc(11.5px * var(--z)); line-height: 1.5; color: var(--dim); white-space: pre-wrap; overflow-wrap: anywhere; border: 0; border-left: 1px solid var(--faint); background: none; }
-.msg.toolrow > pre.to.bad { color: var(--red); }
+/* What a tool printed, under its line (pre.to) or whole inside its fold (pre.tr): a sheet of its own, a step off the
+   page and a little cooler, worked out from the theme's colours. Never a coloured left edge. */
+.msg.toolrow > pre.to, .tool > pre.tr { --out: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  margin: 3px 0 10px; padding: 7px 11px; max-height: 280px; overflow: auto; font-size: calc(11.5px * var(--z)); line-height: 1.5; color: var(--mid);
+  background: color-mix(in srgb, #4b7bd0 5%, var(--out)); border: 1px solid color-mix(in srgb, #4b7bd0 8%, var(--line)); border-radius: 5px; }
+.msg.toolrow > pre.to { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.toolrow > pre.to.bad, .tool > pre.tr.bad { color: var(--red); }
 .msg.toolrow > pre.to .more { color: var(--dim); }
+/* JSON in it (public/outjson.js): keys in the page's own ink, words green, numbers yellow. Failed output stays red. */
+.j-key { color: var(--fg); font-weight: 600; }
+.j-str { color: color-mix(in srgb, var(--green) 80%, var(--fg)); }
+.j-num { color: color-mix(in srgb, var(--yellow) 75%, var(--fg)); }
+.j-p { color: var(--dim); }
+pre.bad :is(.j-key, .j-str, .j-num, .j-p) { color: inherit; }
+/* A terminal's colours as the theme has them (public/ansi.js): it has no blue or cyan, so the accent stands for both. */
+.a-fg { color: var(--fg); }
+.a-gray { color: var(--dim); }
+.a-red { color: var(--red); }
+.a-green { color: color-mix(in srgb, var(--green) 85%, var(--fg)); }
+.a-yellow { color: color-mix(in srgb, var(--yellow) 80%, var(--fg)); }
+.a-blue, .a-cyan { color: var(--accent); }
+.a-magenta { color: var(--ask); }
+.a-on-fg { background: color-mix(in srgb, var(--fg) 14%, transparent); }
+.a-on-red { background: color-mix(in srgb, var(--red) 20%, transparent); }
+.a-on-green { background: color-mix(in srgb, var(--green) 20%, transparent); }
+.a-on-yellow { background: color-mix(in srgb, var(--yellow) 22%, transparent); }
+.a-on-blue, .a-on-cyan { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.a-on-magenta { background: color-mix(in srgb, var(--ask) 20%, transparent); }
+.a-bold { font-weight: 700; }
+.a-dim { opacity: .75; }
+.a-italic { font-style: italic; }
+.a-under { text-decoration: underline; }
+.a-strike { text-decoration: line-through; }
 
 /* A sub-agent under the tool line that started it: one quiet indented line, its last steps behind a click. */
 .agent { margin: 0 0 4px 1.2em; padding-left: .8em; border-left: 1px solid var(--faint); color: var(--dim); font-size: calc(12px * var(--z)); line-height: 1.7; }

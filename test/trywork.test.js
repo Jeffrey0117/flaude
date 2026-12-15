@@ -229,6 +229,9 @@ test('trywork: the card a thing was ticked on says how it stands: at work, back 
   const states = () => t.ws.items(t.id).find((one) => one.id === item).states;
   assert.deepEqual([states()[0].s, states()[1].s], ['work', 'work']);
   const [, first] = t.procs;
+  t.trywork.onEvent('item', { conv: t.lines()[0].convs[0].id, item: { kind: 'tool', name: 'Edit', summary: 'a.txt\nmore' } });
+  t.trywork.onEvent('item', { conv: t.lines()[0].convs[0].id, item: { kind: 'tool', name: 'Bash', summary: 'npm test' } });
+  assert.deepEqual(states()[0], { s: 'work', doing: 'Bash npm test', n: 2 });
   fs.writeFileSync(path.join(first.opts.cwd, 'a.txt'), 'one\ndark\n');
   t.reply(first, '做好了。');
   assert.ok(await until(() => states()[0].made));
@@ -236,6 +239,6 @@ test('trywork: the card a thing was ticked on says how it stands: at work, back 
   assert.equal((await t.trywork.keep(t.lines()[0].id)).ok, true);
   assert.equal(states()[0].s, 'kept');
   const Picks = require('../public/picks');
-  const drawn = Picks.html({ picks: [{ text: 'a', brief: '' }, { text: 'b', brief: '' }], sent: [0, 1], states: { 0: { s: 'work', doing: '<Bash>' }, 1: { s: 'ready', made: '2 個檔' } } });
-  assert.match(drawn, /piks work[^]*tlive[^]*在做 · &lt;Bash&gt;[^]*做完，等你收 · 2 個檔[^]*1 件在做 · 1 件做完等你收/);
+  const drawn = Picks.html({ picks: [{ text: 'a', brief: '' }, { text: 'b', brief: '' }], sent: [0, 1], states: { 0: { s: 'work', doing: '<Bash>', n: 3 }, 1: { s: 'ready', made: '2 個檔' } } });
+  assert.match(drawn, /piks work[^]*tlive[^]*在做 · 第 3 步 · &lt;Bash&gt;[^]*做完，等你收 · 2 個檔[^]*1 件在做 · 1 件做完等你收/);
 });

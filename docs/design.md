@@ -1044,6 +1044,24 @@ first three failures by name (`public/testbar.js`). The printed output stays one
   `--t-slow`, `--ease-out`).
 - **Also on `!` lines,** whose output keeps its last 200 lines.
 
+## What a tool printed, drawn as code (2026-12-16)
+
+Asked for over a screenshot: the look is right, "but can the code look more like code". Output under a tool's line
+(`pre.to`) and the whole of it inside the line's fold (`pre.tr`) share one sheet: a ground a step off the page and a
+little cooler, a thin frame, small corners, in place of the thin grey rule at the left.
+- **The ground comes from the theme** (`--fg` into `--bg`, then a little blue), so on a light theme it is darker than
+  the page and on a dark one lighter: never black. No coloured left edge. 11.5px, 280px at most and then it scrolls.
+- **Colour codes** (`public/ansi.js`) become classes; 256 and 24-bit colours go to the nearest the theme has. The
+  themes have no blue or cyan, so the accent stands for both. Without its ESC a code counts only where it cannot be
+  words: `[5m]`, `[30m, 60m]`, `opus[1m]` and a code written out in source stay. Other control codes are dropped.
+- **JSON** (`public/outjson.js`) is found between other words and set out a line a field, letter for letter (no
+  `JSON.parse`, so long numbers and doubled keys survive). Cut off, it is set out to where it stops and not closed.
+  JSON that already has lines keeps them. A short list of plain values stays on one line; `[1]` in a sentence is words.
+- **Failed output stays red**, its JSON too; only a colour the program itself printed shows in it.
+- **Short is measured as printed** (12 lines, 1200 letters), so a one-line JSON that becomes forty is still shown.
+- Not decided, and left as they were: whether long lines turn or scroll, and code blocks in an answer.
+- To see it: `node dev/demo.js 4498 0 output`.
+
 ## A running tool looks alive (2026-12-14)
 
 - **While it runs,** the end of a tool's line has a short sweep in the tile's colour along a faint track,

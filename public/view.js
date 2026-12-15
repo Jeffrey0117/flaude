@@ -13,6 +13,7 @@
   const { boxHtml } = root.FlaudeHtml;
   const { runHtml } = root.FlaudeTestBar;
   const { statHtml } = root.FlaudeDiff;
+  const { readOutput, tailOf, htmlOf } = root.FlaudeToolOut;
   const { madeAt, tookText } = root.FlaudeLive;
   // Flaude's own three tools of the action system are named as the page names them, not by their MCP names.
   const ACTION_TOOL = /^mcp__flaude__(Actions|Act|Keep)$/;
@@ -55,7 +56,7 @@
     const count = `<span class="ecount"><b class="plus">+${into}</b>${out ? ` <b class="minus">-${out}</b>` : ''}</span>${statHtml(out, into)}`;
     // An edit that failed says why under its line, whether or not the change itself is folded.
     const shown = shownOutput(item);
-    const failed = item.isError && item.result && !shown.whole ? `<pre>${escapeHtml(item.result)}</pre>` : '';
+    const failed = item.isError && item.result && !shown.whole ? wholeOutput(item) : '';
     return `<details class="tool edit${item.isError ? ' bad' : ''}"${out + into <= OPEN_LINES && !PLAN_FILE.test(item.diff.file) ? ' open' : ''}><summary><span class="tn">${escapeHtml(item.name)}</span>`
       + `<span class="ts">${escapeHtml(baseName(item.diff.file))}</span>${count}</summary>${diffHtml(item.diff)}${failed}</details>${shown.html}`;
   }
@@ -71,15 +72,18 @@
    * @returns {{html:string, whole:boolean}} whole: all of the output is in it, so the fold need not repeat it
    */
   function shownOutput(item) {
-    const text = String(item.result || '').replace(/\s+$/, '');
+    const { text, pieces } = readOutput(item.result);
     if (!text || (item.isError && SAID_NO.test(text)) || (!item.isError && !COMMANDS.includes(item.name))) return { html: '', whole: false };
-    const rows = text.split('\n');
-    const short = rows.length <= OUT_LINES && text.length <= OUT_CHARS;
+    // Short as it was printed: JSON set out on more lines is still shown, and scrolls inside its box.
+    const short = text.split('\n').length <= OUT_LINES && text.length <= OUT_CHARS;
     if (!short && !item.isError) return { html: '', whole: false };
-    const tail = rows.slice(-OUT_LINES).join('\n').slice(-OUT_CHARS);
-    const more = short ? '' : `<span class="more">${rows.length > OUT_LINES ? `前面還有 ${rows.length - OUT_LINES} 行` : '前面還有'}，點上面那行看全部</span>\n`;
-    return { html: `<pre class="to${item.isError ? ' bad' : ''}">${more}${escapeHtml(short ? text : tail)}</pre>`, whole: short };
+    const end = short ? { pieces, lines: 0, cut: false } : tailOf(pieces, OUT_LINES, OUT_CHARS);
+    const more = end.cut ? `<span class="more">${end.lines ? `前面還有 ${end.lines} 行` : '前面還有'}，點上面那行看全部</span>\n` : '';
+    return { html: `<pre class="to${item.isError ? ' bad' : ''}">${more}${htmlOf(end.pieces)}</pre>`, whole: !end.cut };
   }
+
+  /** All of what a tool gave back, inside its fold: drawn as the short output is. */
+  const wholeOutput = (item) => `<pre class="tr${item.isError ? ' bad' : ''}">${htmlOf(readOutput(item.result).pieces)}</pre>`;
 
   function toolHtml(item) {
     const blocked = hookSaidNo(item);
@@ -93,7 +97,7 @@
     const summary = words ? `<span class="ts${fileAt}">${escapeHtml(words)}</span>` : '';
     // A test run is drawn as its bar (public/testbar.js); what it printed stays in the fold.
     const shown = blocked ? { html: '', whole: false } : item.run ? { html: runHtml(item.run), whole: false } : shownOutput(item);
-    const result = blocked ? `<p class="hw">${escapeHtml(hookWords(item.result))}</p>` : item.result && !shown.whole ? `<pre>${escapeHtml(item.result)}</pre>` : '';
+    const result = blocked ? `<p class="hw">${escapeHtml(hookWords(item.result))}</p>` : item.result && !shown.whole ? wholeOutput(item) : '';
     return `<details class="tool${item.isError ? ' bad' : ''}"${blocked ? ' open' : ''}><summary><span class="tn">${escapeHtml(act || ACTION_TOOL.test(item.name) ? '動作' : item.name)}</span>${summary}`
       + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}${stateHtml(item, blocked)}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>${shown.html}`
       // A sub-agent it started: one quiet line under it, live (public/agents.js).

@@ -20,7 +20,7 @@
   /** How a thing that was sent off stands now (lib/trywork.js writes it on the card): at work it moves. */
   function stateHtml(state) {
     if (!state || !STATE[state.s]) return '';
-    const more = state.s === 'work' ? state.doing : state.s === 'ready' ? state.made : '';
+    const more = state.s === 'work' ? [state.n ? `第 ${Number(state.n)} 步` : '', state.doing].filter(Boolean).join(' · ') : state.s === 'ready' ? state.made : '';
     return `<span class="piks ${state.s}">${state.s === 'work' ? '<span class="tlive"><i></i></span>' : ''}${STATE[state.s]}${more ? ` · ${escape(more)}` : ''}</span>`;
   }
 

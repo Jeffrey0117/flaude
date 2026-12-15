@@ -250,6 +250,7 @@ function create(opts) {
   // The action system (lib/actionroutes.js): a kept change run again on a project Flaude knows, and its ledger.
   actions = createActionRoutes({ dataDir: opts.dataDir, convOf: htmlTool.convOf, attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields),
     folderOf: (id) => workspace.workFolder(id), folders: () => workspace.summaries().filter((one) => !one.chat && one.cwd).map((one) => one.cwd), projects,
+    replay: { newProject: async (name) => makeProjectFolder({ parent: await newParent(), name, gate: newGate, makeParent: true }), openTile: (cwd) => workspace.newTile({ cwd }), closeTile: (id) => workspace.close(id), allows: (file) => newGate.allows(file) },
     thread: workspace.thread, ...(opts.actionStarters ? { starters: opts.actionStarters } : {}), ...(opts.actionRunner ? { runner: opts.actionRunner } : {}) });
   const namePrompt = () => writeChatPrompt(opts.dataDir, projects).then((file) => { chatPrompt = file; });
   // A moment after start, not during it: the list reads every project's transcripts.

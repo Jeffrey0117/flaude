@@ -33,8 +33,45 @@
   const shortOf = (act) => String(act.says || act.name || '').split(/[：:（(，,]/)[0].trim() || String(act.name || '');
 
   /** @param {object} item a card of kind `act` from the thread */
+  /** A commit of a library project put onto this one: what it was, the files it changed here, and its way back. */
+  function pieceHtml(item, said) {
+    const from = item.replay;
+    const changed = item.changed || [];
+    const more = (item.files || changed.length) - Math.min(changed.length, SHOWN);
+    const files = changed.slice(0, SHOWN).map((one) => `<li>${escapeText(changeWords(one))}</li>`).join('') + (more > 0 ? `<li class="dim">還有 ${more} 個</li>` : '')
+      + ((from.secrets || []).length ? `<li class="dim">沒有帶過來（可能有密鑰）：${escapeText(from.secrets.join('、'))}</li>` : '');
+    const left = (item.left || []).length ? `<span class="dim">這些後來又改過，沒有動：${escapeText(item.left.join('、'))}</span>` : '';
+    const foot = item.undone ? `<span class="ac-gone">已還原</span>${left}`
+      : `<span class="ac-zero">0 token</span><span class="dim">沒有經過 Claude</span><button type="button" class="ac-key" data-undo="${escapeText(item.id)}"><b>Ctrl+Z</b> 還原</button>`;
+    return `${said}<div class="ac-did"><span class="tn">重播</span><span class="ts">${escapeText(from.project)} 的 ${escapeText(from.short)}${from.commits ? `（連同前面共 ${Number(from.commits)} 個 commit）` : ''}</span></div>`
+      + `<div class="ac-blanks dim">${escapeText(from.subject)}</div><ul class="ac-files">${files}</ul><div class="ac-foot">${foot}</div>`;
+  }
+
+  /** A replay's card: what was made from which project at which commit, or the commits to choose from. */
+  function replayHtml(item) {
+    const from = item.replay;
+    // A piece handed to Claude: the sentence follows as the person's own message, and is not said twice.
+    const said = from.kind === 'handed' ? '' : `<div class="ac-said">${escapeText(item.said || '')}</div>`;
+    if (item.choices) {
+      const rows = item.choices.map((one) => `<li><button type="button" class="ac-key ac-pick" data-say="${escapeText(one.say)}"><b>${escapeText(one.short)}</b> ${escapeText(one.day)}　${escapeText(one.subject)}</button></li>`).join('');
+      return `${said}<div class="ac-did"><span class="tn">重播</span><span class="ts">${escapeText(item.text || '')}</span></div><ul class="ac-files">${rows}</ul>`
+        + `<div class="ac-foot"><span class="dim">點一個，那句話會放進輸入列，按 Enter 才做${item.count > item.choices.length ? `（最早的 ${item.choices.length} 個，共 ${item.count} 個）` : ''}</span></div>`;
+    }
+    if (item.still) return `${said}<div class="ac-did"><span class="tn">重播</span><span class="ts">${escapeText(item.text || '')}</span></div>`;
+    if (from.kind === 'piece') return pieceHtml(item, said);
+    const secrets = (from.secrets || []).length ? `<li class="dim">沒有帶過來（可能有密鑰）：${escapeText(from.secrets.join('、'))}</li>` : '';
+    const other = from.left - (from.secrets || []).length;
+    const foot = item.undone ? '<span class="ac-gone">已還原，資料夾拿掉了</span>'
+      : `<span class="ac-zero">0 token</span><span class="dim">沒有經過 Claude</span><button type="button" class="ac-key" data-undo="${escapeText(item.id)}"><b>Ctrl+Z</b> 還原</button>`;
+    return `${said}<div class="ac-did"><span class="tn">重播</span><span class="ts">新專案 ${escapeText(item.project || '')}</span></div>`
+      + `<div class="ac-blanks dim">${escapeText(from.project)} 在 ${escapeText(from.short)}（${escapeText(new Date(from.at).toISOString().slice(0, 10))}）的樣子：${escapeText(from.subject)}</div>`
+      + `<ul class="ac-files"><li>${Number(from.files) || 0} 個檔，放在 ${escapeText(item.made || '')}</li>${secrets}${other > 0 ? `<li class="dim">另外 ${other} 個連結或子專案沒有帶</li>` : ''}</ul>`
+      + `<div class="ac-foot">${foot}</div>`;
+  }
+
   function html(item) {
     if (item.offer) return offerHtml(item);
+    if (item.replay) return replayHtml(item);
     const act = item.act || {};
     const changed = item.changed || [];
     const more = (item.files || changed.length) - Math.min(changed.length, SHOWN);
@@ -58,7 +95,7 @@
   /** The latest run card that can still be taken back: nothing was said in the tile since. */
   function undoable(items) {
     const from = items.map((item) => item.kind === 'user').lastIndexOf(true);
-    const cards = items.slice(from + 1).filter((item) => item.kind === 'act' && !item.offer && !item.undone);
+    const cards = items.slice(from + 1).filter((item) => item.kind === 'act' && !item.offer && !item.undone && !item.still);
     return cards.length ? cards[cards.length - 1] : null;
   }
 
@@ -111,7 +148,8 @@
     el.addEventListener('click', (event) => {
       const button = event.target.closest('.ac-key');
       if (!button) return;
-      if (button.dataset.undo) undo(items().find((item) => item.id === button.dataset.undo));
+      if (button.dataset.say) { input.value = button.dataset.say; input.dispatchEvent(new Event('input', { bubbles: true })); }
+      else if (button.dataset.undo) undo(items().find((item) => item.id === button.dataset.undo));
       else if (button.dataset.keep) acceptOffer();
       input.focus();
     });

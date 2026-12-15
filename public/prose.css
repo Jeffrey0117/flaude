@@ -50,6 +50,7 @@
 .msg.act.undone .ac-did .tn { color: var(--dim); }
 .msg.act .ac-key { padding: .1em .6em; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--mid); font: inherit; cursor: pointer; }
 .msg.act .ac-key b { color: var(--fg); font-weight: 600; }
+.msg.act .ac-pick { display: block; width: 100%; margin: .15em 0; text-align: left; overflow-wrap: anywhere; }
 .msg.act .ac-key:hover { border-color: var(--tc, var(--accent)); color: var(--fg); }
 .msg.user .shots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: .6em; }
 .msg.user .shots img { display: block; max-width: 180px; max-height: 120px; border: 1px solid var(--line); }

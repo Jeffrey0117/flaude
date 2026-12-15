@@ -60,7 +60,8 @@ test('library: empty until a project is put in it; a folder that is not a git pr
     assert.deepEqual(await library.add(shop.dir), { ok: true, name: 'lamp-shop' });
     assert.equal((await library.add(shop.dir)).already, true);
     assert.deepEqual(library.list().map((row) => row.name), ['lamp-shop']);
-    assert.equal(library.named('LAMP-SHOP').dir, shop.dir);
+    // git names the folder in full where the temp folder is spelled short (a Windows runner's RUNNER~1): the same folder.
+    assert.equal(fs.realpathSync.native(library.named('LAMP-SHOP').dir), fs.realpathSync.native(shop.dir));
     assert.equal(library.named('lamp'), null, 'a name is the whole name, never a guess');
     // A row whose folder is gone, or not a full path, is not a project of the library.
     fs.writeFileSync(library.file, JSON.stringify({ projects: [{ dir: 'relative/x' }, { dir: path.join(plain, 'gone') }, { name: 'shop', dir: shop.dir }] }));

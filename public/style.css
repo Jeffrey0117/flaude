@@ -678,6 +678,7 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
 #day-time .db { margin: 4px 0 0; font: inherit; color: var(--dim); white-space: pre; overflow: hidden; }
 #day-state { flex: none; padding: 0 16px; color: var(--red); font-size: calc(12px * var(--z)); }
 #day-state:not(:empty) { padding-bottom: 6px; }
+#day-state.good { color: var(--green); overflow-wrap: anywhere; }
 #day .line { flex: none; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
 #day-say { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: none; color: var(--fg); font: inherit; line-height: 1.5; }
 #day-lamp { background: none; font: inherit; cursor: pointer; }
@@ -797,3 +798,13 @@ html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-i
 #limits-body p { margin: 12px 0 14px; }
 /* Another model out of quota: until when, beside its name. */
 #models .mb .rest { margin-left: .3em; font-style: normal; color: var(--red); }
+
+/* A line of 今天 made in a copy of the project (lib/trywork.js): what it changed, and 收下 · 退 · 討論. */
+.dl .dtr { display: flex; flex-wrap: wrap; gap: 5px 12px; align-items: baseline; margin-top: 6px; color: var(--dim); font-size: calc(12px * var(--z)); }
+.dl .dtr .plus { color: var(--green); font-weight: 500; }
+.dl .dtr .minus, .dl .dtr .bad { color: var(--red); font-weight: 500; }
+.dl .dtr .ac-key { padding: 1px 8px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--mid); font: inherit; cursor: pointer; }
+.dl .dtr .ac-key:hover { border-color: var(--accent); color: var(--fg); }
+.dl .dtr .ac-key b { color: var(--fg); font-weight: 600; }
+.dl .dshot { display: block; width: fit-content; margin-top: 7px; }
+.dl .dshot img { display: block; max-width: 260px; max-height: 150px; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 5px; }

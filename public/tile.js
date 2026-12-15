@@ -21,7 +21,7 @@
     // The frame's line and its light while the tile works (style.css), cut where the header stands (public/framecut.js).
     + '<div class="cut" aria-hidden="true"><div class="edge"></div><div class="glow"></div></div>'
     + '<header class="th"><span class="where"><b class="kind"></b><span class="wn"></span></span><span class="st"></span><span class="mdl" title="這一格用的模型。打 /model 換"></span><span class="pm" role="button" tabindex="0" data-tip="pm"></span><span class="turns" tabindex="0" data-tip="turns"></span><span class="bag" tabindex="0" data-tip="bag"></span></header>'
-    + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div></div><div class="room"></div>'
+    + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div><div class="trybar" hidden><button type="button" class="ac-key trygo">還沒做的，挑幾件去做 <b>Alt+Shift+J</b></button></div></div><div class="room"></div>'
     // The end out of sight, said at the bottom of the view (public/follow.js); it takes no room itself.
     + '<div class="tailbox"><button type="button" class="tail" hidden></button></div></div>'
     // The working line: out of the thread, so however far it is scrolled the line stays above the input.
@@ -150,7 +150,7 @@
     /** The empty line says what Enter would do when that is not the usual thing. */
     function drawPlaceholder() {
       const lost = lostSentence();
-      const words = work.placeholder() || (lost ? (lost.cut ? '上一輪被重新啟動打斷了，按 Enter 把那句再送一次' : '上一句沒送到，按 Enter 再送一次') : summary && summary.hint ? `${summary.hint}　　Tab 帶入` : '說點什麼');
+      const words = work.placeholder() || picks.placeholder() || (lost ? (lost.cut ? '上一輪被重新啟動打斷了，按 Enter 把那句再送一次' : '上一句沒送到，按 Enter 再送一次') : summary && summary.hint ? `${summary.hint}　　Tab 帶入` : '說點什麼');
       if (input.placeholder !== words) input.placeholder = words;
     }
 
@@ -250,6 +250,7 @@
 
     // Only the live button can be pressed; a name not among this machine's projects reads as the plain 帶去做事.
     function drawOffer() {
+      picks.draw();
       const live = offerNow();
       const thread = q('.thread');
       root.FlaudeOffer.markOffers(thread, live ? live.id : '', null);
@@ -275,7 +276,7 @@
       drawFolds();
       drawOffer();
       drawPulse();
-      if (item.kind === 'ask' || item.kind === 'user') drawPlaceholder();
+      if (['ask', 'user', 'act'].includes(item.kind)) drawPlaceholder();
       if (order.length === 1) drawHello();
     }
 
@@ -477,7 +478,7 @@
     /** Tab on an empty line takes what claude guessed comes next; it stands there to be changed, Enter sends it. */
     function takeHint(event) {
       const plain = event.key === 'Tab' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing;
-      if (!plain || input.value || !summary || !summary.hint || lostSentence() || work.placeholder()) return false;
+      if (!plain || input.value || !summary || !summary.hint || lostSentence() || work.placeholder() || picks.placeholder()) return false;
       insertAtCaret(summary.hint);
       drawLine();
       return true;
@@ -485,7 +486,7 @@
 
     function onKey(event) {
       if (takeHint(event)) { event.preventDefault(); return; }
-      if (work.onKey(event) || acts.onKey(event)) { event.preventDefault(); return; }
+      if (work.onKey(event) || picks.onKey(event) || acts.onKey(event)) { event.preventDefault(); return; }
       // ↑ ↓ bring back what was typed (public/recall.js); the menus above had the arrows first.
       if (recall.onKey(event)) { event.preventDefault(); return; }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -538,6 +539,7 @@
     input.addEventListener('keydown', onKey);
     const work = root.FlaudeTileWork.create(doc, { box: q('.box .col'), input, id, get, post, onNotice, fit, plain: () => pics.length === 0 && !quote,
       summary: () => summary, items: () => order.map((key) => items[key]), redraw: (ask) => drawItem(ask.id) });
+    const picks = root.FlaudePicks.create({ el, bar: q('.trybar'), input, id, post, onNotice, summary: () => summary, items: () => order.map((key) => items[key]) });
     const acts = root.FlaudeActCard.create({ el, input, id, post, onNotice, summary: () => summary, items: () => order.map((key) => items[key]) });
     input.addEventListener('input', () => { fit(); drawLine(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); work.onInput(); recall.onInput(); draftPics = null; });
     input.addEventListener('paste', onPaste);
@@ -554,6 +556,8 @@
       setPlace: (place) => { q('.pl').textContent = place; },
       setFocused: (on) => el.classList.toggle('focused', on),
       toggleProcess: () => folds.toggleAll(),
+      /** Alt+Shift+J: what this conversation has not done yet, to tick. */
+      pickLeft: () => picks.list(),
       /** Alt+End: to the latest, following it. */
       latest: () => follow.toEnd(),
       /** The newest answer and its blocks as they are to be used (edited, if they were), for 送去. */

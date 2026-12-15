@@ -455,6 +455,7 @@
     else if (action.name === 'work') startWork();
     else if (action.name === 'carry') carry();
     else if (action.name === 'carry-new') carryNew();
+    else if (action.name === 'picks') { if (tiles.focused() && tiles.focused().pickLeft) tiles.focused().pickLeft(); }
     else if (action.name === 'size') tiles.resize(action.axis, action.px);
     else if (action.name === 'save-answer' && tiles.focused() && tiles.focused().saveLatest) tiles.focused().saveLatest();
     else if (action.name === 'even') tiles.even();

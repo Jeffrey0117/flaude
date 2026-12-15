@@ -63,9 +63,10 @@
     const other = from.left - (from.secrets || []).length;
     const foot = item.undone ? '<span class="ac-gone">已還原，資料夾拿掉了</span>'
       : `<span class="ac-zero">0 token</span><span class="dim">沒有經過 Claude</span><button type="button" class="ac-key" data-undo="${escapeText(item.id)}"><b>Ctrl+Z</b> 還原</button>`;
-    return `${said}<div class="ac-did"><span class="tn">重播</span><span class="ts">新專案 ${escapeText(item.project || '')}</span></div>`
+    // The folder is named as a tile names its project: its own name, the whole path on hover.
+    return `${said}<div class="ac-did" title="${escapeText(item.made || '')}"><span class="tn">重播</span><span class="ts">新專案 ${escapeText(item.project || '')}</span></div>`
       + `<div class="ac-blanks dim">${escapeText(from.project)} 在 ${escapeText(from.short)}（${escapeText(new Date(from.at).toISOString().slice(0, 10))}）的樣子：${escapeText(from.subject)}</div>`
-      + `<ul class="ac-files"><li>${Number(from.files) || 0} 個檔，放在 ${escapeText(item.made || '')}</li>${secrets}${other > 0 ? `<li class="dim">另外 ${other} 個連結或子專案沒有帶</li>` : ''}</ul>`
+      + `<ul class="ac-files"><li title="${escapeText(item.made || '')}">${Number(from.files) || 0} 個檔，在 ${escapeText(item.project || '')} 資料夾</li>${secrets}${other > 0 ? `<li class="dim">另外 ${other} 個連結或子專案沒有帶</li>` : ''}</ul>`
       + `<div class="ac-foot">${foot}</div>`;
   }
 

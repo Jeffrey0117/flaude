@@ -355,3 +355,21 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .foldline .fbad { color: var(--red); }
 .foldline .ft, .foldline .fo { color: var(--faint); }
 .foldline.open::before { opacity: .25; }
+
+/* 還沒做的，挑幾件去做 (public/picks.js): the button under an answer, and the list to tick. */
+.trybar { margin: .2em 0 1.2em; font-size: calc(12.5px * var(--z)); }
+.trybar .ac-key { padding: .2em .8em; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--mid); font: inherit; cursor: pointer; }
+.trybar .ac-key b { margin-left: .5em; color: var(--dim); font-weight: 400; }
+.trybar .ac-key:hover { border-color: var(--tc, var(--accent)); color: var(--fg); }
+.pks { margin: 0; padding: 0; list-style: none; }
+.pik { display: flex; gap: .7em; align-items: baseline; width: 100%; padding: .35em .6em; border: 0; border-radius: 6px; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.pik:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.pik:disabled { cursor: default; color: var(--dim); }
+.pik > b { flex: none; color: var(--dim); font-weight: 400; }
+.pik .pikb { flex: none; color: var(--dim); white-space: pre; }
+.pik .pikb::before { content: "[ ]"; }
+.pik[aria-pressed="true"] .pikb { color: var(--green); }
+.pik[aria-pressed="true"] .pikb::before { content: "[x]"; }
+.pik[aria-pressed="true"] { color: var(--fg); }
+.pik .pikt { min-width: 0; }
+.pik .pikd { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--dim); font-size: calc(12px * var(--z)); line-height: 1.6; }

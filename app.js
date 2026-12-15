@@ -34,6 +34,8 @@ const { createLookRoutes } = require('./lib/lookroutes');
 const { createWorkRoutes } = require('./lib/workroutes');
 const { createFiles } = require('./lib/files');
 const { createToday } = require('./lib/today');
+const { createTries } = require('./lib/tries');
+const { createTryRoutes } = require('./lib/tryroutes');
 const { createDayRoutes } = require('./lib/dayroutes');
 const { createDoor } = require('./lib/door');
 const { readToken, FILE: DOOR_TOKEN } = require('./lib/doortoken');
@@ -140,6 +142,7 @@ function create(opts) {
 
   // The day's board hears what the page hears: a turn that ends is an answer to a line, and time at work.
   let today = null;
+  let tried = null;
   let door = null;
   let files = null;
   let actions = null;
@@ -155,6 +158,7 @@ function create(opts) {
     const frame = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
     clients.forEach((res) => res.write(frame));
     if (today && type !== 'day') today.onEvent(type, data);
+    if (tried) tried.onEvent(type, data);
     // Other programs hear of it through the door, in the door's own few events.
     if (door) door.onEvent(type, data);
     if (phone) phone.onEvent(type, data);
@@ -211,9 +215,12 @@ function create(opts) {
     return { how: { ...how, mcpConfig: file, onExit: (...args) => { done(); how.onExit(...args); } }, done };
   }
 
+  // Copies of a project to try something in (lib/tries.js); a claude in one gets that copy's rules.
+  const tries = createTries({ dataDir: opts.dataDir });
+
   function startWith(how) {
     const tooled = withTools(how.lean && chatPrompt ? { ...how, promptFile: chatPrompt } : how);
-    try { return startClaude(tooled.how); } catch (err) { tooled.done(); throw err; }
+    try { return startClaude({ ...tooled.how, settings: tries.settingsFor(how.cwd) }); } catch (err) { tooled.done(); throw err; }
   }
 
   const workspace = createWorkspace({
@@ -246,7 +253,7 @@ function create(opts) {
   });
   owns = (sessionId) => workspace.ownsSession(sessionId);
   // The chat folder is Flaude's own, not somewhere to work.
-  const projects = opts.projects || createProjects({ exclude: [chatDir], home: homeDir, nearby: true });
+  const projects = opts.projects || createProjects({ exclude: [chatDir, tries.dir], home: homeDir, nearby: true });
   // The action system (lib/actionroutes.js): a kept change run again on a project Flaude knows, and its ledger.
   actions = createActionRoutes({ dataDir: opts.dataDir, convOf: htmlTool.convOf, attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields),
     folderOf: (id) => workspace.workFolder(id), folders: () => workspace.summaries().filter((one) => !one.chat && one.cwd).map((one) => one.cwd), projects,
@@ -284,6 +291,7 @@ function create(opts) {
     owns: (sessionId) => workspace.ownsSession(sessionId),
     ...optional('now'), onChange: () => { if (today) emit('day', today.bar()); } }) : null);
   today = createToday({ store, workspace, others, emit, ...optional('now'), timeOf: (date) => (worklog ? worklog.spans(date) : null) });
+  tried = createTryRoutes({ workspace, today, tries, setupError });
   const time = createTimeRoutes({ worklog, counts: () => today.bar() });
   const day = createDayRoutes({ today, setupError, checkFolder: (cwd) => checkCwd({ cwd }) });
   door = createDoor({ onBody: (res, body) => asked.set(res, idIn(body)), token: readToken(opts.dataDir), version, started: Date.now(), workspace, today, day, projects, setupError, checkFolder: (cwd) => checkCwd({ cwd }) });
@@ -319,7 +327,7 @@ function create(opts) {
   const hidden = [path.join(opts.dataDir, SECRETS), path.join(opts.dataDir, DOOR_TOKEN), ...phone.secretFiles];
   // The file manager (Alt+X): every project on the list, not just the latest few; a test copy sees only its own area.
   const manager = opts.manager || createManager({ walled: fileWall.walled === true, roots: fileWall.roots || [], dataDir: opts.dataDir,
-    projects: opts.projects || createProjects({ dir: opts.transcriptsDir || undefined, exclude: [chatDir], home: homeDir, nearby: true, limit: 1000,
+    projects: opts.projects || createProjects({ dir: opts.transcriptsDir || undefined, exclude: [chatDir, tries.dir], home: homeDir, nearby: true, limit: 1000,
       scratchOk: fileWall.walled === true && Boolean(opts.transcriptsDir) }) });
   files = createFileRoutes({ walled: fileWall.walled === true, roots: fileWall.roots || [], hidden, emit, openTile: (file) => workspace.openFile(file) });
   files.sync(Object.values(workspace.snapshot().files || {}).map((one) => one.path));
@@ -617,6 +625,8 @@ function create(opts) {
     if (worked) return worked;
     const dayed = await day.handle('POST', pathname, body);
     if (dayed) return sendJson(res, dayed.status, dayed.json);
+    const tries = await tried.post(pathname, body);
+    if (tries) return sendJson(res, tries.status, tries.json);
     if (pathname === '/api/send') return send(res, body);
     const fitted = installed.post((status, json) => sendJson(res, status, json), pathname, body);
     if (fitted) return fitted;

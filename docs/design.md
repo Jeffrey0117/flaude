@@ -2173,3 +2173,32 @@ lib/phonepush.js; tests reach no push service (test/phonepush.test.js gives its 
 **Not done.** No real push service was knocked on, and no real phone showed a notice: the token is verified
 against its own public key, the route and the triggers are tested, and in headless Chrome the worker registers
 and a notice's link opens its conversation.
+
+## What to say next, and things done in a copy (2026-12-15)
+
+**The hint.** Claude Code guesses the person's next sentence after a turn (`--prompt-suggestions`, a
+`prompt_suggestion` row; seen with 2.1.347 from the second turn on, about 1.3 s after the result). It stands
+grey in the empty line; Tab takes it in, Enter sends it as it then reads. It goes as soon as the person speaks and
+is not kept on disk. A Claude Code that does not know the flag will not start with it, so `claude --help` is asked once first.
+
+**打勾就去做** (`lib/trywork.js`, `lib/tries.js`, `public/picks.js`; Alt+Shift+J, or the button under an answer
+that ends by asking). The conversation lists, out of sight, what it has not done; the person ticks; each ticked thing
+is done by a fresh conversation in a git worktree of its own under `<data>/tries/`, and is a line of 今天.
+
+- The copy begins from the project as it stands, uncommitted files too, through an index of Flaude's own.
+- Fresh with a written brief, not a fork: a fork knows the project's folder by its full path, and carries everything again.
+- Held by settings, seen refused live: editing the project's own folder, `git push`, Flaude's Act and Keep. Only asked
+  for in words: no deploying, no deleting of data, no spending, no shell command that writes into the project.
+- 收下 applies the copy's changes as one patch, all or nothing, and commits just those files when they were clean
+  before. 退 removes the copy and leaves `changes.patch`. Nothing is pushed.
+- When the project changed in the same place, nothing is applied: the copy's conversation is asked to merge the project
+  as it now is, and the changes are counted from there only once that merge is really in the copy. That state follows
+  what the copy began from, not the project's last commit: work stashed meanwhile would otherwise come back with the result.
+- Not taken, with the reason said and the project untouched: in the middle of a merge or rebase; changes inside a
+  submodule or in a file git cannot read (the copy then stays on 退 too, as the patch is not all of it); a copy at work
+  again. On a detached HEAD the changes go in without a commit. A stray `nul` file is left out. A copy has no copies.
+- A test result is shown only while it still says how things stand: a red run with a command after it is not told.
+  Seen live: the red before the green was reported as a failure.
+
+**Not done.** No limit on how many run at once (six ticked are six conversations). Taking two that touch each other is
+tested with a stand-in Claude only. The phone shows the list without being able to tick it.

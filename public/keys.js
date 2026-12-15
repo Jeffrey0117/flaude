@@ -35,6 +35,8 @@
     if (code === 'KeyM' && shiftKey) return { name: 'phone' };
     if (code === 'KeyR' && shiftKey) return { name: 'rename-space' };
     if (code === 'KeyG' && shiftKey) return { name: 'carry-new' };
+    // Beside Alt+J (今天), where what is sent off here comes back.
+    if (code === 'KeyJ' && shiftKey) return { name: 'picks' };
     // Beside Alt+S (送去): with Shift the answer is kept as a file.
     if (code === 'KeyS' && shiftKey) return { name: 'save-answer' };
     // Omarchy's resize keys, Super+- and Super+= (Shift for height), a hundred pixels a press; Alt+0 back to even shares.
@@ -106,6 +108,7 @@
       { keys: '@', does: '找專案裡的檔案放進句子，↑↓ 選，Tab 補完' },
       { keys: 'Tab（輸入列空著）', does: '帶入灰字的那句：Claude 猜你接下來要說的，可以改完再 Enter' },
       { keys: 'Shift+Tab', does: '換這一格的權限：自動 / 每次問 / 改檔不問 / 只規劃' },
+      { keys: 'Alt+Shift+J', does: '還沒做的，挑幾件去做：Claude 列出來，你按數字打勾、Enter 出發；每件在專案的一份副本裡自己做完，回「今天」等你收' },
       { keys: 'Alt+B', does: '分岔：從這一格的全部內容開一格新的' },
       { keys: 'Alt+End', does: '到最新，之後跟著寫到哪看到哪（輸入列空著時 End 也可以）；往上捲就不跟了' },
       { keys: 'Alt+Shift+G', does: '開新的：把聊天的結論帶去一個現在才建的新專案（取名字，Enter 建立）' },
@@ -156,6 +159,8 @@
       { keys: '今天裡 Alt+H', does: '同一條再交給一場新的對話' },
       { keys: 'Alt+S', does: '這一條太大：請 Claude 拆成幾個小的；回來後 Alt+S 一條一條收下，Alt+Shift+S 不要' },
       { keys: 'Alt+O', does: '把負責這一條的對話打開成一格' },
+      { keys: 'Alt+A（在副本裡做的）', does: '收下：把改動放進專案並 commit，不會 push' },
+      { keys: 'Alt+R（在副本裡做的）', does: '退：丟掉那份副本，專案沒有動過' },
       { keys: 'Alt+D', does: '完成（由你說了算），再按一次改回來' },
       { keys: 'Alt+↑ ↓', does: '調順序' },
       { keys: 'Ctrl+↑ ↓', does: '叫回在這裡打過的字' },

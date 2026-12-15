@@ -23,8 +23,8 @@
       { keys: '網址列的「安裝」', does: '在 Chrome 或 Edge 把 Flaude 裝成 App：自己的視窗、工作列有圖示、沒有網址列，按鍵都先給 Flaude' },
       { keys: 'flaude open', does: '在終端機打這行，打開那個視窗（還沒裝的話，用 Chrome 或 Edge 開成 App 視窗）' },
     ] };
-    $('help-body').innerHTML = KEY_GROUPS.concat({ title: '清單裡（Alt+U）', rows: LIST_KEYS }, APP)
-      .map((group) => `<section><h3>${escapeHtml(group.title)}</h3><dl>${table(group.rows)}</dl></section>`).join('');
+    $('help-body').innerHTML = `<div class="hcols">${KEY_GROUPS.concat({ title: '清單裡（Alt+U）', rows: LIST_KEYS }, APP)
+      .map((group) => `<section><h3>${escapeHtml(group.title)}</h3><dl>${table(group.rows)}</dl></section>`).join('')}</div>`;
     $('help').addEventListener('mousedown', (event) => { if (event.target === $('help')) close(); });
 
     /** The last line of the key sheet: where a problem is reported, the address read from package.json by the server. */

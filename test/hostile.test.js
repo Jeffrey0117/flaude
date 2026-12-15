@@ -143,3 +143,17 @@ test('site tiles: the page may frame LocalMonkey\'s origin only once it is set u
     assert.equal((await keep({ text: 'x'.repeat(20001), url: 'http://127.0.0.1:30600/', typed: true })).status, 400);
   } finally { t.stop(); }
 });
+
+test('hostile page: a link to Flaude on another page opens the page, and nothing else is opened that way', async () => {
+  const t = await boot();
+  try {
+    for (const site of ['cross-site', 'same-site']) {
+      const nav = { 'sec-fetch-site': site, 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
+      assert.equal((await raw(t.port, { target: '/', headers: nav })).status, 200, `${site}: a clicked link opens the page`);
+      assert.equal((await raw(t.port, { target: '/api/state', headers: nav })).status, 403, `${site}: a link to an api address`);
+      assert.equal((await raw(t.port, { target: '/', headers: { ...nav, 'sec-fetch-dest': 'iframe' } })).status, 403, `${site}: the page in a frame`);
+      assert.equal((await raw(t.port, { target: '/', headers: { ...nav, 'sec-fetch-mode': 'no-cors', 'sec-fetch-dest': 'script' } })).status, 403, `${site}: the page as a script`);
+      assert.equal((await raw(t.port, { method: 'POST', target: '/', headers: nav })).status, 403, `${site}: a form posted to the page`);
+    }
+  } finally { t.stop(); }
+});

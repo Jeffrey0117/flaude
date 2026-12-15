@@ -289,7 +289,7 @@ What a work conversation carries depends on your rules, skills and MCP servers.
 Issues and pull requests are welcome.
 
 ```
-npm test         # node --test, no dependencies
+npm test         # node --test, at most six files at once, then slow/selfupdate.js alone; fails if a test leaves a temp folder (dev/runtests.js)
 npm run demo     # a Flaude with a canned Claude on http://127.0.0.1:4498: for working on the page without spending quota
 npm run site     # builds the website into _site and serves it on http://127.0.0.1:4496/flaude/
 ```

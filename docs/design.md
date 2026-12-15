@@ -1990,7 +1990,8 @@ The rules (lib/update.js, lib/updater.js, lib/supervise.js):
 
 Tested on Windows only: the steps with real git against local bare repositories, and the whole of it (a real
 `bin/flaude.js` swapping itself and being started again, and a broken new version put back) in
-test/selfupdate.test.js. Written for mac and Linux (no Windows-only calls), not run there.
+slow/selfupdate.js, on a small repository of the real update files and a stand-in server, run after the rest of
+the suite. Written for mac and Linux (no Windows-only calls), not run there.
 
 ## Reporting a problem (回報問題)
 

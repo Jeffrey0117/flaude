@@ -25,6 +25,10 @@ body {
   /* A terminal shows what was typed: => stays two letters. Chinese next to Latin gets its small gap even where none was typed. */
   font-variant-ligatures: none; text-autospace: normal;
 }
+/* Until the server has said what is open (client.js, snapshot) only the desk's colour is drawn, so a page that loads
+   itself again goes from the old picture to the new one with no half-drawn desktop between. With no server it shows itself anyway. */
+.arriving body { visibility: hidden; animation: arrive 0s .8s forwards; }
+@keyframes arrive { to { visibility: visible; } }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 kbd { font: inherit; color: var(--mid); }
@@ -133,9 +137,9 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 @keyframes tail-in { from { opacity: 0; transform: translateY(calc(-100% - 4px)); } }
 /*
  * Width, as a terminal window has it: nothing is centred. The thread starts a small gutter from the
- * tile's left edge and the line to type in starts on the same edge. Running words stop at --measure
- * (prose.css) so a lone tile on a wide screen is still read and not scanned; what is drawn (a table,
- * code, a diff, a rule) may have the whole tile.
+ * tile's left edge and the line to type in starts on the same edge. Running words and tool lines stop
+ * at --measure (prose.css) so a tile is read and not scanned; what is drawn (a table, code, a diff, a
+ * rule) may have the whole tile.
  */
 .col { padding: 0 20px; }
 .tile.small .col { padding: 0 12px; }
@@ -163,13 +167,16 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 /* The working line, pinned between the thread and the input (public/working.js): it takes its own row, so it
    covers nothing and never scrolls away. Still: the frame is what moves. */
 .pulse { flex: none; padding: .35em 0 .45em; color: var(--tc); font-size: calc(13px * var(--z)); border-top: 1px solid color-mix(in srgb, var(--tc) 22%, transparent); }
-.pulse .col { display: flex; align-items: baseline; gap: .8em; }
+/* It ends where the thread's column does: the gutter, the marks' 1.7em at the thread's letter size, the measure. */
+.pulse .col { display: flex; align-items: baseline; gap: .8em; padding-right: max(20px, 100% - (20px + 1.7 * 14px * var(--z) + var(--measure))); }
 .pulse .pd { flex: none; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--tc); }
 .pulse .pw { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pulse .pk { flex: none; margin-left: auto; color: var(--dim); font-size: calc(11.5px * var(--z)); }
 .pulse.asking, .pulse.asking .pd { color: var(--ask); }
 .pulse.asking .pd { background: var(--ask); }
 .pulse .secs, .state .secs { color: var(--dim); font-variant-numeric: tabular-nums; }
+/* The words give way, never the seconds. */
+.pulse .secs { flex: none; white-space: nowrap; }
 /* The spinner a terminal has: ten braille frames a second. Still under reduced motion. */
 .spin { display: inline-block; width: 1em; }
 .spin::before { content: "⠋"; animation: spin 1s steps(1) infinite; }

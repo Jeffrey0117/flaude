@@ -4,7 +4,8 @@
  */
 const { execFileSync } = require('child_process');
 const fs = require('fs');
-const os = require('os');
+// Its folders go with the test file's others, and are removed with them (test/fixtures/tmp.js).
+const scratch = require('../test/fixtures/tmp');
 const path = require('path');
 
 const SITE = {
@@ -19,7 +20,7 @@ const git = (dir, args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user
 
 /** @returns {string} a new folder holding `files` (path → text) */
 function makeFolder(files = SITE, name = 'site') {
-  const dir = path.join(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-actfix-'))), name);
+  const dir = path.join(fs.realpathSync(scratch.tempDir('flaude-actfix-')), name);
   Object.entries(files).forEach(([file, text]) => {
     fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
     fs.writeFileSync(path.join(dir, file), text);
@@ -39,6 +40,6 @@ function makeRepo(files = SITE, name = 'site') {
 const read = (dir, file) => fs.readFileSync(path.join(dir, file), 'utf8');
 const write = (dir, file, text) => { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), text); };
 const drop = (dir) => { try { fs.rmSync(path.dirname(dir), { recursive: true, force: true }); } catch { /* the system clears its temp folder */ } };
-const tempDir = (name) => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), `flaude-${name}-`)));
+const tempDir = (name) => fs.realpathSync(scratch.tempDir(`flaude-${name}-`));
 
 module.exports = { SITE, git, makeFolder, makeRepo, read, write, drop, tempDir };

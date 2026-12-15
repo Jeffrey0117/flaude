@@ -5,22 +5,25 @@
  * hang in a gutter on the left, so the words themselves line up down the page.
  */
 /*
- * The measure: how far running words go before they turn. 124 columns of the face (about 72 Chinese
- * letters at the usual size): as wide as a roomy terminal, and still a line the eye can find the start
- * of again. Paragraphs, list items, headings and what the person said stop there; a table, code, a
- * diff, a tool's output and a rule may run to the tile's edge.
+ * The measure: how far the column goes before its lines turn. 84 columns of the face (about 48 Chinese
+ * letters at the usual size), so the eye finds the start of the next line. Paragraphs, list items, headings,
+ * what the person said, the tool lines and the working line all end there; a table, code, a diff, a tool's
+ * output and a rule may run to the tile's edge. It is registered as a length, so it is worked out once at
+ * the tile's own letter size: small lines end where the words do, not at 84 of their own smaller letters.
  */
-.tile, .side, #peek { --measure: 124ch; }
+@property --measure { syntax: "<length>"; inherits: true; initial-value: 756px; }
+.tile, .side, #peek { --measure: 84ch; }
 .thread { padding-left: 1.7em; }
 .thread .blk, .thread .msg.error, .thread .msg.askrow { max-width: var(--measure); }
 .thread .b-table, .thread .b-math { max-width: none; }
+.thread .tool > summary, .thread .agent, .thread .trun, .thread .tfail, .thread .foldline, .thread .msg.act { max-width: var(--measure); }
 /* Code is as wide as the measure, and wider only when its own lines are. */
 .thread .b-code { width: fit-content; min-width: min(100%, var(--measure)); max-width: 100%; }
 .msg { position: relative; margin: 0 0 .2em; transition: opacity .8s; }
 .msg.old { opacity: .78; }
 
 /* What the person said: a block of its own at the right, in a little of the tile's colour. */
-.msg.user { width: fit-content; max-width: min(78%, 60ch); margin: 2.2em 0 .9em auto; padding: .45em .95em; border-radius: 14px 14px 3px 14px; background: color-mix(in srgb, var(--tc, var(--accent)) 13%, var(--bg)); font-weight: 500; line-height: 1.7; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.user { width: fit-content; max-width: min(78%, 60ch); margin: 2.2em max(0px, 100% - var(--measure)) .9em auto; padding: .45em .95em; border-radius: 14px 14px 3px 14px; background: color-mix(in srgb, var(--tc, var(--accent)) 13%, var(--bg)); font-weight: 500; line-height: 1.7; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
 .thread > .msg.user:first-child, #peek > .msg.user:first-child { margin-top: .6em; }
 .msg.user .quoted { display: block; margin-bottom: .35em; padding-left: 10px; border-left: 1px solid var(--faint); font-weight: 400; font-size: calc(13px * var(--z)); color: var(--dim); max-height: 4.9em; overflow: hidden; }
 .msg.user.queued, .msg.user.unsent { color: var(--dim); }
@@ -117,7 +120,7 @@
 .tool .tn { flex: none; color: var(--mid); }
 .tool .ts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tool.bad .tn { color: var(--red); }
-.tool pre { margin: 4px 0 10px; max-height: 280px; font-size: calc(12px * var(--z)); }
+.tool pre { margin: 4px 0 10px; max-height: 280px; font-size: calc(11.5px * var(--z)); }
 .msg.toolrow + .msg.text { margin-top: .8em; }
 .msg.text + .msg.toolrow { margin-top: .4em; }
 
@@ -229,13 +232,14 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .tool .ts.fl:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 
 /* What a command printed, under its line: short output, and the end of what a failed one said. */
-.msg.toolrow > pre.to { margin: 0 0 8px; padding: 6px 10px; max-height: 280px; overflow: auto; font-size: calc(12px * var(--z)); line-height: 1.5; color: var(--mid); white-space: pre-wrap; overflow-wrap: anywhere; border: 0; border-left: 1px solid var(--faint); background: none; }
-.msg.toolrow > pre.to.bad { border-left-color: var(--red); color: var(--fg); }
+.msg.toolrow > pre.to { margin: 1px 0 8px; padding: 2px 10px; max-height: 280px; overflow: auto; font-size: calc(11.5px * var(--z)); line-height: 1.5; color: var(--dim); white-space: pre-wrap; overflow-wrap: anywhere; border: 0; border-left: 1px solid var(--faint); background: none; }
+.msg.toolrow > pre.to.bad { color: var(--red); }
 .msg.toolrow > pre.to .more { color: var(--dim); }
 
 /* A sub-agent under the tool line that started it: one quiet indented line, its last steps behind a click. */
 .agent { margin: 0 0 4px 1.2em; padding-left: .8em; border-left: 1px solid var(--faint); color: var(--dim); font-size: calc(12px * var(--z)); line-height: 1.7; }
-.agent summary { display: flex; gap: .8em; align-items: baseline; cursor: pointer; list-style: none; min-width: 0; }
+.agent summary, .agent.cmd { display: flex; gap: .8em; align-items: baseline; cursor: pointer; list-style: none; min-width: 0; }
+.agent.cmd { cursor: default; }
 .agent summary::-webkit-details-marker { display: none; }
 .agent summary:hover { color: var(--mid); }
 .agent .an { flex: none; color: var(--mid); }
@@ -250,6 +254,7 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .agent .steps .tn { flex: none; color: var(--mid); }
 .agent .steps .ts { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent .none { margin: 2px 0 6px; }
+.agent.cmd .at { margin-left: 0; }
 
 /* 帶去做事 under a chat's answer (public/offer.js): the live one is the accent; spent ones are quiet text. */
 .offerp { margin: .6em 0 0; }

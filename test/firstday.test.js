@@ -13,6 +13,7 @@ const path = require('path');
 
 // Not a port another test's server can be handed at the same time (test/fixtures/port.js).
 const { quietPort: freePort } = require('./fixtures/port');
+const { tempDir } = require('./fixtures/tmp');
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 // Each wait ends as soon as what it waits for is true; the ceiling is only for a machine under load (another
@@ -65,7 +66,7 @@ function standInClaude(dir) {
 
 /** server.js with nothing but a home folder: no FLAUDE_ settings at all, as `npx` or `npm start` runs it. */
 async function startEmpty() {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-firstday-'));
+  const scratch = tempDir('flaude-firstday-');
   const home = path.join(scratch, 'home');
   const bin = path.join(scratch, 'bin');
   // Its own temp folder: the real one holds this scratch area, and folders under temp are never projects.

@@ -12,6 +12,7 @@ const { createStore } = require('../lib/store');
 const { createOthers } = require('../lib/others');
 const { checkCarry } = require('../lib/http');
 const { HANDOFF_PROMPT } = require('../lib/handoff');
+const { tempDir } = require('./fixtures/tmp');
 
 const key = (code, mods = {}) => ({ code, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
 const UUIDS = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333',
@@ -19,7 +20,7 @@ const UUIDS = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-
 
 /** A Claude config `projects/` folder with transcripts whose rows say which folder they ran in. */
 function claudeDir(projects) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-projects-'));
+  const dir = tempDir('flaude-projects-');
   projects.forEach(({ slug, cwd, files }) => {
     fs.mkdirSync(path.join(dir, slug));
     files.forEach(({ id, at }) => {
@@ -59,10 +60,10 @@ test('projects: a folder that is gone is not offered, and a folder with nothing 
 });
 
 test('projects: the chat folder of any Flaude on this machine is not a project', async () => {
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-otherdata-'));
+  const data = tempDir('flaude-otherdata-');
   fs.mkdirSync(path.join(data, 'chat'));
   fs.writeFileSync(path.join(data, 'workspace.json'), '{}');
-  const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-plain-'));
+  const plain = tempDir('flaude-plain-');
   fs.mkdirSync(path.join(plain, 'chat'));
   const dir = claudeDir([
     { slug: 'a', cwd: path.join(data, 'chat'), files: [{ id: UUIDS[0], at: 9000000 }] },
@@ -124,7 +125,7 @@ test('keys: Alt+G takes a chat to work; the sheet is grouped by what one wants t
   assert.equal(/session|token|cwd|relay|skill/i.test(words), false);
 });
 
-function setup(dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-carry-'))) {
+function setup(dataDir = tempDir('flaude-carry-')) {
   const events = [];
   const emit = (type, data) => events.push({ type, data });
   let n = 0;
@@ -236,7 +237,7 @@ test('picker: a path copied with its quotes is still a path; the row chosen stay
 });
 
 test('http: taking a chat to work names the chat and an existing folder', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-carry-dir-'));
+  const dir = tempDir('flaude-carry-dir-');
   assert.deepEqual(checkCarry({ id: 'c-abc', cwd: dir }), { ok: true, value: { id: 'c-abc', cwd: dir, back: false } });
   assert.equal(checkCarry({ id: 'c-abc', cwd: path.join(dir, 'missing') }).ok, false);
   assert.equal(checkCarry({ id: '../x', cwd: dir }).ok, false);
@@ -248,7 +249,7 @@ test('http: taking a chat to work names the chat and an existing folder', () => 
 
 /** Real folders for the clean-list tests, with `tmp` pointed elsewhere so they are not taken for scratch. */
 function tree() {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-tree-'));
+  const base = tempDir('flaude-tree-');
   const mk = (...parts) => { const dir = path.join(base, ...parts); fs.mkdirSync(dir, { recursive: true }); return dir; };
   return { base, mk };
 }
@@ -317,7 +318,7 @@ test('projects: a folder that is not a full path is listed as it is, never looke
 
 test('projects: with nearby, a folder beside a used project can be picked though Claude never ran in it', async () => {
   const fsx = require('fs'); const osx = require('os'); const pathx = require('path');
-  const base = fsx.mkdtempSync(pathx.join(osx.tmpdir(), 'flaude-near-'));
+  const base = tempDir('flaude-near-');
   const kept = pathx.join(base, 'code'); const dir = pathx.join(base, 'transcripts');
   ['used', 'never', '.hidden', 'node_modules'].forEach((name) => fsx.mkdirSync(pathx.join(kept, name), { recursive: true }));
   fsx.mkdirSync(pathx.join(dir, 'slug'), { recursive: true });

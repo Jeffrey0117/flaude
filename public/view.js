@@ -97,7 +97,7 @@
     return `<details class="tool${item.isError ? ' bad' : ''}"${blocked ? ' open' : ''}><summary><span class="tn">${escapeHtml(act || ACTION_TOOL.test(item.name) ? '動作' : item.name)}</span>${summary}`
       + `${blocked ? '<span class="hk">被 hook 擋下</span>' : ''}${stateHtml(item, blocked)}</summary><pre>${escapeHtml(item.detail || '')}</pre>${result}</details>${shown.html}`
       // A sub-agent it started: one quiet line under it, live (public/agents.js).
-      + agentHtml(item.agent, Date.now())
+      + agentHtml(item.agent, Date.now(), COMMANDS.includes(item.name))
       // What the Html tool rendered: the frame and what Claude read back (public/htmlframe.js).
       + boxHtml(item.html);
   }

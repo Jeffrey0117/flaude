@@ -1,7 +1,12 @@
 /**
- * The whole of Flaude updating itself, as `flaude` runs it: a clean checkout of a remote made here (never
- * GitHub), started with bin/flaude.js on a free port, finds a newer main, swaps and is started again by its
- * supervisor; a new version that does not come up is put back. A stand-in claude; no turn is ever taken.
+ * Flaude updating itself, as `flaude` runs it: a clean checkout of a remote made here (never GitHub), started
+ * with bin/flaude.js on a free port, finds a newer main, swaps and is started again by its supervisor; a new
+ * version that does not come up is put back.
+ *
+ * The repository is small on purpose: the real updater, supervisor and bin/flaude.js, with a twenty-line server
+ * in place of the app. Copying, hashing and cloning all of Flaude made the test as slow as the machine's disk.
+ * It runs after the rest of the suite, on its own (npm test: `node --test slow/selfupdate.js`), because it
+ * starts servers and git by the dozen and times them.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,7 +16,43 @@ const os = require('os');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const SHIPPED = ['package.json'].concat(require('../package.json').files);
+// The real files the update goes through, copied as they are.
+const REAL = ['bin/flaude.js', 'public/mark.js', 'lib/supervise.js', 'lib/update.js', 'lib/updater.js', 'lib/updateroutes.js', 'lib/updatetrace.js'];
+// In place of the app: what the updater's own check loads, and a server that answers what the test asks.
+const STAND_IN = {
+  'app.js': '// The update test\'s stand-in for the app: the check of a new version loads it.\nmodule.exports = {};\n',
+  'server.js': `// The update test's stand-in server: the real updater (lib/updateroutes.js), and /api/state.
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const { createUpdateRoutes } = require('./lib/updateroutes');
+const { RESTART_CODE } = require('./lib/updater');
+const { trace } = require('./lib/updatetrace');
+const env = process.env;
+const port = Number(env.FLAUDE_PORT);
+const dataDir = env.FLAUDE_DATA_DIR;
+const times = { firstMs: Number(env.FLAUDE_UPDATE_FIRST_MS), tickMs: Number(env.FLAUDE_UPDATE_TICK_MS), everyMs: Number(env.FLAUDE_UPDATE_EVERY_MS) };
+let server = null;
+const restart = () => { trace('server: ending for the new version'); server.close(); setTimeout(() => process.exit(RESTART_CODE), 300); };
+const updates = createUpdateRoutes({ update: { root: __dirname, url: env.FLAUDE_UPDATE_REMOTE, supervised: true, restart, times },
+  dataDir, emit: () => undefined, busy: () => ({ convs: [], resting: false }) });
+server = http.createServer((req, res) => {
+  const found = req.url === '/api/state';
+  res.writeHead(found ? 200 : 404, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(found ? { update: updates.view() } : { error: 'not here' }));
+});
+server.listen(port, '127.0.0.1', () => {
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.writeFileSync(path.join(dataDir, 'flaude.pid'), JSON.stringify({ pid: process.pid, port }));
+  trace(\`server: listening on \${port}\`);
+  if (process.send) process.send({ up: true });
+});
+process.on('disconnect', () => process.exit(0));
+process.on('SIGTERM', () => process.exit(0));
+`,
+};
+const FILES = ['package.json', ...Object.keys(STAND_IN), ...REAL];
+const PACKAGE = { name: 'flaude', version: require('../package.json').version, private: true, bin: { flaude: 'bin/flaude.js' }, files: FILES.filter((one) => one !== 'package.json') };
 // Never a blocking git: on a loaded machine one took two minutes, and while it ran no timer of the test could fire.
 const git = (cwd, ...args) => new Promise((resolve, reject) => {
   execFile('git', args, { cwd, encoding: 'utf8' }, (error, stdout) => (error ? reject(error) : resolve(stdout.trim())));
@@ -20,41 +61,40 @@ const ident = ['-c', 'user.email=t@t', '-c', 'user.name=t'];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Not a port another test's server can be handed at the same time (test/fixtures/port.js).
-const { quietPort: freePort } = require('./fixtures/port');
+const { quietPort: freePort } = require('../test/fixtures/port');
+const { tempDir } = require('../test/fixtures/tmp');
 
-function standInClaude(dir) {
-  const script = path.join(dir, 'claude-standin.js');
-  fs.writeFileSync(script, "if (process.argv.includes('--version')) { process.stdout.write('2.1.346 (Claude Code)\\n'); process.exit(0); }\nprocess.stdin.resume();\n");
-  if (process.platform === 'win32') fs.writeFileSync(path.join(dir, 'claude.cmd'), `@"${process.execPath}" "${script}" %*\r\n`);
-  else { fs.writeFileSync(path.join(dir, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`); fs.chmodSync(path.join(dir, 'claude'), 0o755); }
-}
-
-/** A remote whose main is this Flaude, a clean checkout of it, and a way to put a new commit on main. */
-async function makeSetup() {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-selfup-'));
+/**
+ * A remote whose main is the small Flaude, a clean checkout of it, and the next commit made already on a branch
+ * of the remote that Flaude does not look at: the test itself only moves main to it, one git call.
+ * @param {string} subject  @param {(work:string)=>void} change what the next commit changes
+ */
+async function makeSetup(subject, change) {
+  const scratch = tempDir('flaude-selfup-');
   const bare = path.join(scratch, 'remote.git');
   const work = path.join(scratch, 'work');
   const trace = path.join(scratch, 'trace.txt');
   fs.writeFileSync(trace, `${new Date().toISOString()} test setting up\n`);
   await git(scratch, 'init', '-q', '--bare', '-b', 'main', bare);
   await git(scratch, 'init', '-q', '-b', 'main', work);
-  // Not the editor's Monaco (13 MB, served from disk only when a file tile asks): hashing, pushing and cloning it
-  // took two and a half minutes of a full run on a loaded machine, past the test's own time.
-  const vendor = path.join(ROOT, 'public', 'vendor');
-  SHIPPED.forEach((name) => fs.cpSync(path.join(ROOT, name), path.join(work, name), { recursive: true, filter: (from) => !from.startsWith(vendor) }));
-  const commit = async (subject, change) => {
-    change(work);
+  const put = (name, text) => { fs.mkdirSync(path.dirname(path.join(work, name)), { recursive: true }); fs.writeFileSync(path.join(work, name), text); };
+  REAL.forEach((name) => put(name, fs.readFileSync(path.join(ROOT, name))));
+  Object.entries(STAND_IN).forEach(([name, text]) => put(name, text));
+  put('package.json', `${JSON.stringify(PACKAGE, null, 2)}\n`);
+  const commit = async (words, edit, branch) => {
+    edit(work);
     await git(work, 'add', '-A');
-    await git(work, ...ident, 'commit', '-q', '-m', subject);
-    await git(work, 'push', '-q', bare, 'main');
+    await git(work, ...ident, 'commit', '-q', '-m', words);
+    await git(work, 'push', '-q', bare, `HEAD:${branch}`);
     return git(work, 'rev-parse', 'HEAD');
   };
-  const first = await commit('first', () => {});
+  const first = await commit('first', () => undefined, 'main');
   const copy = path.join(scratch, 'copy');
   await git(scratch, 'clone', '-q', '--branch', 'main', bare, copy);
-  ['bin', 'data'].forEach((dir) => fs.mkdirSync(path.join(scratch, dir)));
-  standInClaude(path.join(scratch, 'bin'));
-  return { scratch, bare, copy, first, commit, dataDir: path.join(scratch, 'data'), trace };
+  const next = await commit(subject, change, 'next');
+  fs.mkdirSync(path.join(scratch, 'data'));
+  const publish = () => git(work, 'push', '-q', bare, `${next}:refs/heads/main`);
+  return { scratch, bare, copy, first, next, publish, dataDir: path.join(scratch, 'data'), trace };
 }
 
 // Both copies are made before either test starts, on a clock of their own: what the tests time is Flaude
@@ -62,13 +102,14 @@ async function makeSetup() {
 const SETUP_MS = 300000;
 const setups = {};
 test.before(async () => {
-  setups.update = await makeSetup();
-  setups.rollback = await makeSetup();
+  setups.update = await makeSetup('a new line for the bar', (work) => fs.writeFileSync(path.join(work, 'note.md'), 'new\n'));
+  // The check passes (the app loads, the scripts parse); the server itself never listens.
+  setups.rollback = await makeSetup('a server that never starts', (work) => fs.writeFileSync(path.join(work, 'server.js'), 'setTimeout(() => process.exit(3), 200);\n'));
 }, { timeout: SETUP_MS });
 
 async function startFlaude(setup) {
   const port = await freePort();
-  const env = { ...process.env, PATH: `${path.join(setup.scratch, 'bin')}${path.delimiter}${process.env.PATH || process.env.Path || ''}`,
+  const env = { ...process.env, PATH: process.env.PATH || process.env.Path || '',
     FLAUDE_PORT: String(port), FLAUDE_DATA_DIR: setup.dataDir, FLAUDE_NO_BROWSER: '1', FLAUDE_UPDATE_REMOTE: setup.bare,
     FLAUDE_UPDATE_FIRST_MS: '300', FLAUDE_UPDATE_TICK_MS: '300', FLAUDE_UPDATE_EVERY_MS: '700', FLAUDE_UPDATE_PROBATION_MS: '15000',
     // Every step of the update, timed (lib/updatetrace.js): said when a wait runs out, kept when FLAUDE_TRACE_KEEP names a folder.
@@ -120,9 +161,10 @@ test('flaude: a newer main is fetched, put in place and started, and the page is
   const flaude = await startFlaude(setup);
   try {
     const firstPid = await until(() => flaude.pid(), 20000, () => `the first server\n${flaude.trace()}`);
-    note(setup, 'first server up; committing');
-    const second = await setup.commit('a new line for the bar', (work) => fs.writeFileSync(path.join(work, 'docs', 'note.md'), 'new\n'));
-    note(setup, 'committed');
+    note(setup, 'first server up; moving main');
+    await setup.publish();
+    const second = setup.next;
+    note(setup, 'main moved');
     const news = await until(async () => {
       const seen = await flaude.state();
       return seen && seen.update && seen.update.news ? seen.update : null;
@@ -141,10 +183,9 @@ test('flaude: a new version that does not come up is put back, and the bar says 
   const flaude = await startFlaude(setup);
   try {
     await until(() => flaude.pid(), 20000, () => `the first server\n${flaude.trace()}`);
-    note(setup, 'first server up; committing');
-    // The app loads and the scripts parse, so the check passes; the server itself never listens.
-    await setup.commit('a server that never starts', (work) => fs.writeFileSync(path.join(work, 'server.js'), 'setTimeout(() => process.exit(3), 200);\n'));
-    note(setup, 'committed');
+    note(setup, 'first server up; moving main');
+    await setup.publish();
+    note(setup, 'main moved');
     const back = await until(async () => {
       const seen = await flaude.state();
       return seen && seen.update && seen.update.failed ? seen.update : null;

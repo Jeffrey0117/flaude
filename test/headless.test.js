@@ -14,6 +14,7 @@ const { spawn } = require('child_process');
 const { PassThrough } = require('stream');
 const { createCdp } = require('../lib/cdp');
 const { createHeadless, findBrowser } = require('../lib/headless');
+const { tempDir } = require('./fixtures/tmp');
 
 const program = findBrowser();
 const real = { skip: program ? false : 'no Chrome or Edge on this machine' };
@@ -31,7 +32,7 @@ function fixture() {
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
-const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-headless-'));
+const scratch = () => tempDir('flaude-headless-');
 const evaluate = (page, expression) => page.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }).then((r) => r.result.value);
 
 test('cdp: commands and answers are NUL-ended JSON; events reach listeners; a closed pipe fails what waits', async () => {

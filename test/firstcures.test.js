@@ -14,6 +14,7 @@ const { pathView } = require('../public/newname.js');
 const { startLines, shouldOpen } = require('../lib/startup');
 const { noticeFate } = require('../public/notice.js');
 const { HELP_WORDS } = require('../public/tip.js');
+const { tempDir } = require('./fixtures/tmp');
 
 const HOME = { cwd: 'C:\\Users\\me', name: 'me', at: 0, count: 0, home: true };
 const SHOP = { cwd: 'C:\\code\\webshop', name: 'webshop', at: 5, count: 2 };
@@ -92,7 +93,7 @@ test('words on hover and focus: each strange word has one line', () => {
 
 test('a data folder older than the first-run marker does not count as a first run', () => {
   const { pageSeen } = require('../lib/startup');
-  const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'flaude-seen-'));
+  const dir = tempDir('flaude-seen-');
   assert.equal(pageSeen(dir), false, 'an empty data folder: a first run');
   require('fs').writeFileSync(require('path').join(dir, 'workspace.json'), '{}');
   assert.equal(pageSeen(dir), true, 'a workspace is already there: the browser is not opened on him');

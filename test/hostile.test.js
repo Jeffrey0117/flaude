@@ -12,9 +12,10 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { create } = require('../app');
+const { tempDir } = require('./fixtures/tmp');
 
 async function boot() {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-hostile-'));
+  const dataDir = tempDir('flaude-hostile-');
   const spawned = [];
   const spawnClaude = (opts) => {
     const proc = { opts, send: () => {}, respond() {}, refuse() {}, control: () => '', interrupt() {}, close() {} };

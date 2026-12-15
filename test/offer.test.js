@@ -11,6 +11,7 @@ const path = require('path');
 const { offerOf, carryPlan, offerHtml, liveOffer } = require('../public/offer.js');
 const { projectNamed, chatPromptText } = require('../lib/chatprompt');
 const { create } = require('../app');
+const { tempDir } = require('./fixtures/tmp');
 
 test('offer: only the answer\'s last line, in the fixed form, is an offer; the rest of the answer is shown as it was', () => {
   const said = '結論：要改 Flaude 的 CSS，這裡改不了。\n\n帶去做事：flaude';
@@ -95,8 +96,8 @@ test('offer: the chat is told the fixed line and the names of the projects, name
 test('offer: POST /api/handoff with a project name opens work there; a name not on the list is refused', async () => {
   const procs = [];
   const spawnClaude = (opts) => { const proc = { pid: 1, opts, sent: [], send: (text) => proc.sent.push(text), interrupt() {}, close() {}, control: () => 'c', respond() {}, refuse() {} }; procs.push(proc); return proc; };
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-offer-'));
-  const shop = fs.mkdtempSync(path.join(os.tmpdir(), 'webshop-'));
+  const dir = tempDir('flaude-offer-');
+  const shop = tempDir('webshop-');
   const app = create({ dataDir: dir, spawnClaude, checkClaude: async () => 'ok', detectModels: async () => ({ names: [], ask: async () => '' }),
     sessions: { list: async () => [], load: async () => null }, scout: async () => '', handoffTimeoutMs: 2000,
     projects: { list: async () => [{ cwd: shop, name: 'webshop', at: 1 }] } });

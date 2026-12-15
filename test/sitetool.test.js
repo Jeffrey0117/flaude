@@ -20,6 +20,7 @@ const { takenOf, TAKE_MAX } = require('../public/sitetile.js');
 const { tidy } = require('../lib/tidy');
 const { diffOf, toolSummary } = require('../lib/rows');
 const { answer } = require('../lib/htmlmcp');
+const { tempDir } = require('./fixtures/tmp');
 
 const program = findBrowser();
 const real = { skip: program ? false : 'no Chrome or Edge on this machine' };
@@ -80,8 +81,8 @@ function fakeMonkey() {
 }
 
 async function setup({ withLook = false, monkeyPort = 0, token = true } = {}) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-site-'));
-  const projects = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-site-projects-'));
+  const dataDir = tempDir('flaude-site-');
+  const projects = tempDir('flaude-site-projects-');
   if (monkeyPort) {
     fs.writeFileSync(path.join(dataDir, 'installed.json'), JSON.stringify({ things: [], localmonkey: { admin: `http://127.0.0.1:${monkeyPort}`, ...(token ? { token: '{secret:LOCALMONKEY_TOKEN}' } : {}) } }));
     fs.writeFileSync(path.join(dataDir, 'installed-secrets.json'), JSON.stringify({ LOCALMONKEY_TOKEN: TOKEN }));
@@ -193,7 +194,7 @@ test('site tool: what a call may ask is held to its shapes', () => {
 });
 
 test('site tool: LocalMonkey\'s token is only ever named in installed.json, never written there', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-lmconf-'));
+  const dir = tempDir('flaude-lmconf-');
   assert.deepEqual(configOf(dir), { admin: '', proxy: '', token: '' });
   fs.writeFileSync(path.join(dir, 'installed.json'), JSON.stringify({ localmonkey: { url: 'http://127.0.0.1:30600', token: 'plain-token' } }));
   assert.match(configOf(dir).error, /secret/);
@@ -251,7 +252,7 @@ test('LocalMonkey: its admin is looked for on the proxy port + 1, then on the pr
   assert.deepEqual(adminsOf({ admin: '', proxy: 'http://127.0.0.1:4000' }), ['http://127.0.0.1:4001', 'http://127.0.0.1:4000']);
   assert.deepEqual(adminsOf({ admin: 'http://127.0.0.1:9', proxy: '' }), ['http://127.0.0.1:9'], 'as written, nothing else tried');
   const found = async (up) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-lmfind-'));
+    const dir = tempDir('flaude-lmfind-');
     fs.writeFileSync(path.join(dir, 'installed.json'), JSON.stringify({ localmonkey: { token: '{secret:LOCALMONKEY_TOKEN}' } }));
     const asked = [];
     const outbound = { request: async ({ url, headers }) => {

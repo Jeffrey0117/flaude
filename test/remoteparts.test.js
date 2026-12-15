@@ -7,8 +7,9 @@ const path = require('node:path');
 const { readRemote, checkRemote } = require('../lib/remoteconfig');
 const { createDevices, cleanName, CODE_MS } = require('../lib/devices');
 const { createLimiter, createBreaker } = require('../lib/ratelimit');
+const { tempDir: scratchDir } = require('./fixtures/tmp');
 
-const tempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-remote-'));
+const tempDir = () => scratchDir('flaude-remote-');
 
 test('no remote.json: off, and nothing is said about it', () => {
   assert.deepEqual(readRemote(tempDir(), 4497), { on: false });

@@ -9,6 +9,7 @@ const os = require('os');
 const path = require('path');
 const { readLimits, fromClaudeJson, createLimitsKeep } = require('../lib/limits');
 const Bar = require('../public/limitbar.js');
+const { tempDir } = require('./fixtures/tmp');
 
 const HOUR = 3600000;
 const NOW = new Date(2026, 11, 15, 14, 0).getTime();
@@ -19,7 +20,7 @@ test('limits: a refused turn marks the window that ran out', () => {
 });
 
 test('limits: Claude Code\'s own file is read for free; the newest of each window wins; a reset window is dropped', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-limits-'));
+  const dir = tempDir('flaude-limits-');
   const claudeJson = path.join(dir, '.claude.json');
   fs.writeFileSync(claudeJson, JSON.stringify({ oauthAccount: { secret: 'never read' }, cachedUsageUtilization: { fetchedAtMs: NOW - 2 * HOUR,
     utilization: { five_hour: null, seven_day: { utilization: 13, resets_at: new Date(NOW + 2 * 24 * HOUR).toISOString() } } } }));

@@ -13,6 +13,7 @@ const path = require('path');
 
 // Not a port another test's server can be handed at the same time (test/fixtures/port.js).
 const { quietPort: freePort } = require('./fixtures/port');
+const { tempDir } = require('./fixtures/tmp');
 
 /** A claude that says its version and otherwise waits quietly: no turn is ever taken here. */
 function standInClaude(dir) {
@@ -23,7 +24,7 @@ function standInClaude(dir) {
 }
 
 async function startServer() {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-serverjs-'));
+  const scratch = tempDir('flaude-serverjs-');
   const bin = path.join(scratch, 'bin');
   const dataDir = path.join(scratch, 'data');
   const work = path.join(scratch, 'webshop');

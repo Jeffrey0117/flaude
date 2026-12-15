@@ -9,8 +9,9 @@ const { loadVapid, publicKeyText, vapidHeader, knock, endpointProblem, VAPID_FIL
 const { createPhonePush, AGAIN_MS } = require('../lib/phonepush');
 const { createDevices } = require('../lib/devices');
 const Page = require('../public/phonepush.js');
+const { tempDir } = require('./fixtures/tmp');
 
-const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-push-'));
+const temp = () => tempDir('flaude-push-');
 const FCM = 'https://fcm.googleapis.com/fcm/send/abc123';
 const APPLE = 'https://web.push.apple.com/QGx-abc';
 

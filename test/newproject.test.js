@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { commonParent, checkNewName, makeProjectFolder } = require('../lib/newproject');
+const { tempDir } = require('./fixtures/tmp');
 
 const at = (...parts) => path.join(os.tmpdir(), ...parts);
 
@@ -36,7 +37,7 @@ test('new project: the name is one folder: no separators, no dots-only, nothing 
 });
 
 test('new project: the folder is made once; an existing one is offered, never touched; a test copy makes it only in its own area', () => {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-new-'));
+  const scratch = tempDir('flaude-new-');
   const open = { allows: () => true };
   const made = makeProjectFolder({ parent: scratch, name: 'shop', gate: open });
   assert.deepEqual(made, { ok: true, path: path.join(scratch, 'shop') });
@@ -62,9 +63,9 @@ test('new project: the route makes the folder only with his typed Enter, only wh
   const { create } = require('../app');
   const procs = [];
   const spawnClaude = (opts) => { const proc = { pid: 1, opts, sent: [], send: (text) => proc.sent.push(text), interrupt() {}, close() {}, control: () => 'c', respond() {}, refuse() {} }; procs.push(proc); return proc; };
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-newp-'));
-  const code = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-code-'));
-  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-real-'));
+  const dir = tempDir('flaude-newp-');
+  const code = tempDir('flaude-code-');
+  const outside = tempDir('flaude-real-');
   fs.mkdirSync(path.join(code, 'webshop'));
   fs.mkdirSync(path.join(outside, 'blog'));
   const rows = [{ cwd: path.join(code, 'webshop'), name: 'webshop', at: 2, count: 1 }];
@@ -123,7 +124,7 @@ test('new project: the route makes the folder only with his typed Enter, only wh
 
 test('a machine with no project yet still has a place for its first one', () => {
   const { firstParent } = require('../lib/newproject');
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-first-'));
+  const home = tempDir('flaude-first-');
   assert.equal(firstParent(home), path.join(home, 'projects'), 'nothing usual there: projects under home');
   const made = makeProjectFolder({ parent: firstParent(home), name: 'first', gate: { allows: () => true }, makeParent: true });
   assert.equal(made.ok, true);

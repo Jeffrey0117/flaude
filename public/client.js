@@ -2,7 +2,7 @@
 (function () {
   const { actionOf } = self.FlaudeKeys;
   const { fleetStep, turnStep } = self.FlaudeInbox;
-  const { shouldReload, isBehind, packDrafts, readDrafts } = self.FlaudeReload;
+  const { shouldReload, isBehind, packDrafts, readDrafts, createAway } = self.FlaudeReload;
   const Welcome = self.FlaudeWelcome;
   const WELCOME_KEY = 'flaude.welcome';
   const DRAFTS_KEY = 'flaude.drafts';
@@ -243,6 +243,8 @@
   const handlers = {
     update: (data) => updates.set({ on: true, ...data }),
     snapshot(data) {
+      // The page shows itself with everything in its place (style.css, .arriving); first, so a line can take the keyboard.
+      document.documentElement.classList.remove('arriving');
       showInbox(data.inbox);
       showLimits(data.limits, data.rests || {});
       day.setBar(data.day);
@@ -263,6 +265,7 @@
       current = data.stamp || '';
       catchUp();
     },
+    resting(data) { if (data.on) away.resting(); else { away.back(); help.setNotice(''); } },
     stamp(data) { current = data.stamp || ''; catchUp(); },
     workspace: applyWorkspace,
     conv(summary) { tiles.setConv(summary); list.onConv(summary); day.onConv(); watchTurn(summary); noticeOf(summary); },
@@ -303,15 +306,19 @@
   // Where to report a problem and the line that starts Flaude, as the server said (lib/about.js).
   let about = { start: '啟動 Flaude 的那一行', issues: '' };
 
+  // A restart is over in a second or two: a quiet word when it was announced, trouble only when Flaude stays away.
+  const away = createAway({ quiet: () => help.setNotice('正在重新啟動，一下就回來', true),
+    trouble: () => help.setNotice(`連不到 Flaude，它沒在跑了。在終端機再跑一次 ${about.start}，這一頁會自己接回來`, 'stay') });
+
   function connect() {
     // The server is told which page this tab runs, so `flaude status` can say how many are behind.
     const source = new EventSource(`/events?stamp=${encodeURIComponent(loaded)}&page=${updates.pageId}`);
     Object.keys(handlers).forEach((type) => {
       source.addEventListener(type, (event) => handlers[type](JSON.parse(event.data)));
     });
-    source.onopen = () => help.setNotice('');
-    // The page tries again by itself; meanwhile it says so, with the line that starts Flaude, until it is back.
-    source.onerror = () => (updates.restarting() ? undefined : help.setNotice(`連不到 Flaude，它沒在跑了。在終端機再跑一次 ${about.start}，這一頁會自己接回來`, 'stay'));
+    source.onopen = () => { away.back(); help.setNotice(''); };
+    // The page tries again by itself; when that takes long it says so, with the line that starts Flaude, until it is back.
+    source.onerror = () => (updates.restarting() ? undefined : away.lost());
   }
 
   /** Alt+Shift+Enter: choose a project, and a tile opens to work in its folder. */

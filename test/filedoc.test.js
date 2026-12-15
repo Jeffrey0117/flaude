@@ -4,8 +4,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { readFileFor, saveFileFor, checkPath, createGate, TEXT_MAX } = require('../lib/filedoc');
+const { tempDir } = require('./fixtures/tmp');
 
-const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-filedoc-'));
+const dir = () => tempDir('flaude-filedoc-');
 
 test('filedoc: a text file comes with its line endings and encoding named, and a version to save against', () => {
   const root = dir();

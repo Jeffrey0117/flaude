@@ -37,6 +37,8 @@
     // Noted down for this tab, so a page that loads itself again shows the row where it was.
     let firsts = firstsFrom(kept.read());
     let space = 1;
+    // Whether the server has said what is open: until then no tile is not the same as an empty workspace.
+    let told = false;
     let order = [];
     let focus = '';
     // This page's own focus on each workspace: another window's never takes its place (see focusFor).
@@ -101,7 +103,7 @@
         tiles[id].setFocused(id === focus);
       });
       Object.keys(tiles).filter((id) => !order.includes(id)).forEach((id) => { tiles[id].setRect(AWAY); tiles[id].setFocused(false); });
-      vacant.hidden = order.length > 0;
+      vacant.hidden = !told || order.length > 0;
       drawBar();
     }
 
@@ -183,6 +185,7 @@
     /** @param {{space:number, spaces:object, setup:string}} workspace as the server has it */
     function apply(workspace) {
       const before = local();
+      told = true;
       const asked = Date.now() - askedAt < ASKED_MS;
       askedAt = 0;
       setup = workspace.setup || setup;

@@ -7,6 +7,7 @@ const { createWorkspace } = require('../lib/workspace');
 const { createStore } = require('../lib/store');
 const { createOthers } = require('../lib/others');
 const { tidy } = require('../lib/tidy');
+const { tempDir } = require('./fixtures/tmp');
 
 function workspace(dir) {
   const said = [];
@@ -17,7 +18,7 @@ function workspace(dir) {
 }
 
 test('filetiles: a file opens in a tile beside the focused one, and the same file again goes to that tile', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-filetiles-'));
+  const dir = tempDir('flaude-filetiles-');
   const { ws, said } = workspace(dir);
   const first = ws.snapshot().tiles[0];
   const { id } = ws.openFile('C:\\code\\webshop\\README.md');
@@ -38,7 +39,7 @@ test('filetiles: a file opens in a tile beside the focused one, and the same fil
 });
 
 test('filetiles: file tiles are kept across a restart, and closing one forgets it', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-filetiles-'));
+  const dir = tempDir('flaude-filetiles-');
   const { ws } = workspace(dir);
   const { id } = ws.openFile('C:\\code\\a.md');
   ws.shutdown();
@@ -60,7 +61,7 @@ test('filetiles: the workspace file keeps only file tiles of the right shape tha
 });
 
 test('filetiles: a site tile Claude opens goes beside its conversation, on its workspace, and takes no focus from him', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-filetiles-'));
+  const dir = tempDir('flaude-filetiles-');
   const { ws } = workspace(dir);
   const conv = ws.snapshot().tiles[0];
   const notes = ws.openFile('C:\\code\\notes.md').id;

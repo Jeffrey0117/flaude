@@ -14,6 +14,7 @@ const { checkSend } = require('../lib/http');
 const md = require('../public/md.js');
 const { typedOf, previewOf } = require('../public/preview.js');
 const { create } = require('../app');
+const { tempDir } = require('./fixtures/tmp');
 
 function setup(columns = {}) {
   const procs = [];
@@ -156,7 +157,7 @@ test('the bubble of a sentence that carried views shows the person\'s words and 
 async function boot(models) {
   const procs = [];
   const jobs = [];
-  const app = create({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-sidekeys-')), checkClaude: async () => 'ok',
+  const app = create({ dataDir: tempDir('flaude-sidekeys-'), checkClaude: async () => 'ok',
     spawnClaude: (opts) => { const proc = { opts, sent: [], send: (text) => proc.sent.push(text), interrupt() {}, close() {} }; procs.push(proc); return proc; },
     detectModels: async () => ({ names: Object.keys(models), ask: async (job) => { jobs.push(job); return models[job.name]; } }),
     sessions: { list: async () => [], load: async () => null }, scout: async () => '' });

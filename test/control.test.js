@@ -10,6 +10,7 @@ const { claudeArgs } = require('../lib/claude');
 const { createWorkspace } = require('../lib/workspace');
 const { createStore } = require('../lib/store');
 const { createOthers } = require('../lib/others');
+const { tempDir } = require('./fixtures/tmp');
 
 // Shapes taken from real runs of claude 2.1.346 (2026-12-13), cut short.
 const WRITE_ASK = { type: 'control_request', request_id: 'r1', request: { subtype: 'can_use_tool', tool_name: 'Write', display_name: 'Write',
@@ -154,7 +155,7 @@ function setup(extra = {}) {
   const emit = (type, data) => events.push({ type, data });
   let n = 0;
   let clock = 1000;
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-ctl-'));
+  const dir = tempDir('flaude-ctl-');
   const make = () => createWorkspace({
     store: createStore(dir), emit, others: createOthers({ emit }), spawnClaude: claude.spawnClaude, relayAt: 0,
     homeDir: os.tmpdir(), chatDir: '', saveBaton: () => 'baton.md', sessions: { list: async () => [], load: async () => null },

@@ -104,6 +104,7 @@
       { keys: 'Alt+G（在做事的格子）', does: '帶去聊：它寫一段現況，旁邊開一格聊天討論方向；在那格再按 Alt+G，結論帶回原本這一格' },
       { keys: '/', does: '指令和技能的選單（/compact、/model、/usage…），↑↓ 選，Tab 補完' },
       { keys: '@', does: '找專案裡的檔案放進句子，↑↓ 選，Tab 補完' },
+      { keys: 'Tab（輸入列空著）', does: '帶入灰字的那句：Claude 猜你接下來要說的，可以改完再 Enter' },
       { keys: 'Shift+Tab', does: '換這一格的權限：自動 / 每次問 / 改檔不問 / 只規劃' },
       { keys: 'Alt+B', does: '分岔：從這一格的全部內容開一格新的' },
       { keys: 'Alt+End', does: '到最新，之後跟著寫到哪看到哪（輸入列空著時 End 也可以）；往上捲就不跟了' },

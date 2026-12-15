@@ -250,6 +250,14 @@ The server knows what each open page runs: a tab gives its stamp when it opens t
 (`/events?stamp=`), `GET /api/busy` carries `pages: { open, behind }` (a tab that gave none counts as
 behind), and `flaude status` prints `pages: 2 open, 1 behind`.
 
+A restart as the page shows it (2026-12-15; before, it said the server was gone, then drew the empty desktop's
+clock, then the tiles). `POST /api/rest` tells the open pages (`resting`), which say `正在重新啟動，一下就回來`; a lost
+stream is tried again after half a second (`retry: 500`), and `連不到 Flaude` is said only after 6 s away
+(`createAway`, `public/reload.js`). A page that loads draws only the desk's colour until the first snapshot
+(`html.arriving`, at most 0.8 s), in the theme kept in this browser (`public/early.js`; without it the moment was
+the first theme's, black between two light pictures), and no tile counts as an empty
+workspace only once the server has said what is open.
+
 Is anything at work: `GET /api/busy` → { atWork, queued, asking, resting, convs: [{ id, name, mode,
 queued, asking }] } (a conversation counts while its turn runs or a sentence waits its turn); `flaude
 status` prints it (`--json` for a program; exit 3 when not running). `flaude stop` and `flaude restart`
@@ -535,6 +543,11 @@ unfinished. All of it is CSS (`public/style.css`, `public/prose.css`); the page'
   rule may run to the tile's edge; a code block is as wide as the measure and grows only when its own
   lines are longer. In two, three or four tiles and in the left-to-right layout every tile is narrower
   than the measure, so nothing changes there but the gutter.
+- **Narrower, and the tool lines with it (2026-12-15).** `--measure` is now 84 columns (about 48 Chinese
+  letters): in daily use a 918 px tile never reached 124, so its lines ran edge to edge and read as too wide.
+  Tool lines, sub-agents, test bars, the person's own block and the working line end at the same place.
+  `--measure` is registered as a length (`@property`), or each smaller line would end at 84 of its own letters.
+  The working line's seconds no longer turn onto a second line: the description is cut instead.
 - **The relay rule** has its notch near the left edge, where the words begin, and runs out to the right.
 - **The quote** is one line over the prompt: a half block `▌` in the tile's colour stands in the
   prompt's column, the words start where typing starts, Markdown's marks are taken off
@@ -588,7 +601,7 @@ shape is passed over. A later version may differ: this table is to be measured a
 | `!command` | **no**, seen: `! echo hi` went to the model as a sentence (it ran Bash itself) | Built by Flaude itself (2026-12-14): see "The `!` line" below. |
 | What it is doing: tools, edits | yes: `tool_use` and `tool_result` rows | One quiet line a tool; Edit and Write as a diff (`+n -m`, open when short); long output stays folded. |
 | Todo list | **no** in what was seen: the tool list `init` reports in 2.1.346 has no `TodoWrite` and no task-list tool (`Task` there starts a subagent) | Nothing to draw. If a later version lists one, it will show as tool lines. |
-| Subagents, background tasks | yes, seen (2026-12-14): `system/task_started` (tool_use_id, description, subagent_type, is_backgrounded: every Agent call ran in the background in this version), `task_progress` (a phrase for what it does now, its tool count), its own rows with `parent_tool_use_id`, `task_updated` and `task_notification` (status, duration, the hand-back report); `background_tasks_changed {tasks}` | `背景 n` in the title. Under the Agent tool line, one quiet indented line per sub-agent (`lib/subagents.js`, `public/agents.js`): its kind, what it does now, the seconds counting, then `完成` / `失敗` / `停了` with the start of its report; a click shows its last five tool calls. Its claude going away marks a running one stopped. Not seen: a failed or stopped one (the words `failed`, `killed` are read as such, unverified); agent teams (Flaude's claude runs without them). |
+| Subagents, background tasks | yes, seen (2026-12-14): `system/task_started` (tool_use_id, description, subagent_type, is_backgrounded: every Agent call ran in the background in this version), `task_progress` (a phrase for what it does now, its tool count), its own rows with `parent_tool_use_id`, `task_updated` and `task_notification` (status, duration, the hand-back report); `background_tasks_changed {tasks}` | `背景 n` in the title. Under the Agent tool line, one quiet indented line per sub-agent (`lib/subagents.js`, `public/agents.js`): its kind, what it does now, the seconds counting, then `完成` / `失敗` / `停了` with the start of its report; a click shows its last five tool calls. Its claude going away marks a running one stopped. A command (Bash, PowerShell) comes on the same rows but its own line already says it all, so nothing stands under it, except one in the background that still runs, failed or was stopped: `背景 還在跑` with its seconds. Not seen: a failed or stopped one (the words `failed`, `killed` are read as such, unverified); agent teams (Flaude's claude runs without them). |
 | Context size | yes: usage on every assistant row; `control_request get_context_usage` also answers (max, auto-compact threshold) | 行李 with its small gauge in the tile's header. Was there. `/context` prints Claude Code's own table. |
 | 5-hour and weekly limits | partly, seen: `rate_limit_event` with `unifiedWindows.seven_day.utilization`; the 5-hour window was not in any row seen | In the bar (`limits`), once a turn has run: `本週 37%`, and `5 小時 n%` if Claude Code reports it. `/usage` prints the rest. |
 | Resume, continue | yes: `--resume <id>` | The list has every session on the machine; saying something to one takes it in. Was there. |

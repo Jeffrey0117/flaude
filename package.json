@@ -44,7 +44,7 @@
     "start": "node bin/flaude.js",
     "stop": "node bin/flaude.js stop",
     "demo": "node dev/demo.js",
-    "test": "node --test",
+    "test": "node dev/runtests.js",
     "site": "node site/serve.js"
   },
   "engines": {

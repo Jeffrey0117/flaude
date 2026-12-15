@@ -11,6 +11,7 @@ const path = require('path');
 const { createConversation } = require('../lib/conversation');
 const { createStore } = require('../lib/store');
 const { BATON_PROMPT } = require('../lib/relay');
+const { tempDir } = require('./fixtures/tmp');
 
 /** A stand-in for a claude that says back each sentence as it takes it up, as the real one does. */
 function echoingClaude() {
@@ -94,7 +95,7 @@ test('a sentence is on disk from the moment it is taken, and marked until claude
 });
 
 test('after a cut-off, what never reached claude is offered again, and a round that was going is said to be cut', () => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-sentence-'));
+  const dataDir = tempDir('flaude-sentence-');
   const store = createStore(dataDir).forConv('c-cut', { cwd: os.tmpdir(), chat: false });
   const first = setup({ store });
   const heard = first.conv.submit({ text: '做到一半的事' });
@@ -134,7 +135,7 @@ test('a round claude begins by itself counts as work, and what it says is kept',
 });
 
 /** The whole app on a port, with a stand-in for claude; `dataDir` given to start again on what another left. */
-async function boot(dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-sent-'))) {
+async function boot(dataDir = tempDir('flaude-sent-')) {
   const http = require('http');
   const { create } = require('../app');
   const procs = [];
@@ -209,7 +210,7 @@ test('a round that is over is not called cut when the server goes away during th
 
 test('the record of sends stays small while the server runs, not only at its start', () => {
   const { createSendLog } = require('../lib/sendlog');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-sendlog-'));
+  const dir = tempDir('flaude-sendlog-');
   const log = createSendLog(dir, () => new Date(0), { maxBytes: 2000, checkEvery: 10 });
   for (let n = 0; n < 200; n += 1) log.note({ route: 'send', conv: 'c-a', status: 202 });
   assert.ok(fs.statSync(log.file).size <= 2600, `it grew to ${fs.statSync(log.file).size}`);
@@ -217,7 +218,7 @@ test('the record of sends stays small while the server runs, not only at its sta
 });
 
 test('a sentence said again goes with the pictures it was first said with', () => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-sentence-'));
+  const dataDir = tempDir('flaude-sentence-');
   const store = createStore(dataDir).forConv('c-pic', { cwd: os.tmpdir(), chat: false });
   const kept = {};
   const held = [];

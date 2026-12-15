@@ -11,6 +11,7 @@ const path = require('path');
 const Face = require('../public/reportface.js');
 const { draftReport, askOnce, logErrors } = require('../lib/report');
 const { create } = require('../app');
+const { tempDir } = require('./fixtures/tmp');
 
 const WHO = { home: 'C:\\Users\\mei', user: 'mei', projects: ['shopfront', 'garden-notes', 'ab'] };
 
@@ -87,7 +88,7 @@ test('report: one turn of the lean Claude, closed after its answer', async () =>
 });
 
 test('report: only the error lines of flaude.log, the last few', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-rep-'));
+  const dir = tempDir('flaude-rep-');
   fs.writeFileSync(path.join(dir, 'flaude.log'), ['started', 'Error: one', 'fine', 'TypeError: two', 'listening'].join('\n'));
   assert.deepEqual(logErrors(dir), ['Error: one', 'TypeError: two']);
   assert.deepEqual(logErrors(path.join(dir, 'none')), []);
@@ -101,7 +102,7 @@ test('report: the route drafts without a word sent anywhere by Flaude itself', a
   const https = require('https');
   const realHttps = https.request;
   const asks = [];
-  const app = create({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-rep-')), spawnClaude: () => ({ send() {}, close() {}, interrupt() {} }),
+  const app = create({ dataDir: tempDir('flaude-rep-'), spawnClaude: () => ({ send() {}, close() {}, interrupt() {} }),
     checkClaude: async () => 'ok', projects: { list: async () => [{ name: 'shopfront', cwd: 'C:\\x\\shopfront' }, { name: 'Flaude', cwd: 'C:\\x\\Flaude' }] }, detectModels: async () => ({ names: [], ask: async () => '' }), sessions: { list: async () => [], load: async () => null }, scout: async () => '',
     reportAsk: async (prompt) => { asks.push(prompt); return 'Send does nothing\n\n### What happened\n\n> 送出沒反應'; }, reportVersion: async () => '2.1.346 (Claude Code)' });
   await app.ready;

@@ -12,13 +12,14 @@ const { create } = require('../app');
 const { OFF_LIST, POSTS, GETS, GET_PREFIXES, PAIR_FILES } = require('../lib/remote');
 const { PAGE_PATHS } = require('../lib/http');
 const { PUSH_ROUTES } = require('../lib/phonepush');
+const { tempDir } = require('./fixtures/tmp');
 
 const ORIGIN = 'https://desk.example.net';
 const HOST = 'desk.example.net';
 
 async function boot({ remote = true } = {}) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-phone-'));
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-phone-project-'));
+  const dataDir = tempDir('flaude-phone-');
+  const project = tempDir('flaude-phone-project-');
   const spawned = [];
   // A knock on a phone never reaches a push service from a test.
   const knocks = [];

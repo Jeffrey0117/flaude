@@ -16,6 +16,7 @@ const { createLookTool } = require('../lib/looktool');
 const { createRenders } = require('../lib/renders');
 const { harnessTag } = require('../lib/harness');
 const { wrapDocument } = require('../lib/htmldoc');
+const { tempDir } = require('./fixtures/tmp');
 
 const program = findBrowser();
 const real = { skip: program ? false : 'no Chrome or Edge on this machine' };
@@ -59,7 +60,7 @@ function project() {
 }
 
 function setup() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-look-'));
+  const dir = tempDir('flaude-look-');
   const headless = createHeadless({ program, profileDir: path.join(dir, 'profile'), startMs: 60000 });
   const attached = [];
   const tool = createLookTool({ headless, shots: createRenders({ dir: path.join(dir, 'shots'), ext: 'shot' }), ownPort: OWN_PORT,
@@ -154,7 +155,7 @@ test('looktool: a redirect off this machine, or to Flaude itself, is stopped the
 
 test('harness: the Html document\'s harness, which shares the reading with Look, still reports its problems', real, async () => {
   const server = await project();
-  const headless = createHeadless({ program, profileDir: fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-harness-')), startMs: 60000 });
+  const headless = createHeadless({ program, profileDir: tempDir('flaude-harness-'), startMs: 60000 });
   try {
     const report = await headless.use(async (page) => {
       await page.send('Page.enable');

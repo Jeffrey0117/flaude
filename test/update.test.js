@@ -20,6 +20,7 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8',
 const ident = ['-c', 'user.email=t@t', '-c', 'user.name=t'];
 // What a published Flaude holds: what package.json lists, from this working copy.
 const SHIPPED = ['package.json'].concat(require('../package.json').files);
+const { tempDir } = require('./fixtures/tmp');
 
 function copyTree(from, to) {
   fs.cpSync(from, to, { recursive: true, filter: (src) => !/[\\/](\.git|node_modules)([\\/]|$)/.test(src.slice(from.length)) });
@@ -27,7 +28,7 @@ function copyTree(from, to) {
 
 /** A remote whose main holds a Flaude; commit() puts a change on it. */
 function makeRemote() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-up-'));
+  const dir = tempDir('flaude-up-');
   const bare = path.join(dir, 'remote.git');
   const work = path.join(dir, 'work');
   git(dir, 'init', '-q', '--bare', '-b', 'main', bare);
@@ -124,7 +125,7 @@ test('update: a package copy (npx, a global install) is swapped whole, the previ
 
 /** The server's side with stand-in steps. */
 function updaterWith({ clean = true, idle = true, prepare } = {}) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-updater-'));
+  const dataDir = tempDir('flaude-updater-');
   const seen = { restarts: 0, swaps: 0, looks: 0, events: [] };
   const given = {
     installOf: async () => ({ kind: 'git', clean, current: 'a'.repeat(40), reason: clean ? '' : '在 master 分支，不是 main' }),
@@ -235,7 +236,7 @@ test('supervisor: a server that updated itself is started again; a new one that 
 });
 
 test('supervisor: putting back reads what the last swap left and says it failed', async () => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-putback-'));
+  const dataDir = tempDir('flaude-putback-');
   fs.writeFileSync(path.join(dataDir, 'update.json'), JSON.stringify({ phase: 'arrived', from: 'a', to: 'b', kind: 'git', root: '/r' }));
   const rolled = [];
   await putBackFrom(dataDir, async (state) => { rolled.push(state.from); })();
@@ -258,7 +259,7 @@ test('page: the mark says what it can, and the line after an update is one line'
 
 test('update: git checks take no lock, and a git refused by a lock about to go waits for it instead of failing', async () => {
   const { runGit } = steps;
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-lock-'));
+  const repo = tempDir('flaude-lock-');
   const run = (args) => execFileSync('git', args, { cwd: repo, windowsHide: true });
   run(['init', '--quiet']);
   run(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '--allow-empty', '-m', 'one']);

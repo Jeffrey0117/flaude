@@ -21,7 +21,7 @@ const { FRAME_HEADERS } = require('./lib/htmldoc');
 const { createProjects } = require('./lib/projects');
 const { createManager } = require('./lib/manager');
 const { projectNamed, writeChatPrompt } = require('./lib/chatprompt');
-const { spawnClaude, checkClaude, isUuid } = require('./lib/claude');
+const { spawnClaude, checkClaude, learnFlags, isUuid } = require('./lib/claude');
 const { createScout } = require('./lib/chat');
 const { detectModels } = require('./lib/models');
 const { RELAY_AT } = require('./lib/baggage');
@@ -127,6 +127,8 @@ function create(opts) {
   const chatDir = path.join(opts.dataDir, 'chat');
   fs.mkdirSync(chatDir, { recursive: true });
   const check = opts.checkClaude || checkClaude;
+  // Which newer flags the installed claude knows; a test's stand-in is not asked.
+  if (!opts.spawnClaude && !opts.checkClaude) learnFlags();
   // The pictures of a sentence not answered yet are held in the data folder until it is (lib/images.js).
   const shelf = createShelf({ dir: path.join(opts.dataDir, 'images') });
   const look = createLookRoutes({ builtinDir: opts.themesDir || path.join(__dirname, 'themes'), dataDir: opts.dataDir });
@@ -346,10 +348,12 @@ function create(opts) {
   const reports = createReportRoutes({ root: __dirname, dataDir: opts.dataDir, chatDir, url: sourceOf({}, require('./package.json')), start: startClaude,
     setup: () => setup, projects: () => projects.list(), issues: ABOUT.issues, ...optional('reportAsk'), ...optional('reportVersion') });
   function rest(res, body) {
-    if (body.off === true) { restingUntil = 0; return sendJson(res, 200, { ok: true }); }
+    if (body.off === true) { restingUntil = 0; emit('resting', { on: false }); return sendJson(res, 200, { ok: true }); }
     const now = busy();
     if (now.convs.length > 0) return sendJson(res, 409, { ok: false, ...now });
     restingUntil = Date.now() + HOLD_MS;
+    // The open pages hear it before the stop comes, so being cut off is no surprise to them.
+    emit('resting', { on: true });
     return sendJson(res, 200, { ok: true });
   }
 
@@ -364,7 +368,8 @@ function create(opts) {
   function openEvents(req, res, said, pageId) {
     stamps = stamps.concat({ res, stamp: STAMP.test(said || '') ? said : '' });
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-    res.write(`event: snapshot\ndata: ${JSON.stringify(snapshot())}\n\n`);
+    // A page that lost this Flaude to a restart tries again this soon (a browser's own wait is some three seconds).
+    res.write(`retry: 500\nevent: snapshot\ndata: ${JSON.stringify(snapshot())}\n\n`);
     clients = clients.concat(res);
     // A page has found this Flaude: later starts no longer open the browser (lib/startup.js).
     markSeen(opts.dataDir);
@@ -773,6 +778,7 @@ function create(opts) {
     files.close();
     door.close();
     updates.close();
+    actions.close();
     clients.forEach((res) => res.end());
     clients = [];
   }

@@ -150,7 +150,7 @@
     /** The empty line says what Enter would do when that is not the usual thing. */
     function drawPlaceholder() {
       const lost = lostSentence();
-      const words = work.placeholder() || (lost ? (lost.cut ? '上一輪被重新啟動打斷了，按 Enter 把那句再送一次' : '上一句沒送到，按 Enter 再送一次') : '說點什麼');
+      const words = work.placeholder() || (lost ? (lost.cut ? '上一輪被重新啟動打斷了，按 Enter 把那句再送一次' : '上一句沒送到，按 Enter 再送一次') : summary && summary.hint ? `${summary.hint}　　Tab 帶入` : '說點什麼');
       if (input.placeholder !== words) input.placeholder = words;
     }
 
@@ -474,7 +474,17 @@
       sending = false;
     }
 
+    /** Tab on an empty line takes what claude guessed comes next; it stands there to be changed, Enter sends it. */
+    function takeHint(event) {
+      const plain = event.key === 'Tab' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing;
+      if (!plain || input.value || !summary || !summary.hint || lostSentence() || work.placeholder()) return false;
+      insertAtCaret(summary.hint);
+      drawLine();
+      return true;
+    }
+
     function onKey(event) {
+      if (takeHint(event)) { event.preventDefault(); return; }
       if (work.onKey(event) || acts.onKey(event)) { event.preventDefault(); return; }
       // ↑ ↓ bring back what was typed (public/recall.js); the menus above had the arrows first.
       if (recall.onKey(event)) { event.preventDefault(); return; }

@@ -8,8 +8,9 @@ const { build, REPO, COMMAND } = require('../site/build');
 const { render, renderWhy, ACTS, COPY, HOME_COPY, FILM } = require('../site/page');
 const zh = require('../site/text/zh.json');
 const en = require('../site/text/en.json');
+const { tempDir } = require('./fixtures/tmp');
 
-const out = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-site-'));
+const out = tempDir('flaude-site-');
 build({ out });
 const read = (...parts) => fs.readFileSync(path.join(out, ...parts), 'utf8');
 
@@ -112,7 +113,7 @@ test('site story: the home page is his line, the film, trying it and installing 
 });
 
 test('site build: the same sources make the same files, and every script parses', () => {
-  const again = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-site-'));
+  const again = tempDir('flaude-site-');
   build({ out: again });
   const filesOf = (root, dir = '') => fs.readdirSync(path.join(root, dir), { withFileTypes: true })
     .flatMap((entry) => (entry.isDirectory() ? filesOf(root, path.join(dir, entry.name)) : [path.join(dir, entry.name)])).sort();

@@ -12,9 +12,10 @@ const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const { create } = require('../app');
+const { tempDir } = require('./fixtures/tmp');
 
 async function boot() {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-forwarded-'));
+  const dataDir = tempDir('flaude-forwarded-');
   const spawnClaude = () => ({ send() {}, respond() {}, refuse() {}, control: () => '', interrupt() {}, close() {} });
   const app = create({ dataDir, spawnClaude, checkClaude: async () => 'ok', projects: { list: async () => [] }, running: { list: () => [] },
     detectModels: async () => ({ names: [], ask: async () => '' }), sessions: { list: async () => [], load: async () => null }, scout: async () => '' });

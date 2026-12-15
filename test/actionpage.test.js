@@ -11,10 +11,11 @@ const { createActionRoutes } = require('../lib/actionroutes');
 const { makeRepo, read, write, drop, tempDir, SITE } = require('../dev/actionfixture');
 
 /** One project with a work tile (c-a), a chat tile (c-chat), the routes, and the thread they write cards into. */
-function setUp() {
+function setUp(spelled = (dir) => dir) {
   const dataDir = tempDir('actpage');
   const first = makeRepo(SITE, 'first');
-  const folders = { 'c-a': first };
+  // The folder as the tile has it: not always the spelling the disk gives back (a link on the way to it).
+  const folders = { 'c-a': spelled(first) };
   let cards = [];
   let told = [];
   const thread = {
@@ -265,4 +266,18 @@ test('a work tile that is there has its project\'s store opened before anything 
     await at.routes.idle();
     assert.equal(fs.readdirSync(store).length, 1);
   } finally { at.done(); }
+});
+
+test('undo: a project reached through a link (a mac\'s temp folder is one) is taken back like any other', async () => {
+  const link = path.join(tempDir('actlink'), 'shop');
+  const at = setUp((dir) => { fs.symlinkSync(dir, link, 'junction'); return link; });
+  try {
+    const ran = await at.line('把 --accent 換成 #2563eb');
+    assert.equal(ran.json.ran, true);
+    assert.equal(accent(at.first), '#2563eb');
+    const back = await at.undo(ran.json.item);
+    assert.deepEqual([back.status, back.json.error], [200, undefined]);
+    assert.equal(accent(at.first), '#b45309');
+    assert.deepEqual(at.ledger().map((one) => [one.action, Boolean(one.undo)]), [['css-color', false], ['css-color', true]], 'both lines in the one ledger of that project');
+  } finally { at.done(); fs.rmSync(path.dirname(link), { recursive: true, force: true }); }
 });

@@ -29,6 +29,25 @@
 /* Said from a paired phone (lib/remote.js): a faint word over the sentence, so the desk knows it was not typed here. */
 .msg.user.phone::before { content: "從手機"; display: block; margin-bottom: .15em; font-size: calc(11px * var(--z)); font-weight: 400; color: var(--faint); }
 .msg.user.cut::after { content: "這一輪被重新啟動打斷了"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--yellow); }
+/* A sentence Flaude did itself as a kept action, with no turn (public/actcard.js): the sentence as it was said, then what was done. */
+.msg.act { margin: 2.2em 0 1.4em; }
+.msg.act .ac-said { width: fit-content; max-width: min(78%, 60ch); margin: 0 0 .7em auto; padding: .45em .95em; border-radius: 14px 14px 3px 14px; background: color-mix(in srgb, var(--tc, var(--accent)) 13%, var(--bg)); font-weight: 500; line-height: 1.7; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.act .ac-did { display: flex; gap: .6em; align-items: baseline; }
+.msg.act .ac-did .tn { flex: none; color: var(--tc, var(--accent)); font-weight: 600; }
+.msg.act .ac-did .ts { min-width: 0; overflow-wrap: anywhere; }
+.msg.act .ac-blanks, .msg.act .ac-files { margin: .2em 0 0; padding: 0 0 0 2.6em; list-style: none; font-size: calc(13px * var(--z)); line-height: 1.7; overflow-wrap: anywhere; }
+.msg.act .ac-files { color: var(--mid); font-family: var(--mono, inherit); }
+.msg.act .ac-foot { display: flex; flex-wrap: wrap; gap: .3em .9em; align-items: baseline; margin-top: .5em; padding-left: 2.6em; font-size: calc(13px * var(--z)); }
+.msg.act.keepit { margin: 1.2em 0; }
+.msg.act.keepit .ac-foot { margin-top: 0; padding-left: 0; color: var(--mid); }
+.msg.act .dim { color: var(--dim); }
+.msg.act .ac-zero { color: var(--tc, var(--accent)); font-weight: 600; }
+.msg.act .ac-gone { color: var(--mid); }
+.msg.act.undone .ac-did, .msg.act.undone .ac-files, .msg.act.undone .ac-blanks { color: var(--dim); text-decoration: line-through; }
+.msg.act.undone .ac-did .tn { color: var(--dim); }
+.msg.act .ac-key { padding: .1em .6em; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--mid); font: inherit; cursor: pointer; }
+.msg.act .ac-key b { color: var(--fg); font-weight: 600; }
+.msg.act .ac-key:hover { border-color: var(--tc, var(--accent)); color: var(--fg); }
 .msg.user .shots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: .6em; }
 .msg.user .shots img { display: block; max-width: 180px; max-height: 120px; border: 1px solid var(--line); }
 

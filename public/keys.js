@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   // The arrows only, as in Omarchy: there Super+L is the layout and Super+J the split, not directions.
   const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork', KeyJ: 'day', KeyI: 'others', KeyC: 'bring', KeyH: 'time', KeyR: 'update', KeyK: 'kit', KeyS: 'sendto', KeyV: 'carries', KeyX: 'files', KeyZ: 'report', KeyN: 'actions' };
+  const PLAIN = { KeyT: 'themes', KeyW: 'close', KeyA: 'read', KeyU: 'list', KeyM: 'full', KeyO: 'sides', KeyY: 'type', Slash: 'keys', KeyL: 'layout', KeyD: 'cols', KeyG: 'carry', KeyB: 'fork', KeyJ: 'day', KeyI: 'others', KeyC: 'bring', KeyH: 'time', KeyR: 'update', KeyK: 'kit', KeyS: 'sendto', KeyV: 'carries', KeyX: 'files', KeyZ: 'report' };
   // Omarchy steps through workspaces with Super+Tab; Alt+Tab is Windows' own, so the brackets stand in.
   const STEP = { BracketRight: 1, BracketLeft: -1 };
 
@@ -111,7 +111,8 @@
       { keys: 'Ctrl+S', does: '檔案格：存檔（Alt+V 的 Enter、回答裡的檔案、改動上的檔名都會開成檔案格）' },
       { keys: 'Ctrl+Shift+V', does: 'Markdown 檔案格：看排好的樣子 / 看原始碼' },
       { keys: 'Alt+V', does: '這一格的 Claude 帶了什麼：你的指示和規則、專案的 CLAUDE.md、記憶、技能、MCP、hooks，各多大、何時改的（在格子裡打 /memory 也會開）' },
-      { keys: 'Alt+N', does: '動作：做過一次、留下來重複用的改動（換顏色、改站名、加一頁…）。說一句要做什麼，Enter 把最像的那個填好給你看，再 Enter 就套在這一格的專案上，不經過 Claude；不打字時 Enter 把它變成一句話放進這一格，Tab 在那裡填空' },
+      { keys: 'Enter', does: '在做事的格子打一句話：是做過、留下來的動作（換顏色、改一段字、加一頁…）而且要填的都說了，就直接做，不經過 Claude、不花額度，對話裡留一張卡；其他的照常交給 Claude' },
+      { keys: 'Ctrl+Z', does: '輸入列空的時候：還原剛才直接做的那個動作（只動它改過、之後沒再變的檔案）' },
       { keys: 'Ctrl+O', does: '做完的回合，過程收成一行（測試結果留著）：全部打開，再按一次收回；點那一行只開那一段' },
       { keys: 'Enter', does: '對話開在終端機裡的時候：接過來在這裡聊（會先問一次）' },
     ] },

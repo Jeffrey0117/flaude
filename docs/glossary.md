@@ -28,9 +28,10 @@ or it has the keyboard's focus.
   other models that are out of quota until when. Claude Code says them with each turn and keeps the last ones it
   fetched in its own `~/.claude.json`, which Flaude reads without spending anything.
 - **工作區 (workspace).** One screen of tiles. Alt+1 … 9 moves between them.
-- **動作 (actions, Alt+N).** A change Claude made once by hand, kept as a small program with blanks (a colour, a
+- **動作 (actions).** A change Claude made once by hand, kept as a small program with blanks (a colour, a
   name, a size) after Flaude replayed it and got the same change. It can be run again on any project with other
-  values, by Claude or straight from the sheet, without being thought out again. The page: [actions.md](actions.md) (中文).
+  values, by Claude, or by Flaude itself when a sentence typed into a work tile is plainly that action (no turn; a
+  card in the thread, Ctrl+Z takes it back), without being thought out again. The page: [actions.md](actions.md) (中文).
 - **裝 / 裝好的 (installed things, Alt+K).** Websites and programs you added to Flaude. A site opens as its own window
   beside Flaude. A program that takes text receives what you send it with Alt+S.
 - **lean.** A conversation started with less of your setup loaded (fewer tools and rules), so each turn costs less.

@@ -1,5 +1,5 @@
 /**
- * Saying an action without a turn (public/actionsay.js): a table of sentences as they are really typed, each
+ * Saying an action without a turn (lib/actionsay.js): a table of sentences as they are really typed, each
  * with the action it should bring up first and the blanks it should fill. The library is the real starter set
  * plus the one action the trial with the real Claude kept; the ledger lines are that trial's own.
  */
@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { recognise, rank, fill, alike } = require('../public/actionsay.js');
+const { recognise, rank, fill, alike } = require('../lib/actionsay.js');
 
 const STARTERS = path.join(__dirname, '..', 'actions');
 const FOOTER = { name: 'add-footer', says: '加一個頁尾，寫著版權和年份（每一頁都加）',

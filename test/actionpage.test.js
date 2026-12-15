@@ -1,0 +1,165 @@
+/**
+ * The tile's line as the door to the actions (lib/actionpage.js behind lib/actionroutes.js): a sentence that is
+ * plainly one kept action is run with no turn and leaves a card; anything else is answered "not run"; the card's
+ * key takes back only what the run changed; a change made by hand a second time is offered to be kept.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const { createActionRoutes } = require('../lib/actionroutes');
+const { makeRepo, read, write, drop, tempDir, SITE } = require('../dev/actionfixture');
+
+/** One project with a work tile (c-a), a chat tile (c-chat), the routes, and the thread they write cards into. */
+function setUp() {
+  const dataDir = tempDir('actpage');
+  const first = makeRepo(SITE, 'first');
+  const folders = { 'c-a': first };
+  let cards = [];
+  let told = [];
+  const thread = {
+    card: (conv, fields, tell) => { const id = `card${cards.length + 1}`; cards = cards.concat({ ...fields, id, conv, kind: 'act' }); if (tell) told = told.concat(tell); return id; },
+    patch: (conv, id, patch, tell) => { cards = cards.map((one) => (one.id === id ? { ...one, ...patch } : one)); if (tell) told = told.concat(tell); return true; },
+    item: (conv, id) => cards.find((one) => one.id === id && one.conv === conv) || null,
+  };
+  const routes = createActionRoutes({ dataDir, convOf: () => undefined, attach: () => {}, folderOf: (conv) => folders[conv] || '', folders: () => Object.values(folders),
+    projects: { list: async () => [] }, thread });
+  let n = 0;
+  const line = (text, more = {}) => routes.post('/api/actions/line', { id: 'c-a', text, typed: true, ...more });
+  const undo = (item, more = {}) => routes.post('/api/actions/undo', { id: 'c-a', item, typed: true, ...more });
+  const say = (text) => { n += 1; routes.onEvent('item', { conv: 'c-a', item: { id: `i${n}`, kind: 'user', text, queued: false } }); return routes.idle(); };
+  const quiet = () => { routes.onEvent('conv', { id: 'c-a', mode: 'working' }); routes.onEvent('conv', { id: 'c-a', mode: 'idle' }); return routes.idle(); };
+  const ledger = () => routes.ledger.read(first).map(({ when, tree, ...rest }) => rest);
+  const done = () => { fs.rmSync(dataDir, { recursive: true, force: true }); drop(first); };
+  return { first, routes, line, undo, say, quiet, ledger, cards: () => cards, told: () => told, done };
+}
+
+const ACCENT = /--accent:\s*([^;]+)/;
+const accent = (dir) => read(dir, 'style.css').match(ACCENT)[1];
+
+test('action line: a sentence that is plainly one action is run with no turn; the card says what was done', async () => {
+  const at = setUp();
+  try {
+    const ran = await at.line('把 --accent 換成 #2563eb');
+    assert.deepEqual([ran.status, ran.json.ran], [200, true]);
+    assert.equal(accent(at.first), '#2563eb');
+    const [card] = at.cards();
+    assert.equal(ran.json.item, card.id);
+    assert.equal(card.said, '把 --accent 換成 #2563eb');
+    assert.equal(card.act.name, 'css-color');
+    assert.match(card.act.file, /css-color[\\/]run\.js$/);
+    assert.deepEqual(card.params, { from: '--accent', color: '#2563eb' });
+    assert.equal(card.project, 'first');
+    assert.deepEqual(card.changed, [{ path: 'style.css', status: 'M', added: 1, removed: 1 }]);
+    assert.match(card.before, /^[0-9a-f]{40}$/);
+    assert.match(card.text, /^動作 css-color：style\.css \+1 −1（沒有經過 Claude）$/, 'what a face that knows no cards shows');
+    assert.deepEqual(at.ledger(), [{ said: '把 --accent 換成 #2563eb', action: 'css-color', params: { from: '--accent', color: '#2563eb' }, changed: ['style.css'] }]);
+    // Claude was not there: it is told in front of the next sentence, so it does not edit from what it read before.
+    assert.equal(at.told().length, 1);
+    assert.match(at.told()[0], /^<flaude-action>\nThe user ran the kept action css-color \(from=--accent, color=#2563eb\) themselves/);
+    assert.match(at.told()[0], /style\.css \+1 −1\. Read those files again/);
+  } finally { at.done(); }
+});
+
+test('action line: what was run teaches the next sentence: the blank nobody says comes from the same asking', async () => {
+  const at = setUp();
+  try {
+    assert.equal((await at.line('把主色換成紅色')).json.ran, false, 'nothing says yet which variable 主色 is');
+    // Claude did it once through Act, with the sentence of that turn: the ledger knows now.
+    await at.say('把主色換成藍色');
+    at.routes.ledger.append(at.first, { said: '把主色換成藍色', action: 'css-color', params: { from: '--accent', color: 'blue' }, changed: ['style.css'] });
+    await at.quiet();
+    const ran = await at.line('把主色換成紅色');
+    assert.equal(ran.json.ran, true, JSON.stringify(ran.json));
+    assert.equal(accent(at.first), 'red');
+    assert.equal((await at.line('把副色換成綠色')).json.ran, false);
+    assert.equal(accent(at.first), 'red');
+  } finally { at.done(); }
+});
+
+test('action line: everything else is left to Claude, and nothing is touched', async () => {
+  const at = setUp();
+  try {
+    const before = read(at.first, 'style.css');
+    for (const text of ['主色為什麼是藍的', '不要改顏色', '把 --accent 換成 #2563eb 然後加一頁聯絡我們', '把 --accent 換成 #2563eb 嗎', '幫我看看這個站', `把 --accent 換成 #2563eb${'。'.repeat(80)}`]) {
+      const made = await at.line(text);
+      assert.deepEqual([made.status, made.json.ran], [200, false], text);
+      assert.equal(typeof made.json.why, 'string');
+    }
+    assert.equal((await at.line('把 --accent 換成 #2563eb', { id: 'c-chat' })).json.why, 'not a work tile');
+    assert.equal((await at.line('把 --accent 換成 #2563eb', { typed: false })).status, 403);
+    assert.equal((await at.line('把 --accent 換成 #2563eb', { id: '../x' })).status, 400);
+    assert.equal((await at.line(undefined)).status, 400);
+    // A turn is running in the tile: its line goes to Claude (and waits its turn there) like any other.
+    await at.say('先做別的');
+    assert.equal((await at.line('把 --accent 換成 #2563eb')).json.why, 'a turn is running');
+    await at.quiet();
+    // The action itself refuses (nothing here defines the variable): the files are as they were, and Claude gets the sentence.
+    const failed = await at.line('把 --nothing 換成 #2563eb');
+    assert.equal(failed.json.ran, false);
+    assert.match(failed.json.why, /did not finish/);
+    assert.equal(read(at.first, 'style.css'), before);
+    assert.deepEqual(at.cards(), []);
+    assert.deepEqual(at.ledger(), []);
+  } finally { at.done(); }
+});
+
+test('action line: the card\'s key takes the run back: only its files, and only those still as it left them', async () => {
+  const at = setUp();
+  try {
+    const original = read(at.first, 'style.css');
+    const ran = await at.line('把 --accent 換成 #2563eb');
+    // Something else was changed since, by hand: taking the run back does not take that with it.
+    write(at.first, 'index.html', `${read(at.first, 'index.html')}<p>mine</p>\n`);
+    assert.equal((await at.undo(ran.json.item, { typed: false })).status, 403);
+    assert.equal((await at.undo('card99')).status, 404);
+    const back = await at.undo(ran.json.item);
+    assert.equal(back.status, 200, JSON.stringify(back.json));
+    assert.deepEqual(back.json.back, ['style.css']);
+    assert.equal(read(at.first, 'style.css'), original);
+    assert.match(read(at.first, 'index.html'), /<p>mine<\/p>/);
+    assert.equal(at.cards()[0].undone, true);
+    assert.equal((await at.undo(ran.json.item)).status, 409, 'once');
+    assert.deepEqual(at.ledger().map((one) => [one.action, Boolean(one.undo)]), [['css-color', false], ['css-color', true]]);
+    assert.deepEqual(at.routes.ledger.uses(), {}, 'a run taken back is not a use');
+    assert.deepEqual(at.routes.ledger.sayings(at.first), {}, 'nor a way the action was rightly asked for');
+    assert.match(at.told()[1], /took that run of css-color back: style\.css is as before it/);
+    // The file the run changed was changed again afterwards: it is left alone, and the card says so.
+    const again = await at.line('把 --accent 換成 #16a34a');
+    write(at.first, 'style.css', `${read(at.first, 'style.css')}\n.mine { color: red; }\n`);
+    const refused = await at.undo(again.json.item);
+    assert.equal(refused.status, 409);
+    assert.match(refused.json.error, /後來又被改過/);
+    assert.match(read(at.first, 'style.css'), /#16a34a[\s\S]*\.mine/);
+    // While Claude is at work in the tile nothing is taken back under it.
+    const third = await at.line('把 #16a34a 換成 #111111');
+    await at.say('做點事');
+    assert.equal((await at.undo(third.json.item)).status, 409);
+    await at.quiet();
+    assert.equal((await at.undo(third.json.item)).status, 200);
+  } finally { at.done(); }
+});
+
+test('action line: the same thing asked for by hand a second time is offered to be kept, once', async () => {
+  const at = setUp();
+  try {
+    const blue = (color) => write(at.first, 'style.css', read(at.first, 'style.css').replace(ACCENT, `--accent: ${color}`));
+    await at.say('把標題改得醒目一點');
+    blue('#2563eb');
+    await at.quiet();
+    assert.deepEqual(at.cards(), [], 'the first time is only a line in the ledger');
+    await at.say('這個站在賣什麼？');
+    await at.quiet();
+    await at.say('把標題改得醒目一點');
+    blue('#dc2626');
+    await at.quiet();
+    assert.deepEqual(at.cards().map(({ id, conv, ...rest }) => rest), [{ kind: 'act', offer: true, said: '把標題改得醒目一點', times: 2, text: '這件事動手做過 2 次了，可以留成動作。' }]);
+    await at.say('加一個聯絡表單');
+    write(at.first, 'index.html', `${read(at.first, 'index.html')}<form></form>\n`);
+    await at.quiet();
+    assert.equal(at.cards().length, 1, 'another thing: nothing is offered');
+    await at.say('把標題改得醒目一點');
+    blue('#16a34a');
+    await at.quiet();
+    assert.equal(at.cards().length, 1, 'a third time: it was offered once and let pass, and is not offered again');
+  } finally { at.done(); }
+});

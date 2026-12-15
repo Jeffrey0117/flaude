@@ -435,6 +435,8 @@
       // /memory has no menu in this mode: it opens the sheet of what this tile's Claude carries instead.
       if (/^\/memory\s*$/.test(typed.trim())) { input.value = ''; fit(); drawLine(); onCarries(id); return; }
       if (root.FlaudeBang.sendsAsCommand(typed, summary) && !sending) { sendCommand(typed); return; }
+      // Enter on an empty line under an offer to keep a change as an action accepts it (public/actcard.js).
+      if (!typed.trim() && !carrying && !sending && pics.length === 0 && !quote && acts.acceptOffer()) return;
       if (!typed.trim() && !carrying && !sending && pics.length === 0 && lostSentence()) { sayAgain(lostSentence()); return; }
       if ((!typed.trim() && !carrying) || sending) return;
       const { text, used } = outgoing(typed);
@@ -458,10 +460,12 @@
       setCarry(null);
       fit();
       try {
-        await post('/api/send', body);
+        // A plain sentence that is a kept action with nothing left to ask is done by Flaude itself, with no turn.
+        const done = !heldQuote && !heldCarry && used.length === 0 && await acts.beforeSend(typed, () => { sending = false; });
+        if (!done) await post('/api/send', body);
         heldPics.forEach((pic) => URL.revokeObjectURL(pic.url));
         onNotice('');
-        onDid('say');
+        if (!done) onDid('say');
       } catch (err) {
         onNotice(err.message);
         // Put back what was typed, unless something new has been typed meanwhile.
@@ -471,7 +475,7 @@
     }
 
     function onKey(event) {
-      if (work.onKey(event)) { event.preventDefault(); return; }
+      if (work.onKey(event) || acts.onKey(event)) { event.preventDefault(); return; }
       // ↑ ↓ bring back what was typed (public/recall.js); the menus above had the arrows first.
       if (recall.onKey(event)) { event.preventDefault(); return; }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -524,6 +528,7 @@
     input.addEventListener('keydown', onKey);
     const work = root.FlaudeTileWork.create(doc, { box: q('.box .col'), input, id, get, post, onNotice, fit, plain: () => pics.length === 0 && !quote,
       summary: () => summary, items: () => order.map((key) => items[key]), redraw: (ask) => drawItem(ask.id) });
+    const acts = root.FlaudeActCard.create({ el, input, id, post, onNotice, summary: () => summary, items: () => order.map((key) => items[key]) });
     input.addEventListener('input', () => { fit(); drawLine(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); work.onInput(); recall.onInput(); draftPics = null; });
     input.addEventListener('paste', onPaste);
     input.addEventListener('focus', () => onFocus(id));

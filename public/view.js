@@ -136,6 +136,8 @@
     if (item.kind === 'user') return { className: `msg user${flags}`, parts: null, html: userHtml(item), blocks: [] };
     // own: a `!` command the person ran themselves (lib/bang.js), marked `!` in the prompt column.
     if (item.kind === 'tool') return { className: `msg toolrow${item.asked ? ' asked' : ''}${item.own ? ' own' : ''}${isRunning(item) ? ' running' : ''}`, parts: null, html: toolHtml(item), blocks: [] };
+    // What Flaude did itself on a sentence from the line, or offers to keep (public/actcard.js).
+    if (item.kind === 'act') return { className: `msg act${item.offer ? ' keepit' : ''}${item.undone ? ' undone' : ''}`, parts: null, html: root.FlaudeActCard.html(item), blocks: [] };
     if (item.kind === 'line') return { className: 'msg line', parts: null, html: lineHtml(item), blocks: [] };
     if (item.kind === 'error') return { className: 'msg error', parts: null, html: escapeHtml(item.text), blocks: [] };
     // An answer ending in `帶去做事：<project>` shows that line as a button, not as words (public/offer.js).

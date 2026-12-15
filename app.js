@@ -216,6 +216,7 @@ function create(opts) {
 
   const workspace = createWorkspace({
     spawnClaude: startWith,
+    beforeRound: (id) => (actions ? actions.ready(id) : undefined),
     // 存檔: an answer written into <data>/docs (lib/answerkeep.js).
     keepAnswer: (doc) => saveAnswerFile(opts.dataDir, doc),
     dropRenders: (ids) => { renders.drop(ids); shots.drop(ids); },

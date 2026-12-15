@@ -74,6 +74,8 @@ test('door: a conversation is started in the background, as a chat or as work on
     const chat = await t.door.start({ text: '晚餐吃什麼' });
     assert.match(chat.conv, /^c-/);
     const work = await t.door.start({ text: '修登入', project: 'SHOP' });
+    // Work in a project is handed to claude once the project's picture is taken (lib/actiontool.js ready): a moment later.
+    assert.ok(await until(() => t.procs.length === 2 && t.procs[1].sent.length === 1, 10000));
     assert.deepEqual(t.procs.map((proc) => [proc.opts.lean, proc.opts.cwd === t.dataDir, proc.sent[0]]), [[true, false, '晚餐吃什麼'], [false, true, '修登入']]);
     await assert.rejects(t.door.start({ text: 'x', project: 'nosuch' }), /找不到.*nosuch/);
     await assert.rejects(t.door.start({ project: 'shop' }), /沒有內容/);

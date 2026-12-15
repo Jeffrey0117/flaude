@@ -6,6 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const path = require('path');
 const { createActionRoutes } = require('../lib/actionroutes');
 const { makeRepo, read, write, drop, tempDir, SITE } = require('../dev/actionfixture');
 
@@ -30,7 +31,7 @@ function setUp() {
   const quiet = () => { routes.onEvent('conv', { id: 'c-a', mode: 'working' }); routes.onEvent('conv', { id: 'c-a', mode: 'idle' }); return routes.idle(); };
   const ledger = () => routes.ledger.read(first).map(({ when, tree, ...rest }) => rest);
   const done = () => { fs.rmSync(dataDir, { recursive: true, force: true }); drop(first); };
-  return { first, routes, line, undo, say, quiet, ledger, cards: () => cards, told: () => told, done };
+  return { dataDir, first, routes, line, undo, say, quiet, ledger, cards: () => cards, told: () => told, done };
 }
 
 const ACCENT = /--accent:\s*([^;]+)/;
@@ -161,5 +162,107 @@ test('action line: the same thing asked for by hand a second time is offered to 
     blue('#16a34a');
     await at.quiet();
     assert.equal(at.cards().length, 1, 'a third time: it was offered once and let pass, and is not offered again');
+  } finally { at.done(); }
+});
+
+test('turn start: Claude is not given the sentence before the project\'s picture is taken, so an early first edit is still a line', async () => {
+  const at = setUp();
+  try {
+    // A first turn, whose end-of-turn work is still in the folder's line when the second begins.
+    await at.say('先做第一件');
+    write(at.first, 'index.html', `${read(at.first, 'index.html')}<p>one</p>\n`);
+    at.routes.onEvent('conv', { id: 'c-a', mode: 'working' });
+    at.routes.onEvent('conv', { id: 'c-a', mode: 'idle' });
+    at.routes.onEvent('item', { conv: 'c-a', item: { id: 'second', kind: 'user', text: '把標題改掉', queued: false } });
+    // What the conversation does before it hands the sentence to Claude (lib/conversation.js): it waits here.
+    await at.routes.ready('c-a');
+    write(at.first, 'style.css', `${read(at.first, 'style.css')}\n.early { color: red; }\n`);
+    await at.quiet();
+    assert.deepEqual(at.ledger().map((line) => [line.said, line.changed]), [['先做第一件', ['index.html']], ['把標題改掉', ['style.css']]]);
+    await at.routes.ready('c-a');
+    await at.routes.ready('c-zzz');
+  } finally { at.done(); }
+});
+
+test('turn start: a sentence sent while an action of the person\'s own is still writing waits for it to end', async () => {
+  const at = setUp();
+  try {
+    const order = [];
+    const running = at.line('把 --accent 換成 #2563eb').then((made) => { order.push(`action ${made.json.ran}`); });
+    // The next sentence goes to Claude at once (the page gave the line back): its turn begins, and waits.
+    at.routes.onEvent('item', { conv: 'c-a', item: { id: 'next', kind: 'user', text: '再幫我看一下', queued: false } });
+    const waited = at.routes.ready('c-a').then(() => { order.push(`claude starts, accent ${accent(at.first)}`); });
+    await Promise.all([running, waited]);
+    assert.deepEqual(order, ['action true', 'claude starts, accent #2563eb']);
+    assert.equal(at.told().length, 1, 'and what the action did is there to be said in front of it');
+    await at.quiet();
+  } finally { at.done(); }
+});
+
+test('turn start: a store that does not answer does not hold the conversation; the turn goes on and nothing is concluded from it', async () => {
+  const { createActionTool } = require('../lib/actiontool');
+  const { createLedger } = require('../lib/ledger');
+  const dataDir = tempDir('actlate');
+  const dir = makeRepo(SITE, 'late');
+  const tick = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+  try {
+    // A store whose pictures come when the test lets them, or at once.
+    let stuck = true;
+    let waiting = [];
+    let n = 0;
+    const picture = () => { n += 1; return { ok: true, tree: String(n).padStart(40, '0'), repo: {} }; };
+    const letGo = () => { stuck = false; waiting.forEach((resolve) => resolve(picture())); waiting = []; };
+    const snaps = { snapshot: () => (stuck ? new Promise((resolve) => { waiting = waiting.concat(resolve); }) : Promise.resolve(picture())),
+      changes: async () => [{ path: 'style.css', status: 'M', added: 1, removed: 0 }], prune: async () => ({ ok: true, kept: [] }) };
+    const ledger = createLedger({ dataDir });
+    const tool = createActionTool({ library: { list: () => [], read: () => null }, ledger, snaps, runner: {}, convOf: () => undefined, attach: () => {}, folderOf: () => dir, known: async () => true, readyMs: 40 });
+    const turn = async (id, text) => {
+      tool.onEvent('item', { conv: 'c-a', item: { id, kind: 'user', text, queued: false } });
+      const began = Date.now();
+      // (The limit's timer does not keep a process alive by itself; this one stands in for the server.)
+      await Promise.all([tool.ready('c-a'), tick(60)]);
+      tool.onEvent('conv', { id: 'c-a', mode: 'working' });
+      tool.onEvent('conv', { id: 'c-a', mode: 'idle' });
+      return Date.now() - began;
+    };
+    assert.ok(await turn('i1', '改一下') < 2000, 'it went on');
+    // The next turn in that folder is not made to wait: the wait is paid once.
+    tool.onEvent('item', { conv: 'c-a', item: { id: 'i2', kind: 'user', text: '再改一下', queued: false } });
+    const again = Date.now();
+    await tool.ready('c-a');
+    assert.ok(Date.now() - again < 30, 'at once');
+    tool.onEvent('conv', { id: 'c-a', mode: 'working' });
+    tool.onEvent('conv', { id: 'c-a', mode: 'idle' });
+    await tick(60);
+    letGo();
+    await tool.idle();
+    assert.deepEqual(ledger.read(dir), [], 'the pictures came after Claude had started: what they show as changed is not trusted');
+    // The store answers in time again: the first turn finds that out (and is still not trusted), the next is a line.
+    await turn('i3', '第三次');
+    await tool.idle();
+    await turn('i4', '第四次');
+    await tool.idle();
+    assert.deepEqual(ledger.read(dir).map((line) => line.said), ['第四次']);
+  } finally { fs.rmSync(dataDir, { recursive: true, force: true }); drop(dir); }
+});
+
+test('a work tile that is there has its project\'s store opened before anything is asked of it', async () => {
+  const at = setUp();
+  try {
+    at.routes.onEvent('conv', { id: 'c-a', mode: 'idle' });
+    at.routes.onEvent('conv', { id: 'c-a', mode: 'idle' });
+    at.routes.onEvent('conv', { id: 'c-chat', mode: 'idle' });
+    await at.routes.idle();
+    const store = path.join(at.dataDir, 'snap');
+    const stores = fs.readdirSync(store).filter((name) => fs.existsSync(path.join(store, name, 'objects')));
+    assert.equal(stores.length, 1, `one store, for the one project: ${fs.readdirSync(store).join(' ')}`);
+    assert.equal((await at.line('把 --accent 換成 #2563eb')).json.ran, true);
+    // A chat has no project: a turn in it takes no picture of anything (least of all of the folder Flaude runs in).
+    at.routes.onEvent('item', { conv: 'c-chat', item: { id: 'chat1', kind: 'user', text: '聊聊', queued: false } });
+    await at.routes.ready('c-chat');
+    at.routes.onEvent('conv', { id: 'c-chat', mode: 'working' });
+    at.routes.onEvent('conv', { id: 'c-chat', mode: 'idle' });
+    await at.routes.idle();
+    assert.equal(fs.readdirSync(store).length, 1);
   } finally { at.done(); }
 });

@@ -106,7 +106,8 @@ test('app: a conversation in a terminal is taken over with one call; at work it 
     const second = await t.call('/api/takeover', { id: UUID, text: '接著做', force: true });
     assert.equal(second.status, 200);
     assert.deepEqual(taken, [4321]);
-    await wait();
+    // The sentence goes once the project's picture is taken (lib/actiontool.js ready), not within the call.
+    for (let n = 0; n < 500 && t.procs[0].sent.length === 0; n += 1) await wait();
     assert.deepEqual(t.procs[0].sent, ['接著做']);
     assert.equal(t.procs[0].opts.resume, UUID);
   } finally { t.stop(); }

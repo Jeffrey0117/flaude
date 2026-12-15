@@ -162,6 +162,27 @@ test('tries: the claude of a copy is kept from the project itself and from pushi
   assert.match((await t.tries.start(bare)).error, /commit/);
 });
 
+test('tries: a change git can only tell by reading the file (same size, same time as its index) is in the copy, however much later the copy is made', async () => {
+  // Such a file passes for unchanged by its size and time; git reads it only while its index is no newer than the file.
+  // The copy of the index a try works on must not look newer than the index it was copied from, or the change is missed.
+  const t = setup();
+  const file = path.join(t.root, 'a.txt');
+  const at = Math.floor(Date.now() / 1000) + 1;
+  fs.utimesSync(file, at, at);
+  t.git('update-index', '--refresh');
+  t.write('a.txt', 'one\nWIP\nthree\n');
+  fs.utimesSync(file, at, at);
+  // No git command is run on the project in between: a git status would write the index anew and mark the file itself.
+  while (Date.now() / 1000 < at + 1.2) await new Promise((resolve) => { setTimeout(resolve, 100); });
+  // Where copying a file gives the copy the time of the copying (not on Windows, which keeps the old one): made so everywhere here.
+  const copyFileSync = fs.copyFileSync;
+  fs.copyFileSync = (from, to) => fs.writeFileSync(to, fs.readFileSync(from));
+  try {
+    const one = await t.tries.start(t.root);
+    assert.equal(fs.readFileSync(path.join(one.dir, 'a.txt'), 'utf8'), 'one\nWIP\nthree\n');
+  } finally { fs.copyFileSync = copyFileSync; }
+});
+
 const inCopyOf = (one) => (...args) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', ...args], { cwd: one.dir, stdio: 'pipe', encoding: 'utf8' });
 
 test('tries: work the person put aside after the copy was made does not come back with the result', async () => {

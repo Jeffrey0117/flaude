@@ -36,7 +36,7 @@ async function startServer() {
   const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH || process.env.Path || ''}`, FLAUDE_PORT: String(port), FLAUDE_DATA_DIR: dataDir, FLAUDE_NO_BROWSER: '1' };
   ['FLAUDE_REAL_SESSIONS', 'FLAUDE_REAL_FILES', 'FLAUDE_FILES_ROOT', 'FLAUDE_NEW_ROOT', 'FLAUDE_TRANSCRIPTS_DIR'].forEach((name) => { delete env[name]; });
   delete env.Path;
-  const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
   let said = '';
   await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`server.js did not start: ${said}`)), 15000);
@@ -47,7 +47,16 @@ async function startServer() {
   });
   const base = `http://127.0.0.1:${port}`;
   const stopped = new Promise((resolve) => child.on('exit', resolve));
-  return { base, work, dataDir, stop: () => { child.kill(); return stopped; } };
+  // Stopped the way its supervisor stops it, by letting go of the channel, so it runs its own stop: a kill on
+  // Windows ends it with its pid file left and its folders perhaps still held, and the scratch area stays behind.
+  const stop = async () => {
+    if (child.connected) child.disconnect();
+    const late = setTimeout(() => child.kill(), 15000);
+    await stopped;
+    clearTimeout(late);
+    assert.equal(fs.existsSync(path.join(dataDir, 'flaude.pid')), false, 'it ran its own stop');
+  };
+  return { base, work, dataDir, stop };
 }
 
 test('server.js: each family of routes answers as wired by the real server', { timeout: 60000 }, async () => {

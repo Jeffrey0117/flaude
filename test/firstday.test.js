@@ -34,6 +34,9 @@ async function until(check, ms = CEILING_MS) {
  * a transcript where Claude Code keeps them (~/.claude/projects), which is how a folder becomes a project.
  */
 const STAND_IN = `
+// Each run leaves its process id beside it: the test waits for every one of them to be gone before it ends.
+require('fs').mkdirSync(require('path').join(__dirname, 'ran'), { recursive: true });
+require('fs').writeFileSync(require('path').join(__dirname, 'ran', String(process.pid)), '');
 const args = process.argv.slice(2);
 const out = (row) => process.stdout.write(JSON.stringify(row) + '\\n');
 if (args[0] === 'auth') { out({ loggedIn: true }); process.exit(0); }
@@ -64,6 +67,21 @@ function standInClaude(dir) {
   else { fs.writeFileSync(path.join(dir, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`); fs.chmodSync(path.join(dir, 'claude'), 0o755); }
 }
 
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (err) { return err.code === 'EPERM'; } };
+
+/**
+ * The real end of a Flaude: its pid file taken away by its own stop, and every claude it started gone. On Windows
+ * a claude runs under a cmd shim, and a parent that ends does not take that child with it: the folder it works in
+ * cannot be removed while it lives.
+ */
+async function endOfAll(home, bin) {
+  const pidFile = path.join(home, '.flaude', 'flaude.pid');
+  const ran = () => { try { return fs.readdirSync(path.join(bin, 'ran')).map(Number); } catch { return []; } };
+  assert.ok(ran().length > 0, 'a claude was started, so there is one to wait for');
+  const ended = await until(() => !fs.existsSync(pidFile) && ran().every((pid) => !alive(pid)), CEILING_MS);
+  assert.ok(ended, `Flaude ended with its pid file ${fs.existsSync(pidFile) ? 'still there' : 'gone'} and claude still running: ${ran().filter(alive).join(', ')}`);
+}
+
 /** server.js with nothing but a home folder: no FLAUDE_ settings at all, as `npx` or `npm start` runs it. */
 async function startEmpty() {
   const scratch = tempDir('flaude-firstday-');
@@ -81,7 +99,7 @@ async function startEmpty() {
   // Its data folder is the stand-in home's ~/.flaude, the main copy's place: it must not ask GitHub for a new version.
   env.FLAUDE_NO_UPDATE = '1';
   delete env.Path;
-  const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env, cwd: home, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env, cwd: home, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
   let said = '';
   await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`server.js did not start: ${said}`)), CEILING_MS);
@@ -91,7 +109,16 @@ async function startEmpty() {
     child.on('exit', (code) => { clearTimeout(timer); reject(new Error(`server.js ended (${code}): ${said}`)); });
   });
   const stopped = new Promise((resolve) => child.on('exit', resolve));
-  return { base: `http://127.0.0.1:${port}`, home, said: () => said, stop: () => { child.kill(); return stopped; } };
+  // Stopped the way its supervisor stops it, by letting go of the channel: Flaude then runs its own stop, which
+  // ends the claudes it started and takes its pid file away. A kill on Windows ends it with none of that done.
+  const stop = async () => {
+    if (child.connected) child.disconnect();
+    const late = setTimeout(() => child.kill(), CEILING_MS);
+    await stopped;
+    clearTimeout(late);
+    await endOfAll(home, bin);
+  };
+  return { base: `http://127.0.0.1:${port}`, home, said: () => said, stop };
 }
 
 const sameDir = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();

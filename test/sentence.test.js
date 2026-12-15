@@ -258,3 +258,17 @@ test('a sentence said again goes with the pictures it was first said with', () =
   assert.deepEqual(third.procs[0].sent, [['再一張', []]]);
   assert.ok(third.conv.snapshot().items.some((it) => it.kind === 'line' && /圖/.test(it.text)));
 });
+
+test('a command Claude Code answers by itself ends its round, and the next sentence goes', () => {
+  const t = setup();
+  t.conv.submit({ text: '/context' });
+  const proc = t.claude.procs[0];
+  const next = t.conv.submit({ text: '下一句' });
+  // As claude 2.1.347 answers such a line: no user row said back, only that the command began, a made-up answer, the result.
+  proc.opts.onRow({ type: 'command_lifecycle', command_uuid: proc.uuids[0], state: 'queued' });
+  proc.opts.onRow({ type: 'command_lifecycle', command_uuid: proc.uuids[0], state: 'started' });
+  proc.opts.onRow({ type: 'assistant', message: { id: 'synthetic-1', model: '<synthetic>', content: [{ type: 'text', text: 'not available here' }] } });
+  proc.opts.onRow({ type: 'result', is_error: false, result: 'not available here' });
+  assert.deepEqual(proc.sent.slice(1), ['下一句'], 'the round ended, so the waiting sentence was said');
+  assert.equal(t.saved[t.saved.length - 1].items.find((it) => it.id === next).queued, false);
+});

@@ -222,3 +222,20 @@ test('trywork: taken, its folder goes at the next start should Flaude stop befor
   await t.tries.sweep();
   assert.equal(fs.existsSync(proc.opts.cwd), false);
 });
+
+test('trywork: the card a thing was ticked on says how it stands: at work, back with its files, taken', async () => {
+  const t = await setup();
+  const { item } = await t.sendOff([0, 1]);
+  const states = () => t.ws.items(t.id).find((one) => one.id === item).states;
+  assert.deepEqual([states()[0].s, states()[1].s], ['work', 'work']);
+  const [, first] = t.procs;
+  fs.writeFileSync(path.join(first.opts.cwd, 'a.txt'), 'one\ndark\n');
+  t.reply(first, '做好了。');
+  assert.ok(await until(() => states()[0].made));
+  assert.deepEqual([states()[0], states()[1].s], [{ s: 'ready', made: '1 個檔' }, 'work']);
+  assert.equal((await t.trywork.keep(t.lines()[0].id)).ok, true);
+  assert.equal(states()[0].s, 'kept');
+  const Picks = require('../public/picks');
+  const drawn = Picks.html({ picks: [{ text: 'a', brief: '' }, { text: 'b', brief: '' }], sent: [0, 1], states: { 0: { s: 'work', doing: '<Bash>' }, 1: { s: 'ready', made: '2 個檔' } } });
+  assert.match(drawn, /piks work[^]*tlive[^]*在做 · &lt;Bash&gt;[^]*做完，等你收 · 2 個檔[^]*1 件在做 · 1 件做完等你收/);
+});

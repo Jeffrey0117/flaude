@@ -80,6 +80,7 @@
     ] },
     { title: '格子', rows: [
       { keys: 'Alt+Enter', does: '開一格新的聊天' },
+      { keys: 'Alt+B', does: '分支：從這一格的全部內容分岔出一格新的，原本那格不動' },
       { keys: 'Alt+← ↑ ↓ →', does: '換到旁邊那一格' },
       { keys: 'Alt+1 … 9', does: '到第幾個工作區（每個工作區一組格子）' },
       { keys: 'Alt+W', does: '關掉這一格，對話留在清單裡' },
@@ -109,7 +110,6 @@
       { keys: 'Tab（輸入列空著）', does: '帶入灰字的那句：Claude 猜你接下來要說的，可以改完再 Enter' },
       { keys: 'Shift+Tab', does: '換這一格的權限：自動 / 每次問 / 改檔不問 / 只規劃' },
       { keys: 'Alt+Shift+J', does: '還沒做的，挑幾件去做：Claude 列出來，你按數字打勾、Enter 出發；每件在專案的一份副本裡自己做完，回「今天」等你收' },
-      { keys: 'Alt+B', does: '分岔：從這一格的全部內容開一格新的' },
       { keys: 'Alt+End', does: '到最新，之後跟著寫到哪看到哪（輸入列空著時 End 也可以）；往上捲就不跟了' },
       { keys: 'Alt+Shift+G', does: '開新的：把聊天的結論帶去一個現在才建的新專案（取名字，Enter 建立）' },
       { keys: 'Ctrl+S', does: '檔案格：存檔（Alt+V 的 Enter、回答裡的檔案、改動上的檔名都會開成檔案格）' },

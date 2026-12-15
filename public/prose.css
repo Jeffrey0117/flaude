@@ -372,4 +372,8 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
 .pik[aria-pressed="true"] .pikb::before { content: "[x]"; }
 .pik[aria-pressed="true"] { color: var(--fg); }
 .pik .pikt { min-width: 0; }
+.pik .piks { display: inline-flex; gap: .5em; align-items: center; margin-left: .9em; color: var(--mid); font-size: calc(12px * var(--z)); }
+.pik .piks.work { color: var(--tc, var(--accent)); }
+.pik .piks.work .tlive i { animation: tool-sweep 1.3s var(--ease-out) infinite; }
+.pik .piks.ready { color: var(--green); }
 .pik .pikd { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--dim); font-size: calc(12px * var(--z)); line-height: 1.6; }

@@ -15,15 +15,34 @@
   // A copy made by this very feature (lib/tries.js): there are no copies of a copy.
   const IN_COPY = /[\\/]tries[\\/]t-[0-9a-f]{12}(?:[\\/]|$)/;
 
+  const STATE = { work: '在做', ready: '做完，等你收', kept: '收下了', dropped: '退掉了' };
+
+  /** How a thing that was sent off stands now (lib/trywork.js writes it on the card): at work it moves. */
+  function stateHtml(state) {
+    if (!state || !STATE[state.s]) return '';
+    const more = state.s === 'work' ? state.doing : state.s === 'ready' ? state.made : '';
+    return `<span class="piks ${state.s}">${state.s === 'work' ? '<span class="tlive"><i></i></span>' : ''}${STATE[state.s]}${more ? ` · ${escape(more)}` : ''}</span>`;
+  }
+
+  /** The foot of a card that went: how many are at work and how many wait to be taken. */
+  function sentFoot(sent, states) {
+    const count = (s) => sent.filter((i) => states[i] && states[i].s === s).length;
+    const parts = [[count('work'), '件在做'], [count('ready'), '件做完等你收'], [count('kept'), '件收下了'], [count('dropped'), '件退掉了']].filter(([n]) => n > 0);
+    if (parts.length === 0) return `<span class="ac-gone">${sent.length} 件出發了</span><span class="dim">做完在「今天」等你收，Alt+J 看</span>`;
+    const open = count('work') + count('ready') > 0;
+    return `<span class="ac-gone">${parts.map(([n, words]) => `${n} ${words}`).join(' · ')}</span>${open ? '<span class="dim">Alt+J 到「今天」看、收下或退</span>' : ''}`;
+  }
+
   /** @param {object} item a card of kind `act` with `picks` */
   function html(item) {
     const sent = Array.isArray(item.sent) ? item.sent : null;
+    const states = item.states || {};
     const rows = item.picks.map((pick, i) => {
       const on = Boolean(sent && sent.includes(i));
       return `<li><button type="button" class="pik" data-i="${i}" aria-pressed="${on}"${sent ? ' disabled' : ''}><b>${i + 1}</b><span class="pikb" aria-hidden="true"></span>`
-        + `<span class="pikt">${escape(pick.text)}${pick.brief ? `<span class="pikd">${escape(pick.brief.replace(/`/g, ''))}</span>` : ''}</span></button></li>`;
+        + `<span class="pikt">${escape(pick.text)}${on ? stateHtml(states[i]) : ''}${pick.brief ? `<span class="pikd">${escape(pick.brief.replace(/`/g, ''))}</span>` : ''}</span></button></li>`;
     }).join('');
-    const foot = sent ? `<span class="ac-gone">${sent.length} 件出發了</span><span class="dim">做完在「今天」等你收，Alt+J 看</span>`
+    const foot = sent ? sentFoot(sent, states)
       : '<button type="button" class="ac-key" data-go="1"><b>Enter</b> 勾好的去做</button><span class="dim">按數字打勾。各自在一份副本裡做，收下之前不會動到專案</span>';
     return `<ol class="pks">${rows}</ol><div class="ac-foot">${foot}</div>`;
   }

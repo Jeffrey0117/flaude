@@ -436,7 +436,7 @@ function create(opts) {
     if (!target.ok || !isConvId(body.conv) || typeof body.item !== 'string' || !body.item || body.item.length > MAX_ITEM_ID) return sendJson(res, 400, { error: target.ok ? '那句話的代號不對' : target.error });
     const status = setup === 'ok' ? 'ok' : await refreshSetup();
     if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
-    const sent = workspace.resend(body.conv, body.item);
+    const sent = await workspace.resend(body.conv, body.item);
     return sent.error ? sendJson(res, sent.missing ? 404 : 409, { error: sent.error }) : sendJson(res, 202, { id: sent.id, conv: sent.conv });
   }
 

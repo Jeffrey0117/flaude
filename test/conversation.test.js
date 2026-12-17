@@ -284,6 +284,32 @@ test('an idle claude process is closed and the next sentence resumes the session
   assert.equal(t.claude.procs[1].opts.resume, t.claude.procs[0].opts.sessionId);
 });
 
+test('/model with a name: the waiting process goes, the next sentence resumes the same session on that model, and the one after keeps it', () => {
+  const t = setup();
+  t.conv.submit({ text: '一' });
+  t.claude.reply(t.claude.procs[0], 'a', 5000);
+  t.conv.submit({ text: '/model opus' });
+  assert.equal(t.claude.procs[0].closed, true, 'the process on the old model is let go at once');
+  assert.match(t.items().pop().text, /opus/);
+  assert.equal(t.claude.procs.length, 1, 'nothing is started until something is said');
+  t.conv.submit({ text: '二' });
+  assert.deepEqual([t.claude.procs[1].opts.resume, t.claude.procs[1].opts.model], [t.claude.procs[0].opts.sessionId, 'opus']);
+  t.claude.reply(t.claude.procs[1], 'b', 5000);
+  t.claude.procs[1].close();
+  t.conv.rest();
+  t.conv.submit({ text: '三' });
+  assert.equal(t.claude.procs[t.claude.procs.length - 1].opts.model, undefined, 'the session keeps it: named once');
+});
+
+test('/model with a name while a round is going changes nothing and says to wait', () => {
+  const t = setup();
+  t.conv.submit({ text: '一' });
+  t.conv.submit({ text: '/model sonnet' });
+  assert.equal(t.claude.procs[0].closed, false);
+  assert.match(t.items().pop().text, /做完再打一次/);
+  assert.deepEqual(t.claude.procs[0].sent, ['一'], 'it does not go to claude');
+});
+
 test('codex / agy only see talk from the current folder or conversation era', () => {
   const t = setup();
   t.conv.submit({ text: '專案 A 的祕密' });

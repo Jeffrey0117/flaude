@@ -242,3 +242,73 @@ test('trywork: the card a thing was ticked on says how it stands: at work, back 
   const drawn = Picks.html({ picks: [{ text: 'a', brief: '' }, { text: 'b', brief: '' }], sent: [0, 1], states: { 0: { s: 'work', doing: '<Bash>', n: 3 }, 1: { s: 'ready', made: '2 個檔' } } });
   assert.match(drawn, /piks work[^]*tlive[^]*在做 · 第 3 步 · &lt;Bash&gt;[^]*做完，等你收 · 2 個檔[^]*1 件在做 · 1 件做完等你收/);
 });
+
+test('trywork: an idea typed while the tile is at work begins in a copy at once, and its card follows it; the tile hears nothing of it', async () => {
+  const t = await setup();
+  await t.ws.send(t.id, { text: '先做別的' });
+  const heard = JSON.stringify(t.procs[0].sent);
+  assert.match(heard, /先做別的/);
+  const said = `首頁加深色模式\n${'細節'.repeat(60)}`;
+  const picture = { type: 'image/png', data: 'AAAA' };
+  const made = await t.trywork.idea(t.id, { text: said, images: [picture] });
+  assert.equal(made.ok, true, made.error);
+  assert.equal(t.ws.summary(t.id).mode, 'chat', 'the tile goes on with its own round');
+  assert.equal(JSON.stringify(t.procs[0].sent), heard);
+  const [, copy] = t.procs;
+  assert.ok(copy.opts.cwd.startsWith(t.tries.dir));
+  assert.ok(JSON.stringify(copy.sent[0]).includes('細節'.repeat(60)), 'all of what was said is in the brief');
+  const card = t.ws.items(t.id).find((one) => one.id === made.item);
+  assert.deepEqual([card.picks[0].text, card.sent, card.states[0].s], ['首頁加深色模式', [0], 'work']);
+  assert.deepEqual(t.lines().map((line) => [line.text, line.state]), [['首頁加深色模式', 'busy']]);
+  fs.writeFileSync(path.join(copy.opts.cwd, 'a.txt'), 'one\ndark\n');
+  t.reply(copy, '做好了。');
+  assert.ok(await until(() => t.lines()[0].tried.result));
+  assert.equal((await t.trywork.keep(t.lines()[0].id)).ok, true);
+  assert.equal(fs.readFileSync(path.join(t.root, 'a.txt'), 'utf8'), 'one\ndark\n');
+});
+
+test('trywork: ideas said one right after the other never make two copies at the same moment', async () => {
+  const t = await setup();
+  let now = 0;
+  let most = 0;
+  const tries = { ...t.tries, start: async (cwd) => { now += 1; most = Math.max(most, now); try { return await t.tries.start(cwd); } finally { now -= 1; } } };
+  const trywork = createTrywork({ workspace: t.ws, today: t.today, tries });
+  const made = await Promise.all(['甲', '乙', '丙'].map((text) => trywork.idea(t.id, { text })));
+  assert.deepEqual(made.map((one) => one.ok), [true, true, true]);
+  assert.equal(most, 1);
+  assert.deepEqual(t.lines().map((line) => line.text), ['甲', '乙', '丙']);
+});
+
+test('trywork: an idea that cannot begin leaves no card: no copy to be had, a copy already, a chat', async () => {
+  const t = await setup();
+  const cards = () => t.ws.items(t.id).filter((one) => one.kind === 'act').length;
+  const broken = createTrywork({ workspace: t.ws, today: t.today, tries: { ...t.tries, start: async () => ({ error: '開不了副本' }) } });
+  assert.equal((await broken.idea(t.id, { text: 'x' })).error, '開不了副本');
+  assert.equal(cards(), 0);
+  assert.equal((await t.trywork.idea(t.id, { text: 'x' })).ok, true, 'one that failed does not hold up the next');
+  assert.match((await t.trywork.idea(t.lines()[0].convs[0].id, { text: 'y' })).error, /副本/);
+  const chat = t.ws.startKept({ title: '聊' }, { text: '嗨' });
+  assert.match((await t.trywork.idea(chat, { text: 'y' })).error, /Alt\+G/);
+  assert.equal((await t.trywork.idea('c-000000000000', { text: 'y' })).missing, true);
+});
+
+test('trywork: the route of an idea takes words, and pictures only as pictures', async () => {
+  const got = [];
+  const routes = createTryRoutes({ trywork: { idea: async (id, input) => { got.push(input); return { ok: true }; } }, setupError: async () => '' });
+  const status = async (body) => (await routes.post('/api/tries/idea', body)).status;
+  assert.equal(await status({ id: '../x', text: 'a' }), 400);
+  assert.equal(await status({ id: 'c-1', text: '  ' }), 400);
+  assert.equal(await status({ id: 'c-1', text: 5 }), 400);
+  assert.equal(await status({ id: 'c-1', text: 'a'.repeat(5000) }), 400);
+  assert.equal(await status({ id: 'c-1', text: 'a', images: 'no' }), 400);
+  assert.deepEqual(got, []);
+  assert.equal(await status({ id: 'c-1', text: ' a ' }), 200);
+  assert.deepEqual(got, [{ text: 'a', images: [] }]);
+});
+
+test('picks: Ctrl+Enter is an idea for a copy; Enter, Shift+Enter and the Enter that ends a word being composed are not', () => {
+  const key = (more) => ({ key: 'Enter', ctrlKey: true, ...more });
+  assert.equal(Picks.isIdea(key()), true);
+  assert.equal(Picks.isIdea(key({ ctrlKey: false, metaKey: true })), true);
+  [{ ctrlKey: false }, { shiftKey: true }, { altKey: true }, { isComposing: true }, { key: 'a' }].forEach((more) => assert.equal(Picks.isIdea(key(more)), false));
+});

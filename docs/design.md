@@ -2219,5 +2219,10 @@ is done by a fresh conversation in a git worktree of its own under `<data>/tries
 - A test result is shown only while it still says how things stand: a red run with a command after it is not told.
   Seen live: the red before the green was reported as a failure.
 
+**An idea, Ctrl+Enter** (2026-12-17). Ideas for one project come one by one while a tile is at work on the last.
+A typed line sent with Ctrl+Enter goes past the list: it begins in a copy at once (`POST /api/tries/idea`), pictures and
+a quote with it, and a card in the thread follows it. The tile's own Claude is not told and its round goes on. The copy's
+Claude has not seen the talk, so the sentence must say the whole of it. Copies are made one after another.
+
 **Not done.** No limit on how many run at once (six ticked are six conversations). Taking two that touch each other is
 tested with a stand-in Claude only. The phone shows the list without being able to tick it.

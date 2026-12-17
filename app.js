@@ -96,7 +96,7 @@ const WALL_BODY = 15 * 1024 * 1024;
 const TOOL_BODY = 600 * 1024;
 const REPORT_BODY = 1200 * 1024;
 const HTMLMCP = path.join(__dirname, 'lib', 'htmlmcp.js');
-const BIG = { '/api/send': SEND_BODY, '/api/wallpaper': WALL_BODY, '/tool/html': TOOL_BODY, '/tool/act': TOOL_BODY, '/api/html/report': REPORT_BODY };
+const BIG = { '/api/send': SEND_BODY, '/api/tries/idea': SEND_BODY, '/api/wallpaper': WALL_BODY, '/tool/html': TOOL_BODY, '/tool/act': TOOL_BODY, '/api/html/report': REPORT_BODY };
 const SETUP_HELP = {
   missing: '這台電腦還沒裝 Claude Code：在終端機執行 npm install -g @anthropic-ai/claude-code，再執行 claude auth login 登入',
   login: 'Claude Code 還沒登入：在終端機執行 claude auth login',

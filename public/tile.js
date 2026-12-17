@@ -475,6 +475,46 @@
       sending = false;
     }
 
+    // Copies being made for ideas, and whether one of them failed since none was: what went wrong stays to be read.
+    let ideas = { n: 0, failed: false };
+
+    /**
+     * Ctrl+Enter: the line is done in a copy of the project now (public/picks.js), beside whatever this tile is doing.
+     * The line is free at once for the next idea, or for a sentence here: a copy can take seconds to make.
+     */
+    async function sendIdea() {
+      const typed = input.value;
+      if (!typed.trim()) return;
+      const { text, used } = outgoing(typed);
+      if (used.some((pic) => !pic.data)) { onNotice('圖片還在讀，再按一次 Ctrl+Enter'); return; }
+      recall.record(typed);
+      sentPics = root.FlaudeRecall.keepPics(sentPics, typed, used.map(bare), SENT_PICS);
+      draftPics = null;
+      const heldPics = pics;
+      const heldQuote = quote;
+      input.value = '';
+      pics = [];
+      drawPics();
+      setQuote(null);
+      fit();
+      drawLine();
+      ideas = { n: ideas.n + 1, failed: ideas.n > 0 && ideas.failed };
+      if (!ideas.failed) onNotice('正在開副本…');
+      try {
+        await post('/api/tries/idea', { id, text: heldQuote ? `${text}\n\n說的是這一段：\n${heldQuote.text}` : text,
+          ...(used.length ? { images: used.map(({ type, data }) => ({ type, data })) } : {}) });
+        heldPics.forEach((pic) => URL.revokeObjectURL(pic.url));
+        ideas = { ...ideas, n: ideas.n - 1 };
+        if (ideas.n === 0 && !ideas.failed) onNotice('');
+      } catch (err) {
+        ideas = { n: ideas.n - 1, failed: true };
+        // Put back what was typed, unless something new stands there meanwhile: then ↑ has it.
+        const free = !input.value && !quote && pics.length === 0;
+        onNotice(free ? err.message : `${err.message}（沒開成的那句，輸入列空著時按 ↑ 叫回）`);
+        if (free) { input.value = typed; pics = heldPics; drawPics(); setQuote(heldQuote); fit(); drawLine(); }
+      }
+    }
+
     /** Tab on an empty line takes what claude guessed comes next; it stands there to be changed, Enter sends it. */
     function takeHint(event) {
       const plain = event.key === 'Tab' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing;
@@ -486,6 +526,7 @@
 
     function onKey(event) {
       if (takeHint(event)) { event.preventDefault(); return; }
+      if (root.FlaudePicks.isIdea(event)) { event.preventDefault(); sendIdea(); return; }
       if (work.onKey(event) || picks.onKey(event) || acts.onKey(event)) { event.preventDefault(); return; }
       // ↑ ↓ bring back what was typed (public/recall.js); the menus above had the arrows first.
       if (recall.onKey(event)) { event.preventDefault(); return; }

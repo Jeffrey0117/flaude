@@ -2,6 +2,7 @@
  * 打勾就去做, in a tile: under an answer that ends by asking, a button that has the conversation list what is not
  * done yet (lib/trywork.js); the list as a card in the thread, ticked with the number keys or a click; Enter on an
  * empty line sends the ticked ones off, each to a copy of the project. What comes back is in 今天 (Alt+J).
+ * Ctrl+Enter on a typed line skips the list: that sentence is done in a copy at once, also while Claude is at work.
  */
 (function (root, factory) {
   const api = factory();
@@ -46,6 +47,9 @@
       : '<button type="button" class="ac-key" data-go="1"><b>Enter</b> 勾好的去做</button><span class="dim">按數字打勾。各自在一份副本裡做，收下之前不會動到專案</span>';
     return `<ol class="pks">${rows}</ol><div class="ac-foot">${foot}</div>`;
   }
+
+  /** Ctrl+Enter: the typed line is something to do in a copy, not to say here. */
+  const isIdea = (event) => event.key === 'Enter' && Boolean(event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && !event.isComposing;
 
   /** The list that can be ticked now: the last thing in the thread. */
   function standing(items) {
@@ -120,5 +124,5 @@
     return { draw, list, onKey, placeholder };
   }
 
-  return { create, html, standing, offers };
+  return { create, html, standing, offers, isIdea };
 });

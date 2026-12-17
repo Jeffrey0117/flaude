@@ -2224,7 +2224,10 @@ A typed line sent with Ctrl+Enter goes past the list: it begins in a copy at onc
 a quote with it, and a card in the thread follows it. The tile's own Claude is not told and its round goes on. The copy's
 Claude has not seen the talk, so the sentence must say the whole of it. Copies are made one after another.
 Its card scrolls away with the thread, so what is out (at work, or waiting to be taken) is also one line above the
-input until it is taken or dropped; such a card does not fall off a long thread either.
+input until it is taken or dropped; such a card does not fall off a long thread either. It is taken there, with the
+button or Ctrl+Enter on an empty line. 收下 is said once: when the project changed in the same place, the copy's
+conversation brings both together and the result goes in by itself, if the merge is really in the copy and no test run
+says red; else it waits for the person again.
 
 **Not done.** No limit on how many run at once (six ticked are six conversations). Taking two that touch each other is
 tested with a stand-in Claude only. The phone shows the list without being able to tick it.

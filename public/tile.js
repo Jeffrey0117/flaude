@@ -27,7 +27,7 @@
     // The working line: out of the thread, so however far it is scrolled the line stays above the input.
     + '<div class="pulse" role="status" hidden><div class="col"><i class="pd"></i><span class="pw"></span><span class="secs"></span><span class="pk">Esc 停</span></div></div>'
     // What is out in copies of the project (public/picks.js): here until it is taken, however far its card has scrolled.
-    + '<div class="outbar" hidden><div class="col"><button type="button" class="outs"></button></div></div>'
+    + '<div class="outbar" hidden><div class="col"></div></div>'
     + '<div class="box"><div class="col">'
     + '<div class="quote" hidden><span class="qt"></span><button class="qd" type="button" title="Esc">不引用</button></div>'
     + '<div class="carry" hidden><span class="ct"></span><button class="cd" type="button" title="Esc">不帶了</button></div>'
@@ -502,7 +502,7 @@
      */
     async function sendIdea() {
       const typed = input.value;
-      if (!typed.trim()) return;
+      if (!typed.trim()) { picks.take(); return; }
       const { text, used } = outgoing(typed);
       if (used.some((pic) => !pic.data)) { onNotice('圖片還在讀，再按一次 Ctrl+Enter'); return; }
       recall.record(typed);
@@ -544,7 +544,8 @@
 
     function onKey(event) {
       if (takeHint(event)) { event.preventDefault(); return; }
-      if (root.FlaudePicks.isIdea(event)) { event.preventDefault(); sendIdea(); return; }
+      const idea = root.FlaudePicks.ideaKey(event);
+      if (idea) { event.preventDefault(); if (idea === 'go') sendIdea(); return; }
       if (work.onKey(event) || picks.onKey(event) || acts.onKey(event)) { event.preventDefault(); return; }
       // ↑ ↓ bring back what was typed (public/recall.js); the menus above had the arrows first.
       if (recall.onKey(event)) { event.preventDefault(); return; }

@@ -321,7 +321,7 @@ test('picks: what is out in copies is said in one line by the input until it is 
   assert.equal(Picks.outHtml([{ kind: 'text', text: 'x' }, card('甲', 'kept'), card('乙', 'dropped')]), '');
   assert.match(Picks.outHtml([card('甲', 'work', { n: 3 })]), /1 件在做[^]*甲/);
   const both = Picks.outHtml([card('<b>甲', 'ready'), card('乙', 'work'), card('丙', 'ready')]);
-  assert.match(both, /2 件做完等你收[^]*1 件在做[^]*&lt;b&gt;甲[^]*Alt\+J/);
+  assert.match(both, /2 件做完等你收[^]*1 件在做[^]*&lt;b&gt;甲[^]*收下/);
   assert.equal(Picks.outHtml([{ kind: 'act', picks: [{ text: 'a', brief: '' }], sent: null }]), '', 'a list still to be ticked is not out');
 });
 
@@ -363,4 +363,113 @@ test('trywork: a conversation forked while something is out does not follow it: 
 test('picks: what is still to be ticked shows all of its brief, also one that begins with the title', () => {
   const pick = { text: '修改登入頁', brief: '修改登入頁，只調整手機版' };
   assert.match(Picks.html({ kind: 'act', picks: [pick] }), /pikd[^]*只調整手機版/);
+});
+
+/** An idea done in a copy while the project changed in the same place, and taken: its conversation is bringing both together. */
+async function behind() {
+  const t = await setup();
+  const { item } = await t.trywork.idea(t.id, { text: '改 a' });
+  const proc = t.procs[1];
+  fs.writeFileSync(path.join(proc.opts.cwd, 'a.txt'), 'theirs\n');
+  t.reply(proc, '好了');
+  fs.writeFileSync(path.join(t.root, 'a.txt'), 'mine\n');
+  const state = () => t.ws.items(t.id).find((one) => one.id === item).states[0];
+  assert.ok(await until(() => state().made));
+  const went = await t.trywork.take(t.id, item, 0);
+  assert.equal(went.behind, true, went.error);
+  const inCopy = (...args) => execFileSync('git', args, { cwd: proc.opts.cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const merge = () => {
+    inCopy('add', '-A');
+    inCopy('commit', '-q', '-m', 'theirs');
+    try { inCopy('merge', /git merge ([0-9a-f]{40})/.exec(JSON.stringify(proc.sent))[1]); } catch { /* the conflict */ }
+    fs.writeFileSync(path.join(proc.opts.cwd, 'a.txt'), 'mine\ntheirs\n');
+    inCopy('add', '-A');
+    inCopy('commit', '-q', '-m', 'both');
+  };
+  return { ...t, item, proc, state, merge };
+}
+
+test('trywork: taken from the tile that sent it off, by its place on the card', async () => {
+  const t = await setup();
+  const { item } = await t.trywork.idea(t.id, { text: '改 a' });
+  fs.writeFileSync(path.join(t.procs[1].opts.cwd, 'a.txt'), 'two\n');
+  t.reply(t.procs[1], '好了');
+  assert.match((await t.trywork.take(t.id, item, 1)).error, /找不到/);
+  const done = await t.trywork.take(t.id, item, 0);
+  assert.match(done.says, /收下了/);
+  assert.equal(fs.readFileSync(path.join(t.root, 'a.txt'), 'utf8'), 'two\n');
+});
+
+test('trywork: taken once is enough: brought together with the project, it goes in by itself, and the tile says so', async () => {
+  const t = await behind();
+  assert.equal(t.state().s, 'merge');
+  t.merge();
+  t.reply(t.proc, '可以收了');
+  assert.ok(await until(() => t.state().s === 'kept'), JSON.stringify(t.state()));
+  assert.equal(fs.readFileSync(path.join(t.root, 'a.txt'), 'utf8'), 'mine\ntheirs\n');
+  assert.ok(t.ws.items(t.id).some((one) => one.kind === 'line' && /收下了/.test(one.text)));
+});
+
+test('trywork: not brought together, or with its tests red, it waits for the person and nothing goes in', async () => {
+  const left = await behind();
+  left.reply(left.proc, '我停在一半');
+  assert.ok(await until(() => left.state().s === 'ready'));
+  const red = await behind();
+  red.merge();
+  red.proc.opts.onRow({ type: 'assistant', message: { id: 'r', content: [{ type: 'tool_use', id: 'tr', name: 'Bash', input: { command: 'npm test' } }] } });
+  red.reply(red.proc, '有一個測試沒過', [{ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'tr', content: '# tests 3\n# pass 2\n# fail 1' }] } }]);
+  assert.ok(await until(() => red.state().s === 'ready'));
+  await new Promise((done) => { setTimeout(done, 400); });
+  [left, red].forEach((t) => {
+    assert.equal(t.state().s, 'ready');
+    assert.equal(fs.readFileSync(path.join(t.root, 'a.txt'), 'utf8'), 'mine\n');
+    assert.equal(t.proc.sent.length, 2, 'it is not asked over and over');
+  });
+});
+
+test('picks: the line takes what it names; what is being brought together needs no one', () => {
+  const card = (id, text, s) => ({ id, kind: 'act', picks: [{ text, brief: '' }], sent: [0], states: { 0: { s } } });
+  assert.match(Picks.outHtml([card('i1-1', '甲', 'ready')]), /data-take[^]*收下[^]*Ctrl\+Enter/);
+  assert.equal(Picks.outHtml([card('i1-1', '甲', 'work')]).includes('data-take'), false);
+  const merging = Picks.outHtml([card('i1-1', '甲', 'merge')]);
+  assert.match(merging, /合併/);
+  assert.equal(merging.includes('data-take'), false);
+  assert.deepEqual(Picks.firstReady([card('i1-1', '甲', 'work'), card('i1-2', '乙', 'ready')]), { item: 'i1-2', i: 0, text: '乙' });
+  assert.equal(Picks.firstReady([card('i1-1', '甲', 'work')]), null);
+});
+
+test('trywork: brought together but red before a last command, or stopped before its answer: it waits for the person', async () => {
+  const run = (id, command) => ({ type: 'assistant', message: { id, content: [{ type: 'tool_use', id: `t${id}`, name: 'Bash', input: { command } }] } });
+  const out = (id, content) => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: `t${id}`, content }] } });
+  const red = await behind();
+  red.merge();
+  red.reply(red.proc, '差不多了', [run('a', 'npm test'), out('a', '# tests 3\n# pass 2\n# fail 1'), run('b', 'git status'), out('b', 'clean')]);
+  const cut = await behind();
+  cut.merge();
+  cut.ws.stop(cut.lines()[0].convs[0].id);
+  cut.proc.opts.onRow({ type: 'result', is_error: true, result: '' });
+  for (const t of [red, cut]) {
+    assert.ok(await until(() => t.state().s === 'ready'), JSON.stringify(t.state()));
+    assert.equal(fs.readFileSync(path.join(t.root, 'a.txt'), 'utf8'), 'mine\n');
+  }
+  // The person may still take it: said by hand, it goes in.
+  assert.match((await cut.trywork.take(cut.id, cut.item, 0)).says, /收下了/);
+});
+
+test('trywork: the asking to bring both together did not get through: said so, and it can be taken again', async () => {
+  const t = await setup();
+  const { item } = await t.trywork.idea(t.id, { text: '改 a' });
+  fs.writeFileSync(path.join(t.procs[1].opts.cwd, 'a.txt'), 'theirs\n');
+  t.reply(t.procs[1], '好了');
+  fs.writeFileSync(path.join(t.root, 'a.txt'), 'mine\n');
+  const trywork = createTrywork({ workspace: { ...t.ws, send: async () => ({ error: '它正開在別的地方' }) }, today: t.today, tries: t.tries });
+  assert.match((await trywork.take(t.id, item, 0)).error, /開在別的地方/);
+  assert.equal(t.ws.items(t.id).find((one) => one.id === item).states[0].s, 'ready');
+});
+
+test('picks: Ctrl+Enter held down sends an idea once, and takes nothing after it', () => {
+  const key = { key: 'Enter', ctrlKey: true };
+  assert.equal(Picks.ideaKey(key), 'go');
+  assert.equal(Picks.ideaKey({ ...key, repeat: true }), 'held');
+  assert.equal(Picks.ideaKey({ ...key, ctrlKey: false }), '');
 });

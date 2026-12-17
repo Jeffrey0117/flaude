@@ -37,6 +37,8 @@
     + '<div class="label"><i class="dot"></i><span class="nm"></span><span class="pl"></span><button type="button" class="ub" title="這個回覆還沒讀。點一下標為已讀（Alt+A）">未讀</button></div>';
 
   const mark = (n) => `[圖${n}]`;
+  // The empty line of a tile that works in a project: the second key, which no button names until something is done.
+  const WORK_LINE = '說點什麼　　Ctrl+Enter 另外在副本裡做';
   const SENT_PICS = 5;
   // What a long line leaves of the thread above it, in px.
   const THREAD_LEFT = 56;
@@ -159,7 +161,7 @@
     /** The empty line says what Enter would do when that is not the usual thing. */
     function drawPlaceholder() {
       const lost = lostSentence();
-      const words = work.placeholder() || picks.placeholder() || (lost ? (lost.cut ? '上一輪被重新啟動打斷了，按 Enter 把那句再送一次' : '上一句沒送到，按 Enter 再送一次') : summary && summary.hint ? `${summary.hint}　　Tab 帶入` : '說點什麼');
+      const words = work.placeholder() || picks.placeholder() || (lost ? (lost.cut ? '上一輪被重新啟動打斷了，按 Enter 把那句再送一次' : '上一句沒送到，按 Enter 再送一次') : summary && summary.hint ? `${summary.hint}　　Tab 帶入` : summary && !summary.chat ? WORK_LINE : '說點什麼');
       if (input.placeholder !== words) input.placeholder = words;
     }
 

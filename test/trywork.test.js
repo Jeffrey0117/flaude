@@ -96,7 +96,7 @@ test('trywork: back, its numbers are on the line; taken, the project has it and 
   const back = t.lines()[0];
   assert.deepEqual([back.state, back.tried.result.n, back.tried.result.added, back.tried.result.removed], ['waiting', 1, 1, 0]);
   const html = Face.rowHtml(back, 0, true);
-  assert.match(html, /1 個檔[^]*\+1[^]*收下[^]*退[^]*討論/);
+  assert.match(html, /1 個檔[^]*\+1[^]*收下[^]*退[^]*打開那一格/);
   assert.match(t.today.done(one.id, true).error, /收下/, 'a copy is settled first');
   assert.match(t.today.remove(one.id).error, /收下/);
   const [kept, again] = await Promise.all([t.trywork.keep(one.id), t.trywork.keep(one.id)]);
@@ -248,7 +248,8 @@ test('trywork: an idea typed while the tile is at work begins in a copy at once,
   await t.ws.send(t.id, { text: '先做別的' });
   const heard = JSON.stringify(t.procs[0].sent);
   assert.match(heard, /先做別的/);
-  const said = `首頁加深色模式\n${'細節'.repeat(3000)}`;
+  // Pasted from an answer: the marks of markdown are not part of its name.
+  const said = `# 首頁加**深色模式**\n${'細節'.repeat(3000)}`;
   const picture = { type: 'image/png', data: 'AAAA' };
   const made = await t.trywork.idea(t.id, { text: said, images: [picture] });
   assert.equal(made.ok, true, made.error);

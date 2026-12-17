@@ -61,6 +61,9 @@ The same demo runs live on [the website](https://jeffrey0117.github.io/flaude/en
 Think in a chat tile. When you know what you want, Alt+G has the chat write its own handoff, you pick a
 project, and a work tile opens there with the handoff as its first sentence. The chat stays where it was.
 
+When work turns up a job that belongs to another project, Claude writes it as a card. One press opens a tile
+there with the card's words as its first sentence, and the button then says how that is going.
+
 ## Run the day by outcomes
 
 Alt+J opens today. Write what must get done, one line each: a result, a project to start, a decision to make. Hand each line to an AI with one key (Claude in a project or as a chat, or a read-only look-up by another model) and they work side by side with no tile opened. The sheet is the day at a glance: who has what, the first paragraph of the latest answer, what waits on you. You say when a line is done.

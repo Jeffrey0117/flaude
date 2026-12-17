@@ -295,6 +295,27 @@ pre.bad :is(.j-key, .j-str, .j-num, .j-p) { color: inherit; }
 .offer.live kbd { color: var(--dim); }
 .offer.live:hover { background: color-mix(in srgb, var(--tc, var(--accent)) 12%, transparent); }
 
+/* 交給 (public/handcard.js): a job for another project. Where it goes, its words (read as text: long lines turn), the button. */
+.b-hand { border: 1px solid var(--tc, var(--accent)); border-radius: 4px; background: var(--bg); }
+.thread .b-hand { width: auto; max-width: var(--measure); }
+.b-hand .hh { padding: .5em 14px 0; font-size: calc(12.5px * var(--z)); color: var(--dim); }
+.b-hand .hh b { color: var(--tc, var(--accent)); font-weight: 600; }
+.b-hand .hp { margin-left: .5em; color: var(--faint); overflow-wrap: anywhere; }
+.b-hand > pre { border: 0; background: none; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.b-hand .hf { display: none; padding: 0 14px 11px; }
+.tile .thread .b-hand .hf { display: flex; justify-content: flex-end; }
+.b-hand.editing { display: flex; flex-direction: column; }
+.b-hand.editing > .barea { width: auto; margin: .5em 14px; }
+.b-hand.editing > .hf { order: 2; }
+.hgo { padding: 3px 12px; font: inherit; font-size: calc(13px * var(--z)); color: var(--bg); background: var(--tc, var(--accent)); border: 1px solid var(--tc, var(--accent)); border-radius: 3px; cursor: pointer; }
+.hgo:hover { filter: brightness(1.1); }
+.hgo:disabled { opacity: .6; cursor: default; }
+.hgo[data-kind="work"], .hgo[data-kind="done"], .hgo[data-kind="ask"], .hgo[data-kind="stuck"] { background: none; }
+.hgo[data-kind="work"] { color: var(--mid); border-color: var(--faint); }
+.hgo[data-kind="done"] { color: var(--green); border-color: var(--green); }
+.hgo[data-kind="ask"] { color: var(--ask); border-color: var(--ask); }
+.hgo[data-kind="stuck"] { color: var(--red); border-color: var(--red); }
+
 /* The Html tool (public/htmlframe.js): the frame under its tool line, live only near the screen, and one quiet line. */
 .hbox { margin: 4px 0 10px 1.2em; max-width: calc(100% - 1.2em); }
 .hframe { position: relative; max-width: 100%; border: 1px solid var(--faint); background: #fff; overflow: hidden; }

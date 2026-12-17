@@ -5,6 +5,7 @@
  *   node dev/demo.js            → http://127.0.0.1:4498, three tiles, two more conversations in the list
  *   node dev/demo.js 4498 300   → same, with a 300-message conversation to check it stays quick
  *   node dev/demo.js 4498 0 missing|login|empty|solo → first-run sentences, a new Flaude, a machine with no other model
+ *   node dev/demo.js 4498 0 hand → one work tile whose answer holds 交給 cards: a project known here, one not
  *   node dev/demo.js 4498 0 output → one tile of what tools print: colours, JSON whole and cut off, failures
  */
 const crypto = require('crypto');
@@ -225,11 +226,33 @@ function cached(handler, seconds = 60) {
 
 要我先在 reels-site 上試，量一天再決定要不要全部套用嗎？`;
 
+const HAND_REPLY = `**圖檔的事這邊不碰了，我寫好一段交給 reports。**
+
+\`\`\`\`交給：reports
+圖檔存在外面的圖床（C:\\code\\webshop\\src\\lib\\images.ts）。抽查一篇文章的 12 張圖，10 張變成「違反規約遭刪除」，這一行故意寫得很長，看它會不會自己換行而不是長出一條橫向的捲軸。
+
+先只讀不改，告訴我：
+1. 每天進多少張、佔多少空間。
+2. 舊圖有幾成被換掉：
+\`\`\`bash
+npm run sample -- --take 20
+\`\`\`
+不要換帳號或躲偵測。
+\`\`\`\`
+
+另一件不確定放哪裡：
+
+\`\`\`\`交給：notes
+寫一封信給圖床，請他們給時間搬走舊圖。不要寄出。
+\`\`\`\`
+
+回到 webshop，我建議先發文。`;
+
 const HOUR = 3600000;
 // Projects for the picker: real folders (a work tile needs one), under the demo's own data.
 const project = (name) => { const dir = path.join(dataDir, 'code', name); fs.mkdirSync(dir, { recursive: true }); return dir; };
-const PROJECTS = [['webshop', 0.4, 31], ['reports', 5, 12], ['members', 26, 86], ['notes', 72, 4], ['landing-page', 200, 9]]
-  .map(([name, hours, count]) => ({ cwd: project(name), name, at: Date.now() - hours * HOUR, count }));
+const PROJECTS = [['webshop', 0.4, 31], ['old/notes', 300, 2], ['reports', 5, 12], ['members', 26, 86], ['notes', 72, 4], ['landing-page', 200, 9]]
+  .map(([name, hours, count]) => ({ cwd: project(name), name: path.basename(name), at: Date.now() - hours * HOUR, count }));
 const quiet = ['missing', 'login', 'empty'].includes(flavour);
 const home = os.homedir();
 const withIds = (items, tag) => items.map((item, i) => ({ era: 0, ...item, id: `${tag}${i}` }));
@@ -261,8 +284,11 @@ if (!quiet) {
   const typeOnly = Object.fromEntries([seedConv('c-type', { name: '首頁要不要加快取', slot: 0, chat: true, turns: 3, baggage: 21000,
     items: withIds([user('首頁每次都查資料庫，要不要加快取？加在哪一層'), say(TYPE_REPLY)], 't') })]);
   const outputOnly = Object.fromEntries([seedConv('c-output', { name: '工具印出來的東西', slot: 0, chat: false, cwd: project('webshop'), turns: 1, baggage: 21000, items: outputItems() })]);
+  const handOnly = Object.fromEntries([seedConv('c-hand', { name: '圖片怎麼不見了', slot: 2, chat: false, cwd: project('webshop'), turns: 1, baggage: 21000,
+    items: [{ ...user('文章裡的圖怎麼不見了'), id: 'i1-1', era: 0 }, { ...say(HAND_REPLY), id: 'i1-2', era: 0 }] })]);
   fs.writeFileSync(path.join(dataDir, 'workspace.json'), JSON.stringify(flavour === 'type'
     ? { tiles: ['c-type'], focus: 'c-type', full: false, workDir: home, convs: typeOnly }
+    : flavour === 'hand' ? { tiles: ['c-hand'], focus: 'c-hand', full: false, workDir: home, convs: handOnly }
     : flavour === 'output' ? { tiles: ['c-output'], focus: 'c-output', full: false, workDir: home, convs: outputOnly }
     : { tiles: ['c-web', 'c-sse', 'c-sql'], focus: 'c-web', full: false, workDir: home, convs }));
 }

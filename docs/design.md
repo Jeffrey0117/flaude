@@ -351,6 +351,16 @@ it and enjoy it." The answer is in the product, not in a manual.
   chat ends its hand-off with it. Nothing goes without the click or the key. Measured once: asked to add a
   line to a project's README, the chat answered two sentences ending `帶去做事：offer-probe`, and one click
   opened the work tile there with the hand-off, which made the change.
+- **交給: a job for another project, from work (2026-12-17).** A work conversation is started with a short fixed
+  prompt (`lib/work-prompt.md`, no project names in it, so it is the same bytes every time): what belongs to another
+  project is written as a block fenced with four backticks and opened `交給：webshop`. `public/md.js` draws it as a
+  card (a block like any other: copied, edited, sent), `public/handcard.js` is its button. Pressed
+  (`POST /api/handcard` `{ id, msg, i, text, project | cwd, typed }`), a tile opens beside it in that project with
+  the card's words, as edited, as its first sentence: nothing is asked of the Claude that wrote it, and the focus
+  stays. The button then says how that conversation goes and opens it. `lib/handcard.js` keeps which card went where
+  in the record of the conversation that wrote it (`handed` in its summary), so one card opens one conversation.
+  Claude writes the project's whole path when it knows it, shown small on the card: folders of one name are common.
+  A project not named or not known here, or a name several folders have, opens the picker, on that name. On the phone the card is shown without its button.
 - **開新的: or a project that does not exist yet (2026-12-14).** Beside that button, always, is a second one,
   `開新的  Alt+Shift+G`, also as the first row `開新的…` of the Alt+G picker (Enter alone there still goes to the
   row after it, as before). No guess marking, no 換一個, and the chat prompt is as it was. It opens a sheet in

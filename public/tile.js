@@ -67,7 +67,7 @@
   /**
    * @param {{get:Function, post:Function, onNotice:(message:string)=>void, onFocus:(id:string)=>void, onDid:(step:string)=>void, onDismiss:()=>void}} deps
    */
-  function create(doc, id, { get, post, onNotice, onFocus, onDid, onDismiss, memory, offers = { names: () => Promise.resolve(null), carry: () => {}, fresh: () => {} },
+  function create(doc, id, { get, post, onNotice, onFocus, onDid, onDismiss, memory, offers = { names: () => Promise.resolve(null), carry: () => {}, fresh: () => {}, hand: () => Promise.resolve(), open: () => {} },
     delivery = { can: () => false, send: () => {} }, onCarries = () => {} }) {
     const el = doc.createElement('section');
     el.className = 'tile';
@@ -93,6 +93,11 @@
       onSave: (msg) => saveAnswer(msg),
       onError: onNotice,
     });
+
+    // 交給 cards (public/handcard.js): a job for another project, one press away.
+    const hands = root.FlaudeHandCard.create(q('.thread'), { textAt: answers.textAt, names: offers.names,
+      onGo: (card) => offers.hand({ id, ...card }), onOpen: (other) => offers.open(other) });
+    const decorate = () => { answers.decorate(); hands.draw(); };
 
     /** 存檔: the answer into a markdown file of its own; a second press says where it is. */
     async function saveAnswer(msg) {
@@ -220,13 +225,13 @@
       folds.apply(all, Boolean(summary) && summary.mode !== 'idle', force);
       // What the turn says last is its answer, drawn as a card (public/answer.js).
       root.FlaudeAnswer.mark(q('.thread'), root.FlaudeAnswer.answersOf(all));
-      answers.decorate();
+      decorate();
       follow.settle();
     }
 
     function drawItem(itemId) {
       list.draw(items[itemId], summary ? summary.era : 0);
-      answers.decorate();
+      decorate();
       follow.settle();
     }
 
@@ -243,6 +248,7 @@
       summary = next;
       if (eraChanged) list.setEra(next.era);
       answers.fromServer(next.blockEdits, next.saved);
+      hands.fromServer(next.handed);
       drawChrome();
       drawOffer();
       drawLine();
@@ -571,6 +577,7 @@
     function onClick(event) {
       if (work.onClick(event)) return;
       if (answers.onClick(event)) return;
+      if (hands.onClick(event)) return;
       const reportButton = event.target.closest('.offer.rep.live');
       if (reportButton) { offers.report(reportButton.dataset.say); return; }
       if (event.target.closest('.outs')) { doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', code: 'KeyJ', altKey: true, bubbles: true, cancelable: true })); return; }
@@ -628,7 +635,7 @@
       /** Alt+Shift+S: the newest answer kept as a file. */
       saveLatest: () => { const last = answers.latest(); if (last.card) saveAnswer(last.card); else onNotice('這一格還沒有回答可以存'); },
       outline: (msg, i) => answers.outline(msg, i),
-      redecorate: () => answers.decorate(),
+      redecorate: () => decorate(),
       noteSent: (card, text, bad) => answers.noteSent(card, text, bad),
       focus: () => { if (doc.activeElement !== input) input.focus({ preventScroll: true }); },
       summary: () => summary,

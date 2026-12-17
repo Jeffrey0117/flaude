@@ -28,6 +28,31 @@
     };
   }
 
+  // A commit's hash (7 to 40 hex letters, a digit and a letter among them), in plain output: each its own colour,
+  // so the same commit is seen again at a glance. Colours go by first appearance in one output: different hashes
+  // differ (up to sixteen), and the next one is far round the wheel from the last.
+  const HASH = /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/g;
+  const HASH_HUES = 16;
+  const HASH_STEP = 7;
+
+  function markHashes(pieces) {
+    const seen = new Map();
+    const hueOf = (hash) => { if (!seen.has(hash)) seen.set(hash, (seen.size * HASH_STEP) % HASH_HUES); return seen.get(hash); };
+    return pieces.flatMap((piece) => {
+      if (piece.cls) return [piece];
+      const out = [];
+      let at = 0;
+      piece.text.replace(HASH, (hash, from) => {
+        if (from > at) out.push({ cls: '', text: piece.text.slice(at, from) });
+        out.push({ cls: `hx h${hueOf(hash)}`, text: hash });
+        at = from + hash.length;
+        return hash;
+      });
+      if (at < piece.text.length) out.push({ cls: '', text: piece.text.slice(at) });
+      return out.length ? out : [piece];
+    });
+  }
+
   /** @returns {{text:string, pieces:Array<{cls:string, text:string}>}} text: as printed, without codes or blank end */
   function readOutput(raw) {
     const runs = readAnsi(raw || '');
@@ -39,7 +64,7 @@
       from = json.end;
       return before.concat(setOut(text, json));
     });
-    return { text, pieces: pieces.concat(between(from, text.length)) };
+    return { text, pieces: markHashes(pieces.concat(between(from, text.length))) };
   }
 
   /**

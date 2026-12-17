@@ -171,6 +171,27 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 .pulse .col { display: flex; align-items: baseline; gap: .8em; padding-right: max(20px, 100% - (20px + 1.7 * 14px * var(--z) + var(--measure))); }
 .pulse .pd { flex: none; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--tc); }
 .pulse .pw { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The line under a tile at work: tinted, faintly, in the tile's own colour. */
+.pulse { background: color-mix(in srgb, var(--tc) 7%, transparent); }
+.pulse.asking { background: color-mix(in srgb, var(--ask) 8%, transparent); }
+/* A commit's hash in what a tool printed (public/toolout.js): each its own colour. */
+.hx { font-weight: 500; }
+.hx.h0 { color: color-mix(in oklch, oklch(62% .16 10) 78%, var(--fg)); }
+.hx.h1 { color: color-mix(in oklch, oklch(62% .16 33) 78%, var(--fg)); }
+.hx.h2 { color: color-mix(in oklch, oklch(62% .16 55) 78%, var(--fg)); }
+.hx.h3 { color: color-mix(in oklch, oklch(62% .16 78) 78%, var(--fg)); }
+.hx.h4 { color: color-mix(in oklch, oklch(62% .16 100) 78%, var(--fg)); }
+.hx.h5 { color: color-mix(in oklch, oklch(62% .16 123) 78%, var(--fg)); }
+.hx.h6 { color: color-mix(in oklch, oklch(62% .16 145) 78%, var(--fg)); }
+.hx.h7 { color: color-mix(in oklch, oklch(62% .16 168) 78%, var(--fg)); }
+.hx.h8 { color: color-mix(in oklch, oklch(62% .16 190) 78%, var(--fg)); }
+.hx.h9 { color: color-mix(in oklch, oklch(62% .16 213) 78%, var(--fg)); }
+.hx.h10 { color: color-mix(in oklch, oklch(62% .16 235) 78%, var(--fg)); }
+.hx.h11 { color: color-mix(in oklch, oklch(62% .16 258) 78%, var(--fg)); }
+.hx.h12 { color: color-mix(in oklch, oklch(62% .16 280) 78%, var(--fg)); }
+.hx.h13 { color: color-mix(in oklch, oklch(62% .16 303) 78%, var(--fg)); }
+.hx.h14 { color: color-mix(in oklch, oklch(62% .16 325) 78%, var(--fg)); }
+.hx.h15 { color: color-mix(in oklch, oklch(62% .16 348) 78%, var(--fg)); }
 .pulse .pk { flex: none; margin-left: auto; color: var(--dim); font-size: calc(11.5px * var(--z)); }
 .pulse.asking, .pulse.asking .pd { color: var(--ask); }
 .pulse.asking .pd { background: var(--ask); }

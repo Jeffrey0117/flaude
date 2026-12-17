@@ -125,6 +125,7 @@ function outputItems() {
   const orders = JSON.stringify({ ok: true, total: 128, next: null, orders: Array.from({ length: 14 }, (_, i) => ({ id: 9007199254740990 + i, name: i % 2 ? '高山烏龍 150g' : '<b>東方美人</b>', paid: i % 3 === 0, tags: ['tea', 'gift'], price: 480.5 + i })) });
   return withIds([
     user('看一下訂單 API 和測試'),
+    tool('Bash', 'git log --oneline -6', 'd39e197 feat: a tile out of its model\'s own limit goes on with opus\n6f35667 feat: /model with a name switches the tile\'s model\n1dcd265 feat: the chosen line of the day is read whole\n8ce750f feat: a job for another project is written as a card\n22f560c feat: what was taken goes online from its tile\n2bc84e5 feat: a result is taken from its own tile'),
     tool('Bash', 'npm run lint', `${ESC}[32m✓${ESC}[39m 41 files ${ESC}[2m(1.2s)${ESC}[22m\n${ESC}[33mwarning${ESC}[39m unused variable ${ESC}[36msrc/cart.js${ESC}[39m:12\n${ESC}[7m${ESC}[32m PASS ${ESC}[0m done in [45ms]`),
     tool('Bash', 'cat build.log', '[32m✓[39m build [INFO] cache [5m] ready\n[1;35mvite[0m v7.1 [90mdist/index.js[39m'),
     tool('Bash', 'curl -s localhost:3000/api/health', 'HTTP 200 {"ok":true,"version":"2.4.1","db":{"up":true,"ms":3.2},"queues":["mail","push"],"error":null} in 12 ms'),

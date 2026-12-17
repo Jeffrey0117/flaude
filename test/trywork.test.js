@@ -473,3 +473,95 @@ test('picks: Ctrl+Enter held down sends an idea once, and takes nothing after it
   assert.equal(Picks.ideaKey({ ...key, repeat: true }), 'held');
   assert.equal(Picks.ideaKey({ ...key, ctrlKey: false }), '');
 });
+
+/** An idea done and taken in a project that is also kept elsewhere (a bare repository stands for GitHub). */
+async function takenWithRemote(answer) {
+  const t = await setup();
+  const far = path.join(t.top, 'far.git');
+  execFileSync('git', ['init', '-q', '--bare', far]);
+  t.git('remote', 'add', 'origin', far);
+  t.git('push', '-q', '-u', 'origin', 'HEAD');
+  const { item } = await t.trywork.idea(t.id, { text: '我跟你講 那個 a 改一下啦' });
+  fs.writeFileSync(path.join(t.procs[1].opts.cwd, 'a.txt'), 'two\n');
+  t.reply(t.procs[1], answer);
+  await t.trywork.take(t.id, item, 0);
+  // Its folder goes by itself a moment later: the test does not end before that.
+  assert.ok(await until(() => !fs.existsSync(t.procs[1].opts.cwd)));
+  const state = () => t.ws.items(t.id).find((one) => one.id === item).states[0];
+  return { ...t, item, state };
+}
+
+test('trywork: the commit is named by who did the work, not by the sentence as it was said; without a name, by that', async () => {
+  const named = await takenWithRemote('改好了，測過。\n\n標題：fix: a.txt 的內容改成 two');
+  assert.match(named.procs[1].sent[0], /標題：/);
+  assert.equal(named.git('log', '-1', '--format=%s'), 'fix: a.txt 的內容改成 two');
+  const plain = await takenWithRemote('改好了');
+  assert.equal(plain.git('log', '-1', '--format=%s'), '我跟你講 那個 a 改一下啦');
+});
+
+test('trywork: taken and not yet pushed is said; 上線 hands it to the conversation, and it is done with once it is pushed', async () => {
+  const t = await takenWithRemote('好了');
+  assert.equal(t.state().live, 'no');
+  assert.match(Picks.outHtml(t.ws.items(t.id)), /還沒上線[^]*data-ship/);
+  const before = t.procs[0].sent.length;
+  assert.equal((await t.trywork.ship(t.id)).ok, true);
+  assert.equal(t.procs[0].sent.length, before + 1);
+  assert.match(t.procs[0].sent[before], /上線[^]*push[^]*部署/);
+  assert.equal(t.state().live, 'going');
+  assert.equal(Picks.outHtml(t.ws.items(t.id)).includes('data-ship'), false);
+  assert.match((await t.trywork.ship(t.id)).error, /沒有/, 'once is enough');
+  t.reply(t.procs[0], '推不上去');
+  assert.ok(await until(() => t.state().live === 'no'), 'not pushed: it can be asked again');
+  await t.trywork.ship(t.id);
+  t.git('push', '-q');
+  t.reply(t.procs[0], '上線了');
+  assert.ok(await until(() => !t.state().live));
+  assert.equal(Picks.outHtml(t.ws.items(t.id)), '');
+});
+
+test('trywork: a project kept nowhere else has nothing to put online', async () => {
+  const t = await setup();
+  const { item } = await t.trywork.idea(t.id, { text: 'x' });
+  fs.writeFileSync(path.join(t.procs[1].opts.cwd, 'a.txt'), 'two\n');
+  t.reply(t.procs[1], '好了');
+  await t.trywork.take(t.id, item, 0);
+  assert.equal(Boolean(t.ws.items(t.id).find((one) => one.id === item).states[0].live), false);
+});
+
+test('picks: putting online has a key of its own: the one that takes, pressed twice, never does it', () => {
+  const key = { key: 'Enter', ctrlKey: true, shiftKey: true };
+  assert.equal(Picks.isShip(key), true);
+  assert.equal(Picks.isShip({ ...key, repeat: true }), false);
+  assert.equal(Picks.isShip({ ...key, shiftKey: false }), false);
+  assert.equal(Picks.ideaKey(key), '');
+});
+
+test('trywork: 上線 names the commits that were taken; pushed but not deployed, it can be asked for again', async () => {
+  const t = await takenWithRemote('好了');
+  const before = t.procs[0].sent.length;
+  await t.trywork.ship(t.id);
+  assert.ok(t.procs[0].sent[before].includes(t.git('rev-parse', '--short', 'HEAD')));
+  t.git('push', '-q');
+  t.reply(t.procs[0], '推了，但部署失敗。\n\n上線結果：沒成功');
+  assert.ok(await until(() => t.state().live === 'again'));
+  assert.match(Picks.outHtml(t.ws.items(t.id)), /還沒上線[^]*data-ship/);
+  // Another round that has nothing to do with it does not make it online.
+  await t.ws.send(t.id, { text: '別的事' });
+  t.reply(t.procs[0], '好');
+  await new Promise((done) => { setTimeout(done, 300); });
+  assert.equal(t.state().live, 'again');
+  await t.trywork.ship(t.id);
+  t.reply(t.procs[0], '好了。\n\n上線結果：成功');
+  assert.ok(await until(() => !t.state().live));
+});
+
+test('trywork: a card of something not online yet does not fall off; stopped with Flaude while going online, it can be asked for again', async () => {
+  const t = await takenWithRemote('好了');
+  for (let i = 0; i < 410; i += 1) t.ws.thread.card(t.id, { label: 'x' });
+  assert.equal(t.state().live, 'no');
+  await t.trywork.ship(t.id);
+  assert.equal(t.state().live, 'going');
+  const card = () => createStore(path.join(t.top, 'data')).forConv(t.id).load().items.find((one) => one.id === t.item);
+  assert.ok(await until(() => { try { return card().states[0].live === 'no'; } catch { return false; } }));
+  t.ws.shutdown();
+});

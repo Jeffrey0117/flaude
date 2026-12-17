@@ -2228,6 +2228,9 @@ input until it is taken or dropped; such a card does not fall off a long thread 
 button or Ctrl+Enter on an empty line. 收下 is said once: when the project changed in the same place, the copy's
 conversation brings both together and the result goes in by itself, if the merge is really in the copy and no test run
 says red; else it waits for the person again.
+The commit is titled by the Claude that did the work (the last line of its answer), not by the sentence as it was said.
+**上線** (Ctrl+Shift+Enter, or the button) stands there while what was taken is not pushed: the tile's own conversation is
+asked to push, deploy the way the project does it and look at the site. A project with no upstream never shows it.
 
 **Not done.** No limit on how many run at once (six ticked are six conversations). Taking two that touch each other is
 tested with a stand-in Claude only. The phone shows the list without being able to tick it.

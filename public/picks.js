@@ -37,7 +37,7 @@
 
   /** Every thing sent off from these cards, with its place and how it stands. */
   const sentOff = (items) => items.filter((item) => item.kind === 'act' && Array.isArray(item.picks) && Array.isArray(item.sent))
-    .flatMap((item) => item.sent.map((i) => ({ item: item.id, i, text: item.picks[i] ? item.picks[i].text : '', s: ((item.states || {})[i] || {}).s })));
+    .flatMap((item) => item.sent.map((i) => ({ item: item.id, i, text: item.picks[i] ? item.picks[i].text : '', s: ((item.states || {})[i] || {}).s, live: ((item.states || {})[i] || {}).live })));
 
   /** The thing 收下 takes: the first that came back. */
   function firstReady(items) {
@@ -51,11 +51,14 @@
    */
   function outHtml(items) {
     const out = sentOff(items);
-    const parts = [['ready', '件做完等你收'], ['merge', '件合併中，好了自己收'], ['work', '件在做']].map(([s, words]) => ({ s, words, all: out.filter((one) => one.s === s) })).filter(({ all }) => all.length);
+    const parts = [['ready', '件做完等你收'], ['no', '件收下了，還沒上線'], ['going', '件上線中'], ['merge', '件合併中，好了自己收'], ['work', '件在做']]
+      .map(([s, words]) => ({ s, words, all: out.filter((one) => one.s === s || (one.live === 'again' ? 'no' : one.live) === s) })).filter(({ all }) => all.length);
     if (parts.length === 0) return '';
-    const ready = parts[0].s === 'ready';
+    const has = (s) => parts.some((part) => part.s === s);
+    const keys = (has('ready') ? '<button type="button" class="outk" data-take="1">收下 <kbd>Ctrl+Enter</kbd></button>' : '')
+      + (has('no') ? '<button type="button" class="outk ship" data-ship="1">上線 <kbd>Ctrl+Shift+Enter</kbd></button>' : '');
     return `<button type="button" class="outs" title="Alt+J 到「今天」看">${parts.map(({ s, words, all }) => `<b class="${s}">${all.length} ${words}</b>`).join('')}<span class="ow">${escape(parts[0].all[0].text)}</span></button>`
-      + (ready ? '<button type="button" class="outk" data-take="1">收下 <kbd>Ctrl+Enter</kbd></button>' : '<kbd>Alt+J</kbd>');
+      + (keys || '<kbd>Alt+J</kbd>');
   }
 
   /** An idea's title is the beginning of what was said: what follows it is worth a line, the same words again are not. */
@@ -78,6 +81,9 @@
 
   /** Ctrl+Enter: the typed line is something to do in a copy, not to say here. */
   const isIdea = (event) => event.key === 'Enter' && Boolean(event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && !event.isComposing;
+
+  /** Ctrl+Shift+Enter: what was taken goes online. Not the key that takes: that one pressed twice must not publish anything. */
+  const isShip = (event) => event.key === 'Enter' && Boolean(event.ctrlKey || event.metaKey) && Boolean(event.shiftKey) && !event.altKey && !event.isComposing && !event.repeat;
 
   /** 'go', 'held' while the key repeats by itself (the line is empty by then, and would take something), or ''. */
   const ideaKey = (event) => (isIdea(event) ? (event.repeat ? 'held' : 'go') : '');
@@ -129,6 +135,13 @@
       input.focus();
     }
 
+    /** 上線, the button or Ctrl+Shift+Enter: this conversation pushes and deploys what was taken. */
+    function ship() {
+      if (busy || !out.querySelector('[data-ship]')) return;
+      run('/api/tries/ship', { id });
+      input.focus();
+    }
+
     /** Alt+Shift+J, or the button: the conversation lists what it has not done. */
     function list() {
       if (!busy) run('/api/tries/list', { id });
@@ -162,6 +175,7 @@
     el.addEventListener('click', (event) => {
       if (event.target.closest('.trygo')) { list(); return; }
       if (event.target.closest('[data-take]')) { take(); return; }
+      if (event.target.closest('[data-ship]')) { ship(); return; }
       const button = event.target.closest('.pik, [data-go]');
       const item = button ? standing(items()) : null;
       if (!item || button.closest('[data-id]').dataset.id !== item.id) return;
@@ -172,8 +186,8 @@
     /** What the empty line says while the list waits. */
     const placeholder = () => (standing(items()) ? '按數字打勾，Enter 出發；要說別的，別用數字開頭' : '');
 
-    return { draw, list, take, onKey, placeholder };
+    return { draw, list, take, ship, onKey, placeholder };
   }
 
-  return { create, html, outHtml, firstReady, standing, offers, isIdea, ideaKey };
+  return { create, html, outHtml, firstReady, standing, offers, isIdea, ideaKey, isShip };
 });

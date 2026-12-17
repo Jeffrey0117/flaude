@@ -544,6 +544,7 @@
 
     function onKey(event) {
       if (takeHint(event)) { event.preventDefault(); return; }
+      if (root.FlaudePicks.isShip(event)) { event.preventDefault(); picks.ship(); return; }
       const idea = root.FlaudePicks.ideaKey(event);
       if (idea) { event.preventDefault(); if (idea === 'go') sendIdea(); return; }
       if (work.onKey(event) || picks.onKey(event) || acts.onKey(event)) { event.preventDefault(); return; }

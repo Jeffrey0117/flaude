@@ -121,7 +121,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+P | next wallpaper of this theme (Shift: back to the one the theme draws) |
 | Alt+Y | typeface and size |
 | Enter / Shift+Enter | send (also while Claude is answering: it queues) / new line |
-| Ctrl+Enter (in a work tile) | do this sentence in a copy of the project now, also while Claude is at work in the tile; as many as you think of, each comes back to Alt+J |
+| Ctrl+Enter (in a work tile) | do this sentence in a copy of the project now, also while Claude is at work in the tile; as many as you think of. What is done is listed above the line: Ctrl+Enter on an empty line takes it, Ctrl+Shift+Enter puts it online (pushed, deployed the project's own way, checked) |
 | ↑ in an empty line | bring back the last sentence |
 | Ctrl+V | paste an image |
 | select text, Alt+Q | ask about a passage: the selection becomes the quote, type your question under it (or click `問 AI` by the selection) |

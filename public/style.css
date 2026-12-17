@@ -182,6 +182,7 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 .outs .ow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
 .outbar kbd { flex: none; color: var(--dim); font: inherit; }
 .outk { flex: none; padding: .1em .7em; border: 1px solid var(--green); border-radius: 4px; color: var(--green); font: inherit; font-weight: 600; cursor: pointer; }
+.outk.ship { border-color: var(--tc); color: var(--tc); }
 .outk kbd { margin-left: .4em; font-weight: 400; }
 .outk:hover { background: color-mix(in srgb, var(--green) 12%, transparent); }
 .outs:hover .ow { color: var(--fg); }

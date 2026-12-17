@@ -212,6 +212,9 @@
     favicon.setUnread(unread);
   }
   document.getElementById('inbox-lamp').addEventListener('click', () => perform({ name: 'list' }));
+  // The font and the colours, from the bar at any time: the same as Alt+Y and Alt+T.
+  document.getElementById('type-mark').addEventListener('click', () => perform({ name: 'type' }));
+  document.getElementById('theme').addEventListener('click', () => perform({ name: 'themes' }));
 
   /** News of work that ended, on the page's own quiet line. Desktop notices are public/notify.js's, one a tile. */
   function announce(words) {

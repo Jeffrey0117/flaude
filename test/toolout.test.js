@@ -74,3 +74,10 @@ test('a commit hash in plain output gets a colour of its own: different hashes d
   assert.equal(marked[3].cls, marked[0].cls);
   assert.equal(pieces.map((piece) => piece.text).join(''), 'd39e197 feat: a\n6f35667 feat: b\n1dcd265 feat: c\nd39e197 again; cafe facade 1234567', 'nothing is lost');
 });
+
+test('a tool\'s name carries the colour of its kind: running, reading, changing, an agent, the web', () => {
+  const { describe } = loadView();
+  const kind = (name) => (/class="tn (k-[a-z]+)"/.exec(describe(tool({ name, result: 'x' })).html) || [])[1];
+  assert.deepEqual(['Bash', 'PowerShell', 'Read', 'Grep', 'Glob', 'Write', 'Agent', 'WebFetch', 'mcp__flaude__Look'].map(kind),
+    ['k-run', 'k-run', 'k-read', 'k-read', 'k-read', 'k-edit', 'k-agent', 'k-web', 'k-other']);
+});

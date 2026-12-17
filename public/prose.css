@@ -65,7 +65,9 @@
 .msg.text.answer .blk code { background: color-mix(in srgb, var(--fg) 9%, transparent); }
 .msg.text.answer pre, .msg.text.answer pre code { background: var(--bg); }
 /* 存檔 on the card (public/blockedit.js): quiet in its bottom corner until the card is pointed at. */
-.msg.text.answer { position: relative; }
+.msg.text.answer { position: relative; box-shadow: var(--lift); }
+/* What lifts a box a little off the page: a close edge and a wide soft shade, both from the theme's ink. */
+:root { --lift: 0 1px 2px color-mix(in srgb, var(--fg) 7%, transparent), 0 6px 18px -8px color-mix(in srgb, var(--fg) 22%, transparent); }
 .asv { position: absolute; right: 10px; bottom: 4px; padding: 0 6px; font-size: calc(12px * var(--z)); line-height: 1.8; color: var(--dim); opacity: 0; transition: opacity var(--t-fast) var(--ease-out); }
 .msg.text.answer:hover > .asv, .asv:focus-visible { opacity: 1; }
 .asv:hover { color: var(--accent); }
@@ -119,8 +121,15 @@
 .tool[open] summary::before { content: "▾"; }
 .tool summary:hover { color: var(--mid); }
 .tool .tn { flex: none; color: var(--mid); }
+/* The name of a tool in the colour of its kind (public/view.js kindOf), on a faint chip of the same colour. */
+.tool .tn[class*="k-"] { --k: var(--accent); padding: 0 .5em; border-radius: 4px; color: var(--k); font-weight: 600; background: color-mix(in srgb, var(--k) 12%, transparent); }
+.tool .tn.k-run { --k: color-mix(in srgb, var(--yellow) 85%, var(--fg)); }
+.tool .tn.k-read { --k: color-mix(in srgb, #3b82f6 72%, var(--fg)); }
+.tool .tn.k-edit { --k: color-mix(in srgb, var(--green) 85%, var(--fg)); }
+.tool .tn.k-agent { --k: color-mix(in srgb, #8b5cf6 78%, var(--fg)); }
+.tool .tn.k-web { --k: color-mix(in srgb, #0891b2 78%, var(--fg)); }
 .tool .ts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tool.bad .tn { color: var(--red); }
+.tool.bad .tn, .tool.bad .tn[class*="k-"] { --k: var(--red); color: var(--red); }
 .tool pre { margin: 4px 0 10px; max-height: 280px; font-size: calc(11.5px * var(--z)); }
 .msg.toolrow + .msg.text { margin-top: .8em; }
 .msg.text + .msg.toolrow { margin-top: .4em; }
@@ -236,7 +245,7 @@ th { font-weight: 500; color: var(--dim); white-space: nowrap; }
    page and a little cooler, worked out from the theme's colours. Never a coloured left edge. */
 .msg.toolrow > pre.to, .tool > pre.tr { --out: color-mix(in srgb, var(--fg) 5%, var(--bg));
   margin: 3px 0 10px; padding: 7px 11px; max-height: 280px; overflow: auto; font-size: calc(11.5px * var(--z)); line-height: 1.5; color: var(--mid);
-  background: color-mix(in srgb, #4b7bd0 5%, var(--out)); border: 1px solid color-mix(in srgb, #4b7bd0 8%, var(--line)); border-radius: 5px; }
+  background: color-mix(in srgb, #4b7bd0 5%, var(--out)); border: 1px solid color-mix(in srgb, #4b7bd0 8%, var(--line)); border-radius: 5px; box-shadow: var(--lift); }
 .msg.toolrow > pre.to { white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg.toolrow > pre.to.bad, .tool > pre.tr.bad { color: var(--red); }
 .msg.toolrow > pre.to .more { color: var(--dim); }

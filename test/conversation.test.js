@@ -320,6 +320,33 @@ test('a round that ends on the limit of the tile\'s model is said again at once 
   assert.equal(t.items().filter((it) => it.kind === 'error').length, 1);
 });
 
+test('out of the limit after a tool ran: the model is switched for the next sentence, but this one is not said again', () => {
+  const t = setup();
+  t.conv.submit({ text: '下單' });
+  const first = t.claude.procs[0];
+  first.opts.onRow({ type: 'system', subtype: 'init', session_id: 'x', model: 'claude-fable-5-2' });
+  first.opts.onRow({ type: 'assistant', message: { id: 'm1', content: [{ type: 'tool_use', id: 'tu1', name: 'Bash', input: { command: 'curl -X POST /order' } }] } });
+  first.opts.onRow({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'tu1', content: 'ok' }] } });
+  first.opts.onRow({ type: 'result', is_error: true, result: "You've hit your Fable limit · resets Dec 22, 7pm (Asia/Taipei)." });
+  assert.equal(t.claude.procs.length, 1, 'nothing was said again');
+  assert.match(t.items().pop().text, /改用 opus.*沒有重送/);
+  t.conv.submit({ text: '繼續' });
+  assert.deepEqual([t.claude.procs[1].opts.model, t.claude.procs[1].sent], ['opus', ['繼續']]);
+});
+
+test('a model asked for and not used yet is kept on disk', () => {
+  const t = setup();
+  t.conv.submit({ text: '/model haiku' });
+  assert.equal(t.saved[t.saved.length - 1].nextModel, 'haiku');
+  // And the real store keeps it through a restart.
+  const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'flaude-next-'));
+  try {
+    const store = require('../lib/store').createStore(dir);
+    store.save({ ...t.saved[t.saved.length - 1], chat: true });
+    assert.equal(store.load().nextModel, 'haiku');
+  } finally { require('fs').rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('/model with a name while a round is going changes nothing and says to wait', () => {
   const t = setup();
   t.conv.submit({ text: '一' });

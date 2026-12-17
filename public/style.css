@@ -175,6 +175,14 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 .pulse { background: color-mix(in srgb, var(--tc) 7%, transparent); }
 .pulse.asking { background: color-mix(in srgb, var(--ask) 8%, transparent); }
 /* A commit's hash in what a tool printed (public/toolout.js): each its own colour. */
+/* In what a tool printed (public/toolout.js), in the theme's own colours: a path, and HTML as it was printed. */
+.pth { color: color-mix(in srgb, var(--accent) 80%, var(--fg)); }
+.pth.fl { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--accent) 45%, transparent); text-underline-offset: 3px; }
+.pth.fl:hover { color: var(--accent); text-decoration-style: solid; }
+.mt { color: var(--dim); }
+.mtn { color: color-mix(in srgb, var(--red) 75%, var(--fg)); }
+.mta { color: color-mix(in srgb, var(--yellow) 80%, var(--fg)); }
+.mts { color: color-mix(in srgb, var(--green) 80%, var(--fg)); }
 .hsh { font-weight: 500; }
 .hsh.h0 { color: color-mix(in oklch, oklch(62% .16 10) 78%, var(--fg)); }
 .hsh.h1 { color: color-mix(in oklch, oklch(62% .16 33) 78%, var(--fg)); }

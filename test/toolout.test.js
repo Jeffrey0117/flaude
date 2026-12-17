@@ -36,7 +36,10 @@ test('a command\'s short output stands under its line; long output that went wel
 test('output of anything that failed is shown: all of it when short, its end when long, the whole behind the click', () => {
   const { describe } = loadView();
   const failed = describe(tool({ isError: true, result: 'Exit code 1\n<b>boom</b>' })).html;
-  assert.match(failed, /<pre class="to bad">Exit code 1\n&lt;b&gt;boom&lt;\/b&gt;<\/pre>$/);
+  assert.match(failed, /<pre class="to bad">Exit code 1\n[^]*<\/pre>$/);
+  // Escaped, and its tag in the colours of HTML: nothing of it runs as markup.
+  assert.equal(failed.split('<pre class="to bad">')[1].replace(/<\/?span[^>]*>/g, ''), 'Exit code 1\n&lt;b&gt;boom&lt;/b&gt;</pre>');
+  assert.match(failed, /<span class="mtn">b<\/span>/);
   const long = describe(tool({ isError: true, result: lines(40) })).html;
   assert.match(long, /<pre class="to bad"><span class="more">前面還有 28 行，點上面那行看全部<\/span>\nline 29\n[^]*line 40<\/pre>$/);
   assert.match(long, /<pre class="tr bad">line 1\nline 2\n/, 'the whole of it is inside the fold');
@@ -76,6 +79,35 @@ test('a commit hash in plain output gets a colour of its own: different hashes d
   // Pieces of a path or a uuid only look like hashes.
   const path = require('../public/toolout.js').readOutput('C:\\Temp\\claude\\5c3396c5eebf101e\\f3863f6d-71e7-4206-aa04-86e664ddd9c6\\tasks\\b.output and a1b2c3d4e5.js');
   assert.equal(path.pieces.filter((piece) => piece.cls.startsWith('hsh ')).length, 0);
+});
+
+test('a path is in its own colour and a file\'s opens when clicked; a web address and the full stop after a path are not part of it', () => {
+  const { readOutput, htmlOf } = require('../public/toolout.js');
+  const said = 'WebKit downloaded to C:\\Users\\jeffb\\AppData\\Local\\ms-playwright\\webkit-2405\nShell cwd was reset to C:\\Users\\jeffb\\code\\allbox.\nsee src/a.js and /c/Users/jeffb/code/allbox/src/exam.js, https://example.com/a/b.js';
+  const { pieces } = readOutput(said);
+  const paths = pieces.filter((piece) => piece.cls.startsWith('pth'));
+  assert.deepEqual(paths.map((piece) => [piece.text, piece.cls]), [
+    ['C:\\Users\\jeffb\\AppData\\Local\\ms-playwright\\webkit-2405', 'pth'],
+    ['C:\\Users\\jeffb\\code\\allbox', 'pth'],
+    ['/c/Users/jeffb/code/allbox/src/exam.js', 'pth fl'],
+  ]);
+  assert.equal(pieces.map((piece) => piece.text).join(''), said, 'nothing is lost');
+  // Git Bash's way of writing it is asked of the file server with its drive.
+  assert.match(htmlOf(pieces), /<span class="pth fl" data-path="C:\/Users\/jeffb\/code\/allbox\/src\/exam\.js" title="打開 [^"]+">/);
+  // A line and a column after a file are not part of it; a path in an HTML attribute is the page's.
+  const at = readOutput('at C:\\project\\src\\app.js:42:10\n<img src="/assets/icons/logo.png">').pieces;
+  assert.deepEqual(at.filter((piece) => piece.cls.startsWith('pth')).map((piece) => [piece.text, piece.path]), [['C:\\project\\src\\app.js', 'C:\\project\\src\\app.js']]);
+});
+
+test('HTML as printed: the tag\'s name, its attributes and their values each in a colour; the text between is left as it is', () => {
+  const { readOutput } = require('../public/toolout.js');
+  const said = '59:    return `<fieldset class="q ask" id="q-${n}"><legend class="n">第 ${n} 題</legend></fieldset>`; and a < b > c';
+  const { pieces } = readOutput(said);
+  const of = (cls) => pieces.filter((piece) => piece.cls === cls).map((piece) => piece.text);
+  assert.deepEqual(of('mtn'), ['fieldset', 'legend', 'legend', 'fieldset']);
+  assert.deepEqual(of('mta'), ['class', 'id', 'class']);
+  assert.deepEqual(of('mts'), ['"q ask"', '"q-${n}"', '"n"']);
+  assert.equal(pieces.map((piece) => piece.text).join(''), said, 'nothing is lost');
 });
 
 test('a tool\'s name carries the colour of its kind: running, reading, changing, an agent, the web', () => {

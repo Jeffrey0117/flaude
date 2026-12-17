@@ -301,6 +301,25 @@ test('/model with a name: the waiting process goes, the next sentence resumes th
   assert.equal(t.claude.procs[t.claude.procs.length - 1].opts.model, undefined, 'the session keeps it: named once');
 });
 
+test('a round that ends on the limit of the tile\'s model is said again at once on opus, in the same session, before what was queued', () => {
+  const t = setup();
+  t.conv.submit({ text: '一' });
+  const first = t.claude.procs[0];
+  first.opts.onRow({ type: 'system', subtype: 'init', session_id: 'x', model: 'claude-fable-5-2' });
+  t.conv.submit({ text: '二' });
+  first.opts.onRow({ type: 'result', is_error: true, result: "You've hit your Fable limit · resets Dec 22, 7pm (Asia/Taipei). Switch to another model" });
+  assert.equal(first.closed, true);
+  const next = t.claude.procs[1];
+  assert.deepEqual([next.opts.model, next.opts.resume, next.sent], ['opus', first.opts.sessionId, ['一']]);
+  assert.match(t.items().find((it) => it.kind === 'line').text, /改用 opus/);
+  assert.equal(t.items().filter((it) => it.kind === 'error').length, 0, 'no red error: it went on');
+  // On opus too: the error stands, and nothing goes round again.
+  next.opts.onRow({ type: 'system', subtype: 'init', session_id: 'x', model: 'claude-opus-5-5' });
+  next.opts.onRow({ type: 'result', is_error: true, result: "You've hit your Opus limit · resets 3am" });
+  assert.equal(t.claude.procs.length, 2);
+  assert.equal(t.items().filter((it) => it.kind === 'error').length, 1);
+});
+
 test('/model with a name while a round is going changes nothing and says to wait', () => {
   const t = setup();
   t.conv.submit({ text: '一' });

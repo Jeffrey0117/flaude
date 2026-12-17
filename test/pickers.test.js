@@ -1,6 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ownAnswer, menuCommands, modelAsked } = require('../lib/pickers');
+const { ownAnswer, menuCommands, modelAsked, limitHop } = require('../lib/pickers');
+
+test('the limit of the model a tile runs: it goes on with opus; any other limit, or opus itself, is left as it is', () => {
+  const said = "You've hit your Fable limit · resets Dec 22, 7pm (Asia/Taipei). Switch to another model, or manage usage credits at https://claude.ai/settings/usage, to continue.";
+  const hop = limitHop(said, 'claude-fable-5-2');
+  assert.equal(hop.model, 'opus');
+  assert.match(hop.says, /Fable 的額度用完了（Dec 22, 7pm 恢復）.*opus.*\/model fable/);
+  assert.equal(limitHop(said, 'claude-opus-5-5'), null, 'already elsewhere: the limit is not this tile\'s');
+  assert.equal(limitHop("You've hit your Opus limit · resets 3am", 'claude-opus-5-5'), null, 'opus out: nowhere further to go');
+  assert.equal(limitHop("You've hit your limit · resets 3am", 'claude-fable-5-2'), null, 'the whole subscription: another model does not help');
+  assert.equal(limitHop('API Error: 500', 'claude-fable-5-2'), null);
+});
 
 // What each was seen to do in `claude -p --input-format stream-json` (claude 2.1.346, 2026-12-14): see docs/design.md.
 test('pickers: a command that opens a picker in the terminal is answered here, in one line, with what to do instead', () => {

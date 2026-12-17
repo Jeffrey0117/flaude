@@ -36,6 +36,8 @@
 
   const mark = (n) => `[圖${n}]`;
   const SENT_PICS = 5;
+  // What a long line leaves of the thread above it, in px.
+  const THREAD_LEFT = 56;
 
   /** The first minute: what this is in a sentence, and a few things to try that tick off as they are done. */
   function welcomeHtml(welcome, hasModels) {
@@ -288,16 +290,28 @@
       if (!frame) frame = requestAnimationFrame(flush);
     }
 
+    /**
+     * The line grows with what is typed and the thread gives way, so all of it is in sight: only a text taller than
+     * the tile scrolls, and the line never reaches past the tile. Measuring must not move what either is scrolled to.
+     */
     function fit() {
+      const at = { line: input.scrollTop, thread: scroller.scrollTop };
       input.style.height = 'auto';
-      input.style.height = `${Math.min(input.scrollHeight, Math.max(120, el.clientHeight * 0.4))}px`;
+      const room = scroller.clientHeight + input.clientHeight;
+      input.style.height = `${Math.min(input.scrollHeight, Math.max(input.clientHeight, room - Math.min(THREAD_LEFT, room * 0.15)))}px`;
+      input.scrollTop = at.line;
+      scroller.scrollTop = at.thread;
     }
+
+    /** Something above the line came or went (a quote, pictures), or the tile changed size: a line with text in it is measured again. */
+    const refit = () => { if (input.value) fit(); };
 
     /** @param {null|{text:string, source:string}} next the passage being asked about, selected in this thread or in a side column (public/askabout.js) */
     function setQuote(next, quiet = false) {
       quote = next;
       q('.quote').hidden = !quote;
       q('.qt').textContent = quote ? (quote.source ? `${quote.source}：` : '') + (root.FlaudePreview ? root.FlaudePreview.plain(quote.text) : quote.text) : '';
+      refit();
       if (quote && !quiet) input.focus();
     }
 
@@ -309,6 +323,7 @@
       carrying = chosen && chosen.length ? chosen.slice() : null;
       q('.carry').hidden = !carrying;
       q('.ct').textContent = carrying ? `帶 ${carrying.map((one) => one.name).join('、')} 的看法給 Claude　Enter 送出，也可以先加一句` : '';
+      refit();
       if (carrying) input.focus();
     }
 
@@ -327,6 +342,7 @@
         chip.append(img, name);
         holder.appendChild(chip);
       });
+      refit();
     }
 
     function setPics(next) {
@@ -571,6 +587,7 @@
       el.style.width = `${rect.w}px`;
       el.style.height = `${rect.h}px`;
       el.classList.toggle('small', rect.w < SMALL);
+      if (!rect.hidden) refit();
       // A column slid off the screen keeps its place in the row; it is only out of sight and out of reach.
       el.classList.toggle('off', Boolean(rect.off));
       // Back in the page, every rise, tick and landing in it would play again (public/still.js): it stands as it was left.

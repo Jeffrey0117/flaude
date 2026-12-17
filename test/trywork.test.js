@@ -248,7 +248,7 @@ test('trywork: an idea typed while the tile is at work begins in a copy at once,
   await t.ws.send(t.id, { text: '先做別的' });
   const heard = JSON.stringify(t.procs[0].sent);
   assert.match(heard, /先做別的/);
-  const said = `首頁加深色模式\n${'細節'.repeat(60)}`;
+  const said = `首頁加深色模式\n${'細節'.repeat(3000)}`;
   const picture = { type: 'image/png', data: 'AAAA' };
   const made = await t.trywork.idea(t.id, { text: said, images: [picture] });
   assert.equal(made.ok, true, made.error);
@@ -256,9 +256,10 @@ test('trywork: an idea typed while the tile is at work begins in a copy at once,
   assert.equal(JSON.stringify(t.procs[0].sent), heard);
   const [, copy] = t.procs;
   assert.ok(copy.opts.cwd.startsWith(t.tries.dir));
-  assert.ok(JSON.stringify(copy.sent[0]).includes('細節'.repeat(60)), 'all of what was said is in the brief');
+  assert.ok(JSON.stringify(copy.sent[0]).includes('細節'.repeat(3000)), 'all of what was said is in the brief');
   const card = t.ws.items(t.id).find((one) => one.id === made.item);
   assert.deepEqual([card.picks[0].text, card.sent, card.states[0].s], ['首頁加深色模式', [0], 'work']);
+  assert.ok(card.picks[0].brief.length < 2100, 'the card keeps the beginning');
   assert.deepEqual(t.lines().map((line) => [line.text, line.state]), [['首頁加深色模式', 'busy']]);
   fs.writeFileSync(path.join(copy.opts.cwd, 'a.txt'), 'one\ndark\n');
   t.reply(copy, '做好了。');
@@ -299,11 +300,13 @@ test('trywork: the route of an idea takes words, and pictures only as pictures',
   assert.equal(await status({ id: '../x', text: 'a' }), 400);
   assert.equal(await status({ id: 'c-1', text: '  ' }), 400);
   assert.equal(await status({ id: 'c-1', text: 5 }), 400);
-  assert.equal(await status({ id: 'c-1', text: 'a'.repeat(5000) }), 400);
+  assert.equal(await status({ id: 'c-1', text: 'a'.repeat(100001) }), 400);
   assert.equal(await status({ id: 'c-1', text: 'a', images: 'no' }), 400);
   assert.deepEqual(got, []);
   assert.equal(await status({ id: 'c-1', text: ' a ' }), 200);
   assert.deepEqual(got, [{ text: 'a', images: [] }]);
+  // Seen live: a long one was refused here that Enter would have sent.
+  assert.equal(await status({ id: 'c-1', text: 'a'.repeat(100000) }), 200);
 });
 
 test('picks: Ctrl+Enter is an idea for a copy; Enter, Shift+Enter and the Enter that ends a word being composed are not', () => {

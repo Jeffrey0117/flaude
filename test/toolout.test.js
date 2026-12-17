@@ -68,7 +68,7 @@ test('a command that went well and printed those very words is shown like any ot
 
 test('a commit hash in plain output gets a colour of its own: different hashes differ, the same one again keeps its colour', () => {
   const { pieces } = require('../public/toolout.js').readOutput('d39e197 feat: a\n6f35667 feat: b\n1dcd265 feat: c\nd39e197 again; cafe facade 1234567');
-  const marked = pieces.filter((piece) => piece.cls.startsWith('hx '));
+  const marked = pieces.filter((piece) => piece.cls.startsWith('hsh '));
   assert.deepEqual(marked.map((piece) => piece.text), ['d39e197', '6f35667', '1dcd265', 'd39e197'], 'words of only letters or only digits are not hashes');
   assert.equal(new Set(marked.slice(0, 3).map((piece) => piece.cls)).size, 3);
   assert.equal(marked[3].cls, marked[0].cls);

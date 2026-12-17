@@ -44,7 +44,7 @@
       let at = 0;
       piece.text.replace(HASH, (hash, from) => {
         if (from > at) out.push({ cls: '', text: piece.text.slice(at, from) });
-        out.push({ cls: `hx h${hueOf(hash)}`, text: hash });
+        out.push({ cls: `hsh h${hueOf(hash)}`, text: hash });
         at = from + hash.length;
         return hash;
       });

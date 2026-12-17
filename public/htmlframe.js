@@ -157,13 +157,13 @@
       big.appendChild(frameFor(doc, id, 0, 0));
       doc.body.appendChild(big);
     }
-    // A screenshot whole, over the page, scrolled when taller than the screen.
+    // A screenshot whole, over the page, scrolled when taller than the screen; its close button stays put.
     function openShot(id) {
       if (!ID.test(String(id))) return;
       closeBig();
       big = doc.createElement('div');
       big.className = 'hbig lbig';
-      big.innerHTML = `<button type="button" class="hx" title="Esc">關掉</button><img src="/look/${id}" alt="截圖">`;
+      big.innerHTML = `<button type="button" class="hx" title="Esc">關掉</button><div class="lscroll"><img src="/look/${id}" alt="截圖"></div>`;
       doc.body.appendChild(big);
     }
     doc.addEventListener('click', (event) => {

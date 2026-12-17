@@ -338,9 +338,11 @@ pre.bad :is(.j-key, .j-str, .j-num, .j-p) { color: inherit; }
 .lshot img { display: block; height: auto; max-height: 280px; max-width: 360px; }
 .lbox .hread a { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .lbox .hread span { flex: none; }
-.hbig.lbig { overflow: auto; background: var(--bg); text-align: center; }
+/* The picture scrolls inside; the box does not, so its close button stays in the corner. */
+.hbig.lbig { background: var(--bg); }
+.hbig .lscroll { height: 100%; overflow: auto; text-align: center; }
 .hbig.lbig img { display: inline-block; max-width: 100%; }
-.hbig .hx { position: absolute; top: 6px; right: 6px; font: inherit; color: var(--fg); background: var(--bg, #fff); border: 1px solid var(--faint); padding: 2px 10px; cursor: pointer; }
+.hbig .hx { position: absolute; z-index: 1; top: 6px; right: 22px; font: inherit; color: var(--fg); background: var(--bg, #fff); border: 1px solid var(--faint); padding: 2px 10px; cursor: pointer; }
 
 /* A test run drawn (public/testbar.js): cells in the palette's green, red and a quiet grey; a fresh one fills in
    from the left, and one that went from red to all green gets a single wash of green along it. */

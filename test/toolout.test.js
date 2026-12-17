@@ -73,6 +73,9 @@ test('a commit hash in plain output gets a colour of its own: different hashes d
   assert.equal(new Set(marked.slice(0, 3).map((piece) => piece.cls)).size, 3);
   assert.equal(marked[3].cls, marked[0].cls);
   assert.equal(pieces.map((piece) => piece.text).join(''), 'd39e197 feat: a\n6f35667 feat: b\n1dcd265 feat: c\nd39e197 again; cafe facade 1234567', 'nothing is lost');
+  // Pieces of a path or a uuid only look like hashes.
+  const path = require('../public/toolout.js').readOutput('C:\\Temp\\claude\\5c3396c5eebf101e\\f3863f6d-71e7-4206-aa04-86e664ddd9c6\\tasks\\b.output and a1b2c3d4e5.js');
+  assert.equal(path.pieces.filter((piece) => piece.cls.startsWith('hsh ')).length, 0);
 });
 
 test('a tool\'s name carries the colour of its kind: running, reading, changing, an agent, the web', () => {

@@ -31,7 +31,8 @@
   // A commit's hash (7 to 40 hex letters, a digit and a letter among them), in plain output: each its own colour,
   // so the same commit is seen again at a glance. Colours go by first appearance in one output: different hashes
   // differ (up to sixteen), and the next one is far round the wheel from the last.
-  const HASH = /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/g;
+  // Not a piece of a path, a uuid or a file name: nothing of \ / - . right against it.
+  const HASH = /(?<![\w\\/.-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w\\/.-])/g;
   const HASH_HUES = 16;
   const HASH_STEP = 7;
 

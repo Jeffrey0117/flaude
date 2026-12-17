@@ -2223,6 +2223,8 @@ is done by a fresh conversation in a git worktree of its own under `<data>/tries
 A typed line sent with Ctrl+Enter goes past the list: it begins in a copy at once (`POST /api/tries/idea`), pictures and
 a quote with it, and a card in the thread follows it. The tile's own Claude is not told and its round goes on. The copy's
 Claude has not seen the talk, so the sentence must say the whole of it. Copies are made one after another.
+Its card scrolls away with the thread, so what is out (at work, or waiting to be taken) is also one line above the
+input until it is taken or dropped; such a card does not fall off a long thread either.
 
 **Not done.** No limit on how many run at once (six ticked are six conversations). Taking two that touch each other is
 tested with a stand-in Claude only. The phone shows the list without being able to tick it.

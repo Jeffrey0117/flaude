@@ -315,3 +315,52 @@ test('picks: Ctrl+Enter is an idea for a copy; Enter, Shift+Enter and the Enter 
   assert.equal(Picks.isIdea(key({ ctrlKey: false, metaKey: true })), true);
   [{ ctrlKey: false }, { shiftKey: true }, { altKey: true }, { isComposing: true }, { key: 'a' }].forEach((more) => assert.equal(Picks.isIdea(key(more)), false));
 });
+
+test('picks: what is out in copies is said in one line by the input until it is taken or dropped', () => {
+  const card = (text, s, more = {}) => ({ kind: 'act', picks: [{ text, brief: '' }], sent: [0], states: { 0: { s, ...more } } });
+  assert.equal(Picks.outHtml([{ kind: 'text', text: 'x' }, card('甲', 'kept'), card('乙', 'dropped')]), '');
+  assert.match(Picks.outHtml([card('甲', 'work', { n: 3 })]), /1 件在做[^]*甲/);
+  const both = Picks.outHtml([card('<b>甲', 'ready'), card('乙', 'work'), card('丙', 'ready')]);
+  assert.match(both, /2 件做完等你收[^]*1 件在做[^]*&lt;b&gt;甲[^]*Alt\+J/);
+  assert.equal(Picks.outHtml([{ kind: 'act', picks: [{ text: 'a', brief: '' }], sent: null }]), '', 'a list still to be ticked is not out');
+});
+
+test('picks: the card of one idea does not say the same sentence twice', () => {
+  const card = (text, brief) => ({ kind: 'act', picks: [{ text, brief }], sent: [0], states: { 0: { s: 'ready', made: '2 個檔' } } });
+  const said = '很長的一句話，'.repeat(20);
+  assert.equal(Picks.html(card(`${said.slice(0, 80)}…`, said)).includes('pikd'), false);
+  assert.match(Picks.html(card('加深色模式', '改 a.txt')), /pikd[^]*改 a\.txt/);
+  assert.equal(Picks.html(card('甲', '')).includes('件做完等你收'), false, 'its state stands beside it already');
+});
+
+test('trywork: a card with something still out stays in the thread however much is done after it; taken, it may fall off', async () => {
+  const t = await setup();
+  const { item } = await t.trywork.idea(t.id, { text: '甲' });
+  const here = () => t.ws.items(t.id).some((one) => one.id === item);
+  const fill = () => { for (let i = 0; i < 410; i += 1) t.ws.thread.card(t.id, { label: 'x' }); };
+  fill();
+  assert.equal(here(), true);
+  t.reply(t.procs[1], '好了');
+  assert.ok(await until(() => t.lines()[0].tried.result));
+  assert.equal((await t.trywork.drop(t.lines()[0].id)).ok, true);
+  fill();
+  assert.equal(here(), false);
+});
+
+test('trywork: a conversation forked while something is out does not follow it: only the one that sent it off is told', async () => {
+  const t = await setup();
+  t.reply(t.procs[0], '好');
+  const { item } = await t.trywork.idea(t.id, { text: '甲' });
+  const made = await t.ws.fork(t.id);
+  const other = typeof made === 'string' ? made : made.id;
+  const copied = t.ws.items(other).filter((one) => one.kind === 'act');
+  assert.equal(copied.length, 1);
+  assert.equal(Picks.outHtml(copied), '');
+  assert.match(Picks.outHtml(t.ws.items(t.id)), /1 件在做/);
+  assert.ok(item);
+});
+
+test('picks: what is still to be ticked shows all of its brief, also one that begins with the title', () => {
+  const pick = { text: '修改登入頁', brief: '修改登入頁，只調整手機版' };
+  assert.match(Picks.html({ kind: 'act', picks: [pick] }), /pikd[^]*只調整手機版/);
+});

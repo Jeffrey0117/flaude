@@ -34,18 +34,37 @@
     return `<span class="ac-gone">${parts.map(([n, words]) => `${n} ${words}`).join(' · ')}</span>${open ? '<span class="dim">Alt+J 到「今天」看、收下或退</span>' : ''}`;
   }
 
+  /**
+   * What is out in copies, said in one line above the input: the cards scroll away with the thread, this does not.
+   * The thing named is one that waits to be taken, else one at work. '' when nothing is out.
+   */
+  function outHtml(items) {
+    const out = items.filter((item) => item.kind === 'act' && Array.isArray(item.picks) && Array.isArray(item.sent))
+      .flatMap((item) => item.sent.map((i) => ({ text: item.picks[i] ? item.picks[i].text : '', s: ((item.states || {})[i] || {}).s })));
+    const ready = out.filter((one) => one.s === 'ready');
+    const work = out.filter((one) => one.s === 'work');
+    const named = ready[0] || work[0];
+    if (!named) return '';
+    return (ready.length ? `<b class="ready">${ready.length} 件做完等你收</b>` : '') + (work.length ? `<b>${work.length} 件在做</b>` : '')
+      + `<span class="ow">${escape(named.text)}</span><kbd>Alt+J ${ready.length ? '去收' : '看'}</kbd>`;
+  }
+
+  /** An idea's title is the beginning of what was said: what follows it is worth a line, the same words again are not. */
+  const repeats = (pick) => pick.brief.startsWith(pick.text.replace(/…$/, ''));
+
   /** @param {object} item a card of kind `act` with `picks` */
   function html(item) {
     const sent = Array.isArray(item.sent) ? item.sent : null;
     const states = item.states || {};
+    const alone = sent && item.picks.length === 1 && states[0];
     const rows = item.picks.map((pick, i) => {
       const on = Boolean(sent && sent.includes(i));
       return `<li><button type="button" class="pik" data-i="${i}" aria-pressed="${on}"${sent ? ' disabled' : ''}><b>${i + 1}</b><span class="pikb" aria-hidden="true"></span>`
-        + `<span class="pikt">${escape(pick.text)}${on ? stateHtml(states[i]) : ''}${pick.brief ? `<span class="pikd">${escape(pick.brief.replace(/`/g, ''))}</span>` : ''}</span></button></li>`;
+        + `<span class="pikt">${escape(pick.text)}${on ? stateHtml(states[i]) : ''}${pick.brief && !(alone && repeats(pick)) ? `<span class="pikd">${escape(pick.brief.replace(/`/g, ''))}</span>` : ''}</span></button></li>`;
     }).join('');
-    const foot = sent ? sentFoot(sent, states)
+    const foot = alone ? '' : sent ? sentFoot(sent, states)
       : '<button type="button" class="ac-key" data-go="1"><b>Enter</b> 勾好的去做</button><span class="dim">按數字打勾。各自在一份副本裡做，收下之前不會動到專案</span>';
-    return `<ol class="pks">${rows}</ol><div class="ac-foot">${foot}</div>`;
+    return `<ol class="pks${alone ? ' one' : ''}">${rows}</ol>${foot ? `<div class="ac-foot">${foot}</div>` : ''}`;
   }
 
   /** Ctrl+Enter: the typed line is something to do in a copy, not to say here. */
@@ -66,9 +85,9 @@
 
   /**
    * @param {{el:Element, bar:Element, input:HTMLTextAreaElement, id:string, post:Function, onNotice:Function, summary:()=>object|null, items:()=>object[]}} deps
-   *   bar: the button's place under the thread
+   *   bar: the button's place under the thread; out: the line above the input, of what is out in copies
    */
-  function create({ el, bar, input, id, post, onNotice, summary, items }) {
+  function create({ el, bar, out, input, id, post, onNotice, summary, items }) {
     let busy = false;
     const cardOf = (item) => el.querySelector(`.msg.act[data-id="${item.id}"]`);
     const run = (url, body) => {
@@ -77,7 +96,15 @@
       return post(url, body).then((made) => { onNotice(''); return made; }, (err) => { onNotice(err.message); }).then((made) => { busy = false; draw(); return made; });
     };
 
-    function draw() { bar.hidden = busy || !offers(items(), summary()); }
+    let outNow = '';
+    function draw() {
+      bar.hidden = busy || !offers(items(), summary());
+      const html = outHtml(items());
+      if (html === outNow) return;
+      outNow = html;
+      out.hidden = !html;
+      out.querySelector('.outs').innerHTML = html;
+    }
 
     /** Alt+Shift+J, or the button: the conversation lists what it has not done. */
     function list() {
@@ -124,5 +151,5 @@
     return { draw, list, onKey, placeholder };
   }
 
-  return { create, html, standing, offers, isIdea };
+  return { create, html, outHtml, standing, offers, isIdea };
 });

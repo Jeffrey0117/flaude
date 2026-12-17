@@ -395,6 +395,7 @@ pre.bad :is(.j-key, .j-str, .j-num, .j-p) { color: inherit; }
 .pik:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 5%, transparent); }
 .pik:disabled { cursor: default; color: var(--dim); }
 .pik > b { flex: none; color: var(--dim); font-weight: 400; }
+.pks.one .pik > b { display: none; }
 .pik .pikb { flex: none; color: var(--dim); white-space: pre; }
 .pik .pikb::before { content: "[ ]"; }
 .pik[aria-pressed="true"] .pikb { color: var(--green); }

@@ -64,3 +64,10 @@ test('都做 leaves out a question of two ways or an open one; alone, there is n
   assert.deepStrictEqual(yesesOf('做好了。\n\n新的專案要叫什麼名字？'), []);
   assert.strictEqual(yesesOf('先等你點頭再部署。\n\n新的專案要叫什麼名字？').length, 1);
 });
+
+test('都做 is one sentence: several things listed in order, one thing 好 under its sentence', async () => {
+  const { doAllOf } = require('../public/nod.js');
+  assert.deepStrictEqual(doAllOf(TWO), { text: '都照你說的做：\n1. 這是在別的專案，我還沒去動它，等你說好再重開。\n2. 帳號用「阿盒」的牌子開，這樣可以嗎？' });
+  assert.deepStrictEqual(doAllOf('結論。\n\n要照這樣做嗎？'), { text: '好', quote: '要照這樣做嗎？' });
+  assert.strictEqual(doAllOf('做完了。'), null);
+});

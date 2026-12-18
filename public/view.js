@@ -239,8 +239,10 @@
       drawn = {};
       era = now;
       const from = scroller ? firstShown(items.length, SHOWN) : 0;
-      older = items.slice(0, from);
-      items.slice(from).forEach((item) => { if (!older.some((one) => one.id === item.id)) container.appendChild(render(item, now).node); });
+      // A sentence still waiting its turn is drawn however far back it was said: it waits above the line (public/tile.js).
+      const waits = (item) => item.kind === 'user' && item.queued === true && !item.unsent;
+      older = items.slice(0, from).filter((item) => !waits(item));
+      items.slice(0, from).filter(waits).concat(items.slice(from)).forEach((item) => { if (!older.some((one) => one.id === item.id)) container.appendChild(render(item, now).node); });
       // A stretch of short items that does not fill the screen could not be scrolled up from: draw more now.
       while (scroller && older.length && scroller.scrollHeight < scroller.clientHeight * 2) more();
     }

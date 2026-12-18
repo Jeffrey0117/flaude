@@ -1,8 +1,7 @@
 /**
  * What an answer waits on the person for: the closing question, and each "等你說好再…" in the middle of the answer
  * that would otherwise be missed, in the order they are said. 都做 (public/tile.js) says yes to all of them with one
- * press: each goes as its own sentence, quoting the one it answers, and they wait their turns in the tile, where
- * any can still be moved to a copy or taken back. No DOM here.
+ * press, in one sentence that lists them: one turn, one answer. No DOM here.
  */
 (function (root, factory) {
   const inNode = typeof require === 'function';
@@ -78,5 +77,16 @@
     return nodsOf(text).filter((row) => row.choices.includes(YES)).map((row) => ({ text: '好', quote: row.quote }));
   }
 
-  return { nodsOf, waysOf, yesesOf };
+  /**
+   * 都做 as one sentence: one turn, one answer. One thing is 好 under its sentence; several are listed, numbered.
+   * @returns {{text:string, quote?:string}|null}
+   */
+  function doAllOf(text) {
+    const yeses = yesesOf(text);
+    if (yeses.length === 0) return null;
+    if (yeses.length === 1) return yeses[0];
+    return { text: `都照你說的做：\n${yeses.map((one, i) => `${i + 1}. ${one.quote}`).join('\n')}` };
+  }
+
+  return { nodsOf, waysOf, yesesOf, doAllOf };
 });

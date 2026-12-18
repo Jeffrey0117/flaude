@@ -433,6 +433,11 @@ pre.bad :is(.j-key, .j-str, .j-num, .j-p) { color: inherit; }
 .dobar { margin: .2em 0 .6em; font-size: calc(12.5px * var(--z)); }
 .dobar .ac-key { padding: .25em 1em; border: 1px solid var(--ask); border-radius: 999px; background: color-mix(in srgb, var(--ask) 12%, transparent); color: var(--ask); font: inherit; font-weight: 600; cursor: pointer; }
 .dobar .ac-key:hover { background: color-mix(in srgb, var(--ask) 24%, transparent); }
+.qwait { flex: none; }
+.qwait .col { display: flex; flex-direction: column; gap: .35em; max-height: 22vh; overflow-y: auto; padding: .3em 0; }
+.qwait .msg.user { width: auto; max-width: none; margin: 0; padding: .3em .8em; border-radius: 8px; font-size: .9em; font-weight: 400; opacity: .85; }
+.qwait .msg.user.queued::after { content: none; }
+.qwait .msg.user .qmv { display: inline-flex; margin: 0 0 0 .8em; }
 .qmv { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; margin-top: .3em; font-size: .82em; font-weight: 400; white-space: normal; }
 .qmv button { padding: 0 .5em; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--mid); font: inherit; cursor: pointer; }
 .qmv button:hover { border-color: var(--tc, var(--accent)); color: var(--fg); }

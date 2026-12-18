@@ -28,6 +28,8 @@
     + '<div class="pulse" role="status" hidden><div class="col"><i class="pd"></i><span class="pw"></span><span class="secs"></span><span class="pk">Esc 停</span></div></div>'
     // What is out in copies of the project (public/picks.js): here until it is taken, however far its card has scrolled.
     + '<div class="outbar" hidden><div class="col"></div></div>'
+    // Sentences waiting their turn (public/answer.js): here, not in the thread, until their turn begins.
+    + '<div class="qwait" hidden><div class="col"></div></div>'
     + '<div class="box"><div class="col">'
     + '<div class="quote" hidden><span class="qt"></span><button class="qd" type="button" title="Esc">不引用</button></div>'
     + '<div class="carry" hidden><span class="ct"></span><button class="cd" type="button" title="Esc">不帶了</button></div>'
@@ -101,42 +103,61 @@
       onGo: (card) => offers.hand({ id, ...card }), onOpen: (other) => offers.open(other) });
     const decorate = () => { answers.decorate(); hands.draw(); drawWaiting(); drawDoAll(); };
 
+    /**
+     * One sentence, then what answered it: a sentence waiting its turn goes above the line, and comes into the thread
+     * where its turn begins, after the last thing the turn before did (heardAfter, lib/conversation.js).
+     */
+    function placeSentences() {
+      const thread = q('.thread');
+      const strip = q('.qwait .col');
+      const nodeOf = (key) => el.querySelector(`.msg[data-id="${CSS.escape(key)}"]`);
+      let held = 0;
+      order.forEach((key) => {
+        const item = items[key];
+        const node = item && item.kind === 'user' ? nodeOf(key) : null;
+        if (!node) return;
+        if (root.FlaudeAnswer.waiting(item)) { held += 1; if (node.parentElement !== strip) strip.appendChild(node); return; }
+        const anchor = item.heardAfter ? thread.querySelector(`:scope > [data-id="${CSS.escape(item.heardAfter)}"]`) : null;
+        if (anchor) { if (anchor.nextElementSibling !== node) anchor.after(node); } else if (node.parentElement !== thread) thread.appendChild(node);
+      });
+      q('.qwait').hidden = held === 0;
+    }
+
     /** A sentence waiting its turn says so, with where else it can go: done now in a copy, or not at all. */
     function drawWaiting() {
       const canMove = Boolean(summary) && !summary.chat;
-      q('.thread').querySelectorAll(':scope > .msg.user').forEach((bubble) => {
+      el.querySelectorAll('.thread > .msg.user, .qwait .msg.user').forEach((bubble) => {
         const was = bubble.querySelector(':scope > .qmv');
-        const wanted = bubble.classList.contains('queued') && !bubble.classList.contains('unsent');
+        const wanted = bubble.parentElement === q('.qwait .col');
         if (!wanted) { if (was) was.remove(); return; }
         if (was) return;
         const bar = doc.createElement('span');
         bar.className = 'qmv';
-        bar.innerHTML = `<span class="dim">排隊中，這格做完手上的事才輪到</span>${canMove ? '<button type="button" class="qgo" title="不等了：帶著這場說過的話，在專案的一份副本裡現在就做">改去副本做</button>' : ''}<button type="button" class="qx" title="不說這句了">×</button>`;
+        bar.innerHTML = `<span class="dim">排隊中</span>${canMove ? '<button type="button" class="qgo" title="不等了：帶著這場說過的話，在專案的一份副本裡現在就做">改去副本做</button>' : ''}<button type="button" class="qx" title="不說這句了">×</button>`;
         bubble.appendChild(bar);
       });
     }
 
-    /** 都做: under an answer that waits on yeses, one press says yes to each, in the order it asked; they wait their turns here. */
+    /** 都做: under an answer that waits on yeses, one press says yes to them all in one sentence (public/nod.js). */
     function drawDoAll() {
       const last = order.length ? items[order[order.length - 1]] : null;
       const still = Boolean(summary) && summary.mode === 'idle' && !sending;
       const yeses = still && last && last.kind === 'text' && root.FlaudeNod ? root.FlaudeNod.yesesOf(last.text) : [];
       const bar = q('.dobar');
       bar.hidden = yeses.length === 0;
-      const html = yeses.length ? `<button type="button" class="ac-key dogo" title="${escapeHtml(yeses.map((one, i) => `${i + 1}. ${one.quote}`).join('\n'))}">${yeses.length > 1 ? `都做（${yeses.length} 件，照順序）` : '好，照做'}</button>` : '';
+      const html = yeses.length ? `<button type="button" class="ac-key dogo" title="${escapeHtml(yeses.map((one, i) => `${i + 1}. ${one.quote}`).join('\n'))}">${yeses.length > 1 ? `都做（${yeses.length} 件）` : '好，照做'}</button>` : '';
       if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
     }
 
     async function doAll() {
       const last = order.length ? items[order[order.length - 1]] : null;
-      const yeses = last && last.kind === 'text' ? root.FlaudeNod.yesesOf(last.text) : [];
-      if (!yeses.length || sending) return;
+      const saying = last && last.kind === 'text' ? root.FlaudeNod.doAllOf(last.text) : null;
+      if (!saying || sending) return;
       if (input.value.trim() || pics.length || carrying) { onNotice('輸入框那邊還有東西沒送：先送出或清掉，再按'); input.focus(); return; }
       sending = true;
       decorate();
       try {
-        // One after another, so they stand in the order they were asked; each says which sentence it answers.
-        for (const one of yeses) await post('/api/send', { conv: id, text: one.text, quote: one.quote });
+        await post('/api/send', { conv: id, text: saying.text, ...(saying.quote ? { quote: saying.quote } : {}) });
         onNotice('');
         onDid('say');
       } catch (err) { onNotice(err.message); }
@@ -278,7 +299,8 @@
 
     /** Folds what is finished; the row being read stays where it is (public/follow.js). */
     function drawFolds(force) {
-      const all = order.map((key) => items[key]);
+      placeSentences();
+      const all = root.FlaudeAnswer.shownOrder(order.map((key) => items[key]));
       folds.apply(all, Boolean(summary) && summary.mode !== 'idle', force);
       // What the turn says last is its answer, drawn as a card (public/answer.js).
       root.FlaudeAnswer.mark(q('.thread'), root.FlaudeAnswer.answersOf(all));
@@ -288,6 +310,7 @@
 
     function drawItem(itemId) {
       list.draw(items[itemId], summary ? summary.era : 0);
+      placeSentences();
       decorate();
       follow.settle();
     }
@@ -328,6 +351,8 @@
     function setItems(all) {
       items = Object.fromEntries(all.map((item) => [item.id, item]));
       order = all.map((item) => item.id);
+      // The thread is drawn anew: what waited above the line is drawn anew with it, not twice.
+      q('.qwait .col').textContent = '';
       list.drawAll(all, summary ? summary.era : 0);
       drawFolds(true);
       drawOffer();

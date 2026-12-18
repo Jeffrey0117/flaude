@@ -5,6 +5,8 @@
  * Claude's words stay as they were. Edits are kept with the conversation on the server (lib/answerkeep.js), by
  * answer and block, so they survive a reload and are the same on every page.
  *
+ * Under the newest answer, while it waits on the person, the buttons that answer it (public/nod.js).
+ *
  * Under an answer card there is only what happened to it: where it was saved (the name opens a file tile) and what
  * a send said.
  */
@@ -27,6 +29,11 @@
     return line.length > 60 ? `${line.slice(0, 60)}…` : line;
   }
 
+  /** The row of buttons that answer a card; each says what it sends. */
+  function nodsHtml(nods) {
+    return nods.map((nod, n) => `<button type="button" class="nod${nod.edit ? ' alt' : ''}" data-n="${n}" title="${escapeText(nod.edit ? `把「${nod.quote}」帶到輸入框，自己回` : `送出「${nod.text}」，引用「${nod.quote}」`)}">${escapeText(nod.label)}</button>`).join('');
+  }
+
   /** @param {null|{text:string, bad:boolean}} sent @param {string} savedPath */
   function noteHtml(sent, savedPath) {
     const saved = savedPath
@@ -39,13 +46,15 @@
    * @param {HTMLElement} thread
    * @param {{blocksOf:(msg:string)=>Array, textOf:(msg:string)=>string, quoteHtml:(text:string)=>string, canSend:()=>boolean,
    *   onSend:(text:string, msg:string)=>void, setEdit:(msg:string, i:number, text:string|null)=>Promise, onSave:(msg:string)=>void,
-   *   onError:(message:string)=>void}} deps
+   *   onError:(message:string)=>void, nodsFor?:(msg:string)=>Array, onNod?:(nod:object)=>void}} deps
    */
   function create(thread, deps) {
     let edits = {};
     let saved = {};
     let sent = {};
     let editing = '';
+    // The buttons drawn under each card, by card, for the press to find.
+    let nodded = {};
     // An edit on its way to the server: what the server says meanwhile is from before it.
     let inflight = 0;
 
@@ -87,7 +96,14 @@
       if (!html && note) { note.remove(); note = null; }
       if (html && !note) { note = doc.createElement('div'); note.className = 'anote'; }
       if (note && note.dataset.html !== html) { note.innerHTML = html; note.dataset.html = html; }
-      const tail = note ? [save, note] : [save];
+      const nods = deps.nodsFor ? deps.nodsFor(msg) : [];
+      nodded = { ...nodded, [msg]: nods };
+      const nodHtml = nodsHtml(nods);
+      let row = card.querySelector(':scope > .nods');
+      if (!nodHtml && row) { row.remove(); row = null; }
+      if (nodHtml && !row) { row = doc.createElement('div'); row.className = 'nods'; }
+      if (row && row.dataset.html !== nodHtml) { row.innerHTML = nodHtml; row.dataset.html = nodHtml; }
+      const tail = [row, save, note].filter(Boolean);
       const end = Array.from(card.children).slice(-tail.length);
       if (end.some((el, n) => el !== tail[n])) tail.forEach((el) => card.appendChild(el));
     }
@@ -99,7 +115,7 @@
       });
       thread.querySelectorAll(':scope > .msg.text.answer').forEach(showCard);
       // A card that is no longer the answer (the turn went on) keeps no 存檔 of its own.
-      thread.querySelectorAll(':scope > .msg.text:not(.answer) > .asv').forEach((el) => el.remove());
+      thread.querySelectorAll(':scope > .msg.text:not(.answer) > .asv, :scope > .msg.text:not(.answer) > .nods').forEach((el) => el.remove());
     }
 
     function setEdit(msg, i, text) {
@@ -155,6 +171,12 @@
     function onClick(event) {
       const target = event.target.closest ? event.target : null;
       if (!target) return false;
+      const nod = target.closest('.nods > .nod');
+      if (nod) {
+        const picked = (nodded[nod.closest('.msg.text').dataset.id] || [])[Number(nod.dataset.n)];
+        if (picked && deps.onNod) deps.onNod(picked);
+        return true;
+      }
       const save = target.closest('.asv');
       if (save) { deps.onSave(save.closest('.msg.text').dataset.id); return true; }
       const button = target.closest('.btl > .cp');
@@ -204,5 +226,5 @@
     return { decorate, onClick, textAt: currentText, latest, outline, fromServer, noteSent, isEditing: () => Boolean(editing) };
   }
 
-  return { create, editKey, textFor, noteHtml, blockLabel, originalOf, BLOCK_KINDS };
+  return { create, editKey, textFor, noteHtml, nodsHtml, blockLabel, originalOf, BLOCK_KINDS };
 });

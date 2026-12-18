@@ -94,7 +94,34 @@
       setEdit: (msg, i, text) => post('/api/blockedit', { id, msg, i, text }),
       onSave: (msg) => saveAnswer(msg),
       onError: onNotice,
+      nodsFor: (msg) => (waitsOn(msg) ? root.FlaudeNod.nodsOf(textOf(msg)) : []),
+      onNod: (nod) => answerNod(nod),
     });
+
+    /** The answer waits on the person: it is the last thing in the thread, and the tile is still. */
+    const waitsOn = (msg) => Boolean(root.FlaudeNod) && Boolean(summary) && summary.mode === 'idle' && order.length > 0
+      && order[order.length - 1] === msg && !sending;
+
+    /**
+     * A button under the answer: its words go out with the sentence it answers quoted; 改一下… only sets the quote.
+     * Not through the line's send(): what Claude wrote must never run as a `!` command (that needs `typed`), and
+     * what is waiting on the line (words, pictures, others' views) is not sent along with it.
+     */
+    async function answerNod(nod) {
+      if (nod.edit) { setQuote({ text: nod.quote }); return; }
+      if (sending) return;
+      if (input.value.trim() || pics.length || carrying) { onNotice('輸入框那邊還有東西沒送：先送出或清掉，再按按鈕'); input.focus(); return; }
+      sending = true;
+      follow.sent(lastUserId());
+      decorate();
+      try {
+        await post('/api/send', { conv: id, text: nod.text, quote: nod.quote });
+        onNotice('');
+        onDid('say');
+      } catch (err) { onNotice(err.message); }
+      sending = false;
+      decorate();
+    }
 
     // 交給 cards (public/handcard.js): a job for another project, one press away.
     const hands = root.FlaudeHandCard.create(q('.thread'), { textAt: answers.textAt, names: offers.names,

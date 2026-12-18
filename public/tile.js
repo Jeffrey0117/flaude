@@ -133,7 +133,10 @@
         if (was) return;
         const bar = doc.createElement('span');
         bar.className = 'qmv';
-        bar.innerHTML = `<span class="dim">排隊中</span>${canMove ? '<button type="button" class="qgo" title="不等了：帶著這場說過的話，在專案的一份副本裡現在就做">改去副本做</button>' : ''}<button type="button" class="qx" title="不說這句了">×</button>`;
+        // Flaude's own 繼續 (lib/onward.js): it goes by itself in a moment; × keeps it from going.
+        const own = bubble.classList.contains('auto');
+        bar.innerHTML = own ? '<span class="dim">它說要接著做，幾秒後自動送出</span><button type="button" class="qx" title="不要自動接續，停在這裡">×</button>'
+          : `<span class="dim">排隊中</span>${canMove ? '<button type="button" class="qgo" title="不等了：帶著這場說過的話，在專案的一份副本裡現在就做">改去副本做</button>' : ''}<button type="button" class="qx" title="不說這句了">×</button>`;
         bubble.appendChild(bar);
       });
     }
@@ -660,7 +663,8 @@
       if (quote) { setQuote(null); return; }
       if (carrying) { setCarry(null); return; }
       // An answer in progress, or a `!` command of the person's that is still running.
-      if (summary && (summary.mode === 'chat' || summary.shell)) post('/api/stop', { id }).catch((err) => onNotice(err.message));
+      // Also a 繼續 Flaude is about to say by itself (lib/onward.js): Esc keeps it from going.
+      if (summary && (summary.mode === 'chat' || summary.shell || q('.qwait .msg.user.auto'))) post('/api/stop', { id }).catch((err) => onNotice(err.message));
     }
 
     function onClick(event) {

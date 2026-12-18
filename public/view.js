@@ -147,7 +147,7 @@
     if (item.kind === 'ask') return { className: `msg askrow${item.state === 'open' ? ' open' : ''}`, parts: null, html: askHtml(item, askState ? askState(item) : null), blocks: [] };
     // Where a sentence stands when it is not simply said (the words are in prose.css): waiting its turn, never arrived, cut off by a restart;
     // and a sentence said from a paired phone.
-    const flags = `${item.queued ? ' queued' : ''}${item.unsent ? ' unsent' : ''}${item.cut ? ' cut' : ''}${item.phone ? ' phone' : ''}`;
+    const flags = `${item.queued ? ' queued' : ''}${item.unsent ? ' unsent' : ''}${item.cut ? ' cut' : ''}${item.phone ? ' phone' : ''}${item.auto ? ' auto' : ''}`;
     if (item.kind === 'user') return { className: `msg user${flags}`, parts: null, html: userHtml(item), blocks: [] };
     // own: a `!` command the person ran themselves (lib/bang.js), marked `!` in the prompt column.
     if (item.kind === 'tool') return { className: `msg toolrow${item.asked ? ' asked' : ''}${item.own ? ' own' : ''}${isRunning(item) ? ' running' : ''}`, parts: null, html: toolHtml(item), blocks: [] };

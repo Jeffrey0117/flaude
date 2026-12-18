@@ -40,10 +40,10 @@
   }
 
   function closingNods(question) {
-    const nod = (label) => ({ label, text: label, quote: question });
+    const nod = (label) => ({ label, text: label, quote: question, close: true });
     const ways = waysOf(question);
     const picks = ways ? ways.map(nod) : YES_NO.test(question) ? [nod('好'), nod('不要')] : [];
-    return picks.concat({ label: '改一下…', text: '', quote: question, edit: true });
+    return picks.concat({ label: '改一下…', text: '', quote: question, edit: true, close: true });
   }
 
   function waitNods(blocks, question) {
@@ -61,14 +61,15 @@
 
   /**
    * @param {string} text an answer, as markdown
-   * @returns {Array<{label:string, text:string, quote:string, edit?:boolean}>} its buttons, in order; none when it waits on nothing
+   * @returns {Array<{label:string, text:string, quote:string, edit?:boolean, close?:boolean}>} close: it answers the closing question; its buttons, in order; none when it waits on nothing
    */
   function nodsOf(text) {
     const blocks = Md.splitBlocks(String(text || ''));
     const last = blocks[blocks.length - 1];
     const tail = last && last.type === 'p' ? Md.splitTrailingQuestion(last.raw.replace(/\*\*/g, ''))[1] : '';
     const question = plain(tail);
-    return waitNods(blocks, question).concat(question ? closingNods(question) : []);
+    // The closing question's row first: it is the sentence right above the buttons.
+    return (question ? closingNods(question) : []).concat(waitNods(blocks, question));
   }
 
   return { nodsOf, waysOf };

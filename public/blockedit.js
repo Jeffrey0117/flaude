@@ -29,9 +29,29 @@
     return line.length > 60 ? `${line.slice(0, 60)}…` : line;
   }
 
-  /** The row of buttons that answer a card; each says what it sends. */
+  /** The end of a sentence waited on, where its "等你說好" is: enough to tell which thing a row answers. */
+  function waitPiece(quote) {
+    const clauses = String(quote).split(/(?<=[，,])/);
+    const piece = clauses.slice(-2).join('');
+    return piece.length < quote.length || piece.length > 28 ? `…${piece.slice(-28)}` : piece;
+  }
+
+  /**
+   * The buttons that answer a card, one row for each thing waited on; a wait from the middle of the answer starts
+   * with a piece of its sentence, the closing question is right above its own row. Each button says what it sends.
+   */
   function nodsHtml(nods) {
-    return nods.map((nod, n) => `<button type="button" class="nod${nod.edit ? ' alt' : ''}" data-n="${n}" title="${escapeText(nod.edit ? `把「${nod.quote}」帶到輸入框，自己回` : `送出「${nod.text}」，引用「${nod.quote}」`)}">${escapeText(nod.label)}</button>`).join('');
+    const rows = [];
+    nods.forEach((nod, n) => {
+      const row = rows[rows.length - 1];
+      if (row && row.quote === nod.quote && row.close === Boolean(nod.close)) row.items.push({ nod, n });
+      else rows.push({ quote: nod.quote, close: Boolean(nod.close), items: [{ nod, n }] });
+    });
+    return rows.map((row) => `<div class="nr">${row.close ? '' : `<span class="nq" title="${escapeText(row.quote)}">${escapeText(waitPiece(row.quote))}</span>`}${buttonsHtml(row.items)}</div>`).join('');
+  }
+
+  function buttonsHtml(items) {
+    return items.map(({ nod, n }) => `<button type="button" class="nod${nod.edit ? ' alt' : ''}" data-n="${n}" title="${escapeText(nod.edit ? `把「${nod.quote}」帶到輸入框，自己回` : `送出「${nod.text}」，引用「${nod.quote}」`)}">${escapeText(nod.label)}</button>`).join('');
   }
 
   /** @param {null|{text:string, bad:boolean}} sent @param {string} savedPath */

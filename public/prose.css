@@ -72,7 +72,9 @@
 .msg.text.answer:hover > .asv, .asv:focus-visible { opacity: 1; }
 .asv:hover { color: var(--accent); }
 /* Under the card only what happened to it: where it was saved, what a send said. */
-.nods { display: flex; flex-wrap: wrap; gap: .5em; margin: .5em 0 .6em; padding-right: 4em; }
+.nods { display: flex; flex-direction: column; gap: .45em; margin: .5em 0 .6em; padding-right: 4em; }
+.nr { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; }
+.nq { color: var(--dim); font-size: .86em; }
 .nod { padding: .25em .9em; border: 1px solid color-mix(in srgb, var(--ask) 55%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--ask) 10%, transparent); color: var(--ask); font-size: .92em; line-height: 1.5; cursor: pointer; transition: background var(--t-fast) var(--ease-out); }
 .nod:hover, .nod:focus-visible { background: color-mix(in srgb, var(--ask) 22%, transparent); }
 .nod.alt { border-color: transparent; background: none; color: var(--dim); }

@@ -109,13 +109,14 @@
      */
     async function answerNod(nod) {
       if (nod.edit) { setQuote({ text: nod.quote }); return; }
+      const body = { conv: id, text: nod.text, ...(nod.quote ? { quote: nod.quote } : {}) };
       if (sending) return;
       if (input.value.trim() || pics.length || carrying) { onNotice('輸入框那邊還有東西沒送：先送出或清掉，再按按鈕'); input.focus(); return; }
       sending = true;
       follow.sent(lastUserId());
       decorate();
       try {
-        await post('/api/send', { conv: id, text: nod.text, quote: nod.quote });
+        await post('/api/send', body);
         onNotice('');
         onDid('say');
       } catch (err) { onNotice(err.message); }

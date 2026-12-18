@@ -74,7 +74,12 @@
 /* Under the card only what happened to it: where it was saved, what a send said. */
 .nods { display: flex; flex-direction: column; gap: .45em; margin: .5em 0 .6em; padding-right: 4em; }
 .nr { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; }
-.nq { color: var(--dim); font-size: .86em; }
+.nk { min-width: 1.4em; color: var(--ask); font-weight: 600; }
+.nq { flex-basis: 100%; color: var(--ask); font-size: .9em; }
+.blk .ask[data-k]::before { content: attr(data-k) ' '; font-weight: 600; }
+.nod.on { background: var(--ask); border-color: var(--ask); color: var(--bg); }
+.nod.go { border-style: solid; font-weight: 600; }
+.nod.go:disabled { opacity: .5; cursor: default; }
 .nod { padding: .25em .9em; border: 1px solid color-mix(in srgb, var(--ask) 55%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--ask) 10%, transparent); color: var(--ask); font-size: .92em; line-height: 1.5; cursor: pointer; transition: background var(--t-fast) var(--ease-out); }
 .nod:hover, .nod:focus-visible { background: color-mix(in srgb, var(--ask) 22%, transparent); }
 .nod.alt { border-color: transparent; background: none; color: var(--dim); }

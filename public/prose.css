@@ -72,18 +72,6 @@
 .msg.text.answer:hover > .asv, .asv:focus-visible { opacity: 1; }
 .asv:hover { color: var(--accent); }
 /* Under the card only what happened to it: where it was saved, what a send said. */
-.nods { display: flex; flex-direction: column; gap: .45em; margin: .5em 0 .6em; padding-right: 4em; }
-.nr { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; }
-.nk { min-width: 1.4em; color: var(--ask); font-weight: 600; }
-.nq { flex-basis: 100%; color: var(--ask); font-size: .9em; }
-.blk .ask[data-k]::before { content: attr(data-k) ' '; font-weight: 600; }
-.nod.on { background: var(--ask); border-color: var(--ask); color: var(--bg); }
-.nod.go { border-style: solid; font-weight: 600; }
-.nod.go:disabled { opacity: .5; cursor: default; }
-.nod { padding: .25em .9em; border: 1px solid color-mix(in srgb, var(--ask) 55%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--ask) 10%, transparent); color: var(--ask); font-size: .92em; line-height: 1.5; cursor: pointer; transition: background var(--t-fast) var(--ease-out); }
-.nod:hover, .nod:focus-visible { background: color-mix(in srgb, var(--ask) 22%, transparent); }
-.nod.alt { border-color: transparent; background: none; color: var(--dim); }
-.nod.alt:hover { color: var(--fg); }
 .anote { display: flex; flex-wrap: wrap; gap: .9em; margin: .1em 0 .6em; padding-right: 4em; color: var(--dim); font-size: .86em; }
 .asaved .fl { color: var(--accent); }
 .asent { color: var(--green); }
@@ -442,6 +430,12 @@ pre.bad :is(.j-key, .j-str, .j-num, .j-p) { color: inherit; }
 .foldline.open::before { opacity: .25; }
 
 /* 還沒做的，挑幾件去做 (public/picks.js): the button under an answer, and the list to tick. */
+.dobar { margin: .2em 0 .6em; font-size: calc(12.5px * var(--z)); }
+.dobar .ac-key { padding: .25em 1em; border: 1px solid var(--ask); border-radius: 999px; background: color-mix(in srgb, var(--ask) 12%, transparent); color: var(--ask); font: inherit; font-weight: 600; cursor: pointer; }
+.dobar .ac-key:hover { background: color-mix(in srgb, var(--ask) 24%, transparent); }
+.qmv { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; margin-top: .3em; font-size: .82em; font-weight: 400; white-space: normal; }
+.qmv button { padding: 0 .5em; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--mid); font: inherit; cursor: pointer; }
+.qmv button:hover { border-color: var(--tc, var(--accent)); color: var(--fg); }
 .trybar { margin: .2em 0 1.2em; font-size: calc(12.5px * var(--z)); }
 .trybar .ac-key { padding: .2em .8em; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--mid); font: inherit; cursor: pointer; }
 .trybar .ac-key b { margin-left: .5em; color: var(--dim); font-weight: 400; }

@@ -1,11 +1,8 @@
 /**
- * What an answer waits on the person for, as rows of buttons: the closing question, and each "等你說好再…" in
- * the middle of the answer that would otherwise be missed. One row per thing, in the order they are said. Each
- * answer goes out with the sentence it answers quoted, so Claude knows which question it was. 改一下… sends
- * nothing: it puts the sentence above the line to be answered in words. No DOM here: public/blockedit.js draws
- * the rows and marks the sentences in the answer, public/tile.js sends.
- *
- * Reading a question wrong costs a row nobody uses; nothing is ever sent without a press.
+ * What an answer waits on the person for: the closing question, and each "等你說好再…" in the middle of the answer
+ * that would otherwise be missed, in the order they are said. 都做 (public/tile.js) says yes to all of them with one
+ * press: each goes as its own sentence, quoting the one it answers, and they wait their turns in the tile, where
+ * any can still be moved to a copy or taken back. No DOM here.
  */
 (function (root, factory) {
   const inNode = typeof require === 'function';
@@ -17,7 +14,6 @@
   const YES_NO = /(?:嗎|吗|好不好|要不要|可不可以|可以不|對不對|是不是|行不行|OK\s*嗎)\s*[?？]$|^(?:要不要|可不可以|能不能)/;
   // "等你說好再重開", "你點頭我就套用": the yes it waits for.
   const WAIT = /(?:等你|你說好|你點頭|你同意|你確認)[^。！？!?\n]*?(?:再|就)[^，,。！？!?\n]{1,16}/;
-  const KEYS = ['①', '②', '③'];
   const MAX_WAITS = 2;
   const MAX_WAY = 24;
   const YES = { label: '好', text: '好' };
@@ -61,9 +57,8 @@
 
   /**
    * @param {string} text an answer, as markdown
-   * @returns {Array<{key:string, quote:string, mark?:string, close?:boolean, choices:Array<{label:string, text:string}>}>}
-   *   the rows, in the order they are said; key numbers them (①②) when there is more than one. mark: words of a
-   *   mid-answer sentence to find it by; close: the closing question.
+   * @returns {Array<{quote:string, mark?:string, close?:boolean, choices:Array<{label:string, text:string}>}>}
+   *   the things it waits on, in the order they are said; close: the closing question.
    */
   function nodsOf(text) {
     const blocks = Md.splitBlocks(String(text || ''));
@@ -71,48 +66,17 @@
     const tail = last && last.type === 'p' ? Md.splitTrailingQuestion(last.raw.replace(/\*\*/g, ''))[1] : '';
     const question = plain(tail);
     const rows = waitsOf(blocks, question).concat(question ? [{ quote: question, close: true, choices: closingChoices(question) }] : []);
-    return rows.map((row, i) => ({ ...row, key: rows.length > 1 ? KEYS[i] : '' }));
-  }
-
-  /** Several answers in one message, a line each: the sentence it answers, then the answer. */
-  function combined(answers) {
-    return answers.map(({ quote, text }) => `「${quote}」：${text}`).join('\n');
-  }
-
-  const escapeText = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-
-  const clip = (text) => (text.length > 40 ? `${text.slice(0, 40)}…` : text);
-
-  /** What is picked, each with its sentence, in the order of the rows. */
-  function pickedOf(rows, picks) {
-    return rows.map((row, r) => ({ row, choice: row.choices[picks[r]] })).filter(({ choice }) => choice)
-      .map(({ row, choice }) => ({ key: row.key, quote: row.quote, text: choice.text }));
+    return rows;
   }
 
   /**
-   * The rows of buttons. One row alone: a press sends. Several: a press picks (again to unpick), and 送出 sends
-   * every pick at once, saying on itself what it sends.
-   * @param {Array} rows from nodsOf  @param {Object<number, number>} picks row → the choice picked in it
-   * @param {string[]} [marked] the keys numbered in the answer itself; a row whose sentence is not shows the sentence
+   * 都做: what one press says yes to, in the order it was asked. A closing question of two ways, or an open one, is
+   * not a yes: it is left to be answered in words, and alone it gets no press at all.
+   * @returns {Array<{text:string, quote:string}>}
    */
-  function nodsHtml(rows, picks, marked = []) {
-    const several = rows.length > 1;
-    const html = rows.map((row, r) => {
-      const choices = row.choices.map((choice, c) => {
-        const on = several && picks[r] === c;
-        const says = several ? `${row.key} 選「${choice.text}」` : `送出「${choice.text}」，引用「${row.quote}」`;
-        return `<button type="button" class="nod${on ? ' on' : ''}" data-r="${r}" data-c="${c}" title="${escapeText(says)}">${escapeText(choice.label)}</button>`;
-      }).join('');
-      const edit = `<button type="button" class="nod alt" data-r="${r}" data-c="edit" title="${escapeText(`把「${row.quote}」帶到輸入框，自己回`)}">改一下…</button>`;
-      const key = row.key ? `<b class="nk" title="${escapeText(row.quote)}">${row.key}</b>` : '';
-      const said = row.key && !marked.includes(row.key) ? `<span class="nq">${escapeText(clip(row.quote))}</span>` : '';
-      return `<div class="nr">${said}${key}${choices}${edit}</div>`;
-    }).join('');
-    if (!several) return html;
-    const picked = pickedOf(rows, picks);
-    const label = picked.length ? `送出：${picked.map((one) => `${one.key}${one.text}`).join(' ')}` : '每一題選好再送出';
-    return `${html}<div class="nr"><button type="button" class="nod go" data-go="1"${picked.length ? '' : ' disabled'}>${escapeText(label)}</button></div>`;
+  function yesesOf(text) {
+    return nodsOf(text).filter((row) => row.choices.includes(YES)).map((row) => ({ text: '好', quote: row.quote }));
   }
 
-  return { nodsOf, waysOf, combined, pickedOf, nodsHtml };
+  return { nodsOf, waysOf, yesesOf };
 });

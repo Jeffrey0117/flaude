@@ -71,7 +71,7 @@
   // By what one wants to do, the most used first in each group; talking and tiles first, what a first day needs.
   const KEY_GROUPS = [
     { title: '說話', rows: [
-      { keys: 'Enter', does: '送出，Claude 還在答也可以送' },
+      { keys: 'Enter', does: '送出。這格在忙時：跟手上的事有關（回話、剛剛、然後、提到它改的檔）就排隊；無關的帶著這場說過的話，分去專案的一份副本同時做。排隊那句可以改去副本做或 × 拿掉，分出去的可以改排隊' },
       { keys: 'Shift+Enter', does: '換行' },
       { keys: 'Ctrl+V', does: '貼上圖片，會變成 [圖1]' },
       { keys: '↑ ↓', does: '叫回打過的字，一次往回一句；↓ 回到正在打的（清單和今天裡是 Ctrl+↑ ↓）' },

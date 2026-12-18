@@ -21,7 +21,7 @@
     // The frame's line and its light while the tile works (style.css), cut where the header stands (public/framecut.js).
     + '<div class="cut" aria-hidden="true"><div class="edge"></div><div class="glow"></div></div>'
     + '<header class="th"><span class="where"><b class="kind"></b><span class="wn"></span></span><span class="st"></span><span class="mdl" title="這一格用的模型。打 /model 換"></span><span class="pm" role="button" tabindex="0" data-tip="pm"></span><span class="turns" tabindex="0" data-tip="turns"></span><span class="bag" tabindex="0" data-tip="bag"></span></header>'
-    + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div><div class="trybar" hidden><button type="button" class="ac-key trygo">還沒做的，挑幾件去做 <b>Alt+Shift+J</b></button></div></div><div class="room"></div>'
+    + '<div class="scroll" tabindex="-1"><div class="col"><div class="hello"></div><div class="thread"></div><div class="dobar" hidden></div><div class="trybar" hidden><button type="button" class="ac-key trygo">還沒做的，挑幾件去做 <b>Alt+Shift+J</b></button></div></div><div class="room"></div>'
     // The end out of sight, said at the bottom of the view (public/follow.js); it takes no room itself.
     + '<div class="tailbox"><button type="button" class="tail" hidden></button></div></div>'
     // The working line: out of the thread, so however far it is scrolled the line stays above the input.
@@ -94,29 +94,49 @@
       setEdit: (msg, i, text) => post('/api/blockedit', { id, msg, i, text }),
       onSave: (msg) => saveAnswer(msg),
       onError: onNotice,
-      nodsFor: (msg) => (waitsOn(msg) ? root.FlaudeNod.nodsOf(textOf(msg)) : []),
-      onNod: (nod) => answerNod(nod),
     });
 
-    /** The answer waits on the person: it is the last thing in the thread, and the tile is still. */
-    const waitsOn = (msg) => Boolean(root.FlaudeNod) && Boolean(summary) && summary.mode === 'idle' && order.length > 0
-      && order[order.length - 1] === msg && !sending;
+    // 交給 cards (public/handcard.js): a job for another project, one press away.
+    const hands = root.FlaudeHandCard.create(q('.thread'), { textAt: answers.textAt, names: offers.names,
+      onGo: (card) => offers.hand({ id, ...card }), onOpen: (other) => offers.open(other) });
+    const decorate = () => { answers.decorate(); hands.draw(); drawWaiting(); drawDoAll(); };
 
-    /**
-     * A button under the answer: its words go out with the sentence it answers quoted; 改一下… only sets the quote.
-     * Not through the line's send(): what Claude wrote must never run as a `!` command (that needs `typed`), and
-     * what is waiting on the line (words, pictures, others' views) is not sent along with it.
-     */
-    async function answerNod(nod) {
-      if (nod.edit) { setQuote({ text: nod.quote }); return; }
-      const body = { conv: id, text: nod.text, ...(nod.quote ? { quote: nod.quote } : {}) };
-      if (sending) return;
-      if (input.value.trim() || pics.length || carrying) { onNotice('輸入框那邊還有東西沒送：先送出或清掉，再按按鈕'); input.focus(); return; }
+    /** A sentence waiting its turn says so, with where else it can go: done now in a copy, or not at all. */
+    function drawWaiting() {
+      const canMove = Boolean(summary) && !summary.chat;
+      q('.thread').querySelectorAll(':scope > .msg.user').forEach((bubble) => {
+        const was = bubble.querySelector(':scope > .qmv');
+        const wanted = bubble.classList.contains('queued') && !bubble.classList.contains('unsent');
+        if (!wanted) { if (was) was.remove(); return; }
+        if (was) return;
+        const bar = doc.createElement('span');
+        bar.className = 'qmv';
+        bar.innerHTML = `<span class="dim">排隊中，這格做完手上的事才輪到</span>${canMove ? '<button type="button" class="qgo" title="不等了：帶著這場說過的話，在專案的一份副本裡現在就做">改去副本做</button>' : ''}<button type="button" class="qx" title="不說這句了">×</button>`;
+        bubble.appendChild(bar);
+      });
+    }
+
+    /** 都做: under an answer that waits on yeses, one press says yes to each, in the order it asked; they wait their turns here. */
+    function drawDoAll() {
+      const last = order.length ? items[order[order.length - 1]] : null;
+      const still = Boolean(summary) && summary.mode === 'idle' && !sending;
+      const yeses = still && last && last.kind === 'text' && root.FlaudeNod ? root.FlaudeNod.yesesOf(last.text) : [];
+      const bar = q('.dobar');
+      bar.hidden = yeses.length === 0;
+      const html = yeses.length ? `<button type="button" class="ac-key dogo" title="${escapeHtml(yeses.map((one, i) => `${i + 1}. ${one.quote}`).join('\n'))}">${yeses.length > 1 ? `都做（${yeses.length} 件，照順序）` : '好，照做'}</button>` : '';
+      if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+    }
+
+    async function doAll() {
+      const last = order.length ? items[order[order.length - 1]] : null;
+      const yeses = last && last.kind === 'text' ? root.FlaudeNod.yesesOf(last.text) : [];
+      if (!yeses.length || sending) return;
+      if (input.value.trim() || pics.length || carrying) { onNotice('輸入框那邊還有東西沒送：先送出或清掉，再按'); input.focus(); return; }
       sending = true;
-      follow.sent(lastUserId());
       decorate();
       try {
-        await post('/api/send', body);
+        // One after another, so they stand in the order they were asked; each says which sentence it answers.
+        for (const one of yeses) await post('/api/send', { conv: id, text: one.text, quote: one.quote });
         onNotice('');
         onDid('say');
       } catch (err) { onNotice(err.message); }
@@ -124,10 +144,17 @@
       decorate();
     }
 
-    // 交給 cards (public/handcard.js): a job for another project, one press away.
-    const hands = root.FlaudeHandCard.create(q('.thread'), { textAt: answers.textAt, names: offers.names,
-      onGo: (card) => offers.hand({ id, ...card }), onOpen: (other) => offers.open(other) });
-    const decorate = () => { answers.decorate(); hands.draw(); };
+    /** 改去副本做 or × on a sentence waiting its turn. */
+    async function moveWaiting(button) {
+      const bubble = button.closest('.msg.user');
+      if (!bubble) return;
+      const toCopy = button.classList.contains('qgo');
+      if (toCopy) onNotice('正在開副本…');
+      try {
+        await post(toCopy ? '/api/tries/move' : '/api/tries/unqueue', { id, item: bubble.dataset.id });
+        onNotice('');
+      } catch (err) { onNotice(err.message); }
+    }
 
     /** 存檔: the answer into a markdown file of its own; a second press says where it is. */
     async function saveAnswer(msg) {
@@ -485,7 +512,8 @@
       sending = false;
     }
 
-    async function send() {
+    /** @param {{here?:boolean}} [opts] here: said in this tile, whatever it is doing (a copy could not be made) */
+    async function send(opts = {}) {
       const typed = input.value;
       // /memory has no menu in this mode: it opens the sheet of what this tile's Claude carries instead.
       if (/^\/memory\s*$/.test(typed.trim())) { input.value = ''; fit(); drawLine(); onCarries(id); return; }
@@ -494,6 +522,9 @@
       if (!typed.trim() && !carrying && !sending && pics.length === 0 && !quote && acts.acceptOffer()) return;
       if (!typed.trim() && !carrying && !sending && pics.length === 0 && lostSentence()) { sayAgain(lostSentence()); return; }
       if ((!typed.trim() && !carrying) || sending) return;
+      const way = !opts.here && !carrying && root.FlaudeRoute ? root.FlaudeRoute.routeOf({ text: typed, busy: Boolean(summary) && summary.mode !== 'idle',
+        chat: !summary || summary.chat, quoted: Boolean(quote), items: order.map((key) => items[key]) }) : 'here';
+      if (way === 'copy') { sendIdea({ withTalk: true }); return; }
       const { text, used } = outgoing(typed);
       if (used.some((pic) => !pic.data)) { onNotice('圖片還在讀，再按一次 Enter'); return; }
       // Remembered before anything is sent: whatever becomes of it, the up arrow has it.
@@ -536,7 +567,7 @@
      * Ctrl+Enter: the line is done in a copy of the project now (public/picks.js), beside whatever this tile is doing.
      * The line is free at once for the next idea, or for a sentence here: a copy can take seconds to make.
      */
-    async function sendIdea() {
+    async function sendIdea({ withTalk = false } = {}) {
       const typed = input.value;
       if (!typed.trim()) { picks.take(); return; }
       const { text, used } = outgoing(typed);
@@ -555,7 +586,7 @@
       ideas = { n: ideas.n + 1, failed: ideas.n > 0 && ideas.failed };
       if (!ideas.failed) onNotice('正在開副本…');
       try {
-        await post('/api/tries/idea', { id, text: heldQuote ? `${text}\n\n說的是這一段：\n${heldQuote.text}` : text,
+        await post('/api/tries/idea', { id, text: heldQuote ? `${text}\n\n說的是這一段：\n${heldQuote.text}` : text, ...(withTalk ? { withTalk: true } : {}),
           ...(used.length ? { images: used.map(({ type, data }) => ({ type, data })) } : {}) });
         heldPics.forEach((pic) => URL.revokeObjectURL(pic.url));
         ideas = { ...ideas, n: ideas.n - 1 };
@@ -566,6 +597,9 @@
         const free = !input.value && !quote && pics.length === 0;
         onNotice(free ? err.message : `${err.message}（沒開成的那句，輸入列空著時按 ↑ 叫回）`);
         if (free) { input.value = typed; pics = heldPics; drawPics(); setQuote(heldQuote); fit(); drawLine(); }
+        // Enter sent it there and no copy could be made (not a git project, a copy already): it waits its turn here instead.
+        // Only when the server said no: a lost answer may mean the copy began all the same, and it must not be done twice.
+        if (free && withTalk && !err.offline) { onNotice(`${err.message}：改成在這格排隊`); send({ here: true }); }
       }
     }
 
@@ -613,6 +647,9 @@
       if (event.target.closest('.outs')) { doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', code: 'KeyJ', altKey: true, bubbles: true, cancelable: true })); return; }
       if (event.target.closest('.offer.live.new')) { offers.fresh(id); return; }
       if (event.target.closest('.offer.live')) { offers.carry(id); return; }
+      const waiting = event.target.closest('.qmv .qgo, .qmv .qx');
+      if (waiting) { moveWaiting(waiting); return; }
+      if (event.target.closest('.dogo')) { doAll(); return; }
       if (event.target.closest('.ub')) { post('/api/read', { id }).catch((err) => onNotice(err.message)); input.focus(); }
       if (event.target.closest('.qd')) { setQuote(null); input.focus(); }
       if (event.target.closest('.cd')) { setCarry(null); input.focus(); }

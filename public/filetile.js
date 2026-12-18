@@ -49,7 +49,7 @@
 
   /** @param {{file:string, onNotice:(text:string, quiet?:boolean)=>void, onFocus:(id:string)=>void}} deps */
   /** onAsk(question): sends it to the conversation the file belongs to; resolves to that tile's name, or rejects. */
-  function create(doc, id, { file, onNotice, onFocus, onAsk }) {
+  function create(doc, id, { file, onNotice, onFocus, onAsk, askWhere = () => null }) {
     const el = doc.createElement('section');
     el.className = 'tile filet';
     el.dataset.id = id;
@@ -124,8 +124,9 @@
     };
 
     const ask = q('.fask input');
-    const ASK_WORDS = '問這個檔（選起來的那段會一起帶去）　Enter 送去對話';
-    ask.placeholder = ASK_WORDS;
+    // Said again whenever it may have changed: which tile gets it is the one thing to know before Enter.
+    const drawAsk = () => { ask.placeholder = T.askWordsOf(askWhere(), held ? held.text : ''); };
+    ask.addEventListener('focus', drawAsk);
 
     /** What he picked in the file: in the editor with its lines, in the rendering as the words. */
     function pickedNow() {
@@ -140,7 +141,7 @@
     let held = null;
     const holdPart = (quote) => {
       held = quote && quote.text ? { text: quote.text, from: 0, to: 0 } : null;
-      ask.placeholder = held ? `問選起來的那段：${held.text.replace(/\s+/g, ' ').slice(0, 24)}…　Enter 送去對話` : ASK_WORDS;
+      drawAsk();
       if (held) ask.focus();
     };
 
@@ -207,6 +208,7 @@
       if (info.kind !== 'text') { body.innerHTML = `<p class="fwhat">${escapeText(T.describe(info))}</p>`; return; }
       // A text file can be asked about; a picture or anything else cannot be read by the question.
       q('.fask').hidden = !onAsk;
+      drawAsk();
       const kept = draftFor(version);
       if (T.isMarkdown(file) && kept === null) showRendered(info.text);
       else await openEditor(info.text);
@@ -333,7 +335,7 @@
         setTimeout(() => { delete el.dataset.warned; drawState(); }, 4000);
         return false;
       },
-      setFocused: (on) => el.classList.toggle('focused', on),
+      setFocused: (on) => { el.classList.toggle('focused', on); drawAsk(); },
       // The ask line keeps the keys while he is typing in it (a click there focuses this tile too).
       focus: (toFile = false) => {
         if (!toFile && doc.activeElement === ask) return;

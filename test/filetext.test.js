@@ -69,3 +69,12 @@ test('a question under a file goes to the conversation that opened it, never to 
   assert.equal(askTargetOf({ id: 'f', from: '', order: ['f', 'b'], isConv }), 'b', 'none before: the first there is');
   assert.equal(askTargetOf({ id: 'f', from: '', order: ['f'], isConv }), '');
 });
+
+test('the ask line says which tile gets the question, and that a work tile will act on it', () => {
+  const { askWordsOf } = require('../public/filetext.js');
+  assert.match(askWordsOf({ name: 'allbox', chat: false }), /Enter 交給「allbox」做事：它會照著動手改$/);
+  assert.match(askWordsOf({ name: '閒聊', chat: true }), /Enter 交給「閒聊」聊天$/);
+  assert.match(askWordsOf(null), /這裡沒有對話格可以交給$/);
+  assert.match(askWordsOf({ name: 'a', chat: true }, '1/24  之後'), /^問選起來的那段：1\/24 之後…/);
+  assert.doesNotMatch(askWordsOf({ name: 'a', chat: false }), /送去對話/);
+});

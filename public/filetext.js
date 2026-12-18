@@ -136,5 +136,12 @@
     return order.slice(0, Math.max(0, at)).reverse().find(isConv) || order.find(isConv) || '';
   }
 
-  return { changedLines, languageOf, isMarkdown, describe, sizeWords, hexOf, themeOf, forwards, baseOf, askOf, askTargetOf };
+  /** The ask line's words: which tile Enter hands the question to, and whether that one talks or does the work. */
+  function askWordsOf(target, part = '') {
+    const what = part ? `問選起來的那段：${part.replace(/\s+/g, ' ').slice(0, 20)}…` : '問這個檔（選起來的那段會一起帶去）';
+    if (!target) return `${what}　這裡沒有對話格可以交給`;
+    return `${what}　Enter 交給「${target.name}」${target.chat ? '聊天' : '做事：它會照著動手改'}`;
+  }
+
+  return { changedLines, languageOf, isMarkdown, describe, sizeWords, hexOf, themeOf, forwards, baseOf, askOf, askTargetOf, askWordsOf };
 });

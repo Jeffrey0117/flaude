@@ -180,7 +180,7 @@
         return;
       }
       if (files[id]) {
-        const opened = root.FlaudeFileTile.create(doc, id, { file: files[id].path, onNotice, onFocus: (which) => setFocus(which), onAsk: (asked) => askFor(id, asked) });
+        const opened = root.FlaudeFileTile.create(doc, id, { file: files[id].path, onNotice, onFocus: (which) => setFocus(which), onAsk: (asked) => askFor(id, asked), askWhere: () => { const to = askTarget(id); return to ? { name: convs[to].name || '旁邊那格', chat: Boolean(convs[to].chat) } : null; } });
         tiles = { ...tiles, [id]: opened };
         holder.appendChild(opened.el);
         return;

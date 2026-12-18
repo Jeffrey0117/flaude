@@ -85,7 +85,7 @@ test('picker: nothing typed shows every project; typing narrows by name or folde
 
 test('welcome: each thing ticks off when it is done, and the list is gone for good once all are, or when dismissed', () => {
   const start = welcome.read('');
-  assert.deepEqual(welcome.STEPS.map((step) => step.id), ['say', 'tile', 'list', 'work', 'others', 'palette']);
+  assert.deepEqual(welcome.STEPS.map((step) => step.id), ['say', 'more', 'nod', 'work', 'list', 'others']);
   assert.equal(welcome.showing(start), true);
   const one = welcome.did(start, 'say');
   assert.deepEqual([one.done.say, start.done.say, welcome.showing(one)], [true, undefined, true]);

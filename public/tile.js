@@ -50,10 +50,10 @@
     const steps = stepsFor(hasModels).map((step) => `<li class="${welcome.done[step.id] ? 'done' : ''}"><span class="tick">${welcome.done[step.id] ? '[x]' : '[ ]'}</span>`
       + `<span class="td">${escapeHtml(step.does)}</span><kbd>${escapeHtml(step.keys)}</kbd></li>`).join('');
     return root.FlaudeMark.html()
-      + '<p class="lead">用鍵盤跟 Claude 說話、做事，一格是一場對話。</p>'
+      + '<p class="lead">跟 Claude 說話、叫它做事。你只要按 Enter，它做完一步會自己接下一步。</p>'
       + `<p class="dim">試試這幾件事，做過的會打勾：</p><ul class="todo">${steps}</ul>`
       + '<p class="dim">先在聊天裡想清楚（輕、便宜），有結論再按 <kbd>Alt+G</kbd> 帶去專案裡動手；做到一半想討論方向，也是 <kbd>Alt+G</kbd> 帶去旁邊聊。</p>'
-      + '<p class="dim">都做過就不再出現。<button type="button" class="wx">不用了，收起來</button></p>';
+      + '<p class="dim">都做過就不再出現。右上角的 <kbd>?</kbd> 隨時能再看說明。<button type="button" class="wx">不用了，收起來</button></p>';
   }
 
   /** An empty tile says what kind it is, in one line. */
@@ -181,7 +181,7 @@
       try {
         await post('/api/send', { conv: id, text: saying.text, ...(saying.quote ? { quote: saying.quote } : {}) });
         onNotice('');
-        onDid('say');
+        onDid('nod');
       } catch (err) { onNotice(err.message); }
       sending = false;
       decorate();
@@ -571,7 +571,9 @@
       if ((!typed.trim() && !carrying) || sending) return;
       const way = !opts.here && !carrying && root.FlaudeRoute ? root.FlaudeRoute.routeOf({ text: typed, busy: Boolean(summary) && summary.mode !== 'idle',
         chat: !summary || summary.chat, quoted: Boolean(quote), items: order.map((key) => items[key]) }) : 'here';
-      if (way === 'copy') { sendIdea({ withTalk: true }); return; }
+      // Said while it was still answering: the first-minute list ticks it off once it went, whichever way (public/welcome.js).
+      const whileBusy = Boolean(summary) && summary.mode !== 'idle';
+      if (way === 'copy') { sendIdea({ withTalk: true, whileBusy }); return; }
       const { text, used } = outgoing(typed);
       if (used.some((pic) => !pic.data)) { onNotice('圖片還在讀，再按一次 Enter'); return; }
       // Remembered before anything is sent: whatever becomes of it, the up arrow has it.
@@ -599,6 +601,7 @@
         heldPics.forEach((pic) => URL.revokeObjectURL(pic.url));
         onNotice('');
         if (!done) onDid('say');
+        if (!done && whileBusy) onDid('more');
       } catch (err) {
         onNotice(err.message);
         // Put back what was typed, unless something new has been typed meanwhile.
@@ -614,7 +617,7 @@
      * Ctrl+Enter: the line is done in a copy of the project now (public/picks.js), beside whatever this tile is doing.
      * The line is free at once for the next idea, or for a sentence here: a copy can take seconds to make.
      */
-    async function sendIdea({ withTalk = false } = {}) {
+    async function sendIdea({ withTalk = false, whileBusy = false } = {}) {
       const typed = input.value;
       if (!typed.trim()) { picks.take(); return; }
       const { text, used } = outgoing(typed);
@@ -636,6 +639,7 @@
         await post('/api/tries/idea', { id, text: heldQuote ? `${text}\n\n說的是這一段：\n${heldQuote.text}` : text, ...(withTalk ? { withTalk: true } : {}),
           ...(used.length ? { images: used.map(({ type, data }) => ({ type, data })) } : {}) });
         heldPics.forEach((pic) => URL.revokeObjectURL(pic.url));
+        if (whileBusy) onDid('more');
         ideas = { ...ideas, n: ideas.n - 1 };
         if (ideas.n === 0 && !ideas.failed) onNotice('');
       } catch (err) {

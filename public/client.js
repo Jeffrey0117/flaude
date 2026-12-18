@@ -53,6 +53,11 @@
 
   // 回報這個 beside a red notice opens 回報問題 (public/reportsheet.js) with that notice in it.
   const help = self.FlaudeHelp.create(document, { onReport: (message) => report.open(message) });
+  document.getElementById('help-mark').addEventListener('click', () => help.toggle());
+  // The first time Flaude is opened in this browser, it says what it does for you (public/help.js), once.
+  try {
+    if (!localStorage.getItem('flaude.intro')) { localStorage.setItem('flaude.intro', '1'); help.open(); }
+  } catch { /* nowhere to remember it: not shown by itself */ }
   // Flaude's own new versions (public/updates.js): the bar's mark, and what is typed told to the server so it never restarts under his hands.
   let updates = null;
   // Movement is on unless switched off in the workspace (Alt+Shift+Y, or M in the type panel).

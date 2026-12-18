@@ -10,6 +10,15 @@ test('an answer that ends by saying what it does next goes on; one that asks or 
     assert.equal(onwardOf(said), '', said);
 });
 
+test('"我先開始 X，這樣可以嗎？" asks for nothing but a nod: Flaude says 好', () => {
+  assert.equal(onwardOf('測主線的一部分，有空可以一起處理。\n\n我先開始 116 年的演練和入口頁，你那邊去體驗，這樣可以嗎？'), '好');
+  assert.equal(onwardOf('我來改登入頁，好嗎？'), '好');
+  assert.equal(onwardOf('要我推上線嗎？'), '', 'a real question: the person answers');
+  assert.equal(onwardOf('這個做法可以嗎？'), '', 'no plan of its own said');
+  assert.notEqual(onwardOf('下一頁是第 8 頁。\n我改過登入頁了。現在要刪除正式資料庫，可以嗎？'), '好', 'a question about something else is never nodded through (the work may go on, the question waits)');
+  assert.equal(onwardOf('我先把舊的資料表刪掉，這樣可以嗎？'), '', 'what cannot be taken back is never nodded through');
+});
+
 test('it says what comes next, then asks one thing on the side: the work goes on, the side question waits', () => {
   const said = '有一件事要你知道：workerd 卡住了。\n\n下一頁是第 8 頁，國字讀音的版型。\n\n要我關掉那 7 個殘留的 **workerd.exe** 嗎？';
   assert.match(onwardOf(said), /^繼續做下一步。你最後問的那件先不要動/);

@@ -46,7 +46,7 @@ test('welcome: without codex or agy the other models are not offered, and the li
   assert.ok(!welcome.stepsFor(false).some((step) => step.id === 'others'));
   const all = welcome.stepsFor(false).reduce((state, step) => welcome.did(state, step.id), welcome.read(''));
   assert.equal(welcome.showing(all), false, 'done when every offered step is done');
-  const most = ['say', 'tile'].reduce((state, id) => welcome.did(state, id), welcome.read(''));
+  const most = ['say', 'more'].reduce((state, id) => welcome.did(state, id), welcome.read(''));
   assert.equal(welcome.showing(most), true, 'until then it stays');
 });
 

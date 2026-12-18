@@ -26,21 +26,31 @@ Then open <http://127.0.0.1:4497>. No API key: it drives the Claude Code that is
 Recorded from the demo that ships in this repository (`npm run demo`): canned conversations, no Claude involved.
 The same demo runs live on [the website](https://jeffrey0117.github.io/flaude/en/).
 
-## Six reasons
+## Eight reasons
 
-1. **Several at once.** One tile, one conversation. While this one runs, you move to the next and ask
+The first time you open it, a "Welcome to Flaude" sheet says what it does for you; the **?** at the top right opens it again.
+
+1. **Enter is the only key you need.** Keep talking while it answers. A sentence about the work in hand
+   ("that one", "also", "change it to", a file it is editing) waits above the input line and goes when its turn comes,
+   so the thread always reads question, answer. One about something else goes to a copy of the project, with what
+   was said so far, and runs at the same time. Sorted the wrong way? One press moves it.
+2. **It does not stop to wait for "go on".** Claude often ends a turn with "now on to X" and stops there. When an
+   answer ends like that, Flaude says 繼續 for you after three seconds; the countdown sits above the input line, and
+   × or Esc stops it. After ten in a row it waits for you. When it asks "shall I?", the answer has a 好，照做 button;
+   several questions at once, and 都做 answers them all in one sentence. (It reads Chinese endings for now.)
+3. **Several at once.** One tile, one conversation. While this one runs, you move to the next and ask
    something else. An answer that lands while you are elsewhere stays marked unread until you mark it or reply; the bar counts them (`2 封新回覆 · 1 個在跑`).
-2. **Chat costs a tenth.** A chat tile carries none of your rules, skills or MCP tools: about 7k tokens for
+4. **Chat costs a tenth.** A chat tile carries none of your rules, skills or MCP tools: about 7k tokens for
    the first message, versus 80k and up in a rule-heavy terminal session. Measured on the author's setup;
    yours will differ.
-3. **One key from talk to work.** After a dozen turns of talk, Alt+G carries about four hundred characters of
+5. **One key from talk to work.** After a dozen turns of talk, Alt+G carries about four hundred characters of
    conclusion into your project. Not the whole conversation.
-4. **Long conversations renew themselves.** When a conversation gets heavy, Flaude has Claude write a baton
+6. **Long conversations renew themselves.** When a conversation gets heavy, Flaude has Claude write a baton
    and carries on in a fresh one. Nothing breaks on screen; you see the number at the top drop.
-5. **ChatGPT and Gemini, when you want a second view.** If you have the `codex` or `agy` CLI installed, Alt+I
+7. **ChatGPT and Gemini, when you want a second view.** If you have the `codex` or `agy` CLI installed, Alt+I
    asks them what they think of what you are about to say, or of Claude's last answer; Alt+C carries what
    they said to Claude. Enter asks Claude only. Each on its own login, the other two read-only.
-6. **Good enough to leave open all day.** Replies set like an article, pasted images, rendered math,
+8. **Good enough to leave open all day.** Replies set like an article, pasted images, rendered math,
    12 palettes in light and dark, and the keyboard for everything.
 
 | | |

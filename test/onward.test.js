@@ -5,9 +5,16 @@ const { createConversation } = require('../lib/conversation');
 
 test('an answer that ends by saying what it does next goes on; one that asks or waits does not', () => {
   for (const said of ['做好了。\n\n現在繼續做 `toeic/score`。', '- 更新日誌已寫上。\n\n下一頁是第 7 頁 `school/zhuyin-chart`。', '接著處理登入頁。'])
-    assert.equal(onwardOf(said), true, said);
+    assert.equal(onwardOf(said), '繼續', said);
   for (const said of ['要我直接改嗎？', '下一頁要做哪個？', '等你說好再一起改。', '接下來你決定要不要上線。', '都好了，網站回應正常。', '現在所有測試都通過了。', '現在沒有其他工作了。', ''])
-    assert.equal(onwardOf(said), false, said);
+    assert.equal(onwardOf(said), '', said);
+});
+
+test('it says what comes next, then asks one thing on the side: the work goes on, the side question waits', () => {
+  const said = '有一件事要你知道：workerd 卡住了。\n\n下一頁是第 8 頁，國字讀音的版型。\n\n要我關掉那 7 個殘留的 **workerd.exe** 嗎？';
+  assert.match(onwardOf(said), /^繼續做下一步。你最後問的那件先不要動/);
+  assert.equal(onwardOf('下一頁是第 8 頁。\n\n要我開始做嗎？'), '', 'a question about the next step itself is the person\'s');
+  assert.equal(onwardOf('都改好了。\n\n要我推上去嗎？'), '', 'nothing said about what comes next');
 });
 
 function conversation(deps = {}) {

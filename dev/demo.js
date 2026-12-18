@@ -139,6 +139,10 @@ function outputItems() {
   ], 'o');
 }
 
+// A page at a time: the answer says what comes next and stops, and Flaude says 繼續 by itself (lib/onward.js).
+const PAGE = '第 7 頁好了，更新日誌也寫上。\n\n下一頁是第 8 頁 `school/zhuyin-chart`。\n\n要我順便關掉那 7 個殘留的 `workerd.exe` 嗎？';
+const PAGE_DONE = '第 8 頁也好了。全部做完。';
+
 /** A claude that answers every message with the same text, a few characters at a time. */
 function fakeClaude({ onRow }) {
   let n = 0;
@@ -147,7 +151,8 @@ function fakeClaude({ onRow }) {
     const id = `demo_${n}`;
     const slow = String(text).includes('公式');
     const packing = String(text).includes('請寫一段交接');
-    const reply = slow ? MATH : packing ? HANDOFF : String(text).startsWith('（從聊天') ? WORK_REPLY : STREAMED;
+    const paged = String(text).includes('每一頁') ? PAGE : String(text).startsWith('繼續') ? PAGE_DONE : '';
+    const reply = paged || (slow ? MATH : packing ? HANDOFF : String(text).startsWith('（從聊天') ? WORK_REPLY : STREAMED);
     const wait = slow ? 3000 : packing ? 2500 : 400;
     const chunks = reply.match(/[\s\S]{1,6}/g);
     onRow({ type: 'system', subtype: 'init', session_id: 'demo' });

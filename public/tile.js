@@ -135,10 +135,29 @@
         bar.className = 'qmv';
         // Flaude's own 繼續 (lib/onward.js): it goes by itself in a moment; × keeps it from going.
         const own = bubble.classList.contains('auto');
-        bar.innerHTML = own ? '<span class="dim">它說要接著做，幾秒後自動送出</span><button type="button" class="qx" title="不要自動接續，停在這裡">×</button>'
+        const item = items[bubble.dataset.id];
+        const at = item && Number(item.at) > 0 ? Number(item.at) : Date.now();
+        bar.innerHTML = own ? `<span class="dim qleft" data-at="${at}"></span><button type="button" class="qx" title="不要自動接續，停在這裡（Esc 也可以）">×</button>`
           : `<span class="dim">排隊中</span>${canMove ? '<button type="button" class="qgo" title="不等了：帶著這場說過的話，在專案的一份副本裡現在就做">改去副本做</button>' : ''}<button type="button" class="qx" title="不說這句了">×</button>`;
         bubble.appendChild(bar);
       });
+      countDown();
+    }
+
+    /** The seconds left before Flaude's own 繼續 goes, counted down while one waits. */
+    let counting = null;
+    function countDown() {
+      const left = () => el.querySelectorAll('.qwait .qleft');
+      const tick = () => {
+        const shown = left();
+        if (shown.length === 0 || !el.isConnected) { clearInterval(counting); counting = null; return; }
+        shown.forEach((span) => {
+          const secs = Math.max(0, Math.ceil((Number(span.dataset.at) - Date.now()) / 1000));
+          span.textContent = secs > 0 ? `它說要接著做，${secs} 秒後自動送出` : '送出中…';
+        });
+      };
+      tick();
+      if (!counting && left().length) counting = setInterval(tick, 250);
     }
 
     /** 都做: under an answer that waits on yeses, one press says yes to them all in one sentence (public/nod.js). */

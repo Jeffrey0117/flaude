@@ -150,3 +150,15 @@ test('ended while it answers: nothing is said by itself after; handed over again
   again.reply(again.procs[0], 'part 1 好了。');
   assert.match(again.procs[0].sent.pop(), /（Flaude 交辦/, 'the rules go with it again');
 });
+
+test('what Claude is to be told outlives a restart, and waits past a command of Claude Code\'s own', () => {
+  let kept = { cwd: 'C:\\work' };
+  const store = { load: () => kept, save: (state) => { kept = JSON.parse(JSON.stringify(state)); } };
+  conversation({ store }).conv.tell('（附註）', '已交辦');
+  const after = conversation({ store });
+  after.conv.submit({ text: '/compact' });
+  assert.equal(after.procs[0].sent[0], '/compact', 'a command goes as it is');
+  after.reply(after.procs[0], '好了。');
+  after.conv.submit({ text: '那登入頁呢' });
+  assert.equal(after.procs[0].sent[1], '（附註）\n\n那登入頁呢');
+});

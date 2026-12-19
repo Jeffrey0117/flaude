@@ -175,3 +175,23 @@ test('好，交給它做完 in a work tile: the work goes on in a tile beside it
   assert.match(snap.items[work].pop().text, /^已交辦到旁邊那格/);
   assert.ok((await t.ws.handOver('c-none', { text: '好' })).error);
 });
+
+test('handed over beside: Claude in the first tile is told so with the next sentence, and hears what it came to once it is taken', async () => {
+  const t = setup();
+  const work = t.ws.newTile({ cwd: 'C:\\code\\shop' });
+  await t.ws.send(work, { text: '首頁要快一點' });
+  t.reply(t.procs[0], '我可以把快取改成可以設定。要我做嗎？');
+  const made = await t.ws.handOver(work, { text: '好' });
+  const beside = t.procs[t.procs.length - 1];
+  await t.ws.send(work, { text: '那登入頁呢' });
+  const said = t.procs[0].sent.pop();
+  assert.match(said, /^（Flaude 自動附註[^）]*已經交給旁邊另一格/, 'told in front of the next sentence');
+  assert.ok(said.endsWith('那登入頁呢'));
+  t.reply(t.procs[0], '登入頁也可以。');
+  t.reply(beside, '目的：首頁快取可設定\n\n做完是：\n1. 可以設定秒數\n\n做完：\n1. ✓ 可以設定秒數（測試 3/3）');
+  assert.equal(t.ws.snapshot().convs[made.id].job.state, 'review');
+  assert.deepEqual(await t.ws.jobAct(made.id, 'take'), { ok: true });
+  assert.match(t.ws.snapshot().items[work].pop().text, /^旁邊那格的交辦已收下：首頁快取可設定/);
+  await t.ws.send(work, { text: '好了嗎' });
+  assert.match(t.procs[0].sent.pop(), /已經收下。目的：首頁快取可設定\n結果：\n- ✓ 可以設定秒數（測試 3\/3）[\s\S]*好了嗎$/);
+});

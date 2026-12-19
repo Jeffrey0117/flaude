@@ -259,3 +259,8 @@ html[data-motion="off"] #card .card { animation: none; }
 #rows .r2 .ru, #rows .row.unread .r2 .ru { font-size: calc(12.5px * var(--z)); color: var(--dim); }
 #rows .prow + .prow .row::before { display: none; }
 #view-list.picking #rows .row::before { display: block; }
+
+/* The theme button, top right of the list: a dot in the theme's own colours. */
+.theme-pick { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 44px; padding: 0; }
+.theme-pick i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: conic-gradient(var(--accent) 0 50%, var(--fg) 50% 75%, var(--soft) 75%); }
+.theme-pick:active { opacity: .6; }

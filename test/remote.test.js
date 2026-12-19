@@ -176,11 +176,25 @@ test('the route table: every route of the desk, tried from a paired phone; only 
     }
     // What a phone must never reach, named, in case a route is ever added to the list by mistake.
     ['/api/manager', '/api/permission', '/api/takeover', '/api/file/save', '/api/file/open', '/api/installed', '/api/installed/add', '/api/update',
-      '/api/report/draft', '/api/newproject', '/api/isfolder', '/api/handoff', '/api/start', '/api/fork', '/tool/html', '/tool/site', '/door/v1/say',
-      '/api/day', '/api/time', '/api/typed', '/api/rest', '/api/close', '/api/layout', '/api/saveanswer', '/api/site/keep', '/api/devices'].forEach((never) => {
+      '/api/report/draft', '/api/newproject', '/api/isfolder', '/api/start', '/api/fork', '/tool/html', '/tool/site', '/door/v1/say',
+      '/api/day', '/api/time', '/api/typed', '/api/rest', '/api/layout', '/api/saveanswer', '/api/site/keep', '/api/devices'].forEach((never) => {
       assert.ok(!table.includes(`GET ${never}`) && !table.includes(`POST ${never}`), never);
     });
     if (process.env.FLAUDE_ROUTE_TABLE) fs.writeFileSync(process.env.FLAUDE_ROUTE_TABLE, `${table.join('\n')}\n`);
+  } finally { t.stop(); }
+});
+
+test('a paired phone closes a conversation as Alt+X does: it is kept among the closed ones; a file tile it cannot close', async () => {
+  const t = await paired(await boot());
+  try {
+    const conv = (await desk(t, 'POST', '/api/new', {})).json.id;
+    await desk(t, 'POST', '/api/send', { conv, text: '看一下測試', typed: true });
+    assert.equal((await phone(t, 'POST', '/api/close', { body: { id: conv } })).status, 200);
+    const row = (await phone(t, 'GET', '/api/list')).json.rows.find((one) => one.id === conv);
+    assert.ok(row, 'still there, among the closed ones');
+    assert.equal(row.open, false);
+    const refused = await phone(t, 'POST', '/api/close', { body: { id: 'f-0123456789ab' } });
+    assert.notEqual(refused.status, 200);
   } finally { t.stop(); }
 });
 
@@ -235,7 +249,14 @@ test('a paired phone: a new work tile only in one of his projects; answers only 
   try {
     assert.equal((await phone(t, 'POST', '/api/new', { body: { cwd: t.project } })).status, 200);
     assert.equal((await phone(t, 'POST', '/api/new', { body: { cwd: os.tmpdir() } })).status, 403);
-    assert.equal((await phone(t, 'POST', '/api/new', { body: {} })).status, 403);
+    assert.equal((await phone(t, 'POST', '/api/new', { body: {} })).status, 200, 'a chat: no folder, nothing changed');
+    assert.equal((await phone(t, 'POST', '/api/new', { body: { work: true } })).status, 403, 'work only in a named project');
+    // A terminal's session marked read, as from the desk's list; anything else that is no id stays refused.
+    assert.notEqual((await phone(t, 'POST', '/api/read', { body: { id: '22222222-2222-4222-8222-222222222222' } })).status, 403);
+    assert.equal((await phone(t, 'POST', '/api/read', { body: { id: '../x' } })).status, 403);
+    // A chat carried to work: into one of his projects, never a folder made from the phone.
+    assert.equal((await phone(t, 'POST', '/api/handoff', { body: { id: 'c-x', create: 'x', typed: true } })).status, 403);
+    assert.equal((await phone(t, 'POST', '/api/handoff', { body: { id: 'c-x', cwd: os.tmpdir() } })).status, 403);
     assert.equal((await phone(t, 'POST', '/api/new', { body: { cwd: t.project, create: 'x', typed: true } })).status, 403);
     const always = await phone(t, 'POST', '/api/answer', { body: { conv: 'c-x', ask: 'a', choice: 'always' } });
     assert.equal(always.status, 403);

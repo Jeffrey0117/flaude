@@ -14,8 +14,11 @@ test('a row says first what matters away from the desk: a question waiting, then
 
 test('only Flaude\'s own conversations can be said to from the phone', () => {
   assert.equal(Face.canSay({ kind: 'conv' }), true);
-  assert.equal(Face.canSay({ kind: 'session' }), false);
-  assert.equal(Face.canSay({ kind: 'conv', outside: 99 }), false);
+  assert.equal(Face.canSay({ kind: 'session' }), false, 'no terminal has it open: read only');
+  assert.equal(Face.canSay({ kind: 'session', live: true, pid: 7 }), false, 'open in a terminal: read only, followed');
+  assert.equal(Face.canSay({ kind: 'conv', outside: 99 }), false, 'taken up in a terminal: said to there');
+  assert.equal(Face.inTerminal({ kind: 'conv', outside: 99 }), true);
+  assert.equal(Face.inTerminal({ kind: 'conv' }), false);
   assert.equal(Face.canSay(null), false);
 });
 
@@ -60,4 +63,9 @@ test('times are short', () => {
   assert.equal(Face.when(now - 3 * 3600000, now), '3 小時');
   assert.equal(Face.when(now - 2 * 86400000, now), '2 天');
   assert.equal(Face.when(0, now), '');
+});
+
+test('phone: a short yes carries a chat to work; anything else is said to the chat', () => {
+  ['要', '好', '好啊！', 'OK', '可以', '帶去', '要。'].forEach((yes) => assert.ok(Face.saysYes(yes), yes));
+  ['不要', '先不要', '要怎麼做', '好像不對', '', '可以再解釋一下嗎'].forEach((no) => assert.ok(!Face.saysYes(no), no));
 });

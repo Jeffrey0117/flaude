@@ -9,14 +9,16 @@
   const { createList } = root.FlaudeView;
   const escapeText = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const BLOCK = 'p, pre, li, blockquote, table, h1, h2, h3, h4, .msg.user';
-  const LINE_PX = 24;
-  const LINE_PAD = 20;
+  const LINE_PX = 26;
+  const LINE_PAD = 28;
+  // How often a conversation running in a terminal is read again while it is open here.
+  const TERM_LOOK_MS = 4000;
 
   /**
    * @param {Document} doc
    * @param {{get:Function, post:Function, card:object, onNotice:(text:string)=>void, rowOf:(id:string)=>object|null}} deps
    */
-  function create(doc, { get, post, card, onNotice, rowOf }) {
+  function create(doc, { get, post, card, onNotice, rowOf, carry = () => {} }) {
     const $ = (id) => doc.getElementById(id);
     const thread = $('thread');
     const line = $('say');
@@ -37,6 +39,14 @@
       const open = A.openAsk(items);
       if (open && open.form === 'permit' && open.always) thread.querySelectorAll('.ask.open button[data-pick="2"]').forEach((button) => button.closest('li').remove());
       $('thread-cut').hidden = !partial;
+      // 帶去做事 is no button here: the chat asks, and a 要 typed back carries it over by itself.
+      const live = root.FlaudeOffer.liveOffer(items, row());
+      thread.querySelectorAll('.offerp').forEach((one) => { if (!one.querySelector('.rep')) one.remove(); });
+      if (live) {
+        const holder = thread.querySelector(`[data-id="${CSS.escape(String(live.id))}"]`);
+        const where = live.name ? ` ${escapeText(live.name)} ` : '專案';
+        if (holder) holder.insertAdjacentHTML('beforeend', `<p class="carry-ask">要帶去${where}做事嗎？回「要」就自動開好，直接跳過去。</p>`);
+      }
       drawBar();
       // Again after the frame: the view finishes some blocks (code, diffs) only once they are on the page.
       if (follow) { const end = () => { $('thread-scroll').scrollTop = $('thread-scroll').scrollHeight; }; end(); root.requestAnimationFrame(end); }
@@ -55,8 +65,28 @@
       const can = Face.canSay(row());
       $('composer').hidden = !can;
       $('read-only').hidden = can || !id;
-      line.placeholder = open ? A.askHint(open).replace(/Enter/g, '送出') : '說點什麼';
+      const app = row() && row().app;
+      $('read-only').innerHTML = app
+        ? `這一場是 Claude App 開的，在那邊回。 <a class="to-app" href="${escapeText(app)}">到 Claude App 回覆 →</a>`
+        : '這一場開在終端機裡，手機上只能看。';
+      const live = !open && root.FlaudeOffer.liveOffer(items, row());
+      line.placeholder = open ? A.askHint(open).replace(/Enter/g, '送出') : live ? '回「要」就帶去做事' : '說點什麼';
     }
+
+    /** A conversation in a terminal sends nothing here as it goes: its record is read again, now and then. */
+    async function refresh() {
+      const at = id;
+      if (!at || !Face.inTerminal(row()) || root.document.hidden) return;
+      try {
+        const got = await get(`/api/peek?id=${encodeURIComponent(at)}`);
+        if (at !== id || !got.items) return;
+        if (JSON.stringify(got.items) === JSON.stringify(items)) return;
+        const follow = nearEnd();
+        items = got.items;
+        draw(follow);
+      } catch { /* the next look tries again */ }
+    }
+    setInterval(refresh, TERM_LOOK_MS);
 
     async function open(next) {
       id = next;
@@ -105,6 +135,8 @@
       }
       if (!text && !quote) return;
       if (sending) return;
+      const live = !open && !quote && Face.saysYes(text) && root.FlaudeOffer.liveOffer(items, row());
+      if (live) { line.value = ''; fit(); carry(id, live.name); return; }
       sending = true;
       try {
         await post('/api/send', { conv: id, text, typed: true, ...(quote ? { quote } : {}) });

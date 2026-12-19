@@ -29,6 +29,8 @@
     // What is out in copies of the project (public/picks.js): here until it is taken, however far its card has scrolled.
     + '<div class="outbar" hidden><div class="col"></div></div>'
     // Sentences waiting their turn (public/answer.js): here, not in the thread, until their turn begins.
+    // A piece of work handed over (public/jobbar.js): what it is for, what Claude picked by itself, 收下.
+    + '<div class="jobbar" hidden><div class="col"></div></div>'
     + '<div class="qwait" hidden><div class="col"></div></div>'
     + '<div class="box"><div class="col">'
     + '<div class="quote" hidden><span class="qt"></span><button class="qd" type="button" title="Esc">不引用</button></div>'
@@ -167,9 +169,14 @@
       const yeses = still && last && last.kind === 'text' && root.FlaudeNod ? root.FlaudeNod.yesesOf(last.text) : [];
       const bar = q('.dobar');
       bar.hidden = yeses.length === 0;
-      const html = yeses.length ? `<button type="button" class="ac-key dogo" title="${escapeHtml(yeses.map((one, i) => `${i + 1}. ${one.quote}`).join('\n'))}">${yeses.length > 1 ? `都做（${yeses.length} 件）` : '好，照做'}</button>` : '';
+      // In a work tile the yes hands the work over whole (lib/job.js): it goes on to the end by itself.
+      const words = handsOver() ? `${yeses.length > 1 ? `都做（${yeses.length} 件）` : '好'}，交給它做完` : yeses.length > 1 ? `都做（${yeses.length} 件）` : '好，照做';
+      const html = yeses.length ? `<button type="button" class="ac-key dogo" title="${escapeHtml(yeses.map((one, i) => `${i + 1}. ${one.quote}`).join('\n'))}">${words}</button>` : '';
       if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
     }
+
+    /** A yes here starts a piece of work handed over: a work tile with none going on. */
+    const handsOver = () => Boolean(summary) && !summary.chat && !summary.job;
 
     async function doAll() {
       const last = order.length ? items[order[order.length - 1]] : null;
@@ -179,7 +186,7 @@
       sending = true;
       decorate();
       try {
-        await post('/api/send', { conv: id, text: saying.text, ...(saying.quote ? { quote: saying.quote } : {}) });
+        await post('/api/send', { conv: id, text: saying.text, ...(saying.quote ? { quote: saying.quote } : {}), ...(handsOver() ? { job: true } : {}) });
         onNotice('');
         onDid('nod');
       } catch (err) { onNotice(err.message); }
@@ -355,6 +362,7 @@
       drawOffer();
       drawLine();
       drawFolds();
+      jobs.draw();
     }
 
     /** The chat's latest answer, when it offers to take the work to a project and nothing has followed it. */
@@ -692,6 +700,7 @@
 
     function onClick(event) {
       if (work.onClick(event)) return;
+      if (jobs.onClick(event)) return;
       if (answers.onClick(event)) return;
       if (hands.onClick(event)) return;
       const reportButton = event.target.closest('.offer.rep.live');
@@ -729,6 +738,7 @@
     const work = root.FlaudeTileWork.create(doc, { box: q('.box .col'), input, id, get, post, onNotice, fit, plain: () => pics.length === 0 && !quote,
       summary: () => summary, items: () => order.map((key) => items[key]), redraw: (ask) => drawItem(ask.id) });
     const picks = root.FlaudePicks.create({ el, bar: q('.trybar'), out: q('.outbar'), input, id, post, onNotice, summary: () => summary, items: () => order.map((key) => items[key]) });
+    const jobs = root.FlaudeJobBar.create({ bar: q('.jobbar'), id, post, onNotice, summary: () => summary });
     const acts = root.FlaudeActCard.create({ el, input, id, post, onNotice, summary: () => summary, items: () => order.map((key) => items[key]) });
     input.addEventListener('input', () => { fit(); drawLine(); setPics(pics.filter((pic) => input.value.includes(mark(pic.n)))); work.onInput(); recall.onInput(); draftPics = null; });
     input.addEventListener('paste', onPaste);
@@ -764,7 +774,7 @@
       // Pictures of a draft set aside while an earlier sentence is looked at (↑) are still waiting.
       draft: () => ({ id, text: input.value, quote, pics: pics.length + (draftPics ? draftPics.length : 0) }),
       setDraft: (draft) => { input.value = draft.text; setQuote(draft.quote, true); fit(); drawLine(); },
-      remove: () => { setPics([]); work.remove(); cancelAnimationFrame(frame); clearInterval(timer); el.remove(); },
+      remove: () => { setPics([]); work.remove(); jobs.remove(); cancelAnimationFrame(frame); clearInterval(timer); el.remove(); },
     };
   }
 

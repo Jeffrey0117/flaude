@@ -208,11 +208,13 @@
 
   /** The bar's lamp, the tab's title and its icon: how many answers wait unread, how many conversations are at work, tiles or not. */
   function showInbox(counts) {
-    const { unread = 0, busy = 0 } = counts || {};
+    const { unread = 0, waiting = 0, review = 0 } = counts || {};
     const lamp = document.getElementById('inbox-lamp');
-    lamp.hidden = !unread && !busy;
-    lamp.className = `bi can${unread ? ' unread' : ' busy'}`;
-    lamp.textContent = [unread ? `${unread} 封新回覆` : '', busy ? `${busy} 個在跑` : ''].filter(Boolean).join(' · ');
+    // With work handed over (lib/job.js): how much of it waits on the person, to answer or to take.
+    const words = self.FlaudePreview.inboxWords(counts || {});
+    lamp.hidden = !words;
+    lamp.className = `bi can${unread || waiting || review ? ' unread' : ' busy'}`;
+    lamp.textContent = words;
     document.title = unread ? `(${unread}) Flaude` : 'Flaude';
     favicon.setUnread(unread);
   }

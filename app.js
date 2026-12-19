@@ -66,7 +66,7 @@ const { createReportRoutes } = require('./lib/reportroutes');
 const { createActionRoutes } = require('./lib/actionroutes');
 const { sourceOf } = require('./lib/update');
 const { createUpdateRoutes, PAGE_ID } = require('./lib/updateroutes');
-const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkSizes, checkCarry, isConvId } = require('./lib/http');
+const { sendJson, serveStatic, PAGE_FILES, readJson, isLocalRequest, checkSend, checkCwd, checkTarget, checkName, checkLayout, checkSpace, checkMode, checkSizes, checkCarry, isConvId, checkJobAct } = require('./lib/http');
 
 const HEARTBEAT_MS = 25000;
 // What reaches a Claude Code session by its id: refused outright in a walled copy for one not its own.
@@ -539,6 +539,13 @@ function create(opts) {
     return done === false ? sendJson(res, 404, { error: '找不到這場對話' }) : sendJson(res, 200, done === true ? { ok: true } : done);
   }
 
+  /** 收下, 結束 or 否決 on a piece of work handed over (lib/job.js). */
+  function jobAct(res, body) {
+    const checked = checkJobAct(body);
+    if (!checked.ok) return sendJson(res, 400, { error: checked.error });
+    return onTarget(res, body, (id) => workspace.jobAct(id, checked.value.act, checked.value.index));
+  }
+
   function rename(res, body) {
     const checked = checkName(body);
     if (!checked.ok) return sendJson(res, 400, { error: checked.error });
@@ -664,6 +671,7 @@ function create(opts) {
     if (pathname === '/api/close') return onTarget(res, body, (id) => workspace.close(id));
     if (pathname === '/api/read') return onTarget(res, body, (id) => workspace.markRead(id));
     if (pathname === '/api/stop') return onTarget(res, body, (id) => ({ stopped: workspace.stop(id) }));
+    if (pathname === '/api/job') return jobAct(res, body);
     if (pathname === '/api/rename') return rename(res, body);
     if (pathname === '/api/layout') return layout(res, body);
     if (pathname === '/api/motion') return motion(res, body);

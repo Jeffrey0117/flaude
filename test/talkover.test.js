@@ -4,6 +4,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const Job = require('../lib/job');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -85,7 +86,7 @@ test('talk over: what the chat comes to goes back into the same work conversatio
   assert.equal(Object.keys(snap.convs).length, 3, 'the first chat tile, the work and the chat: nothing new was made');
   const there = snap.items[work];
   assert.deepEqual(there.slice(-2).map((item) => [item.kind, item.text]), [['line', `從聊天帶回來 · 只帶 ${CAME_TO.length} 字`], ['user', backSentence(CAME_TO)]]);
-  assert.equal(t.procs[0].sent[2], backSentence(CAME_TO));
+  assert.equal(t.procs[0].sent[2], Job.sentence(backSentence(CAME_TO)), 'handed over whole (lib/job.js)');
   const here = snap.items[chat];
   assert.equal(here[here.length - 1].text, `已帶回 ${snap.convs[work].name} 那一格`);
   // Taken to another project instead, it is the first handoff as it always was.

@@ -145,6 +145,7 @@
     '/api/close': (body) => onTarget(body, (id) => workspace.close(id)),
     '/api/read': (body) => onTarget(body, (id) => workspace.markRead(id)),
     '/api/stop': (body) => onTarget(body, (id) => ({ stopped: workspace.stop(id) })),
+    '/api/job': async (body) => { const c = http.checkJobAct(body); return c.ok ? onTarget(body, (id) => workspace.jobAct(id, c.value.act, c.value.index)) : bad(400, c.error); },
     '/api/rename': async (body) => { const c = http.checkName(body); return !c.ok ? bad(400, c.error) : workspace.rename(c.value.id, c.value.name) ? ok({ ok: true }) : bad(404, '找不到這場對話'); },
     '/api/layout': async (body) => { const c = http.checkLayout(body); return c.ok ? ok({ ok: workspace.setLayout(c.value) }) : bad(400, c.error); },
     '/api/space': async (body) => { const c = http.checkSpace(body); return c.ok ? ok({ ok: workspace.goSpace(c.value) }) : bad(400, c.error); },

@@ -212,6 +212,33 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 .outbar kbd { flex: none; color: var(--dim); font: inherit; }
 .outk { flex: none; padding: .1em .7em; border: 1px solid var(--green); border-radius: 4px; color: var(--green); font: inherit; font-weight: 600; cursor: pointer; }
 .outk.ship { border-color: var(--tc); color: var(--tc); }
+/* 交辦 (public/jobbar.js): what the work is for and what it came to, above the line. */
+.jobbar { flex: none; border-top: 1px solid var(--line); font-size: calc(12.5px * var(--z)); }
+.jobbar .col { display: flex; flex-direction: column; gap: .3em; max-height: 30vh; overflow-y: auto; padding-top: .45em; padding-bottom: .45em; }
+.jobbar p { margin: 0; }
+.jh { display: flex; align-items: baseline; gap: .9em; min-width: 0; }
+.js { flex: none; color: var(--tc); font-weight: 600; }
+.js.wait { color: var(--ask); }
+.js.review { color: var(--green); }
+.jg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jl { flex: none; color: var(--dim); }
+.jx { flex: none; color: var(--dim); font: inherit; cursor: pointer; }
+.jx:hover { color: var(--fg); }
+.jc { margin: 0; padding-left: 1.8em; color: var(--mid); }
+.jc.done li.ok::marker { color: var(--green); }
+.jc.done li.ok { color: var(--fg); }
+.jc.done li.no { color: var(--ask); }
+.jn, .jdh { color: var(--dim); }
+.jd { margin: 0; padding-left: 1.2em; list-style: '· '; }
+.jd li { display: flex; align-items: baseline; gap: .8em; }
+.jd li span { flex: 1; min-width: 0; }
+.jd li.vetoed { color: var(--dim); }
+.jv { flex: none; padding: 0 .6em; border: 1px solid var(--line); border-radius: 4px; color: var(--mid); font: inherit; cursor: pointer; }
+.jv:hover { border-color: var(--ask); color: var(--ask); }
+.jw { color: var(--ask); }
+.jr { display: flex; align-items: baseline; gap: 1em; color: var(--dim); }
+.jt { flex: none; padding: .15em 1.1em; border: 1px solid var(--green); border-radius: 999px; background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); font: inherit; font-weight: 600; cursor: pointer; }
+.jt:hover { background: color-mix(in srgb, var(--green) 26%, transparent); }
 .outk kbd { margin-left: .4em; font-weight: 400; }
 .outk:hover { background: color-mix(in srgb, var(--green) 12%, transparent); }
 .outs:hover .ow { color: var(--fg); }

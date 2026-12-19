@@ -129,16 +129,22 @@
     return order.map(([name, title]) => ({ name, title, rows: sorted.filter((row) => trayOf(row) === name) })).filter((tray) => tray.rows.length > 0);
   }
 
-  /** How many answers wait unread, and how many conversations are at work. */
+  /** How many answers wait unread, how many conversations are at work, and of the work handed over (lib/job.js) how much waits on the person. */
   function inboxOf(rows) {
-    return { unread: rows.filter((row) => row.unreadAt > 0).length, busy: rows.filter((row) => !(row.unreadAt > 0) && atWork(row)).length };
+    const handed = (state) => rows.filter((row) => row.job && row.job.state === state).length;
+    return { unread: rows.filter((row) => row.unreadAt > 0).length, busy: rows.filter((row) => !(row.unreadAt > 0) && atWork(row)).length,
+      waiting: handed('wait'), review: handed('review') };
+  }
+
+  /** The same counts in words, the ones that are not 0: "2 封新回覆 · 3 個在跑 · 等你 1 · 待驗收 2". */
+  function inboxWords({ unread = 0, busy = 0, waiting = 0, review = 0 } = {}) {
+    return [unread ? `${unread} 封新回覆` : '', busy ? `${busy} 個在跑` : '', waiting ? `等你 ${waiting}` : '', review ? `待驗收 ${review}` : ''].filter(Boolean).join(' · ');
   }
 
   /** The line over the list: how much waits. */
   function inboxLine(rows) {
-    const { unread, busy } = inboxOf(rows);
-    const bits = [unread ? `${unread} 封新回覆` : '', busy ? `${busy} 個在跑` : ''].filter(Boolean);
-    return bits.length ? `收件匣 · ${bits.join(' · ')}` : '收件匣 · 沒有新回覆';
+    const words = inboxWords(inboxOf(rows));
+    return words ? `收件匣 · ${words}` : '收件匣 · 沒有新回覆';
   }
 
   /** The small word at the right of a row: how long ago its unread answer came, or where it is. */
@@ -158,5 +164,5 @@
     return found ? found.id : '';
   }
 
-  return { plain, typedOf, previewOf, underline, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxLine, tagOf, nextUnread, atWork };
+  return { plain, typedOf, previewOf, underline, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxWords, inboxLine, tagOf, nextUnread, atWork };
 });

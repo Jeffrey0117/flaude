@@ -143,15 +143,37 @@ function outputItems() {
 const PAGE = '第 7 頁好了，更新日誌也寫上。\n\n下一頁是第 8 頁 `school/zhuyin-chart`。\n\n要我順便關掉那 7 個殘留的 `workerd.exe` 嗎？';
 const PAGE_DONE = '第 8 頁也好了。全部做完。';
 
+// 交辦 (lib/job.js): an offer to do it, then a piece of work handed over that goes on by itself to 做完.
+const OFFER = '我可以把 116 年的演練頁和入口頁一起做完：四個 part 的題目頁、入口頁、測試。\n\n要我做嗎？';
+const JOB = [
+  '目的：116 年的演練頁和入口頁都能用\n\n做完是：\n1. 四個 part 都有題目頁\n2. 入口頁點得進去\n3. 測試全綠\n\n不做：無\n\n先做 part 1 和 part 2。',
+  'part 1、2 好了。\n\n我自己決定：沿用現有的題庫格式，不另開新表（入口頁已經在讀它）\n\n接著做 part 3、4 和入口頁。',
+  '全部好了。\n\n做完：\n1. ✓ 四個 part 都有題目頁（截圖 4 張）\n2. ✓ 入口頁點得進去（截圖）\n3. ✓ 測試 212 / 212',
+];
+
+/** One round of the work: a tool run, then what it says, as a whole message. */
+function jobRound(onRow, id, n, reply) {
+  onRow({ type: 'system', subtype: 'init', session_id: 'demo' });
+  setTimeout(() => {
+    onRow({ type: 'assistant', message: { id, content: [{ type: 'tool_use', id: `tu_${id}`, name: 'Bash', input: { command: 'npm test' } }, { type: 'text', text: reply }], usage: { input_tokens: 96000 + n * 4000 } } });
+    onRow({ type: 'result', is_error: false, result: reply });
+  }, 1500);
+}
+
 /** A claude that answers every message with the same text, a few characters at a time. */
 function fakeClaude({ onRow }) {
   let n = 0;
+  let step = -1;
   const send = (text) => {
     n += 1;
     const id = `demo_${n}`;
+    if (String(text).includes('（Flaude 交辦')) step = 0;
+    else if (step >= 0 && step < JOB.length - 1 && /^(繼續做|你自己選)/.test(String(text))) step += 1;
+    else step = -1;
+    if (step >= 0) { jobRound(onRow, id, n, JOB[step]); return; }
     const slow = String(text).includes('公式');
     const packing = String(text).includes('請寫一段交接');
-    const paged = String(text).includes('每一頁') ? PAGE : String(text).startsWith('繼續') ? PAGE_DONE : '';
+    const paged = String(text).includes('要我做嗎') ? OFFER : String(text).includes('每一頁') ? PAGE : String(text).startsWith('繼續') ? PAGE_DONE : '';
     const reply = paged || (slow ? MATH : packing ? HANDOFF : String(text).startsWith('（從聊天') ? WORK_REPLY : STREAMED);
     const wait = slow ? 3000 : packing ? 2500 : 400;
     const chunks = reply.match(/[\s\S]{1,6}/g);

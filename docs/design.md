@@ -222,7 +222,7 @@ it has not closed yet, is shown as its source; a formula KaTeX cannot read is sh
 
 HTTP (JSON, this machine only): `POST /api/new` { cwd? | work? } · `/api/handoff` { id, cwd } · `GET /api/projects` · `/api/open` { id } (a conversation
 or a session uuid) · `/api/close` { id } · `/api/send` { conv, text, quote?, source?, images? } ·
-`/api/stop` { conv } · `/api/fork` { id, text? } (with text: asked at once, no tile) · `/api/start` { text } (a new conversation with no tile) ·
+`/api/stop` { conv } · `/api/job` { id, act: take|end|veto, index? } (a piece of work handed over, lib/job.js; `/api/send` takes `job: true` to hand one over) · `/api/fork` { id, text? } (with text: asked at once, no tile) · `/api/start` { text } (a new conversation with no tile) ·
 `/api/watch` { id | '' } (the one chosen in the list) · `/api/rename` { id, name } · `/api/read` { id } ·
 `/api/layout` { space?, tiles, focus, full, visible } · `/api/space` { n } · `/api/move` { id, n } · `/api/mode` { n?, layout?, cols? } · `GET /api/list` · `GET /api/peek?id=` ·
 `GET /api/image?id=`.

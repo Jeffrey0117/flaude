@@ -11,7 +11,7 @@
     // What a new person needs, in the order they meet it: say something; say more while it works; nod; work; see everything.
     { id: 'say', does: '說一句話', keys: '打字，按 Enter' },
     { id: 'more', does: '它還在回答時再說一句：它會先排著，或另開副本同時做', keys: '照樣按 Enter' },
-    { id: 'nod', does: '它問「要我做嗎」時，按回答下面的「好，照做」', keys: '點一下' },
+    { id: 'nod', does: '它問「要我做嗎」時，按回答下面的「好」：在做事的格子裡，它會自己一路做完', keys: '點一下' },
     { id: 'work', does: '到一個專案裡動手做事', keys: 'Alt+Shift+Enter' },
     { id: 'list', does: '打開清單，看所有對話', keys: 'Alt+U' },
     // Only where codex or agy is installed: the list is done without it.

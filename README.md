@@ -38,6 +38,11 @@ The first time you open it, a "Welcome to Flaude" sheet says what it does for yo
    answer ends like that, Flaude says 繼續 for you after three seconds; the countdown sits above the input line, and
    × or Esc stops it. After ten in a row it waits for you. When it asks "shall I?", the answer has a 好，照做 button;
    several questions at once, and 都做 answers them all in one sentence. (It reads Chinese endings for now.)
+   In a work tile that button says 好，交給它做完 and hands the work over whole (交辦): Claude writes what it is for and
+   what done means, works to the end by itself, picks where either way can be undone and writes it down for you to
+   veto, and stops only before what cannot be undone. It ends with each point checked and shown; you press 收下.
+   A bar above the line says what you spent and what it did: `你出手 2 次 · 它做了 1 小時 52 分`. A talk carried to a
+   project with Alt+G is handed over the same way.
 3. **Several at once.** One tile, one conversation. While this one runs, you move to the next and ask
    something else. An answer that lands while you are elsewhere stays marked unread until you mark it or reply; the bar counts them (`2 封新回覆 · 1 個在跑`).
 4. **Chat costs a tenth.** A chat tile carries none of your rules, skills or MCP tools: about 7k tokens for

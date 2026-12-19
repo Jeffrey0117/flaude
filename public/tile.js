@@ -186,8 +186,10 @@
       sending = true;
       decorate();
       try {
-        await post('/api/send', { conv: id, text: saying.text, ...(saying.quote ? { quote: saying.quote } : {}), ...(handsOver() ? { job: true } : {}) });
-        onNotice('');
+        const said = { text: saying.text, ...(saying.quote ? { quote: saying.quote } : {}) };
+        // Handed over (lib/job.js): the work goes on in a tile beside this one, and this one stays to talk in.
+        if (handsOver()) await post('/api/handover', { id, ...said }); else await post('/api/send', { conv: id, ...said });
+        onNotice(handsOver() ? '已交辦到旁邊那格，這一格可以接著聊' : '');
         onDid('nod');
       } catch (err) { onNotice(err.message); }
       sending = false;

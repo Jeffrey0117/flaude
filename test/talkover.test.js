@@ -154,3 +154,24 @@ test('talk over: Alt+G in such a chat offers the work it came from first, then t
   assert.deepEqual(carryRows(projects, 'blo', back).map((row) => row.name), ['blog'], 'typing looks for a project');
   assert.deepEqual(carryRows(projects, '', null).map((row) => row.kind || 'project'), ['project', 'project']);
 });
+
+test('好，交給它做完 in a work tile: the work goes on in a tile beside it with all that was said, and this one stays to talk in', async () => {
+  const t = setup();
+  const work = t.ws.newTile({ cwd: 'C:\\code\\shop' });
+  await t.ws.send(work, { text: '首頁要快一點' });
+  t.reply(t.procs[0], '我可以把快取改成可以設定。要我做嗎？');
+  assert.equal(t.ws.setPermission(work, 'plan').ok, true);
+  assert.ok((await t.ws.handOver(work, { text: '  ' })).error, 'nothing to hand over');
+  const made = await t.ws.handOver(work, { text: '好' });
+  assert.match((await t.ws.handOver(work, { text: '好' })).error, /已經交辦過了/, 'a second press (another tab) does not start the same work twice');
+  const snap = t.ws.snapshot();
+  assert.deepEqual([snap.tiles.includes(made.id), snap.focus], [true, work], 'beside it, and the focus stays where the talk is');
+  assert.deepEqual([snap.convs[made.id].cwd, snap.convs[made.id].chat, snap.convs[made.id].job.state], ['C:\\code\\shop', false, 'run']);
+  const goes = t.procs[t.procs.length - 1];
+  assert.deepEqual([goes.opts.resume, goes.opts.fork], [UUID, true], 'it goes on from this conversation, under a new id');
+  assert.ok(goes.sent[0].startsWith('好\n\n（Flaude 交辦'));
+  assert.equal(snap.convs[work].job, null, 'nothing is handed over here');
+  assert.deepEqual([snap.convs[made.id].permMode, snap.convs[work].permMode], ['plan', 'plan'], 'the tile\'s permission mode goes with the work');
+  assert.match(snap.items[work].pop().text, /^已交辦到旁邊那格/);
+  assert.ok((await t.ws.handOver('c-none', { text: '好' })).error);
+});

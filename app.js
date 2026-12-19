@@ -539,6 +539,18 @@ function create(opts) {
     return done === false ? sendJson(res, 404, { error: '找不到這場對話' }) : sendJson(res, 200, done === true ? { ok: true } : done);
   }
 
+  /** 好，交給它做完 in a work tile: the work goes on in a tile beside it (lib/job.js). */
+  async function handOver(res, body) {
+    const target = checkTarget(body);
+    const checked = checkSend(body, others.names());
+    const bad = [target, checked].find((one) => !one.ok);
+    if (bad) return sendJson(res, 400, { error: bad.error });
+    const status = setup === 'ok' ? 'ok' : await refreshSetup();
+    if (status !== 'ok') return sendJson(res, 409, { error: SETUP_HELP[status] || 'Claude Code 還沒準備好' });
+    const made = await workspace.handOver(target.value, { ...checked.value, images: [] });
+    return made.error ? sendJson(res, 409, { error: made.error }) : sendJson(res, 200, made);
+  }
+
   /** 收下, 結束 or 否決 on a piece of work handed over (lib/job.js). */
   function jobAct(res, body) {
     const checked = checkJobAct(body);
@@ -672,6 +684,7 @@ function create(opts) {
     if (pathname === '/api/read') return onTarget(res, body, (id) => workspace.markRead(id));
     if (pathname === '/api/stop') return onTarget(res, body, (id) => ({ stopped: workspace.stop(id) }));
     if (pathname === '/api/job') return jobAct(res, body);
+    if (pathname === '/api/handover') return handOver(res, body);
     if (pathname === '/api/rename') return rename(res, body);
     if (pathname === '/api/layout') return layout(res, body);
     if (pathname === '/api/motion') return motion(res, body);

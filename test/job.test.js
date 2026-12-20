@@ -43,6 +43,17 @@ test('after a round: Flaude goes on, picks, waits, or the work is done; the time
   assert.equal(Job.leverage({ acts: 3, workMs: 112 * 60000 }), '你出手 3 次，它做了 1 小時 52 分');
 });
 
+test('a long piece of work whose first answers fell off the thread keeps its aim, what done is, and what it picked', () => {
+  const first = Job.afterRound(Job.begin('i1', 0), { texts: [START, '我自己決定：先做 part 1（最短）'], round: START, last: '先從 part 1 開始。', broke: false, now: 1 });
+  // 400 items later the sentence and START are gone: only the latest answers are left to read.
+  const later = Job.afterRound(first.job, { texts: ['part 3 好了。'], round: 'part 3 好了。', last: 'part 3 好了。', broke: false, now: 2 });
+  assert.equal(later.job.goal, '116 年的演練頁和入口頁都能用');
+  assert.deepEqual(later.job.criteria, ['四個 part 都有題目頁', '入口頁點得進去', '測試全綠']);
+  assert.deepEqual(later.job.decisions, ['先做 part 1（最短）']);
+  const changed = Job.afterRound(later.job, { texts: ['目的：只做 part 3'], round: 'x', last: 'x', broke: false, now: 3 });
+  assert.equal(changed.job.goal, '只做 part 3', 'a newer 目的 still wins');
+});
+
 function conversation(deps = {}) {
   const procs = [];
   const spawnClaude = (opts) => { const proc = { opts, sent: [], send: (text) => proc.sent.push(text), interrupt: () => {}, close: () => {} }; procs.push(proc); return proc; };

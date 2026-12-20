@@ -48,7 +48,7 @@ body.pictured #bar, body.pictured #foot { background: color-mix(in srgb, var(--d
 #tiles { flex: 1; min-width: 0; position: relative; overflow: hidden; }
 /* Left to right: the row of columns slides; a column off the screen goes out of reach once it has left. */
 #tiles.row .tile { transition: left .26s cubic-bezier(.4, 0, .2, 1), width .26s cubic-bezier(.4, 0, .2, 1); }
-#tiles.row .tile.off { visibility: hidden; transition: left .26s cubic-bezier(.4, 0, .2, 1), width .26s cubic-bezier(.4, 0, .2, 1), visibility 0s .26s; }
+#tiles.row .tile.off:not(.part) { visibility: hidden; transition: left .26s cubic-bezier(.4, 0, .2, 1), width .26s cubic-bezier(.4, 0, .2, 1), visibility 0s .26s; }
 /* Sizes (public/tiledrag.js, Alt+- Alt+= Alt+0): a key's change glides; a drag follows the hand at once.
    Left, top, width and height move here, as the row's slide already does: a tile's text must reflow, not stretch. */
 #tiles.easing .tile { transition: left var(--t-mid) var(--ease-out), top var(--t-mid) var(--ease-out), width var(--t-mid) var(--ease-out), height var(--t-mid) var(--ease-out); }

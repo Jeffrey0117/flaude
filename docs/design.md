@@ -28,6 +28,10 @@ for Super**. Nothing is dragged; the layout is worked out from the order of the 
   to claude with the sentence as a base64 `image` content block ahead of the text (verified against
   claude 2.1.346 in a lean chat and a full conversation; the lean tool list needs nothing more).
   png/jpeg/gif/webp, 5 MB each, 8 a sentence, checked at the HTTP boundary by type and first bytes.
+  A sentence with pictures copied out of a tile (Ctrl+C) and pasted into another line takes its
+  pictures along: the copy puts the words in text/plain and the pictures as `/api/image` addresses in
+  text/html; the paste renumbers the marks after those already in the line and fetches each picture
+  back (`public/picclip.js`). A picture the server no longer has leaves only its mark.
   What a terminal conversation's file calls a user turn is often not the person's: tool results,
   notes, subagents, summaries after compaction, another session's message, a task notice, what a hook
   said. `typedText` (lib/sessions.js) drops them by the row's own marks and, for rows without any, by

@@ -556,6 +556,8 @@
   document.addEventListener('keydown', onKey);
   document.addEventListener('keydown', () => { lastKey = Date.now(); help.keyed(); }, true);
   self.FlaudeTip.attach(document);
+  // Ctrl+C over a sentence with pictures takes the pictures along (public/picclip.js).
+  self.FlaudePicClip.attachCopy(document, location.origin);
   document.addEventListener('input', () => { lastKey = Date.now(); }, true);
   document.addEventListener('compositionstart', () => { composing = true; }, true);
   document.addEventListener('compositionend', () => { composing = false; lastKey = Date.now(); }, true);

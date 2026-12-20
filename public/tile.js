@@ -461,7 +461,8 @@
         const chip = doc.createElement('span');
         chip.className = 'pic';
         const img = doc.createElement('img');
-        img.src = pic.url;
+        // A picture still being fetched back (a pasted copy) has its name before its face.
+        if (pic.url) img.src = pic.url;
         img.alt = '';
         const name = doc.createElement('b');
         name.textContent = `圖${pic.n}`;
@@ -505,10 +506,59 @@
       onNotice('');
     }
 
+    /** A picture of a sentence copied in another tile, fetched back from where the page shows it, as [圖n]. */
+    async function fetchPic(n, id) {
+      // Only this paste's own place: its mark may be gone and the number taken by another picture meanwhile.
+      const mine = (pic) => pic.n === n && pic.from === id && !pic.data;
+      const drop = () => { pics = pics.filter((pic) => !mine(pic)); drawPics(); };
+      try {
+        const res = await fetch(root.FlaudePicClip.addressOf(id));
+        const blob = res.ok ? await res.blob() : null;
+        if (!blob || !PIC_TYPES.includes(blob.type) || blob.size > MAX_PIC_BYTES) throw new Error('gone');
+        const data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        // Set aside while an older sentence is looked at (↑): it is filled in there too.
+        if (draftPics) draftPics = draftPics.map((pic) => (mine(pic) ? { ...pic, type: blob.type, data } : pic));
+        // Its mark may have been taken out of the line meanwhile: then the picture is not wanted.
+        if (!pics.some(mine)) return;
+        pics = pics.map((pic) => (mine(pic) ? { ...pic, type: blob.type, data, url: URL.createObjectURL(blob) } : pic));
+        drawPics();
+      } catch {
+        if (draftPics) draftPics = draftPics.filter((pic) => !mine(pic));
+        if (!pics.some(mine)) return;
+        drop();
+        onNotice(`圖${n} 拿不回來了（Flaude 重開過，圖已經不在），只剩 [圖${n}] 這幾個字`);
+      }
+    }
+
+    /** Words copied from a sentence with pictures (public/picclip.js): the pictures come along, numbered after those in the line. */
+    function pasteCopied(event) {
+      const data = event.clipboardData;
+      // What is pasted over goes, and its pictures with it, before the new ones are counted.
+      const left = input.value.slice(0, input.selectionStart) + input.value.slice(input.selectionEnd);
+      const top = pics.filter((pic) => left.includes(mark(pic.n))).reduce((most, pic) => Math.max(most, pic.n), 0);
+      const plan = data ? root.FlaudePicClip.pasteOf(data.getData('text/plain'), data.getData('text/html'), top) : null;
+      if (!plan || plan.pics.length === 0) return false;
+      event.preventDefault();
+      setPics(pics.filter((pic) => left.includes(mark(pic.n))));
+      const room = Math.max(0, MAX_PICS - pics.length);
+      if (plan.pics.length > room) onNotice(`一句最多 ${MAX_PICS} 張圖，多的只留下字`);
+      insertAtCaret(plan.text);
+      const taken = plan.pics.slice(0, room);
+      pics = pics.concat(taken.map(({ n, id }) => ({ n, type: '', data: '', url: '', from: id })));
+      drawPics();
+      taken.forEach(({ n, id }) => fetchPic(n, id));
+      return true;
+    }
+
     function onPaste(event) {
       const found = Array.from(event.clipboardData ? event.clipboardData.items : [])
         .filter((entry) => entry.kind === 'file' && entry.type.startsWith('image/')).map((entry) => entry.getAsFile()).filter(Boolean);
-      if (found.length === 0) return;
+      if (found.length === 0) { pasteCopied(event); return; }
       event.preventDefault();
       found.forEach(addPic);
     }
@@ -546,7 +596,8 @@
     function onRecalled(text, backAtDraft) {
       drawLine();
       if (backAtDraft) { setPics((draftPics || []).filter((pic) => text.includes(mark(pic.n))).map(revive)); draftPics = null; fit(); return; }
-      if (draftPics === null) draftPics = pics.map(bare);
+      // A picture still being fetched back keeps where from, so it is filled in while set aside (fetchPic).
+      if (draftPics === null) draftPics = pics.map((pic) => ({ ...bare(pic), ...(pic.from ? { from: pic.from } : {}) }));
       setPics(root.FlaudeRecall.picsFor(sentPics, text).filter((pic) => text.includes(mark(pic.n))).map(revive));
       fit();
     }

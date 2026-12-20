@@ -54,6 +54,17 @@ test('a long piece of work whose first answers fell off the thread keeps its aim
   assert.equal(changed.job.goal, '只做 part 3', 'a newer 目的 still wins');
 });
 
+test('the same pick written down again with its reason worded anew is one decision, in its first words', () => {
+  const read = Job.readJob([
+    '我自己決定：先做交卷後顯示級分和進退步（理由：五科剛上了書桌，學生最想知道自己幾級分）。',
+    '我自己決定：先做交卷後顯示級分和進退步（理由：這也正好接在剛上線的書桌後面）。\n我自己決定：先做社會（最多人搜）',
+  ]);
+  assert.deepEqual(read.decisions, ['先做交卷後顯示級分和進退步（理由：五科剛上了書桌，學生最想知道自己幾級分）。', '先做社會（最多人搜）']);
+  const job = { ...Job.begin('i1', 0), decisions: ['先做社會(最多人搜)'] };
+  const later = Job.afterRound(job, { texts: ['我自己決定：先做社會（搜的人最多）'], round: 'x', last: 'x', broke: false, now: 1 });
+  assert.deepEqual(later.job.decisions, ['先做社會(最多人搜)'], 'one kept from before is not written twice');
+});
+
 function conversation(deps = {}) {
   const procs = [];
   const spawnClaude = (opts) => { const proc = { opts, sent: [], send: (text) => proc.sent.push(text), interrupt: () => {}, close: () => {} }; procs.push(proc); return proc; };

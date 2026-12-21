@@ -2200,6 +2200,18 @@ its last exchange (the route the phone may read, /api/peek), and says so; one op
 **Not done.** A permission question was not seen in a browser (the scratch Claude asks none): its buttons are
 covered by the tests of the sums and the server's refusals only. No real phone; no on-screen keyboard measured.
 
+**Pictures** (2026-12-21, `public/phonepics.js`). ＋ beside the line chooses or takes a picture, or reads the
+clipboard outright (a phone's own paste menu often offers no picture to a line of text); a picture pasted into the
+line is taken too. They stand over the line, each with a ×, and go through `/api/send` as the desk's do, named
+[圖1] [圖2] after the words, so pictures alone are a sentence. One over 2048 px or 1.5 MB, or a HEIC, is drawn again
+as a JPEG at 2048 px on the phone. A failed send leaves words and pictures where they were. No other kind of file:
+that needs a route by which a phone writes to this computer's disk. Seen at 390 × 844 in Chrome with made pictures;
+the photo library, the camera and the clipboard of a real phone were not tried.
+
+**A yes as it is said** (2026-12-21). 要啦 靠杯 快點 and 做啊 were sent to the chat instead of carrying it to work, as
+the whole line had to be one listed word. Now the line is cut at spaces and marks, and each piece must be a yes, or a
+swear or a hurry around one; any other word in it (不要, 先, 但是, 嗎) sends the line to the chat.
+
 ## Notices on the phone: an empty knock (2026-12-15)
 
 A phone that turned notices on in 更多 gives its browser's push address (only Apple's, Google's, Mozilla's or

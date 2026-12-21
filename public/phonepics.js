@@ -1,0 +1,125 @@
+/**
+ * Pictures going along with the next sentence from the phone: chosen or taken with ＋, or pasted, shown small over
+ * the line with a × each until they are sent. A big one is drawn again at 2048 px as a JPEG first (a phone's photo is
+ * several MB, and a HEIC is no kind the server takes). They stay until a send succeeds, each with the conversation it
+ * was added in: a private screenshot never goes along into another one opened meanwhile.
+ */
+(function (root) {
+  const Face = root.FlaudePhoneFace;
+  const JPEG = 'image/jpeg';
+  const QUALITY = 0.85;
+
+  const base64Of = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+    reader.onerror = () => reject(new Error('讀不到這張圖'));
+    reader.readAsDataURL(blob);
+  });
+
+  const load = (url) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('這張圖打不開'));
+    img.src = url;
+  });
+
+  /**
+   * @param {Document} doc
+   * @param {{card:object, onNotice:(text:string)=>void, line:HTMLTextAreaElement}} deps
+   */
+  function create(doc, { card, onNotice, line }) {
+    const strip = doc.getElementById('pics');
+    const input = doc.getElementById('pic-input');
+    let pics = [];
+    let lastN = 0;
+    // The conversation on the screen: only its own pictures are shown and sent.
+    let conv = '';
+    const mine = () => pics.filter((pic) => pic.conv === conv);
+
+    /** The picture as it is sent: as it came when small, else drawn again, on white (a JPEG has nothing see-through). */
+    async function ready(file, url) {
+      const img = await load(url);
+      const fit = Face.fitPic(img.naturalWidth, img.naturalHeight);
+      if (Face.keepsPic(file, fit)) return { type: file.type, data: await base64Of(file) };
+      const canvas = doc.createElement('canvas');
+      canvas.width = fit.width;
+      canvas.height = fit.height;
+      const pen = canvas.getContext('2d');
+      pen.fillStyle = '#fff';
+      pen.fillRect(0, 0, fit.width, fit.height);
+      pen.drawImage(img, 0, 0, fit.width, fit.height);
+      const blob = await new Promise((resolve) => { canvas.toBlob(resolve, JPEG, QUALITY); });
+      if (!blob) throw new Error('這張圖處理不了');
+      return { type: JPEG, data: await base64Of(blob) };
+    }
+
+    function draw() {
+      const here = mine();
+      strip.hidden = here.length === 0;
+      strip.innerHTML = here.map((pic, i) => `<span class="shot${pic.data ? '' : ' reading'}"><img src="${pic.url}" alt="圖${i + 1}">`
+        + `<button type="button" data-drop="${pic.n}" aria-label="拿掉圖${i + 1}"></button></span>`).join('');
+    }
+
+    function drop(gone) {
+      pics.filter((pic) => gone.includes(pic.n)).forEach((pic) => URL.revokeObjectURL(pic.url));
+      pics = pics.filter((pic) => !gone.includes(pic.n));
+      draw();
+    }
+
+    async function add(files) {
+      const room = Face.MAX_PICS - mine().length;
+      if (files.length > room) onNotice(`一句最多 ${Face.MAX_PICS} 張圖，多的沒有加`);
+      const fresh = files.slice(0, room).map((file) => { lastN += 1; return { n: lastN, file, url: URL.createObjectURL(file) }; });
+      pics = pics.concat(fresh.map(({ n, url }) => ({ n, conv, url, type: '', data: '' })));
+      draw();
+      const there = (n) => pics.some((pic) => pic.n === n);
+      // One after another: eight photos decoded at once is more memory than a phone's page may have.
+      for (const { n, file, url } of fresh) {
+        if (!there(n)) continue;
+        try {
+          const made = await ready(file, url);
+          pics = pics.map((pic) => (pic.n === n ? { ...pic, ...made } : pic));
+          draw();
+        } catch (err) {
+          // Taken off with its × meanwhile: nothing to say.
+          if (there(n)) onNotice(err.message);
+          drop([n]);
+        }
+      }
+    }
+
+    /** The picture on the clipboard, asked for outright: a phone's own paste menu often offers none to a line of text. */
+    async function paste() {
+      try {
+        const found = [];
+        for (const entry of await root.navigator.clipboard.read()) {
+          const type = entry.types.find((one) => one.startsWith('image/'));
+          if (type) found.push(await entry.getType(type));
+        }
+        if (found.length) await add(found); else onNotice('剪貼簿裡沒有圖');
+      } catch { onNotice('拿不到剪貼簿（沒有允許，或裡面沒有東西）'); }
+    }
+
+    function choose() {
+      const canPaste = Boolean(root.navigator.clipboard && root.navigator.clipboard.read);
+      if (!canPaste) { input.click(); return; }
+      card.open({ title: '加圖片', actions: [{ label: '選圖片或拍照', run: () => input.click() }, { label: '貼上剪貼簿的圖', run: paste }] });
+    }
+
+    doc.getElementById('add-pic').addEventListener('click', choose);
+    input.addEventListener('change', () => { const files = Array.from(input.files || []); input.value = ''; add(files); });
+    strip.addEventListener('click', (event) => { const button = event.target.closest('[data-drop]'); if (button) drop([Number(button.dataset.drop)]); });
+    line.addEventListener('paste', (event) => {
+      const files = Array.from(event.clipboardData ? event.clipboardData.items : [])
+        .filter((entry) => entry.kind === 'file' && entry.type.startsWith('image/')).map((entry) => entry.getAsFile()).filter(Boolean);
+      if (!files.length) return;
+      event.preventDefault();
+      add(files);
+    });
+
+    return { show: (id) => { conv = id; draw(); }, all: mine, count: () => mine().length, reading: () => mine().some((pic) => !pic.data),
+      sent: (gone) => drop(gone.map((pic) => pic.n)) };
+  }
+
+  root.FlaudePhonePics = { create };
+})(self);

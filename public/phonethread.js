@@ -30,6 +30,8 @@
     let sending = false;
     const list = createList(thread, { scroller: $('thread-scroll'), askState: (ask) => (ask.askId === answering.askId ? answering.state : null) });
 
+    const pics = root.FlaudePhonePics.create(doc, { card, onNotice, line });
+
     const row = () => rowOf(id);
     const nearEnd = () => { const el = $('thread-scroll'); return el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
 
@@ -90,6 +92,7 @@
 
     async function open(next) {
       id = next;
+      pics.show(id);
       quote = '';
       answering = { askId: '', state: null };
       items = [];
@@ -117,12 +120,15 @@
       line.classList.toggle('scrolls', size.scrolls);
     }
 
+    /** @returns {Promise<boolean>} whether the answer went */
     async function answer(send) {
       const open = A.openAsk(items);
-      if (!open || sending) return;
+      if (!open || sending) return false;
       sending = true;
-      try { await post('/api/answer', { conv: id, ask: open.askId, ...send }); onNotice(''); } catch (err) { onNotice(err.message); }
+      let went = true;
+      try { await post('/api/answer', { conv: id, ask: open.askId, ...send }); onNotice(''); } catch (err) { went = false; onNotice(err.message); }
       sending = false;
+      return went;
     }
 
     /** The send button, or Enter on a keyboard that has one. With a question open, the words answer it. */
@@ -131,20 +137,37 @@
       const open = A.openAsk(items);
       if (open && text) {
         const step = A.askStep(open, answering.askId === open.askId ? answering.state : A.startState(open), { key: 'Enter', typed: text });
-        if (step.send) { line.value = ''; fit(); await answer(step.send); return; }
+        if (step.send) {
+          const typed = line.value;
+          line.value = '';
+          fit();
+          const went = await answer(step.send);
+          // Not sent: the words are put back, and why stays on the screen.
+          if (!went && !line.value) { line.value = typed; fit(); }
+          // An answer is words only: the pictures wait for the next sentence, and that is said.
+          if (went && pics.count()) onNotice('回答只帶字，圖還留著，下一句再送');
+          return;
+        }
       }
-      if (!text && !quote) return;
+      if (!text && !quote && !pics.count()) return;
       if (sending) return;
-      const live = !open && !quote && Face.saysYes(text) && root.FlaudeOffer.liveOffer(items, row());
+      if (pics.reading()) { onNotice('圖片還在處理，等一下再送'); return; }
+      const live = !open && !quote && !pics.count() && Face.saysYes(text) && root.FlaudeOffer.liveOffer(items, row());
       if (live) { line.value = ''; fit(); carry(id, live.name); return; }
       sending = true;
+      const going = { typed: line.value, quote, pics: pics.all() };
+      const count = going.pics.length;
+      $('composer').classList.toggle('sending', count > 0);
       try {
-        await post('/api/send', { conv: id, text, typed: true, ...(quote ? { quote } : {}) });
-        line.value = '';
-        quote = '';
+        await post('/api/send', { conv: id, text: Face.withMarks(text, count), typed: true, ...(quote ? { quote } : {}), ...Face.picsBody(going.pics) });
+        // Pictures take a while to go: only what went is taken off the line, not what was added meanwhile.
+        if (line.value === going.typed) line.value = '';
+        if (quote === going.quote) quote = '';
+        pics.sent(going.pics);
         fit();
         drawBar();
-      } catch (err) { onNotice(err.message); }
+      } catch (err) { onNotice(count ? `${err.message}（圖還在，可以再送一次）` : err.message); }
+      $('composer').classList.remove('sending');
       sending = false;
     }
 

@@ -20,7 +20,9 @@
   dark.addEventListener('change', theme);
 
   async function call(url, options = {}) {
-    const res = await fetch(url, { ...options, headers: { ...PAGE, ...(options.headers || {}) } });
+    // No answer at all (the phone lost its network, the computer sleeps): in words, not the browser's own English.
+    const res = await fetch(url, { ...options, headers: { ...PAGE, ...(options.headers || {}) } })
+      .catch(() => { throw new Error('連不到電腦上的 Flaude'); });
     // Signed out on the desk, or never paired: the page that says how to pair.
     if (res.status === 401) { root.location.replace('/pair'); throw new Error('這支手機沒有配對'); }
     const data = await res.json().catch(() => ({}));

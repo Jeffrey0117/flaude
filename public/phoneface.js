@@ -77,11 +77,49 @@
   }
 
   /**
-   * A short yes to a chat's question whether to take it to work (要, 好, 可以, ok, 帶去…): the phone carries the
-   * chat's conclusion there by itself instead of sending the word to the chat. Anything longer is said to the chat.
+   * A short yes to a chat's question whether to take it to work (要, 好, 可以, ok, 要啦 靠杯 快點…): the phone carries
+   * the chat's conclusion there by itself instead of sending the word to the chat. The line is cut at spaces and marks,
+   * and every piece must be a yes, or a swear or a hurry around one; with any other word (不要, 先, 嗎, 但是) the
+   * line is said to the chat instead. A question mark is no cut: 要? asks back.
    */
-  const YES = /^(要|要啊|要喔|好|好啊|好的|好喔|可以|可|行|ok|okay|yes|y|go|嗯|對|帶|帶去|帶過去|去|走|開|開吧|做|去做|開工)[\s!！。.~～]*$/i;
-  const saysYes = (text) => YES.test(String(text || '').trim());
+  const YES_MAX = 30;
+  const PIECES = /[\s!！。.,，、~～]+/;
+  const AROUND = '(?:靠杯|靠北|拜託|馬上|現在|直接|(?:快點|趕快|快)[啊啦]*)';
+  const YES_WORDS = [
+    '(?:要|好|可以|行|對)的',
+    '(?:要|好|可以|行|走|去做|去|開始|開工|開|動手|做)吧',
+    '(?:要|好|可以|可|行|okay|ok|yes|y|go|帶去做|帶過去|帶去|帶|去做|去|走|開始做|開始|開工|開|動手|做)[啊啦喔哦呀耶欸]*',
+    '(?:嗯|對)[啊啦]*',
+    '好{2,3}|要{2,3}|對{2,3}|嗯{2,3}',
+  ];
+  const YES = new RegExp(`^${AROUND}*(?:${YES_WORDS.join('|')})${AROUND}*$`, 'i');
+  const HURRY = /^(?:快點|趕快|快)[啊啦]*$/;
+  const BESIDE = new RegExp(`^${AROUND}+$`);
+  function saysYes(text) {
+    const said = String(text || '').trim();
+    if (said.length > YES_MAX) return false;
+    const pieces = said.split(PIECES).filter(Boolean);
+    const yes = (piece) => YES.test(piece) || HURRY.test(piece);
+    return pieces.some(yes) && pieces.every((piece) => yes(piece) || BESIDE.test(piece));
+  }
 
-  return { saysYes, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, inTerminal, when, withItem, withDelta, swipeOf, movedTooFar, lineHeightFor, filesOf, phoneChoices };
+  // ----- pictures sent from the phone (public/phonepics.js) -----
+  // As many as lib/images.js takes. A phone's photo is several MB: a big one is made smaller before it goes.
+  const MAX_PICS = 8;
+  const PIC_SIDE = 2048;
+  const PIC_AS_IS = 1536 * 1024;
+  const PIC_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+
+  /** The size a picture goes in: its longer side at most PIC_SIDE. */
+  function fitPic(width, height) {
+    const scale = Math.min(1, PIC_SIDE / Math.max(width, height));
+    return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)), scaled: scale < 1 };
+  }
+  /** Sent as it came, not drawn again as a JPEG: small already, and a kind the server takes. */
+  const keepsPic = (file, fit) => !fit.scaled && file.size <= PIC_AS_IS && PIC_TYPES.includes(file.type);
+  /** The words with their pictures named as the desk names them, [圖1] [圖2]; pictures alone are a sentence too. */
+  const withMarks = (text, count) => [text, Array.from({ length: count }, (_, i) => `[圖${i + 1}]`).join(' ')].filter(Boolean).join('\n');
+  const picsBody = (pics) => (pics.length ? { images: pics.map(({ type, data }) => ({ type, data })) } : {});
+
+  return { saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, inTerminal, when, withItem, withDelta, swipeOf, movedTooFar, lineHeightFor, filesOf, phoneChoices };
 });

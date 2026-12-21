@@ -69,3 +69,39 @@ test('phone: a short yes carries a chat to work; anything else is said to the ch
   ['要', '好', '好啊！', 'OK', '可以', '帶去', '要。'].forEach((yes) => assert.ok(Face.saysYes(yes), yes));
   ['不要', '先不要', '要怎麼做', '好像不對', '', '可以再解釋一下嗎'].forEach((no) => assert.ok(!Face.saysYes(no), no));
 });
+
+test('phone: a yes as it is really said, with a particle, a swear or a hurry around it', () => {
+  ['要啦', '做啊', '快點', '要啦 靠杯 快點', '要啦靠杯快點', '好，做啊', '好好好', '對啊', '可以啊 快點啦', '帶過去啦', '馬上做', '開始吧', '要的', '趕快做', 'ok 做']
+    .forEach((yes) => assert.ok(Face.saysYes(yes), yes));
+  ['先不要做', '不要啦', '不要 快點', '要啦 但是先不要動資料庫', '靠杯', '靠杯 不要', '走開', '快走開', '對吧', '要嗎', '要?', '好了', '快點告訴我為什麼', '做什麼', '不用', '不可以', '要 不要', '馬上', '   ', '!!']
+    .forEach((no) => assert.ok(!Face.saysYes(no), no));
+});
+
+test('phone pictures: a big one is made to fit 2048 on its longer side, a small one is left as it is', () => {
+  assert.deepEqual(Face.fitPic(4032, 3024), { width: 2048, height: 1536, scaled: true });
+  assert.deepEqual(Face.fitPic(1179, 2556), { width: 945, height: 2048, scaled: true });
+  assert.deepEqual(Face.fitPic(800, 600), { width: 800, height: 600, scaled: false });
+  assert.deepEqual(Face.fitPic(20000, 3), { width: 2048, height: 1, scaled: true }, 'never nothing');
+});
+
+test('phone pictures: only a small one of a kind the server takes goes as it came', () => {
+  assert.equal(Face.keepsPic({ type: 'image/png', size: 300000 }, { scaled: false }), true);
+  assert.equal(Face.keepsPic({ type: 'image/png', size: 300000 }, { scaled: true }), false);
+  assert.equal(Face.keepsPic({ type: 'image/heic', size: 300000 }, { scaled: false }), false);
+  assert.equal(Face.keepsPic({ type: 'image/png', size: 4 * 1024 * 1024 }, { scaled: false }), false);
+});
+
+test('phone pictures: the sentence names them as the desk does, and pictures alone are a sentence', () => {
+  assert.equal(Face.withMarks('看這個', 2), '看這個\n[圖1] [圖2]');
+  assert.equal(Face.withMarks('', 1), '[圖1]');
+  assert.equal(Face.withMarks('只有字', 0), '只有字');
+});
+
+test('phone pictures: what goes with the sentence is what the server takes, as many as it takes', () => {
+  const { MAX_IMAGES, checkImages } = require('../lib/images');
+  assert.equal(Face.MAX_PICS, MAX_IMAGES);
+  const pic = { n: 3, type: 'image/jpeg', data: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(30)]).toString('base64'), url: 'blob:x' };
+  assert.deepEqual(Face.picsBody([pic]), { images: [{ type: pic.type, data: pic.data }] });
+  assert.equal(checkImages(Face.picsBody([pic]).images).ok, true);
+  assert.deepEqual(Face.picsBody([]), {}, 'none: the request is as it always was');
+});

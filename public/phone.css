@@ -82,6 +82,20 @@ body.phone #rows { flex: none; min-height: 0; padding: 0; overflow: visible; }
 #quote-text { flex: 1; min-width: 0; max-height: 4.8em; overflow: hidden; }
 #quote-drop { flex: none; width: 44px; height: 44px; font-size: 20px; color: var(--dim); }
 
+/* ＋ beside the line, and the pictures it adds, over the line until they are sent. They wrap: a strip to push
+   sideways would be taken for the swipe back to the list. */
+#add-pic { border: 1px solid var(--line); background: var(--soft); }
+#add-pic::before { content: ""; width: 20px; height: 20px; background: linear-gradient(var(--accent), var(--accent)) center / 20px 2px no-repeat, linear-gradient(var(--accent), var(--accent)) center / 2px 20px no-repeat; }
+#pics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+#pics[hidden] { display: none; }
+#pics .shot { position: relative; width: 64px; height: 64px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--soft); }
+#pics .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#pics .shot.reading img { opacity: .4; }
+/* The mark is small; what a finger hits is 44 px. */
+#pics .shot button { position: absolute; top: 0; right: 0; width: 44px; height: 44px; }
+#pics .shot button::before { content: "×"; position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; font-size: 16px; line-height: 22px; text-align: center; }
+#composer.sending #pics, #composer.sending #send { opacity: .5; }
+
 /* Files: the desk's open files, read here. */
 #file-view { padding: 4px 16px 20px; }
 #file-view h2 { margin: 6px 0 10px; font-size: calc(15px * var(--z)); overflow-wrap: anywhere; }

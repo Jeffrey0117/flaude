@@ -142,11 +142,12 @@
 
   /**
    * Whether the keyboard is up, from the height left to the page: iPhone says nothing else about it.
-   * @param {{width:number, tall:number}|null} seen what this gave the last time  @param {{width:number, height:number}} now
+   * @param {{width:number, tall:number}|null} seen what this gave the last time  @param {{width:number, height:number, writing:boolean}} now
+   *   writing: a line to type in has the focus; without one a lower page is only a smaller window
    */
   function keyboardUp(seen, now) {
     const tall = seen && seen.width === now.width ? Math.max(seen.tall, now.height) : now.height;
-    return { width: now.width, tall, up: tall - now.height > KEYBOARD_PX };
+    return { width: now.width, tall, up: Boolean(now.writing) && tall - now.height > KEYBOARD_PX };
   }
 
   /** @returns {''|'back'|'forward'} what a finger's move from start to end was */

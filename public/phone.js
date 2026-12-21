@@ -411,8 +411,9 @@
   }
 
   function openConv(id) {
-    talk.open(id);
+    // Shown first: the line's height is measured as it opens, and a hidden one has none.
     show('thread');
+    talk.open(id);
   }
 
   /**
@@ -674,7 +675,8 @@
     let keys = null;
     const fit = () => {
       const follow = talk.atEnd();
-      keys = Face.keyboardUp(keys, { width: Math.round(viewport.width), height: viewport.height });
+      keys = Face.keyboardUp(keys, { width: Math.round(viewport.width), height: viewport.height,
+        writing: Boolean(doc.activeElement && doc.activeElement.matches('textarea, input')) });
       // While typing the tab bar goes, and the line stands right on the keyboard (public/phone.css).
       doc.body.classList.toggle('typing', keys.up);
       doc.body.style.height = `${Math.round(viewport.height)}px`;

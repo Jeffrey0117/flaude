@@ -290,3 +290,5 @@ body.phone:has(#view-list[hidden]) #phone-wall { display: none; }
 /* Typing: no tab bar between the line and the keyboard; the ground goes on under the keyboard's bar. */
 body.typing #tabs { display: none; }
 html:has(body.typing #view-thread.work:not([hidden])), body.phone.typing:has(#view-thread.work:not([hidden])) { background: color-mix(in srgb, var(--accent) 13%, var(--bg)); }
+/* In a conversation a notice stands under its header: at the bottom it covered the send button, just when a failed send is tried again. */
+body.phone:has(#view-thread:not([hidden])) #notice { bottom: auto; top: calc(72px + env(safe-area-inset-top)); }

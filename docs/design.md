@@ -2237,6 +2237,10 @@ the themes the desk has, each with its colours; the one picked is kept on this p
 跟著手機的深淺色 is still what it starts with. The theme's own drawing (public/wall.js) stands behind the list; a
 conversation, files and 更多 keep a plain ground to read on. A picture used as wallpaper on the desk is not shown.
 
+**The live line is kept up** (2026-12-21, public/phonelive.js). While Flaude starts again the tunnel answers 502, and a
+browser gives an event stream answered with an error up for good: what was then said from the phone was taken and worked
+on, and nothing showed. The page now opens the line anew by itself, and when it is looked at again after 5 s away.
+
 ## Notices on the phone: an empty knock (2026-12-15)
 
 A phone that turned notices on in 更多 gives its browser's push address (only Apple's, Google's, Mozilla's or

@@ -524,10 +524,14 @@
   };
 
   function connect() {
-    const source = new EventSource('/events');
-    Object.keys(handlers).forEach((type) => source.addEventListener(type, (event) => handlers[type](JSON.parse(event.data))));
-    source.onopen = () => onNotice('');
-    source.onerror = () => onNotice('連不到電腦上的 Flaude，會自己再試');
+    let down = false;
+    const live = root.FlaudePhoneLive.create({ open: () => new EventSource('/events'), handlers,
+      onUp: () => { if (down) onNotice(''); down = false; },
+      onDown: () => { down = true; onNotice('連不到電腦上的 Flaude，會自己再試'); } });
+    live.start();
+    doc.addEventListener('visibilitychange', () => (doc.hidden ? live.hidden() : live.seen()));
+    root.addEventListener('pageshow', (event) => { if (event.persisted) live.start(); });
+    root.addEventListener('online', () => live.start());
   }
 
   $('rows').addEventListener('click', (event) => {

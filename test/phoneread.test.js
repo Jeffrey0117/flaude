@@ -55,6 +55,14 @@ const BOOT = `<script>
     talk.onItem('c', { id: 'i301', kind: 'text', text: 'the end', era: 0 }); await frame();
     seen.atEnd = talk.atEnd();
     seen.drawnAtEnd = document.querySelectorAll('#thread > [data-id]').length;
+    const on = (day, min) => 'i' + new Date(2026, 11, day, 14, min).getTime().toString(36) + '-' + min;
+    const timed = [{ id: on(19, 1), kind: 'user', text: 'one' }, { id: on(19, 2), kind: 'text', text: 'a' }, { id: on(20, 3), kind: 'user', text: 'two' }];
+    talk.onItems('c', timed); await frame();
+    talk.onItem('c', { id: on(20, 4), kind: 'user', text: 'three' });
+    talk.onItem('c', { id: on(21, 5), kind: 'user', text: 'four' }); await frame();
+    const rows = Array.from(document.querySelectorAll('#thread > *'));
+    seen.days = rows.map((one) => (one.className === 'dayrow' ? one.textContent.split(' ')[0].split('月')[1] : one.innerText.trim()));
+    seen.clock = getComputedStyle(document.querySelector('#thread .sat'), '::before').content;
     return seen;
   };
 </script>`;
@@ -92,6 +100,8 @@ test('the phone: reading further up, new words and a line taken up again leave t
     ['delta', 'item', 'again'].forEach((step) => assert.ok(seen[step] !== null && Math.abs(seen[step] - seen.before) <= 2, `${step}: ${JSON.stringify(seen)}`));
     assert.equal(seen.atEnd, true, 'at the end, it goes on following');
     assert.equal(seen.drawnAtEnd, 80, 'and only the last stretch stays drawn');
+    assert.deepEqual(seen.days, ['19日', 'one', 'a', '20日', 'two', 'three', '21日', 'four'], 'a date before the first sentence of each day, and no time in the words of a sentence');
+    assert.match(seen.clock, /14:01/, 'the time is there to see (public/stamp.js)');
   } finally {
     await headless.stop();
     server.close();

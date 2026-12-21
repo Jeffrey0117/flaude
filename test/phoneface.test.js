@@ -22,6 +22,13 @@ test('only Flaude\'s own conversations can be said to from the phone', () => {
   assert.equal(Face.canSay(null), false);
 });
 
+test('the phone list holds only what can be answered from it', () => {
+  const rows = [{ id: 'mine', kind: 'conv' }, { id: 'terminal', kind: 'session', live: true, unreadAt: 5 }, { id: 'old', kind: 'session' },
+    { id: 'taken', kind: 'conv', outside: 99 }, { id: 'app', kind: 'session', live: true, app: 'https://claude.ai/code/session_1' }];
+  assert.deepEqual(Face.answerable(rows).map((one) => one.id), ['mine', 'app'], 'one of the Claude App is answered over there, by its link');
+  assert.equal(rows.length, 5, 'nothing is changed in place');
+});
+
 test('a permission on the phone is once or not at all', () => {
   assert.deepEqual(Face.phoneChoices({ form: 'permit', always: '這個專案都不再問' }).map((one) => one.choice), ['allow', 'deny']);
   assert.deepEqual(Face.phoneChoices({ form: 'plan' }).map((one) => one.choice), ['allow', 'deny']);

@@ -70,7 +70,7 @@
       const app = row() && row().app;
       $('read-only').innerHTML = app
         ? `這一場是 Claude App 開的，在那邊回。 <a class="to-app" href="${escapeText(app)}">到 Claude App 回覆 →</a>`
-        : '這一場開在終端機裡，手機上只能看。';
+        : '這一場現在開在電腦的終端機裡。那邊關掉後，這裡就能回。';
       const live = !open && root.FlaudeOffer.liveOffer(items, row());
       line.placeholder = open ? A.askHint(open).replace(/Enter/g, '送出') : live ? '回「要」就帶去做事' : '說點什麼';
     }

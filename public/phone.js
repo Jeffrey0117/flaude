@@ -183,7 +183,7 @@
   let lastAll = [];
   function drawList() {
     const now = Date.now();
-    const every = rows.map((row) => ({ ...row, ...(convs[row.id] || {}) }));
+    const every = Face.answerable(rows.map((row) => ({ ...row, ...(convs[row.id] || {}) })));
     // Every row, closed ones too, the one something last happened in first; then each marked closed or deleted here.
     const settled = arrange(every);
     const marked = Face.newestFirst(every).map((row) => ({ ...row, closedHere: isClosed(row, settled.tray[row.id]), deletedHere: isDeleted(row) }));

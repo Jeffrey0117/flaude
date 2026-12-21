@@ -2214,6 +2214,10 @@ in first, read or not (`movedAt`, kept apart from `unreadAt`: reading an answer 
 and from `at`, which orders the desk's). A name is shown without what Flaude put around it (從「…」帶來, （做事：…）, ⑂, 交辦, [圖1]); the
 project stands beside the last words, unboxed, so a box means something is going on. All faces are round.
 
+**Only what can be answered** (2026-12-21). A terminal's sessions were listed and could only be read: a row that opens
+on "look, do not touch" is worse than none. They are left out of the phone's list and its counts (the desk's Alt+U
+keeps them). Taking one over from the phone stays refused (lib/remote.js): it ends a process on the computer.
+
 **A yes as it is said** (2026-12-21). 要啦 靠杯 快點 and 做啊 were sent to the chat instead of carrying it to work, as
 the whole line had to be one listed word. Now the line is cut at spaces and marks, and each piece must be a yes, or a
 swear or a hurry around one; any other word in it (不要, 先, 但是, 嗎) sends the line to the chat.

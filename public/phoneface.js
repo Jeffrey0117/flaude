@@ -58,6 +58,8 @@
   const inTerminal = (row) => Boolean(row) && ((row.kind === 'session' && Boolean(row.live)) || Boolean(row.outside));
   /** Only Flaude's own conversations can be said to from the phone; a terminal's sessions are read only (their record is followed). */
   const canSay = (row) => Boolean(row) && row.kind !== 'session' && !row.outside;
+  /** The list's rows: one that can only be looked at is left out. One of the Claude App stays, for its link there. */
+  const answerable = (rows) => rows.filter((row) => canSay(row) || Boolean(row.app));
 
   function when(at, now) {
     if (!at) return '';
@@ -147,5 +149,5 @@
   const withMarks = (text, count) => [text, Array.from({ length: count }, (_, i) => `[圖${i + 1}]`).join(' ')].filter(Boolean).join('\n');
   const picsBody = (pics) => (pics.length ? { images: pics.map(({ type, data }) => ({ type, data })) } : {});
 
-  return { lastAt, newestFirst, titleOf, placeOf, headOf, saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, inTerminal, when, withItem, withDelta, swipeOf, movedTooFar, lineHeightFor, filesOf, phoneChoices };
+  return { lastAt, newestFirst, titleOf, placeOf, headOf, saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, answerable, inTerminal, when, withItem, withDelta, swipeOf, movedTooFar, lineHeightFor, filesOf, phoneChoices };
 });

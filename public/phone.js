@@ -17,11 +17,11 @@
   // is picked, the phone's own light or dark.
   const THEME_KEY = 'flaude.phone.theme';
   const dark = root.matchMedia('(prefers-color-scheme: dark)');
-  const picked = () => { try { return localStorage.getItem(THEME_KEY) || ''; } catch { return ''; } };
+  let chosenTheme = (() => { try { return localStorage.getItem(THEME_KEY) || ''; } catch { return ''; } })();
   const systemTheme = () => (dark.matches ? 'tokyo-night' : 'catppuccin-latte');
   let themeList = [];
   function theme() {
-    const mine = picked();
+    const mine = chosenTheme;
     const name = mine && (!themeList.length || themeList.some((one) => one.name === mine)) ? mine : systemTheme();
     doc.documentElement.dataset.theme = name;
     const found = themeList.find((one) => one.name === name);
@@ -43,6 +43,8 @@
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
     const ctx = canvas.getContext('2d');
+    // A phone short of memory may give none: the page goes on without its wallpaper.
+    if (!ctx) return;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     const isDark = found.dark === undefined ? seen.colorScheme !== 'light' : found.dark;
     root.FlaudeWall.paint(ctx, root.FlaudeWall.styleFor(found), vars, isDark, w, h);
@@ -604,11 +606,14 @@
   });
   $('pick-acts').addEventListener('click', (event) => { const button = event.target.closest('[data-pick]'); if (button && !button.disabled) pickDo(button.dataset.pick); });
   $('list-pick').addEventListener('click', () => pickFilter(lastAll));
+  const loadThemes = () => get('/api/themes').then((data) => { themeList = data.themes || []; theme(); });
   // The theme menu, top right of the list: 跟著手機 and every theme the desk has, the one in use ticked.
   async function pickTheme() {
-    try { themeList = (await get('/api/themes')).themes || []; } catch (err) { onNotice(err.message); return; }
-    const mine = picked();
-    const use = (name) => { try { if (name) localStorage.setItem(THEME_KEY, name); else localStorage.removeItem(THEME_KEY); } catch { /* used now, not remembered */ } theme(); };
+    // The list known already opens at once, so it cannot come late over another card; it is read again behind it.
+    const asked = loadThemes();
+    if (!themeList.length) { try { await asked; } catch (err) { onNotice(err.message); return; } if (card.isOpen()) return; } else asked.catch(() => undefined);
+    const mine = chosenTheme;
+    const use = (name) => { chosenTheme = name; try { if (name) localStorage.setItem(THEME_KEY, name); else localStorage.removeItem(THEME_KEY); } catch { /* used now, not remembered */ } theme(); };
     const inUse = (name) => (mine ? name === doc.documentElement.dataset.theme : false);
     card.open({
       title: '配色',
@@ -618,7 +623,7 @@
     });
   }
   $('theme-pick').addEventListener('click', pickTheme);
-  get('/api/themes').then((data) => { themeList = data.themes || []; theme(); }).catch(() => {});
+  loadThemes().catch(() => undefined);
   $('tabs').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-tab]');
     if (!button || button.disabled) return;

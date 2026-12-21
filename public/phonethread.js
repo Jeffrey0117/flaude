@@ -28,7 +28,7 @@
     let quote = '';
     let answering = { askId: '', state: null };
     let sending = false;
-    const list = createList(thread, { scroller: $('thread-scroll'), askState: (ask) => (ask.askId === answering.askId ? answering.state : null) });
+    const list = createList(thread, { scroller: $('thread-scroll'), onMore: () => foldAgain(), askState: (ask) => (ask.askId === answering.askId ? answering.state : null) });
 
     const pics = root.FlaudePhonePics.create(doc, { card, onNotice, line });
 
@@ -47,26 +47,35 @@
     }
 
     const toolsOf = (node) => Array.from(node.querySelectorAll('details'));
-    /** What he opened (a tool's result, a helper's steps), by item and by its place in it. */
-    const opened = () => Array.from(thread.children).flatMap((node) => toolsOf(node).map((one, n) => ({ id: node.dataset.id, n, open: one.open }))).filter((one) => one.open);
-    function openAgain(kept) {
-      if (!kept.length) return;
-      const byId = new Map(Array.from(thread.children).map((node) => [node.dataset.id, node]));
-      kept.forEach(({ id: item, n }) => { const one = byId.has(item) ? toolsOf(byId.get(item))[n] : null; if (one) one.open = true; });
+    /** What he opened or folded himself (a tool's result, a helper's steps), by item and by its place in it. */
+    let folds = [];
+    function onFold(summary) {
+      const one = summary.parentElement;
+      const holder = summary.closest('[data-id]');
+      if (!holder || one.tagName !== 'DETAILS') return;
+      const mine = { id: holder.dataset.id, n: toolsOf(holder).indexOf(one), open: !one.open };
+      folds = folds.filter((other) => other.id !== mine.id || other.n !== mine.n).concat(mine);
     }
+    function foldAgain() {
+      if (!folds.length) return;
+      const byId = new Map(Array.from(thread.children).map((node) => [node.dataset.id, node]));
+      folds.forEach(({ id: item, n, open: was }) => { const one = byId.has(item) ? toolsOf(byId.get(item))[n] : null; if (one) one.open = was; });
+    }
+    const toEnd = () => { $('thread-scroll').scrollTop = $('thread-scroll').scrollHeight; };
+    // The chat's button to carry it to work is not for the phone; one already answered stays.
+    const dropOffers = () => thread.querySelectorAll('.offerp').forEach((one) => { if (!one.querySelector('.rep')) one.remove(); });
 
     function draw(follow) {
-      const kept = opened();
       const place = follow ? null : placeRead();
       list.drawAll(items, 0, { keep: !follow });
-      openAgain(kept);
+      foldAgain();
       // The desk's "always" choice is not offered here (the server refuses it from a phone anyway).
       const open = A.openAsk(items);
       if (open && open.form === 'permit' && open.always) thread.querySelectorAll('.ask.open button[data-pick="2"]').forEach((button) => button.closest('li').remove());
       $('thread-cut').hidden = !partial;
       // 帶去做事 is no button here: the chat asks, and a 要 typed back carries it over by itself.
       const live = root.FlaudeOffer.liveOffer(items, row());
-      thread.querySelectorAll('.offerp').forEach((one) => { if (!one.querySelector('.rep')) one.remove(); });
+      dropOffers();
       if (live) {
         const holder = thread.querySelector(`[data-id="${CSS.escape(String(live.id))}"]`);
         const where = live.name ? ` ${escapeText(live.name)} ` : '專案';
@@ -74,7 +83,7 @@
       }
       drawBar();
       // Again after the frame: the view finishes some blocks (code, diffs) only once they are on the page.
-      if (follow) { const end = () => { $('thread-scroll').scrollTop = $('thread-scroll').scrollHeight; }; end(); root.requestAnimationFrame(end); }
+      if (follow) { toEnd(); root.requestAnimationFrame(toEnd); }
       else backTo(place);
     }
 
@@ -130,6 +139,7 @@
       quote = '';
       answering = { askId: '', state: null };
       items = [];
+      folds = [];
       partial = false;
       draw(true);
       const r = row();
@@ -230,7 +240,17 @@
     // ----- what comes from the server -----
     function onItems(conv, next) { if (conv === id) { const follow = partial || items.length === 0 || nearEnd(); items = next; partial = false; draw(follow); } }
     function onItem(conv, item) { if (conv === id) { const follow = nearEnd(); items = Face.withItem(items, item); draw(follow); } }
-    function onDelta(conv, itemId, text) { if (conv === id) { const follow = nearEnd(); items = Face.withDelta(items, itemId, text); draw(follow); } }
+    /** Words arriving touch their own item only: a long thread is not drawn again for each of them. */
+    function onDelta(conv, itemId, text) {
+      if (conv !== id) return;
+      const follow = nearEnd();
+      items = Face.withDelta(items, itemId, text);
+      const item = items.find((one) => one.id === itemId);
+      if (!item) return;
+      list.draw(item, 0);
+      dropOffers();
+      if (follow) toEnd();
+    }
     function onConv(summary) { if (summary && summary.id === id) { drawHead(summary); drawBar(); } }
 
     line.addEventListener('input', fit);
@@ -239,11 +259,12 @@
     $('stop').addEventListener('click', () => post('/api/stop', { id }).catch((err) => onNotice(err.message)));
     $('quote-drop').addEventListener('click', () => { quote = ''; drawBar(); });
     $('ask-bar').addEventListener('click', (event) => { const button = event.target.closest('[data-choice]'); if (button) answer({ choice: button.dataset.choice }); });
+    thread.addEventListener('click', (event) => { const summary = event.target.closest('summary'); if (summary) onFold(summary); });
     thread.addEventListener('click', (event) => { const button = event.target.closest('button[data-pick]'); if (button) pick(Number(button.dataset.pick)); });
     root.FlaudePhoneCard.onLongPress(thread, onHold);
 
     return { open, onItems, onItem, onDelta, onConv, current: () => id,
-      atEnd: nearEnd, toEnd: () => { $('thread-scroll').scrollTop = $('thread-scroll').scrollHeight; } };
+      atEnd: nearEnd, toEnd };
   }
 
   root.FlaudePhoneThread = { create };

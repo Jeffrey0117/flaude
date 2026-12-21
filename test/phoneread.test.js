@@ -30,16 +30,21 @@ const BOOT = `<script>
   window.tryIt = async () => {
     await talk.open('c'); await frame();
     const tool = () => document.querySelector('#thread [data-id="i295"] details');
-    tool().open = true;
+    tool().querySelector('summary').click();
     scroller.scrollTop -= 400; await frame();
     talk.onItem('c', { ...made[4], queued: false }); await frame();
-    talk.onDelta('c', 'i299', ' more'); await frame();
     const toolOpen = tool().open;
+    tool().querySelector('summary').click();
+    talk.onItem('c', { ...made[4], queued: false }); await frame();
+    const toolFolded = !tool().open;
+    const other = document.querySelector('#thread [data-id="i290"]');
+    talk.onDelta('c', 'i299', ' tail-word'); await frame();
+    const onlyItsOwn = other.isConnected && document.querySelector('#thread [data-id="i299"]').textContent.includes('tail-word');
     const drawnFirst = document.querySelectorAll('#thread > [data-id]').length;
     for (let n = 0; n < 2; n += 1) { scroller.scrollTop = 0; await frame(); }
     const eye = scroller.getBoundingClientRect().top + 100;
     const reading = Array.from(document.querySelectorAll('#thread > [data-id]')).find((one) => one.getBoundingClientRect().bottom > eye).dataset.id;
-    const seen = { toolOpen, drawnFirst, reading, before: topOf(reading) };
+    const seen = { toolOpen, toolFolded, onlyItsOwn, drawnFirst, reading, before: topOf(reading) };
     talk.onDelta('c', 'i299', ' and more'); await frame();
     seen.delta = topOf(reading);
     talk.onItem('c', { id: 'i300', kind: 'text', text: 'new', era: 0 }); await frame();
@@ -80,6 +85,8 @@ test('the phone: reading further up, new words and a line taken up again leave t
       return got.result.value;
     });
     assert.equal(seen.toolOpen, true, 'a tool he opened stays open');
+    assert.equal(seen.toolFolded, true, 'and folded again stays folded');
+    assert.equal(seen.onlyItsOwn, true, 'arriving words draw their own item only');
     assert.equal(seen.drawnFirst, 80, 'a sentence that waited far back, now begun, does not draw all between');
     assert.ok(Number(seen.reading.slice(1)) < 220, `scrolled up past the first stretch: ${seen.reading}`);
     ['delta', 'item', 'again'].forEach((step) => assert.ok(seen[step] !== null && Math.abs(seen[step] - seen.before) <= 2, `${step}: ${JSON.stringify(seen)}`));

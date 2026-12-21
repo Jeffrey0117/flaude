@@ -72,7 +72,8 @@
       $('quote-chip').hidden = !quote;
       $('quote-text').textContent = quote;
       const busy = Boolean(row()) && row().mode && row().mode !== 'idle';
-      $('stop').hidden = !busy;
+      // The stop button takes width from the line: what is typed there wraps anew.
+      if ($('stop').hidden === busy) { $('stop').hidden = !busy; fit(); }
       const can = Face.canSay(row());
       $('composer').hidden = !can;
       $('read-only').hidden = can || !id;

@@ -68,15 +68,18 @@ body.phone #rows { flex: none; min-height: 0; padding: 0; overflow: visible; }
 
 /* The line: it grows with what is typed (public/phonethread.js), up to six lines. */
 #composer { padding: 8px 10px calc(8px + env(safe-area-inset-bottom) * 0); border-top: 1px solid var(--line); background: var(--bg); }
-.line-row { display: flex; align-items: flex-end; gap: 8px; }
-#say { flex: 1; min-width: 0; height: 54px; padding: 13px 18px; border: 1px solid var(--line); border-radius: 27px; background: var(--soft); color: var(--fg); font: inherit; line-height: 26px; resize: none; overflow-y: hidden; }
+.line-row { display: flex; align-items: flex-end; gap: 4px; }
+#say { flex: 1; min-width: 0; height: 54px; padding: 13px 58px 13px 18px; border: 1px solid var(--line); border-radius: 27px; background: var(--soft); color: var(--fg); font: inherit; line-height: 26px; resize: none; overflow-y: hidden; }
 #say.scrolls { overflow-y: auto; }
 #say:focus { outline: none; border-color: var(--accent); }
 .round { flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; }
-#send { background: var(--accent); }
-#send::before { content: ""; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 11px solid var(--bg); transform: translateY(-1px); }
-#stop { border: 1.5px solid var(--red); }
-#stop::before { content: ""; width: 12px; height: 12px; border-radius: 2px; background: var(--red); }
+/* Inside the line, at its right end and on its last row; what a finger hits is larger than the circle. Faint while there is nothing to send. */
+#send { position: relative; order: 1; width: 40px; height: 40px; margin: 0 7px 7px -51px; background: var(--accent); transition: background .15s; }
+#send::after { content: ""; position: absolute; inset: -7px; }
+#send svg { width: 22px; height: 22px; fill: none; stroke: var(--bg); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#composer:has(#say:placeholder-shown):has(#pics[hidden]):has(#quote-chip[hidden]) #send { background: var(--faint); }
+#stop { order: 2; width: 44px; margin: 0; height: 54px; border-radius: 22px; }
+#stop::before { content: ""; width: 16px; height: 16px; border-radius: 4px; background: var(--red); }
 #quote-chip { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; padding: 6px 4px 6px 10px; border-left: 2px solid var(--accent); color: var(--mid); font-size: calc(13px * var(--z)); }
 #quote-chip[hidden] { display: none; }
 #quote-text { flex: 1; min-width: 0; max-height: 4.8em; overflow: hidden; }
@@ -84,7 +87,7 @@ body.phone #rows { flex: none; min-height: 0; padding: 0; overflow: visible; }
 
 /* ＋ beside the line, and the pictures it adds, over the line until they are sent. They wrap: a strip to push
    sideways would be taken for the swipe back to the list. */
-#add-pic { border: 1px solid var(--line); background: var(--soft); }
+#add-pic { width: 44px; }
 #add-pic::before { content: ""; width: 20px; height: 20px; background: linear-gradient(var(--accent), var(--accent)) center / 20px 2px no-repeat, linear-gradient(var(--accent), var(--accent)) center / 2px 20px no-repeat; }
 #pics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 #pics[hidden] { display: none; }

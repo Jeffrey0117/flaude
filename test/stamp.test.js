@@ -76,23 +76,31 @@ test('round end: longer than a minute is noted on its last words, without the ti
   assert.equal(endOf([item(-5, 'text'), said, item(1, 'tool')], { from, now: from + 3 * MIN }), null, 'nothing said: nothing to put it on, and never on the round before');
 });
 
-test('conversation: the end is kept with the answer, and an instant one keeps none', (t) => {
+/** A conversation on a clock of the test's own: `row` is what claude writes, `pass` lets time go by. */
+function talk(t) {
   t.mock.timers.enable({ apis: ['Date'], now: at(21, 14, 32) });
   const procs = [];
   const saved = [];
   const conv = createConversation({
-    spawnClaude: (opts) => { const proc = { opts, send() {}, interrupt() {}, close() {} }; procs.push(proc); return proc; },
+    spawnClaude: (opts) => { const proc = { opts, send() {}, respond() {}, interrupt() {}, close() {} }; procs.push(proc); return proc; },
     emit: () => {}, store: { load: () => ({}), save: (state) => saved.push(state) },
     others: { ask() {}, snapshot: () => ({}), names: () => [], clear() {} }, saveBaton: () => '', relayAt: 250000, homeDir: 'C:\\home' });
-  const row = (one) => procs[0].opts.onRow(one);
+  const row = (one) => procs[procs.length - 1].opts.onRow(one);
   const text = (n, words) => row({ type: 'stream_event', api_message_id: `m${n}`, event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: words } } });
+  const ask = () => row({ type: 'control_request', request_id: 'r1', request: { subtype: 'can_use_tool', tool_name: 'Bash', input: { command: 'ls' } } });
+  const done = (more) => row({ type: 'result', is_error: false, result: '好', ...more });
+  return { conv, saved, row, text, ask, done, pass: (ms) => t.mock.timers.setTime(Date.now() + ms) };
+}
+
+test('conversation: the end is kept with the answer, and an instant one keeps none', (t) => {
+  const { conv, saved, row, text, ask, done, pass } = talk(t);
   const round = (ms, n) => {
     conv.submit({ text: '做' });
     row({ type: 'system', subtype: 'init', session_id: 'x' });
-    t.mock.timers.setTime(Date.now() + 1000);
+    pass(1000);
     text(n, '好');
-    t.mock.timers.setTime(Date.now() + ms - 1000);
-    row({ type: 'result', is_error: false, result: '好' });
+    pass(ms - 1000);
+    done();
   };
   round(20000, 1);
   round(3 * MIN, 2);
@@ -100,16 +108,45 @@ test('conversation: the end is kept with the answer, and an instant one keeps no
   assert.deepEqual(texts.map((one) => one.ended), [undefined, { at: at(21, 14, 35) + 20000, took: 3 * MIN }]);
   // A question waited on for half an hour, then so much work that the question has fallen off the thread.
   conv.submit({ text: '問' });
-  row({ type: 'control_request', request_id: 'r1', request: { subtype: 'can_use_tool', tool_name: 'Bash', input: { command: 'ls' } } });
+  ask();
   assert.equal(conv.snapshot().state.asking, 1);
-  t.mock.timers.setTime(Date.now() + 30 * MIN);
+  pass(30 * MIN);
   row({ type: 'control_cancel_request', request_id: 'r1' });
   for (let n = 0; n < 420; n += 1) text(`long${n}`, '做');
-  t.mock.timers.setTime(Date.now() + 2 * MIN);
-  row({ type: 'result', is_error: false, result: '好' });
+  pass(2 * MIN);
+  done();
   const { items } = conv.snapshot();
   assert.equal(items.some((one) => one.kind === 'ask'), false, 'the question is no longer in the thread');
   assert.equal(items[items.length - 1].ended.took, 2 * MIN, 'and its wait is still not counted as work');
+  conv.shutdown();
+});
+
+test('conversation: a question answered after it fell off the thread was waited on only until then', (t) => {
+  const { conv, text, ask, done, pass } = talk(t);
+  conv.submit({ text: '問' });
+  ask();
+  const { askId } = conv.snapshot().items.find((one) => one.kind === 'ask');
+  for (let n = 0; n < 420; n += 1) text(`long${n}`, '做');
+  assert.equal(conv.snapshot().items.some((one) => one.kind === 'ask'), false, 'the question is no longer in the thread');
+  pass(30 * MIN);
+  assert.deepEqual(conv.answer(askId, { choice: 'allow' }), { ok: true });
+  pass(3 * MIN);
+  done();
+  const { items } = conv.snapshot();
+  assert.equal(items[items.length - 1].ended.took, 3 * MIN);
+  conv.shutdown();
+});
+
+test('conversation: a round that said nothing is not noted on the answer before it, also when both met in one moment', (t) => {
+  const { conv, text, done, pass } = talk(t);
+  conv.submit({ text: '一' });
+  conv.submit({ text: '二' });
+  pass(1000);
+  text('m1', '好');
+  done();
+  pass(2 * MIN);
+  done({ result: '', is_error: false });
+  assert.equal(conv.snapshot().items.find((one) => one.kind === 'text').ended, undefined);
   conv.shutdown();
 });
 

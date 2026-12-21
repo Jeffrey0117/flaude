@@ -278,3 +278,7 @@ body.phone #views, body.phone #tabs { position: relative; z-index: 1; }
 .card-act.swatched { display: flex; align-items: center; gap: 12px; }
 .card-act .sw { display: inline-flex; flex: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
 .card-act .sw i { width: 12px; height: 24px; }
+/* A project's heading stays over the rows that pass under it, and lets the wallpaper through as the header does. */
+#rows .phead { background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+/* No bare strip of wallpaper between two projects: the space is the heading's own. */
+#rows .row + .phead, #rows .prow + .phead { margin-top: 0; padding-top: 22px; }

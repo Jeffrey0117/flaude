@@ -2232,6 +2232,11 @@ keeps them). Taking one over from the phone stays refused (lib/remote.js): it en
 the whole line had to be one listed word. Now the line is cut at spaces and marks, and each piece must be a yes, or a
 swear or a hurry around one; any other word in it (不要, 先, 但是, 嗎) sends the line to the chat.
 
+**Colours and the wallpaper** (2026-12-21, taken from maomao404p001's fork). The dot at the top right of the list opens
+the themes the desk has, each with its colours; the one picked is kept on this phone only (`flaude.phone.theme`), and
+跟著手機的深淺色 is still what it starts with. The theme's own drawing (public/wall.js) stands behind the list; a
+conversation, files and 更多 keep a plain ground to read on. A picture used as wallpaper on the desk is not shown.
+
 ## Notices on the phone: an empty knock (2026-12-15)
 
 A phone that turned notices on in 更多 gives its browser's push address (only Apple's, Google's, Mozilla's or

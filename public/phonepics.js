@@ -1,6 +1,6 @@
 /**
  * Pictures going along with the next sentence from the phone: chosen or taken with ＋, or pasted, shown small over
- * the line with a × each until they are sent. A big one is drawn again at 2048 px as a JPEG first (a phone's photo is
+ * the line with a × each until they are sent (then they stand with their sentence, public/phonethread.js). A big one is drawn again at 2048 px as a JPEG first (a phone's photo is
  * several MB, and a HEIC is no kind the server takes). They stay until a send succeeds, each with the conversation it
  * was added in: a private screenshot never goes along into another one opened meanwhile.
  */
@@ -117,8 +117,17 @@
       add(files);
     });
 
-    return { show: (id) => { conv = id; draw(); }, all: mine, count: () => mine().length, reading: () => mine().some((pic) => !pic.data),
-      sent: (gone) => drop(gone.map((pic) => pic.n)) };
+    /** The pictures of the sentence being sent: off the strip, still to be shown with it until it is through. */
+    function take() {
+      const going = mine();
+      pics = pics.filter((pic) => !going.includes(pic));
+      draw();
+      return going;
+    }
+    const release = (gone) => gone.forEach((pic) => URL.revokeObjectURL(pic.url));
+    const putBack = (back) => { pics = pics.concat(back); draw(); };
+
+    return { show: (id) => { conv = id; draw(); }, count: () => mine().length, reading: () => mine().some((pic) => !pic.data), take, release, putBack };
   }
 
   root.FlaudePhonePics = { create };

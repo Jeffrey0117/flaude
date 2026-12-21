@@ -84,7 +84,7 @@
   const rowOf = (id) => convs[id] || rows.find((one) => one.id === id) || null;
 
   const card = root.FlaudePhoneCard.createCard(doc);
-  const talk = root.FlaudePhoneThread.create(doc, { get, post, card, onNotice, rowOf, carry: (chatId, name) => carryToWork(chatId, name) });
+  const talk = root.FlaudePhoneThread.create(doc, { get, post, card, onNotice, rowOf, carry: (chatId, name, where) => carryToWork(chatId, name, where) });
 
   function show(next) {
     view = next;
@@ -98,6 +98,8 @@
   // The list as a chat app's: the conversation something last happened in stands first, read or not (the desk's
   // Alt+U keeps its trays, unread first). Swiped to the left, a row shows what can be done to it.
   let shown = [];
+  // As many projects as a card lists to pick from.
+  const MAX_PROJECTS = 60;
 
   /*
    * The phone's own sorting, kept on this phone (localStorage), as a chat app's folders:
@@ -437,30 +439,30 @@
   }
 
   /** From the title's menu: a new conversation in one chosen project, on the workspace on show on the desk. */
-  async function pickProject(title = '在哪個專案開新對話', go = (cwd) => post('/api/new', { cwd })) {
-    try {
-      const found = ((await get('/api/projects')).projects || []).filter(mine);
-      if (!found.length) { onNotice('這台電腦上還沒有專案'); return; }
-      card.open({ title, actions: found.slice(0, 12).map((one) => ({ label: one.name, run: () => {
-        go(one.cwd).then((made) => { loadList(); openConv(made.id); }, (err) => onNotice(err.message));
-      } })) });
-    } catch (err) { onNotice(err.message); }
+  async function pickProject() {
+    const open = (cwd) => post('/api/new', { cwd }).then((made) => { loadList(); openConv(made.id); }, (err) => onNotice(err.message));
+    try { await listProjects('在哪個專案開新對話', open); } catch (err) { onNotice(err.message); }
+  }
+
+  /** The card of his projects, the ones used last first. */
+  async function listProjects(title, onPick) {
+    const found = ((await get('/api/projects')).projects || []).filter(mine);
+    if (!found.length) { onNotice('這台電腦上還沒有專案'); return; }
+    card.open({ title, actions: found.slice(0, MAX_PROJECTS).map((one) => ({ label: one.name, run: () => onPick(one.cwd, one.name) })) });
   }
 
   /**
    * A chat's 帶去做事 pressed: its conclusion goes to work in the project the answer named, and the work opens
    * here at once. A name this machine does not know, or none, opens the list of projects to pick from.
    */
-  async function carryToWork(chatId, name) {
-    const pick = () => pickProject('把結論帶到哪個專案做事', (cwd) => post('/api/handoff', { id: chatId, cwd }));
-    if (!name) { pick(); return; }
-    onNotice(`正在帶去 ${name} 做事…`);
+  async function carryToWork(chatId, name, where = name ? { project: name } : null) {
     try {
-      const made = await post('/api/handoff', { id: chatId, project: name });
-      onNotice('');
+      const made = where ? await post('/api/handoff', { id: chatId, ...where }).catch((err) => { if (err.unknown) return null; throw err; }) : null;
+      if (!made) { await listProjects('把結論帶到哪個專案做事', (cwd, to) => talk.takeToWork(chatId, to, { cwd })); return; }
       await loadList();
-      openConv(made.id);
-    } catch (err) { if (err.unknown) { onNotice(''); pick(); } else onNotice(err.message); }
+      // The hand-off takes a while: someone who went on to another conversation meanwhile is not pulled out of it.
+      if (view === 'thread' && talk.current() !== chatId) onNotice(`${name} 那邊開好了，回清單就看得到`); else openConv(made.id);
+    } catch (err) { onNotice(err.message); }
   }
 
   function drawFiles() {
@@ -512,7 +514,7 @@
       convs = data.convs || {}; items = data.items || {}; files = data.files || {}; drawList(); loadList();
       // A conversation opened before the snapshot came (from a notice): its whole thread, if the desk has it open.
       const open = talk.current();
-      if (open && items[open]) talk.onItems(open, items[open]);
+      if (open && items[open]) talk.onItems(open, items[open]); else talk.onBack();
     },
     workspace(data) { if (data.files) files = data.files; },
     // A session in a terminal or the Claude app started or stopped working: the list reads it again.

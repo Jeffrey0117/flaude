@@ -6,9 +6,12 @@
 (function (root) {
   const Face = root.FlaudePhoneFace;
   const A = root.FlaudeAsking;
+  const Out = root.FlaudePhoneOut;
   const { createList } = root.FlaudeView;
   const escapeText = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const BLOCK = 'p, pre, li, blockquote, table, h1, h2, h3, h4, .msg.user';
+  // 帶去做事. 開新的 beside it makes a folder, which only the desk may (public/phone.css hides it).
+  const OFFER = '.offer:not(.rep):not(.new)';
   const LINE_PX = 26;
   const LINE_PAD = 28;
   // How often a conversation running in a terminal is read again while it is open here.
@@ -16,7 +19,8 @@
 
   /**
    * @param {Document} doc
-   * @param {{get:Function, post:Function, card:object, onNotice:(text:string)=>void, rowOf:(id:string)=>object|null}} deps
+   * @param {{get:Function, post:Function, card:object, onNotice:(text:string)=>void, rowOf:(id:string)=>object|null, carry:(id:string, name:string, where?:object)=>Promise<void>}} deps
+   *   carry: a chat's conclusion taken to work; done when the work is there, or it did not go
    */
   function create(doc, { get, post, card, onNotice, rowOf, carry = () => {} }) {
     const $ = (id) => doc.getElementById(id);
@@ -28,9 +32,16 @@
     let quote = '';
     let answering = { askId: '', state: null };
     let sending = false;
+    // The chats whose conclusion is being taken to work now: the hand-off is written first, which takes a while.
+    let carrying = [];
     const list = createList(thread, { scroller: $('thread-scroll'), onMore: () => foldAgain(), askState: (ask) => (ask.askId === answering.askId ? answering.state : null) });
 
     const pics = root.FlaudePhonePics.create(doc, { card, onNotice, line });
+
+    const store = Out.createStore(root.localStorage);
+    const drafts = Out.createDrafts(store);
+    const out = Out.createOut({ store, onChange: onOut, onDone: pics.release,
+      send: (one) => post('/api/send', { conv: one.conv, text: Face.withMarks(one.text, one.pics.length), typed: true, key: one.key, ...(one.quote ? { quote: one.quote } : {}), ...Face.picsBody(one.pics) }) });
 
     const row = () => rowOf(id);
     const nearEnd = () => { const el = $('thread-scroll'); return el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
@@ -62,8 +73,49 @@
       folds.forEach(({ id: item, n, open: was }) => { const one = byId.has(item) ? toolsOf(byId.get(item))[n] : null; if (one) one.open = was; });
     }
     const toEnd = () => { $('thread-scroll').scrollTop = $('thread-scroll').scrollHeight; };
-    // The chat's button to carry it to work is not for the phone; one already answered stays.
-    const dropOffers = () => thread.querySelectorAll('.offerp').forEach((one) => { if (!one.querySelector('.rep')) one.remove(); });
+
+    /** 帶去做事 under a chat's answer, the desk's own button (public/offer.js): the latest answer's can be pressed. */
+    function drawOffers() {
+      const live = root.FlaudeOffer.liveOffer(items, row());
+      root.FlaudeOffer.markOffers(thread, live ? live.id : '', null);
+      const going = carrying.find((one) => one.at === id);
+      const button = going ? Array.from(thread.querySelectorAll(OFFER)).pop() : null;
+      if (!button) return;
+      button.disabled = true;
+      button.classList.add('going');
+      button.querySelector('.ow').textContent = going.name ? `正在帶去 ${going.name}…` : '正在帶過去…';
+    }
+
+    /** @param {string} at the chat  @param {string} name the project, '' to pick one  @param {{cwd:string}} [where] the one picked */
+    async function takeToWork(at, name, where) {
+      if (carrying.some((one) => one.at === at)) return;
+      carrying = carrying.concat({ at, name });
+      drawOffers();
+      await carry(at, name, where);
+      carrying = carrying.filter((one) => one.at !== at);
+      // Drawn from the start: its words may still say it is on its way.
+      if (id === at) draw(nearEnd());
+    }
+
+    /** The sentences on their way, under the thread, drawn as the desk's own copy of them will be. */
+    function outHtml(one) {
+      const quoted = one.quote ? `${one.quote.split('\n').map((text) => `> ${text}`).join('\n')}\n\n` : '';
+      const shots = one.pics.map((pic, i) => `<img alt="圖${i + 1}" src="${pic.url}">`).join('');
+      const words = root.FlaudeView.describe({ kind: 'user', text: quoted + Face.withMarks(one.text, one.pics.length) }).html;
+      const lost = one.lost ? `（原本的 ${one.lost} 張圖不在了，重送只帶字）` : '';
+      const why = one.state === 'failed' ? `<div class="out-why"><p>沒送出：${escapeText(one.why)}${lost}</p><button type="button" data-again="${one.key}">重送</button><button type="button" class="quiet" data-back="${one.key}">拿回來改</button></div>` : '';
+      return `<div class="msg user out ${one.state}">${words}${shots ? `<span class="shots">${shots}</span>` : ''}</div>${why}`;
+    }
+    function drawOut() { $('outbox').innerHTML = out.of(id).map(outHtml).join(''); }
+    function onOut(conv, failed) {
+      const looking = conv === id && !$('view-thread').hidden;
+      if (conv === id) { const follow = nearEnd(); drawOut(); if (follow) toEnd(); }
+      if (failed && !looking) onNotice(`「${Face.subjectOf(rowOf(conv)) || '對話'}」有一句沒送出，點進去重送`);
+    }
+
+    /** The line's words, and what is kept of them for when this conversation is opened again. */
+    function setLine(text) { line.value = text; drafts.set(id, { text }); fit(); }
+    function setQuote(text) { quote = text; drafts.set(id, { quote }); drawBar(); }
 
     function draw(follow) {
       const place = follow ? null : placeRead();
@@ -73,14 +125,8 @@
       const open = A.openAsk(items);
       if (open && open.form === 'permit' && open.always) thread.querySelectorAll('.ask.open button[data-pick="2"]').forEach((button) => button.closest('li').remove());
       $('thread-cut').hidden = !partial;
-      // 帶去做事 is no button here: the chat asks, and a 要 typed back carries it over by itself.
-      const live = root.FlaudeOffer.liveOffer(items, row());
-      dropOffers();
-      if (live) {
-        const holder = thread.querySelector(`[data-id="${CSS.escape(String(live.id))}"]`);
-        const where = live.name ? ` ${escapeText(live.name)} ` : '專案';
-        if (holder) holder.insertAdjacentHTML('beforeend', `<p class="carry-ask">要帶去${where}做事嗎？回「要」就自動開好，直接跳過去。</p>`);
-      }
+      drawOffers();
+      drawOut();
       drawBar();
       // Again after the frame: the view finishes some blocks (code, diffs) only once they are on the page.
       if (follow) { toEnd(); root.requestAnimationFrame(toEnd); }
@@ -114,8 +160,7 @@
       $('read-only').innerHTML = app
         ? `這一場是 Claude App 開的，在那邊回。 <a class="to-app" href="${escapeText(app)}">到 Claude App 回覆 →</a>`
         : '這一場現在開在電腦的終端機裡。那邊關掉後，這裡就能回。';
-      const live = !open && root.FlaudeOffer.liveOffer(items, row());
-      line.placeholder = open ? A.askHint(open).replace(/Enter/g, '送出') : live ? '回「要」就帶去做事' : Face.kindOf(row()).hint;
+      line.placeholder = open ? A.askHint(open).replace(/Enter/g, '送出') : Face.kindOf(row()).hint;
     }
 
     /** A conversation in a terminal sends nothing here as it goes: its record is read again, now and then. */
@@ -128,6 +173,7 @@
         if (JSON.stringify(got.items) === JSON.stringify(items)) return;
         const follow = nearEnd();
         items = got.items;
+        out.settle(at, items, true);
         draw(follow);
       } catch { /* the next look tries again */ }
     }
@@ -136,21 +182,25 @@
     async function open(next) {
       id = next;
       pics.show(id);
-      quote = '';
+      const draft = drafts.get(id);
+      quote = draft.quote;
+      line.value = draft.text;
       answering = { askId: '', state: null };
       items = [];
       folds = [];
       partial = false;
+      fit();
       draw(true);
       const r = row();
       drawHead(r);
       const kept = root.FlaudePhone && root.FlaudePhone.itemsOf(id);
-      if (kept) { items = kept; draw(true); } else {
+      if (kept) { items = kept; out.settle(id, items, true); draw(true); } else {
         try {
           const got = await get(`/api/peek?id=${encodeURIComponent(id)}`);
           if (id !== next) return;
           items = got.items || [];
           partial = true;
+          out.settle(id, items, true);
           draw(true);
         } catch (err) { onNotice(err.message); }
       }
@@ -183,36 +233,39 @@
         const step = A.askStep(open, answering.askId === open.askId ? answering.state : A.startState(open), { key: 'Enter', typed: text });
         if (step.send) {
           const typed = line.value;
-          line.value = '';
-          fit();
+          const at = id;
+          setLine('');
           const went = await answer(step.send);
-          // Not sent: the words are put back, and why stays on the screen.
-          if (!went && !line.value) { line.value = typed; fit(); }
+          // Not sent: the words are put back where they were written, and why stays on the screen.
+          if (!went && !drafts.get(at).text) { if (at === id) setLine(typed); else drafts.set(at, { text: typed }); }
           // An answer is words only: the pictures wait for the next sentence, and that is said.
           if (went && pics.count()) onNotice('回答只帶字，圖還留著，下一句再送');
           return;
         }
       }
       if (!text && !quote && !pics.count()) return;
-      if (sending) return;
       if (pics.reading()) { onNotice('圖片還在處理，等一下再送'); return; }
       const live = !open && !quote && !pics.count() && Face.saysYes(text) && root.FlaudeOffer.liveOffer(items, row());
-      if (live) { line.value = ''; fit(); carry(id, live.name); return; }
-      sending = true;
-      const going = { typed: line.value, quote, pics: pics.all() };
-      const count = going.pics.length;
-      $('composer').classList.toggle('sending', count > 0);
-      try {
-        await post('/api/send', { conv: id, text: Face.withMarks(text, count), typed: true, ...(quote ? { quote } : {}), ...Face.picsBody(going.pics) });
-        // Pictures take a while to go: only what went is taken off the line, not what was added meanwhile.
-        if (line.value === going.typed) line.value = '';
-        if (quote === going.quote) quote = '';
-        pics.sent(going.pics);
-        fit();
-        drawBar();
-      } catch (err) { onNotice(count ? `${err.message}（圖還在，可以再送一次）` : err.message); }
-      $('composer').classList.remove('sending');
-      sending = false;
+      if (live) { setLine(''); takeToWork(id, live.name); return; }
+      const said = { conv: id, text, quote, pics: pics.take() };
+      setLine('');
+      setQuote('');
+      out.add(said);
+      toEnd();
+    }
+
+    /** 重送 and 拿回來改 under a sentence that did not go. */
+    function onOutPress(event) {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.dataset.again) { out.again(button.dataset.again); return; }
+      if (line.value.trim() || quote || pics.count()) { onNotice('輸入框裡還有字，先送出或清掉再拿回來'); return; }
+      const one = out.takeBack(button.dataset.back);
+      if (!one) return;
+      pics.putBack(one.pics);
+      setLine(one.text);
+      setQuote(one.quote);
+      line.focus();
     }
 
     function pick(n) {
@@ -233,13 +286,13 @@
       const text = block.innerText.trim();
       if (!text) return;
       const copy = { label: '複製', run: () => navigator.clipboard.writeText(text).then(() => onNotice('複製了'), () => onNotice('這個瀏覽器不讓網頁複製')) };
-      const ask = { label: '問這一段', run: () => { quote = text.slice(0, 20000); drawBar(); line.focus(); } };
+      const ask = { label: '問這一段', run: () => { setQuote(text.slice(0, 20000)); line.focus(); } };
       card.open({ title: '這一段', note: text.length > 140 ? `${text.slice(0, 140)}…` : text, actions: Face.canSay(row()) ? [ask, copy] : [copy] });
     }
 
     // ----- what comes from the server -----
-    function onItems(conv, next) { if (conv === id) { const follow = partial || items.length === 0 || nearEnd(); items = next; partial = false; draw(follow); } }
-    function onItem(conv, item) { if (conv === id) { const follow = nearEnd(); items = Face.withItem(items, item); draw(follow); } }
+    function onItems(conv, next) { out.settle(conv, next, true); if (conv === id) { const follow = partial || items.length === 0 || nearEnd(); items = next; partial = false; draw(follow); } }
+    function onItem(conv, item) { out.settle(conv, [item]); if (conv === id) { const follow = nearEnd(); items = Face.withItem(items, item); draw(follow); } }
     /** Words arriving touch their own item only: a long thread is not drawn again for each of them. */
     function onDelta(conv, itemId, text) {
       if (conv !== id) return;
@@ -248,22 +301,38 @@
       const item = items.find((one) => one.id === itemId);
       if (!item) return;
       list.draw(item, 0);
-      dropOffers();
+      drawOffers();
       if (follow) toEnd();
     }
-    function onConv(summary) { if (summary && summary.id === id) { drawHead(summary); drawBar(); } }
+    function onConv(summary) { if (summary && summary.id === id) { drawHead(summary); drawBar(); drawOffers(); } }
+    /** The line to the desk is up again: what came meanwhile in a conversation the desk has no tile of is asked for. */
+    async function onBack() {
+      const at = id;
+      if (!at) return;
+      try {
+        const got = await get(`/api/peek?id=${encodeURIComponent(at)}`);
+        const fresh = got.items || [];
+        out.settle(at, fresh, true);
+        if (at !== id) return;
+        const follow = nearEnd();
+        items = fresh.reduce(Face.withItem, items);
+        draw(follow);
+      } catch { /* the next time it is up */ }
+    }
 
-    line.addEventListener('input', fit);
+    line.addEventListener('input', () => { drafts.set(id, { text: line.value }); fit(); });
     line.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && root.matchMedia('(hover: hover)').matches) { event.preventDefault(); say(); } });
     $('send').addEventListener('click', say);
     $('stop').addEventListener('click', () => post('/api/stop', { id }).catch((err) => onNotice(err.message)));
-    $('quote-drop').addEventListener('click', () => { quote = ''; drawBar(); });
+    $('quote-drop').addEventListener('click', () => setQuote(''));
+    $('outbox').addEventListener('click', onOutPress);
     $('ask-bar').addEventListener('click', (event) => { const button = event.target.closest('[data-choice]'); if (button) answer({ choice: button.dataset.choice }); });
     thread.addEventListener('click', (event) => { const summary = event.target.closest('summary'); if (summary) onFold(summary); });
+    thread.addEventListener('click', (event) => { const button = event.target.closest(OFFER); if (button && !button.disabled) takeToWork(id, button.dataset.name); });
     thread.addEventListener('click', (event) => { const button = event.target.closest('button[data-pick]'); if (button) pick(Number(button.dataset.pick)); });
     root.FlaudePhoneCard.onLongPress(thread, onHold);
 
-    return { open, onItems, onItem, onDelta, onConv, current: () => id,
+    return { open, onItems, onItem, onDelta, onConv, onBack, takeToWork, current: () => id,
       atEnd: nearEnd, toEnd };
   }
 

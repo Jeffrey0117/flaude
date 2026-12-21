@@ -97,7 +97,6 @@ body.phone #rows { flex: none; min-height: 0; padding: 0; overflow: visible; }
 /* The mark is small; what a finger hits is 44 px. */
 #pics .shot button { position: absolute; top: 0; right: 0; width: 44px; height: 44px; }
 #pics .shot button::before { content: "×"; position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; font-size: 16px; line-height: 22px; text-align: center; }
-#composer.sending #pics, #composer.sending #send { opacity: .5; }
 
 /* Files: the desk's open files, read here. */
 #file-view { padding: 4px 16px 20px; }
@@ -210,8 +209,21 @@ html[data-motion="off"] #card .card { animation: none; }
 /* The list, the headers and the tabs are things to press, not text to pick up: a held finger never selects in them. */
 #view-list, .top, #tabs, .card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #view-list input, #view-list textarea, .card input, .card textarea { -webkit-user-select: text; user-select: text; }
-/* A chat's question whether to take it to work: answered by typing 要, no button. */
-#thread .carry-ask { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--soft); color: var(--accent); font-size: calc(14px * var(--z)); }
+/* 帶去做事 under a chat's latest answer: one wide button to press. Its key is the desk's, and so is 開新的, which makes a folder. */
+#thread .offer kbd, #thread .offer.new { display: none; }
+#thread .offer { min-height: 48px; align-items: center; justify-content: center; border-radius: 12px; font-size: calc(15px * var(--z)); }
+#thread .offer:not(.live):not(.going) { min-height: 0; padding: 2px 12px; font-size: calc(12px * var(--z)); }
+#thread .offer.live:not(.rep), #thread .offer.going { width: 100%; background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+#thread .offer.live:active { opacity: .75; }
+#thread .offer.going { opacity: .6; }
+/* A sentence on its way stands where it will stand, a little faint; one that did not go says why, with what to do about it. */
+#outbox { max-width: none; }
+#outbox .msg.user { max-width: 88%; }
+#outbox .out.going, #outbox .out.sent { opacity: .6; }
+.out-why { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 6px 0 0; }
+.out-why p { flex: 1 0 100%; margin: 0; text-align: right; font-size: calc(12px * var(--z)); color: var(--red); }
+.out-why button { min-height: 44px; padding: 0 18px; border-radius: 12px; background: var(--accent); color: var(--bg); font-weight: 600; font-size: calc(14px * var(--z)); }
+.out-why button.quiet { background: none; color: var(--mid); border: 1px solid var(--line); font-weight: 400; }
 #rows .state.chat { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 #rows .state.work { color: #f0a020; border: 1px solid color-mix(in srgb, #f0a020 40%, transparent); }
 #rows .del-note { margin: 16px; padding: 10px 12px; border-radius: 12px; background: var(--soft); color: var(--dim); font-size: calc(13px * var(--z)); line-height: 1.6; }

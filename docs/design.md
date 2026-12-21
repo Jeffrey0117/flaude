@@ -2208,6 +2208,11 @@ as a JPEG at 2048 px on the phone. A failed send leaves words and pictures where
 that needs a route by which a phone writes to this computer's disk. Seen at 390 × 844 in Chrome with made pictures;
 the photo library, the camera and the clipboard of a real phone were not tried.
 
+**The list goes by time** (2026-12-21). It had the desk's trays, unread first and the longest waiting on top, so the
+conversation being talked in stood under answers half a day old. Now it is a chat app's: what something last happened
+in first, read or not. A name is shown without what Flaude put around it (從「…」帶來, （做事：…）, ⑂, 交辦, [圖1]); the
+project stands beside the last words, unboxed, so a box means something is going on. All faces are round.
+
 **A yes as it is said** (2026-12-21). 要啦 靠杯 快點 and 做啊 were sent to the chat instead of carrying it to work, as
 the whole line had to be one listed word. Now the line is cut at spaces and marks, and each piece must be a yes, or a
 swear or a hurry around one; any other word in it (不要, 先, 但是, 嗎) sends the line to the chat.

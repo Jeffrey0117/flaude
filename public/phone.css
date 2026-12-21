@@ -231,3 +231,6 @@ html[data-motion="off"] #card .card { animation: none; }
 #pick-acts .restore { background: #3b82f6; }
 #pick-acts button:disabled { opacity: .4; }
 #view-list.picking #list-scroll { padding-bottom: 64px; }
+/* Where a row's conversation lives, plain words beside its last ones: no box, so a box always means something is going on. */
+#rows .place { flex: none; max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: calc(11.5px * var(--z)); color: var(--dim); }
+#rows .state.ask { color: var(--bg); background: var(--ask); }

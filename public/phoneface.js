@@ -28,6 +28,32 @@
     return { word: '', tone: '' };
   }
 
+  /** When anything last happened in a conversation: said, answered, or an answer come in. The list goes by it, as a chat app's. */
+  const lastAt = (row) => Math.max(row.at || 0, row.unreadAt || 0);
+  const newestFirst = (rows) => rows.slice().sort((a, b) => lastAt(b) - lastAt(a));
+
+  /**
+   * A conversation's name with what Flaude itself put around it taken off: the pictures' marks, where it was carried
+   * from or to (the row says its project apart, placeOf), the marks of a branch and of work handed over.
+   */
+  function titleOf(row) {
+    const name = String((row && row.name) || '');
+    const carried = /^.+? · 從「(.+?)」帶來/.exec(name);
+    const short = (carried ? carried[1] : name).replace(/（做事(?:：[^）]*)?）/g, '')
+      .replace(/^(?:\[圖\d+\]\s*)+/, '').replace(/^#+\s+/, '').replace(/(?:\s*(?:⑂|· 交辦|· 交?…))+$/, '').trim();
+    return short || name;
+  }
+
+  /** Where a row's conversation lives, in a word: the project's folder, or that it is a chat. */
+  function placeOf(row) {
+    if (row.app) return 'App';
+    if (row.chat) return '聊天';
+    return String(row.cwd || '').split(/[\\/]/).filter(Boolean).pop() || '';
+  }
+
+  /** Over an open conversation: its project first, so a long name never pushes it out of sight. */
+  const headOf = (row) => [row.chat ? '' : placeOf(row), titleOf(row)].filter(Boolean).join(' · ');
+
   /** A conversation running in a terminal right now: the phone reads its record again now and then. */
   const inTerminal = (row) => Boolean(row) && ((row.kind === 'session' && Boolean(row.live)) || Boolean(row.outside));
   /** Only Flaude's own conversations can be said to from the phone; a terminal's sessions are read only (their record is followed). */
@@ -121,5 +147,5 @@
   const withMarks = (text, count) => [text, Array.from({ length: count }, (_, i) => `[圖${i + 1}]`).join(' ')].filter(Boolean).join('\n');
   const picsBody = (pics) => (pics.length ? { images: pics.map(({ type, data }) => ({ type, data })) } : {});
 
-  return { saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, inTerminal, when, withItem, withDelta, swipeOf, movedTooFar, lineHeightFor, filesOf, phoneChoices };
+  return { lastAt, newestFirst, titleOf, placeOf, headOf, saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, inTerminal, when, withItem, withDelta, swipeOf, movedTooFar, lineHeightFor, filesOf, phoneChoices };
 });

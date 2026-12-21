@@ -105,3 +105,25 @@ test('phone pictures: what goes with the sentence is what the server takes, as m
   assert.equal(checkImages(Face.picsBody([pic]).images).ok, true);
   assert.deepEqual(Face.picsBody([]), {}, 'none: the request is as it always was');
 });
+
+test('the phone list: what something last happened in stands first, read or not', () => {
+  const rows = [{ id: 'old-unread', at: 10, unreadAt: 11 }, { id: 'talking', at: 50 }, { id: 'new-answer', at: 20, unreadAt: 60 }, { id: 'none' }];
+  assert.deepEqual(Face.newestFirst(rows).map((one) => one.id), ['new-answer', 'talking', 'old-unread', 'none']);
+  assert.equal(rows[0].id, 'old-unread', 'nothing is changed in place');
+});
+
+test('the phone list: a name without what Flaude put around it, and its project apart', () => {
+  const title = (name) => Face.titleOf({ name });
+  assert.equal(title('allbox · 從「YouTube tools」帶來 ⑂ ⑂ · 交辦 · 交辦 · 交…'), 'YouTube tools');
+  assert.equal(title('現在是怎樣 靠杯喔 一堆聊天視窗（做事：flaude）'), '現在是怎樣 靠杯喔 一堆聊天視窗');
+  assert.equal(title('[圖1] 這可以更像完整的卡吧'), '這可以更像完整的卡吧');
+  assert.equal(title('# 商業戰略 V3'), '商業戰略 V3');
+  assert.equal(title('改登入 ⑂ · 交辦'), '改登入');
+  assert.equal(title('我想要做 學習版…'), '我想要做 學習版…', 'a name cut short keeps its mark');
+  assert.equal(title('[圖1]'), '[圖1]', 'never nothing');
+  assert.equal(Face.placeOf({ cwd: 'C:\\u\\.flaude\\tries\\t-1\\allbox' }), 'allbox');
+  assert.equal(Face.placeOf({ cwd: '/home/a/shop/' }), 'shop');
+  assert.equal(Face.placeOf({ chat: true, cwd: '/x/chat' }), '聊天');
+  assert.equal(Face.headOf({ name: '改登入（做事：backend）', cwd: '/w/backend' }), 'backend · 改登入', 'two of one name are told apart where they are answered');
+  assert.equal(Face.headOf({ name: '改登入', chat: true, cwd: '/x/chat' }), '改登入');
+});

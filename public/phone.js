@@ -6,8 +6,8 @@
 (function (root) {
   const doc = root.document;
   const Face = root.FlaudePhoneFace;
-  const { arrange, lay } = root.FlaudeInbox;
-  const { underline, faceOf, tagOf, atWork } = root.FlaudePreview;
+  const { arrange } = root.FlaudeInbox;
+  const { underline, faceOf, ago, atWork } = root.FlaudePreview;
   const { hueOf } = root.FlaudePalette;
   const $ = (id) => doc.getElementById(id);
   const escapeText = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -60,9 +60,8 @@
     if (next === 'files') drawFiles();
   }
 
-  // The list as the desk's Alt+U list draws it (public/listface.js): the same trays in the same order
-  // (public/inbox.js: at work, then unread, then read, the newest first in each), the same face, name,
-  // first words of the answer and lamp. Swiped to the left, a row shows what can be done to it.
+  // The list as a chat app's: the conversation something last happened in stands first, read or not (the desk's
+  // Alt+U keeps its trays, unread first). Swiped to the left, a row shows what can be done to it.
   let shown = [];
 
   /*
@@ -158,12 +157,10 @@
   function rowHtml(row, n, now) {
     const unread = row.unreadAt > 0;
     const busy = atWork(row);
-    // A row at work already says so in its 做事中 badge; the corner does not say it twice.
-    const told = tagOf({ ...row, oneSpace: true }, now);
-    const tag = told === '在跑' ? '' : told;
+    // The corner is always the time the list goes by; what it is at, and where, stand under it.
+    const tag = Face.lastAt(row) ? ago(Face.lastAt(row), now) : '';
     const there = row.kind === 'conv' ? row.open || row.kept : row.live;
     const quiet = !there && !unread && !busy;
-    const square = row.kind === 'conv' && !row.open && !quiet;
     const pinned = Boolean(sort.pinned[row.id]);
     // Swiped to the right: 釘選. To the left: 已讀, 其他, 關閉, 刪除.
     const left = `<span class="lacts"><button type="button" class="act pin" data-act="${pinned ? 'unpin' : 'pin'}">${pinned ? '取消釘選' : '釘選'}</button></span>`;
@@ -172,13 +169,14 @@
       : `<span class="acts"><button type="button" class="act read" data-act="read"${unread ? '' : ' disabled'}>已讀</button><button type="button" class="act more" data-act="more">其他</button>`
         + `<button type="button" class="act close" data-act="${row.closedHere ? 'reopen' : 'close'}">${row.closedHere ? '放回' : '關閉'}</button>`
         + '<button type="button" class="act del" data-act="delete">刪除</button></span>');
-    const mark = busy ? '<i class="state busy">做事中</i>' : unread ? '<i class="badge"></i>' : row.app ? '<i class="state app">App</i>' : row.chat ? '<i class="state chat">聊天</i>'
-      // Flaude's own work, not carried from a chat (that one says so in its name): it changes files right where it is.
-      : row.kind === 'conv' && !/（做事/.test(row.name || '') ? '<i class="state work">做事</i>' : '';
+    // The project always: two jobs of one name in two projects may both be waiting for a yes.
+    const mark = `<i class="place">${escapeText(Face.placeOf(row))}</i>`
+      + (row.asking > 0 ? '<i class="state ask">等你回答</i>' : busy ? '<i class="state busy">做事中</i>' : unread ? '<i class="badge"></i>' : '');
+    const title = Face.titleOf(row);
     return `<div class="prow swipes" data-n="${n}">${acts}`
       + `<div class="row${unread ? ' unread' : ''}${busy ? ' busy' : ''}" role="button" tabindex="0">`
-      + `<span class="face${quiet ? ' plain' : ''}${square ? ' sq' : ''}${row.kind === 'session' && row.live ? ' term' : ''}">${escapeText(faceOf(row.name || ''))}</span>`
-      + `<div class="rb"><div class="r1">${pinned ? '<i class="pinned" aria-label="釘選">📌</i>' : ''}<span class="rn">${escapeText(row.name || '')}</span><span class="when">${escapeText(tag)}</span></div>`
+      + `<span class="face${quiet ? ' plain' : ''}">${escapeText(faceOf(title))}</span>`
+      + `<div class="rb"><div class="r1">${pinned ? '<i class="pinned" aria-label="釘選">📌</i>' : ''}<span class="rn">${escapeText(title)}</span><span class="when">${escapeText(tag)}</span></div>`
       + `<div class="r2"><span class="ru">${escapeText(underline(row))}</span>${mark}</div></div></div></div>`;
   }
 
@@ -186,15 +184,14 @@
   function drawList() {
     const now = Date.now();
     const every = rows.map((row) => ({ ...row, ...(convs[row.id] || {}) }));
-    // Every row, closed ones too, in the desk's order; then each marked closed or deleted here.
+    // Every row, closed ones too, the one something last happened in first; then each marked closed or deleted here.
     const settled = arrange(every);
-    const ordered = lay(settled, every, { withClosed: true }).flatMap((tray) => tray.rows);
-    const marked = ordered.map((row) => ({ ...row, closedHere: isClosed(row, settled.tray[row.id]), deletedHere: isDeleted(row) }));
+    const marked = Face.newestFirst(every).map((row) => ({ ...row, closedHere: isClosed(row, settled.tray[row.id]), deletedHere: isDeleted(row) }));
     lastAll = marked;
     const picked = categoryOf();
     $('list-title').textContent = picked.label;
     const kept = marked.filter((row) => (picked.deleted ? row.deletedHere : !row.deletedHere && picked.keep(row, row.closedHere)));
-    // Pinned ones first, the last pinned on top; the rest in the desk's order.
+    // Pinned ones first, the last pinned on top; the rest the newest first.
     const pinAt = (row) => sort.pinned[row.id] || 0;
     shown = kept.filter(pinAt).sort((a, b) => pinAt(b) - pinAt(a)).concat(kept.filter((row) => !pinAt(row)));
     const empty = picked.key === 'all' ? '還沒有對話。按右下角的 + 開一個。'

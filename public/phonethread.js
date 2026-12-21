@@ -99,7 +99,7 @@
       partial = false;
       draw(true);
       const r = row();
-      $('thread-name').textContent = r ? r.name : '';
+      $('thread-name').textContent = r ? Face.headOf(r) : '';
       const kept = root.FlaudePhone && root.FlaudePhone.itemsOf(id);
       if (kept) { items = kept; draw(true); } else {
         try {
@@ -197,7 +197,7 @@
     function onItems(conv, next) { if (conv === id) { const follow = partial || items.length === 0 || nearEnd(); items = next; partial = false; draw(follow); } }
     function onItem(conv, item) { if (conv === id) { const follow = nearEnd(); items = Face.withItem(items, item); draw(follow); } }
     function onDelta(conv, itemId, text) { if (conv === id) { const follow = nearEnd(); items = Face.withDelta(items, itemId, text); draw(follow); } }
-    function onConv(summary) { if (summary && summary.id === id) { $('thread-name').textContent = summary.name; drawBar(); } }
+    function onConv(summary) { if (summary && summary.id === id) { $('thread-name').textContent = Face.headOf(summary); drawBar(); } }
 
     line.addEventListener('input', fit);
     line.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && root.matchMedia('(hover: hover)').matches) { event.preventDefault(); say(); } });

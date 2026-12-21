@@ -13,6 +13,8 @@
   const SWIPE_PX = 70;
   const SWIPE_SLOPE = 0.6;
   // A long press: held this long without moving more than this.
+  // A browser's own bar coming and going takes less than this; any keyboard takes more.
+  const KEYBOARD_PX = 150;
   const HOLD_MS = 480;
   const HOLD_SLOP = 10;
   // The line grows up to this many lines, then scrolls.
@@ -138,6 +140,15 @@
   const withItem = (items, item) => (items.some((one) => one.id === item.id) ? items.map((one) => (one.id === item.id ? item : one)) : items.concat(item));
   const withDelta = (items, id, text) => items.map((one) => (one.id === id ? { ...one, text: `${one.text || ''}${text}` } : one));
 
+  /**
+   * Whether the keyboard is up, from the height left to the page: iPhone says nothing else about it.
+   * @param {{width:number, tall:number}|null} seen what this gave the last time  @param {{width:number, height:number}} now
+   */
+  function keyboardUp(seen, now) {
+    const tall = seen && seen.width === now.width ? Math.max(seen.tall, now.height) : now.height;
+    return { width: now.width, tall, up: tall - now.height > KEYBOARD_PX };
+  }
+
   /** @returns {''|'back'|'forward'} what a finger's move from start to end was */
   function swipeOf(start, end) {
     const dx = end.x - start.x;
@@ -212,5 +223,5 @@
   const withMarks = (text, count) => [text, Array.from({ length: count }, (_, i) => `[圖${i + 1}]`).join(' ')].filter(Boolean).join('\n');
   const picsBody = (pics) => (pics.length ? { images: pics.map(({ type, data }) => ({ type, data })) } : {});
 
-  return { lastAt, newestFirst, titleOf, subjectOf, byProject, slotOf, placeOf, kindOf, saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, answerable, inTerminal, when, withItem, withDelta, swipeOf, movedTooFar, lineHeightFor, filesOf, phoneChoices };
+  return { lastAt, newestFirst, titleOf, subjectOf, byProject, slotOf, placeOf, kindOf, saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, answerable, inTerminal, when, withItem, withDelta, swipeOf, keyboardUp, movedTooFar, lineHeightFor, filesOf, phoneChoices };
 });

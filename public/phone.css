@@ -69,9 +69,9 @@ body.phone #rows { flex: none; min-height: 0; padding: 0; overflow: visible; }
 /* The line: it grows with what is typed (public/phonethread.js), up to six lines. */
 #composer { padding: 8px 10px calc(8px + env(safe-area-inset-bottom) * 0); border-top: 1px solid var(--line); background: var(--bg); }
 .line-row { display: flex; align-items: flex-end; gap: 8px; }
-#say { flex: 1; min-width: 0; height: 54px; padding: 14px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); color: var(--fg); font: inherit; line-height: 26px; resize: none; overflow-y: hidden; }
+#say { flex: 1; min-width: 0; height: 54px; padding: 13px 18px; border: 1px solid var(--line); border-radius: 27px; background: var(--soft); color: var(--fg); font: inherit; line-height: 26px; resize: none; overflow-y: hidden; }
 #say.scrolls { overflow-y: auto; }
-#say:focus { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 0; }
+#say:focus { outline: none; border-color: var(--accent); }
 .round { flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; }
 #send { background: var(--accent); }
 #send::before { content: ""; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 11px solid var(--bg); transform: translateY(-1px); }
@@ -246,8 +246,9 @@ html[data-motion="off"] #card .card { animation: none; }
 #view-thread.work #say { background: var(--bg); }
 
 /* The list by project: the project is the heading, its conversations are plain lines under it, set in from its face. */
-#rows .phead { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 14px 16px 6px 14px; background: var(--bg); }
-#rows .row + .phead, #rows .prow + .phead { margin-top: 8px; border-top: 1px solid var(--line); }
+/* It goes up with its rows: held at the top, it stood there over none of them, a project of 2 that looked empty. */
+#rows .phead { display: flex; align-items: center; gap: 12px; padding: 14px 16px 6px 14px; background: color-mix(in srgb, var(--bg) 80%, transparent); }
+#rows .prow + .phead { padding-top: 22px; border-top: 1px solid var(--line); }
 #rows .phead .face { --tcr: hsl(var(--h, 210) var(--ts) var(--tl)); width: 34px; height: 34px; border-radius: 10px; background: var(--tcr); font-size: calc(15px * var(--z)); }
 #rows .phead.pinned .face { background: none; }
 #rows .phead.chat .face { background: transparent; border: 1px solid var(--dim); color: var(--fg); border-radius: 50%; }
@@ -270,7 +271,8 @@ html:has(body.phone), body.phone { background: var(--desk, var(--bg)); }
 #phone-wall { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 body.phone #views, body.phone #tabs { position: relative; z-index: 1; }
 #view-thread, #view-files, #view-more { background: var(--bg); }
-#view-list .top, body.phone #tabs { background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+/* No blur here: nothing passes under these two, and an iPhone smears their own words with it. */
+#view-list .top, body.phone #tabs { background: color-mix(in srgb, var(--bg) 86%, transparent); }
 #rows .row { background: color-mix(in srgb, var(--bg) 80%, transparent); }
 #rows .tray { text-shadow: 0 0 6px var(--bg); }
 #rows .prow:not(.slid) .acts, #rows .prow:not(.slid) .lacts { visibility: hidden; }
@@ -278,7 +280,10 @@ body.phone #views, body.phone #tabs { position: relative; z-index: 1; }
 .card-act.swatched { display: flex; align-items: center; gap: 12px; }
 .card-act .sw { display: inline-flex; flex: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
 .card-act .sw i { width: 12px; height: 24px; }
-/* A project's heading stays over the rows that pass under it, and lets the wallpaper through as the header does. */
-#rows .phead { background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-/* No bare strip of wallpaper between two projects: the space is the heading's own. */
-#rows .row + .phead, #rows .prow + .phead { margin-top: 0; padding-top: 22px; }
+
+/* Reading or writing, the page is plain to its edges: what shows behind the keyboard's own bar is its ground, not a hill. */
+html:has(#view-list[hidden]), body.phone:has(#view-list[hidden]) { background: var(--bg); }
+body.phone:has(#view-list[hidden]) #phone-wall { display: none; }
+/* Typing: no tab bar between the line and the keyboard; the ground goes on under the keyboard's bar. */
+body.typing #tabs { display: none; }
+html:has(body.typing #view-thread.work:not([hidden])), body.phone.typing:has(#view-thread.work:not([hidden])) { background: color-mix(in srgb, var(--accent) 13%, var(--bg)); }

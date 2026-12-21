@@ -217,7 +217,8 @@
     thread.addEventListener('click', (event) => { const button = event.target.closest('button[data-pick]'); if (button) pick(Number(button.dataset.pick)); });
     root.FlaudePhoneCard.onLongPress(thread, onHold);
 
-    return { open, onItems, onItem, onDelta, onConv, current: () => id };
+    return { open, onItems, onItem, onDelta, onConv, current: () => id,
+      atEnd: nearEnd, toEnd: () => { $('thread-scroll').scrollTop = $('thread-scroll').scrollHeight; } };
   }
 
   root.FlaudePhoneThread = { create };

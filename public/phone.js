@@ -671,7 +671,16 @@
   // stays above the keyboard (iPhone's Safari does not do this by itself; Chrome on Android already does).
   const viewport = root.visualViewport;
   if (viewport) {
-    const fit = () => { doc.body.style.height = `${Math.round(viewport.height)}px`; if (viewport.offsetTop > 0) root.scrollTo(0, 0); };
+    let keys = null;
+    const fit = () => {
+      const follow = talk.atEnd();
+      keys = Face.keyboardUp(keys, { width: Math.round(viewport.width), height: viewport.height });
+      // While typing the tab bar goes, and the line stands right on the keyboard (public/phone.css).
+      doc.body.classList.toggle('typing', keys.up);
+      doc.body.style.height = `${Math.round(viewport.height)}px`;
+      if (viewport.offsetTop > 0) root.scrollTo(0, 0);
+      if (follow) talk.toEnd();
+    };
     viewport.addEventListener('resize', fit);
     viewport.addEventListener('scroll', fit);
     fit();

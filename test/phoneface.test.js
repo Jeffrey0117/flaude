@@ -51,6 +51,16 @@ test('a swipe is far enough and mostly across', () => {
   assert.equal(Face.swipeOf({ x: 10, y: 100 }, { x: 110, y: 200 }), '', 'mostly down: a scroll');
 });
 
+test('the keyboard is up when a good part of the height is gone at the same width; a browser bar or a turned phone is not it', () => {
+  const tall = Face.keyboardUp(null, { width: 390, height: 844 });
+  assert.equal(tall.up, false);
+  assert.equal(Face.keyboardUp(tall, { width: 390, height: 780 }).up, false, 'the browser\'s own bar');
+  const typing = Face.keyboardUp(tall, { width: 390, height: 460 });
+  assert.equal(typing.up, true);
+  assert.equal(Face.keyboardUp(typing, { width: 390, height: 844 }).up, false, 'and away again');
+  assert.equal(Face.keyboardUp(tall, { width: 844, height: 390 }).up, false, 'turned on its side');
+});
+
 test('the line grows one line at a time up to six, then scrolls', () => {
   assert.deepEqual(Face.lineHeightFor(44, 24, 20), { px: 44, scrolls: false });
   assert.deepEqual(Face.lineHeightFor(92, 24, 20), { px: 92, scrolls: false });

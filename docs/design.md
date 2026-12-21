@@ -2214,9 +2214,15 @@ in first, read or not (`movedAt`, kept apart from `unreadAt`: reading an answer 
 and from `at`, which orders the desk's). A name is shown without what Flaude put around it (從「…」帶來, （做事：…）, ⑂, 交辦, [圖1]); the
 project stands beside the last words, unboxed, so a box means something is going on. All faces are round.
 
-**Work and chat told apart** (2026-12-21). They differed by one dim word. As on the desk, work now carries it: a wrench
-on its face in the list; open, a filled 做事 with the project under the name, a tinted ground above and below, and a
-line that asks what to do there. A chat stays plain and says 聊天.
+**Work and chat told apart** (2026-12-21). They differed by one dim word. As on the desk, an open one now carries it: the
+project's name, a filled 做事 and what it is about, a tinted ground above and below, and a line that asks what to do
+there. A chat stays plain and says 聊天.
+
+**By project** (2026-12-21, `byProject`, `subjectOf`). One flat list by time did not say which project a row changes: the
+project was a dim word at the end, five rows were called by the name of the chat they were once carried from, and a
+coloured face on each said nothing. Now the project is the heading, the one last moved in first (the time order holds
+between projects and within one), and a row is called by the last thing he said in it, unless he named it himself. What
+Flaude says by itself (繼續做…) does not count; the work's goal stands in for it. Pinned ones stay over all.
 
 **Only what can be answered** (2026-12-21). A terminal's sessions were listed and could only be read: a row that opens
 on "look, do not touch" is worse than none. They are left out of the phone's list and its counts (the desk's Alt+U

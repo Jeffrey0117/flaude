@@ -54,11 +54,12 @@
       if (follow) { const end = () => { $('thread-scroll').scrollTop = $('thread-scroll').scrollHeight; }; end(); root.requestAnimationFrame(end); }
     }
 
-    /** Over the thread: its name, and whether it is a chat or work, and where. Work has a ground of its own above and below. */
+    /** Over the thread, as in the list: work's project first, what it is about under it. Work has a ground of its own above and below. */
     function drawHead(r) {
       const kind = Face.kindOf(r);
-      $('thread-name').textContent = r ? Face.titleOf(r) : '';
-      $('thread-kind').innerHTML = kind.work ? `<b>${kind.word}</b> ${escapeText(kind.place)}` : kind.word;
+      const about = r ? Face.subjectOf(r) : '';
+      $('thread-name').textContent = kind.work ? kind.place : about;
+      $('thread-kind').innerHTML = kind.work ? `<b>${kind.word}</b> ${escapeText(about)}` : kind.word;
       $('view-thread').classList.toggle('work', kind.work);
     }
 

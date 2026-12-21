@@ -135,3 +135,33 @@ test('the phone list: a name without what Flaude put around it, and its project 
   assert.deepEqual(Face.kindOf({ name: '改登入', chat: true, cwd: '/x/chat' }), { work: false, word: '聊天', place: '', hint: '聊點什麼' });
   assert.deepEqual(Face.kindOf(null), { work: false, word: '', place: '', hint: '說點什麼' }, 'not known yet: neither');
 });
+
+test('the phone list: a row says what it is about in his own last words, not in a name handed down', () => {
+  const carried = 'allbox · 從「YouTube tools」帶來 ⑂ ⑂ · 交辦';
+  const about = (row) => Face.subjectOf(row);
+  assert.equal(about({ name: carried, named: true, said: '[圖1] 這列的不好 公開帳本 很突兀 [圖2] 這也不好' }), '這列的不好 公開帳本 很突兀 這也不好');
+  assert.equal(about({ name: '首頁改版', named: true, said: '再大一點，現在看不到' }), '首頁改版', 'a name he gave stands');
+  assert.equal(about({ name: '# 登入問題', named: true, said: '請檢查登入流程' }), '# 登入問題', 'as he wrote it');
+  const job = { goal: '手機能傳圖' };
+  const { behindSentence, shipSentence, trySentence } = require('../lib/trywork');
+  const { GO_ON, CHOOSE } = require('../lib/job');
+  const { handoffSentence, talkSentence, backSentence } = require('../lib/handoff');
+  [GO_ON, CHOOSE, behindSentence('next'), shipSentence(['x']), trySentence({}, {}), handoffSentence('a', 'b'), talkSentence('a', 'b'), backSentence('a', 'b'), '（這一句是 Flaude 自動送的。）你在接手一場進行中的對話'].forEach((said) => {
+    assert.equal(about({ name: '改登入 ⑂', said: said.split('\n')[0], job }), '手機能傳圖', `said by Flaude itself: ${said.slice(0, 12)}`);
+  });
+  assert.equal(about({ name: '改登入 ⑂', said: '好', job: null }), '改登入', 'a bare yes says nothing about the work');
+  assert.equal(about({ name: '新聊天' }), '新聊天');
+});
+
+test('the phone list: conversations stand under their project, the project last moved in first, pinned ones over all', () => {
+  const rows = [{ id: 'a', cwd: '/w/flaude' }, { id: 'b', cwd: '/w/allbox' }, { id: 'c', chat: true, cwd: '/x/chat' }, { id: 'd', cwd: '/u/.flaude/tries/t-1/allbox' }, { id: 'e', cwd: '/w/flaude' }];
+  const drawn = Face.byProject(rows, { e: 5 });
+  assert.deepEqual(drawn.map((one) => [one.place, one.kind, one.rows.map((row) => row.id)]),
+    [['釘選', 'pinned', ['e']], ['flaude', 'work', ['a']], ['allbox', 'work', ['b', 'd']], ['聊天', 'chat', ['c']]]);
+  assert.deepEqual(Face.byProject([], {}), []);
+  const twins = Face.byProject([{ id: 'a', cwd: 'C:\\one\\api' }, { id: 'b', cwd: 'C:\\two\\api' }, { id: 'c', cwd: 'c:\\one\\api\\' }, { id: 'd', cwd: '/w/聊天' }, { id: 'e', chat: true, cwd: '/x' }], {});
+  assert.deepEqual(twins.map((one) => [one.place, one.rows.map((row) => row.id)]), [['api（one）', ['a', 'c']], ['api（two）', ['b']], ['聊天（w）', ['d']], ['聊天', ['e']]],
+    'two folders of one name are two projects, and say which');
+  assert.equal(Face.slotOf('allbox'), Face.slotOf('allbox'));
+  assert.notEqual(Face.slotOf('allbox'), Face.slotOf('flaude'), 'a project keeps a colour of its own');
+});

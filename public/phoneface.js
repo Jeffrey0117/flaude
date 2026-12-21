@@ -44,6 +44,25 @@
     return short || name;
   }
 
+  // How the sentences Flaude says by itself begin (lib/job.js, trywork.js, relay.js, handoff.js): they are not what he is after.
+  const BY_FLAUDE = /^（(?:這一句是 Flaude|自己做完、之後|從聊天「|從做事的對話「|在旁邊的聊天裡討論完)|^使用者要收下這份改動|^把收下的改動上線|^繼續做。全部做完時|^你自己選你推薦的那個/;
+  // What Flaude itself puts in a name it makes: such a name was not chosen by anyone.
+  const MADE_NAME = /⑂|· 交|」帶來|（做事[：）]/;
+  // Shorter than this (好, GO, 都做) says nothing about what the work is.
+  const SAYS_MIN = 5;
+
+  /**
+   * What a row is about: the name he gave it; else the last thing he said in it, for a name is only the first; else
+   * what the work set out to do; else its name.
+   */
+  function subjectOf(row) {
+    const title = titleOf(row);
+    if (row && row.named && !MADE_NAME.test(row.name)) return row.name;
+    const said = String((row && row.said) || '').replace(/\[圖\d+\]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (said.length >= SAYS_MIN && !BY_FLAUDE.test(said)) return said;
+    return (row && row.job && row.job.goal) || title;
+  }
+
   /** Where a row's conversation lives, in a word: the project's folder, or that it is a chat. */
   function placeOf(row) {
     if (row.app) return 'App';
@@ -61,6 +80,42 @@
     const place = placeOf(row);
     return { work: true, word: '做事', place, hint: place ? `叫它在 ${place} 做什麼` : '叫它做什麼' };
   }
+
+  const foldersOf = (row) => String(row.cwd || '').split(/[\\/]/).filter(Boolean);
+  // A copy of a project that a piece of work is done in (lib/trywork.js): it belongs with the project of its name.
+  const isCopy = (row) => /[\\/]\.flaude[\\/]tries[\\/]/.test(String(row.cwd || ''));
+
+  /** Which project a row is of: its whole folder, for two of one name are two. */
+  function projectKey(row, rows) {
+    if (row.app || row.chat) return row.app ? 'app' : 'chat';
+    const place = placeOf(row);
+    const home = isCopy(row) ? rows.find((one) => !one.app && !one.chat && !isCopy(one) && placeOf(one) === place) : row;
+    return home ? foldersOf(home).join('/').toLowerCase() : `copy:${place}`;
+  }
+
+  /**
+   * The rows as they are drawn: under their project, the projects in the order of their first row; pinned ones over all.
+   * @param {object[]} rows newest first  @param {Object<string, number>} pinned when each was pinned
+   * @returns {Array<{place:string, kind:'pinned'|'work'|'chat', rows:object[]}>}
+   */
+  function byProject(rows, pinned) {
+    const top = rows.filter((row) => pinned[row.id]).sort((a, b) => pinned[b.id] - pinned[a.id]);
+    const rest = rows.filter((row) => !pinned[row.id]).map((row) => ({ row, key: projectKey(row, rows) }));
+    const groups = [...new Set(rest.map((one) => one.key))].map((key) => {
+      const own = rest.filter((one) => one.key === key).map((one) => one.row);
+      return { place: placeOf(own[0]), kind: own[0].chat ? 'chat' : 'work', rows: own };
+    });
+    // Two of one name say the folder they are in as well.
+    const twin = (group) => group.kind === 'work' && groups.some((other) => other !== group && other.place === group.place);
+    const named = groups.map((group) => {
+      const inside = twin(group) ? foldersOf(group.rows.find((row) => !isCopy(row)) || group.rows[0]).slice(-2, -1)[0] : '';
+      return inside ? { ...group, place: `${group.place}（${inside}）` } : group;
+    });
+    return (top.length ? [{ place: '釘選', kind: 'pinned', rows: top }] : []).concat(named);
+  }
+
+  /** A project's place on the colour wheel, from its name: the same on every phone and every day. */
+  const slotOf = (place) => Array.from(String(place)).reduce((sum, char) => (sum * 31 + char.codePointAt(0)) % 997, 7);
 
   /** A conversation running in a terminal right now: the phone reads its record again now and then. */
   const inTerminal = (row) => Boolean(row) && ((row.kind === 'session' && Boolean(row.live)) || Boolean(row.outside));
@@ -157,5 +212,5 @@
   const withMarks = (text, count) => [text, Array.from({ length: count }, (_, i) => `[圖${i + 1}]`).join(' ')].filter(Boolean).join('\n');
   const picsBody = (pics) => (pics.length ? { images: pics.map(({ type, data }) => ({ type, data })) } : {});
 
-  return { lastAt, newestFirst, titleOf, placeOf, kindOf, saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, answerable, inTerminal, when, withItem, withDelta, swipeOf, movedTooFar, lineHeightFor, filesOf, phoneChoices };
+  return { lastAt, newestFirst, titleOf, subjectOf, byProject, slotOf, placeOf, kindOf, saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, answerable, inTerminal, when, withItem, withDelta, swipeOf, movedTooFar, lineHeightFor, filesOf, phoneChoices };
 });

@@ -153,18 +153,12 @@
     card.open({ title: `「${row.name}」加入分類`, actions });
   }
 
-  // On the face of a conversation that works in a project; a chat has none.
-  const TOOL = '<i class="tool" role="img" aria-label="做事"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-    + '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></i>';
-
-  /** One row as a chat app draws it: face, name and time on top, the last words and the unread mark below. */
-  function rowHtml(row, n, now) {
+  /** One conversation under its project's heading: what it is about and when on top, the last words and the unread mark below. */
+  function rowHtml(row, n, now, apart) {
     const unread = row.unreadAt > 0;
     const busy = atWork(row);
     // The corner is always the time the list goes by; what it is at, and where, stand under it.
     const tag = Face.lastAt(row) ? ago(Face.lastAt(row), now) : '';
-    const there = row.kind === 'conv' ? row.open || row.kept : row.live;
-    const quiet = !there && !unread && !busy;
     const pinned = Boolean(sort.pinned[row.id]);
     // Swiped to the right: 釘選. To the left: 已讀, 其他, 關閉, 刪除.
     const left = `<span class="lacts"><button type="button" class="act pin" data-act="${pinned ? 'unpin' : 'pin'}">${pinned ? '取消釘選' : '釘選'}</button></span>`;
@@ -173,16 +167,18 @@
       : `<span class="acts"><button type="button" class="act read" data-act="read"${unread ? '' : ' disabled'}>已讀</button><button type="button" class="act more" data-act="more">其他</button>`
         + `<button type="button" class="act close" data-act="${row.closedHere ? 'reopen' : 'close'}">${row.closedHere ? '放回' : '關閉'}</button>`
         + '<button type="button" class="act del" data-act="delete">刪除</button></span>');
-    // The project always: two jobs of one name in two projects may both be waiting for a yes.
-    const mark = `<i class="place">${escapeText(Face.placeOf(row))}</i>`
+    // Pinned rows stand together, whatever their project: each says its own.
+    const mark = (apart ? `<i class="place">${escapeText(Face.placeOf(row))}</i>` : '')
       + (row.asking > 0 ? '<i class="state ask">等你回答</i>' : busy ? '<i class="state busy">做事中</i>' : unread ? '<i class="badge"></i>' : '');
-    const title = Face.titleOf(row);
     return `<div class="prow swipes" data-n="${n}">${acts}`
       + `<div class="row${unread ? ' unread' : ''}${busy ? ' busy' : ''}" role="button" tabindex="0">`
-      + `<span class="face${quiet ? ' plain' : ''}">${escapeText(faceOf(title))}${Face.kindOf(row).work ? TOOL : ''}</span>`
-      + `<div class="rb"><div class="r1">${pinned ? '<i class="pinned" aria-label="釘選">📌</i>' : ''}<span class="rn">${escapeText(title)}</span><span class="when">${escapeText(tag)}</span></div>`
+      + `<div class="rb"><div class="r1"><span class="rn">${escapeText(Face.subjectOf(row))}</span><span class="when">${escapeText(tag)}</span></div>`
       + `<div class="r2"><span class="ru">${escapeText(underline(row))}</span>${mark}</div></div></div></div>`;
   }
+
+  /** A project's heading: its face and its name, over its conversations. */
+  const headHtml = (one) => `<div class="phead ${one.kind}">${one.kind === 'pinned' ? '<span class="face">📌</span>' : `<span class="face" data-slot="${Face.slotOf(one.place)}">${escapeText(faceOf(one.place))}</span>`}`
+    + `<b>${escapeText(one.place)}</b>${one.rows.length > 1 ? `<span class="count">${one.rows.length} 場</span>` : ''}</div>`;
 
   let lastAll = [];
   function drawList() {
@@ -195,18 +191,17 @@
     const picked = categoryOf();
     $('list-title').textContent = picked.label;
     const kept = marked.filter((row) => (picked.deleted ? row.deletedHere : !row.deletedHere && picked.keep(row, row.closedHere)));
-    // Pinned ones first, the last pinned on top; the rest the newest first.
-    const pinAt = (row) => sort.pinned[row.id] || 0;
-    shown = kept.filter(pinAt).sort((a, b) => pinAt(b) - pinAt(a)).concat(kept.filter((row) => !pinAt(row)));
+    const groups = Face.byProject(kept, sort.pinned);
+    shown = groups.flatMap((one) => one.rows);
     const empty = picked.key === 'all' ? '還沒有對話。按右下角的 + 開一個。'
       : picked.folder ? `「${picked.label}」裡還沒有對話。在對話上往左滑，按「其他」加進來。` : `「${picked.label}」裡沒有對話。`;
-    $('rows').innerHTML = shown.length ? shown.map((row, n) => rowHtml(row, n, now)).join('') : `<p class="none">${escapeText(empty)}</p>`;
+    $('rows').innerHTML = shown.length ? groups.map((one) => headHtml(one) + one.rows.map((row) => rowHtml(row, shown.indexOf(row), now, one.kind === 'pinned')).join('')).join('') : `<p class="none">${escapeText(empty)}</p>`;
     // Said under 已刪除, so it is never taken for gone: it is only out of sight on this phone.
     if (picked.deleted) $('rows').insertAdjacentHTML('beforeend', '<p class="del-note">這裡的對話沒有真的刪除，只是在這支手機上藏起來。電腦上的對話還在，左滑按「放回來」就會回到清單。</p>');
-    // A face takes its conversation's colour, as on the desk.
+    // A project's face keeps a colour of its own; set through the style object, which the page's policy allows.
+    $('rows').querySelectorAll('.phead .face[data-slot]').forEach((el) => el.style.setProperty('--h', hueOf(el.dataset.slot).toFixed(1)));
     $('rows').querySelectorAll('.prow').forEach((el) => {
       const row = shown[Number(el.dataset.n)];
-      if (row && row.kind === 'conv') el.querySelector('.row').style.setProperty('--h', hueOf(row.slot).toFixed(1));
       if (row && chosen) el.classList.toggle('chosen', chosen.has(row.id));
     });
     openRow = null;
@@ -271,7 +266,7 @@
     peeking = row;
     peekAt = Date.now();
     const pinned = Boolean(sort.pinned[row.id]);
-    $('peek-name').textContent = row.name || '';
+    $('peek-name').textContent = `${Face.placeOf(row)} · ${Face.subjectOf(row)}`;
     $('peek-body').innerHTML = '<p class="none">讀取中…</p>';
     const item = (key, icon, label, cls = '') => `<button type="button" data-peek="${key}" class="${cls}"><i>${icon}</i>${label}</button>`;
     $('peek-acts').innerHTML = item('open', '💬', '打開對話')

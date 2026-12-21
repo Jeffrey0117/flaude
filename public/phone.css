@@ -235,10 +235,7 @@ html[data-motion="off"] #card .card { animation: none; }
 #rows .place { flex: none; max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: calc(11.5px * var(--z)); color: var(--dim); }
 #rows .state.ask { color: var(--bg); background: var(--ask); }
 
-/* Work and chat told apart: work has a wrench on its face in the list; open, a filled 做事 and its project, on a ground of its own. */
-#rows .face { position: relative; }
-#rows .face .tool { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--bg); background: var(--fg); color: var(--bg); box-sizing: border-box; }
-#rows .face .tool svg { width: 12px; height: 12px; }
+/* An open conversation: work has a filled 做事 and its project, on a ground of its own; a chat is plain. */
 .head { flex: 1; min-width: 0; padding: 6px 0; }
 .head h1 { line-height: 1.4; }
 #thread-kind { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--z)); line-height: 1.5; color: var(--dim); }
@@ -247,3 +244,18 @@ html[data-motion="off"] #card .card { animation: none; }
 #view-thread.work .top, #view-thread.work #composer { background: color-mix(in srgb, var(--accent) 13%, var(--bg)); }
 #view-thread.work #thread-kind { color: var(--fg); }
 #view-thread.work #say { background: var(--bg); }
+
+/* The list by project: the project is the heading, its conversations are plain lines under it, set in from its face. */
+#rows .phead { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 14px 16px 6px 14px; background: var(--bg); }
+#rows .row + .phead, #rows .prow + .phead { margin-top: 8px; border-top: 1px solid var(--line); }
+#rows .phead .face { --tcr: hsl(var(--h, 210) var(--ts) var(--tl)); width: 34px; height: 34px; border-radius: 10px; background: var(--tcr); font-size: calc(15px * var(--z)); }
+#rows .phead.pinned .face { background: none; }
+#rows .phead.chat .face { background: transparent; border: 1px solid var(--dim); color: var(--fg); border-radius: 50%; }
+#rows .phead b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(18px * var(--z)); font-weight: 700; color: var(--fg); }
+#rows .phead .count { flex: none; font-size: calc(12px * var(--z)); color: var(--dim); }
+#rows .row { min-height: 60px; padding: 8px 16px 8px 60px; }
+#rows .r1 .rn { font-weight: 400; font-size: calc(14.5px * var(--z)); }
+#rows .row.unread .r1 .rn { font-weight: 600; }
+#rows .r2 .ru, #rows .row.unread .r2 .ru { font-size: calc(12.5px * var(--z)); color: var(--dim); }
+#rows .prow + .prow .row::before { display: none; }
+#view-list.picking #rows .row::before { display: block; }

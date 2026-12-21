@@ -234,3 +234,16 @@ html[data-motion="off"] #card .card { animation: none; }
 /* Where a row's conversation lives, plain words beside its last ones: no box, so a box always means something is going on. */
 #rows .place { flex: none; max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: calc(11.5px * var(--z)); color: var(--dim); }
 #rows .state.ask { color: var(--bg); background: var(--ask); }
+
+/* Work and chat told apart: work has a wrench on its face in the list; open, a filled 做事 and its project, on a ground of its own. */
+#rows .face { position: relative; }
+#rows .face .tool { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--bg); background: var(--fg); color: var(--bg); box-sizing: border-box; }
+#rows .face .tool svg { width: 12px; height: 12px; }
+.head { flex: 1; min-width: 0; padding: 6px 0; }
+.head h1 { line-height: 1.4; }
+#thread-kind { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--z)); line-height: 1.5; color: var(--dim); }
+#thread-kind:empty { display: none; }
+#thread-kind b { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 6px; background: var(--accent); color: var(--bg); font-weight: 600; }
+#view-thread.work .top, #view-thread.work #composer { background: color-mix(in srgb, var(--accent) 13%, var(--bg)); }
+#view-thread.work #thread-kind { color: var(--fg); }
+#view-thread.work #say { background: var(--bg); }

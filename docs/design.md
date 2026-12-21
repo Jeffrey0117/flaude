@@ -2214,6 +2214,10 @@ in first, read or not (`movedAt`, kept apart from `unreadAt`: reading an answer 
 and from `at`, which orders the desk's). A name is shown without what Flaude put around it (從「…」帶來, （做事：…）, ⑂, 交辦, [圖1]); the
 project stands beside the last words, unboxed, so a box means something is going on. All faces are round.
 
+**Work and chat told apart** (2026-12-21). They differed by one dim word. As on the desk, work now carries it: a wrench
+on its face in the list; open, a filled 做事 with the project under the name, a tinted ground above and below, and a
+line that asks what to do there. A chat stays plain and says 聊天.
+
 **Only what can be answered** (2026-12-21). A terminal's sessions were listed and could only be read: a row that opens
 on "look, do not touch" is worse than none. They are left out of the phone's list and its counts (the desk's Alt+U
 keeps them). Taking one over from the phone stays refused (lib/remote.js): it ends a process on the computer.

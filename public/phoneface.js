@@ -51,8 +51,16 @@
     return String(row.cwd || '').split(/[\\/]/).filter(Boolean).pop() || '';
   }
 
-  /** Over an open conversation: its project first, so a long name never pushes it out of sight. */
-  const headOf = (row) => [row.chat ? '' : placeOf(row), titleOf(row)].filter(Boolean).join(' · ');
+  /**
+   * Work or a chat, in the desk's words: said under an open conversation's name, and in its empty line.
+   * @returns {{work:boolean, word:string, place:string, hint:string}} place: the project worked in
+   */
+  function kindOf(row) {
+    if (!row) return { work: false, word: '', place: '', hint: '說點什麼' };
+    if (row.chat) return { work: false, word: '聊天', place: '', hint: '聊點什麼' };
+    const place = placeOf(row);
+    return { work: true, word: '做事', place, hint: place ? `叫它在 ${place} 做什麼` : '叫它做什麼' };
+  }
 
   /** A conversation running in a terminal right now: the phone reads its record again now and then. */
   const inTerminal = (row) => Boolean(row) && ((row.kind === 'session' && Boolean(row.live)) || Boolean(row.outside));
@@ -149,5 +157,5 @@
   const withMarks = (text, count) => [text, Array.from({ length: count }, (_, i) => `[圖${i + 1}]`).join(' ')].filter(Boolean).join('\n');
   const picsBody = (pics) => (pics.length ? { images: pics.map(({ type, data }) => ({ type, data })) } : {});
 
-  return { lastAt, newestFirst, titleOf, placeOf, headOf, saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, answerable, inTerminal, when, withItem, withDelta, swipeOf, movedTooFar, lineHeightFor, filesOf, phoneChoices };
+  return { lastAt, newestFirst, titleOf, placeOf, kindOf, saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, answerable, inTerminal, when, withItem, withDelta, swipeOf, movedTooFar, lineHeightFor, filesOf, phoneChoices };
 });

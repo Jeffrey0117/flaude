@@ -54,6 +54,14 @@
       if (follow) { const end = () => { $('thread-scroll').scrollTop = $('thread-scroll').scrollHeight; }; end(); root.requestAnimationFrame(end); }
     }
 
+    /** Over the thread: its name, and whether it is a chat or work, and where. Work has a ground of its own above and below. */
+    function drawHead(r) {
+      const kind = Face.kindOf(r);
+      $('thread-name').textContent = r ? Face.titleOf(r) : '';
+      $('thread-kind').innerHTML = kind.work ? `<b>${kind.word}</b> ${escapeText(kind.place)}` : kind.word;
+      $('view-thread').classList.toggle('work', kind.work);
+    }
+
     /** Under the thread: the open question's buttons, the quote going along, stop while it works. */
     function drawBar() {
       const open = A.openAsk(items);
@@ -72,7 +80,7 @@
         ? `這一場是 Claude App 開的，在那邊回。 <a class="to-app" href="${escapeText(app)}">到 Claude App 回覆 →</a>`
         : '這一場現在開在電腦的終端機裡。那邊關掉後，這裡就能回。';
       const live = !open && root.FlaudeOffer.liveOffer(items, row());
-      line.placeholder = open ? A.askHint(open).replace(/Enter/g, '送出') : live ? '回「要」就帶去做事' : '說點什麼';
+      line.placeholder = open ? A.askHint(open).replace(/Enter/g, '送出') : live ? '回「要」就帶去做事' : Face.kindOf(row()).hint;
     }
 
     /** A conversation in a terminal sends nothing here as it goes: its record is read again, now and then. */
@@ -99,7 +107,7 @@
       partial = false;
       draw(true);
       const r = row();
-      $('thread-name').textContent = r ? Face.headOf(r) : '';
+      drawHead(r);
       const kept = root.FlaudePhone && root.FlaudePhone.itemsOf(id);
       if (kept) { items = kept; draw(true); } else {
         try {
@@ -197,7 +205,7 @@
     function onItems(conv, next) { if (conv === id) { const follow = partial || items.length === 0 || nearEnd(); items = next; partial = false; draw(follow); } }
     function onItem(conv, item) { if (conv === id) { const follow = nearEnd(); items = Face.withItem(items, item); draw(follow); } }
     function onDelta(conv, itemId, text) { if (conv === id) { const follow = nearEnd(); items = Face.withDelta(items, itemId, text); draw(follow); } }
-    function onConv(summary) { if (summary && summary.id === id) { $('thread-name').textContent = Face.headOf(summary); drawBar(); } }
+    function onConv(summary) { if (summary && summary.id === id) { drawHead(summary); drawBar(); } }
 
     line.addEventListener('input', fit);
     line.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && root.matchMedia('(hover: hover)').matches) { event.preventDefault(); say(); } });

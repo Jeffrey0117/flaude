@@ -131,6 +131,7 @@ test('the phone list: a name without what Flaude put around it, and its project 
   assert.equal(Face.placeOf({ cwd: 'C:\\u\\.flaude\\tries\\t-1\\allbox' }), 'allbox');
   assert.equal(Face.placeOf({ cwd: '/home/a/shop/' }), 'shop');
   assert.equal(Face.placeOf({ chat: true, cwd: '/x/chat' }), '聊天');
-  assert.equal(Face.headOf({ name: '改登入（做事：backend）', cwd: '/w/backend' }), 'backend · 改登入', 'two of one name are told apart where they are answered');
-  assert.equal(Face.headOf({ name: '改登入', chat: true, cwd: '/x/chat' }), '改登入');
+  assert.deepEqual(Face.kindOf({ name: '改登入（做事：backend）', cwd: '/w/backend' }), { work: true, word: '做事', place: 'backend', hint: '叫它在 backend 做什麼' }, 'work says so, and where: two of one name are told apart where they are answered');
+  assert.deepEqual(Face.kindOf({ name: '改登入', chat: true, cwd: '/x/chat' }), { work: false, word: '聊天', place: '', hint: '聊點什麼' });
+  assert.deepEqual(Face.kindOf(null), { work: false, word: '', place: '', hint: '說點什麼' }, 'not known yet: neither');
 });

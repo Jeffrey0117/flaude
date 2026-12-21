@@ -2,12 +2,11 @@
  * The phone's own page (public/phone.html) in a real browser at a phone's size, without its start (phone.js): a test
  * gives a boot script in its place, with made items instead of a desk, and reads back what one expression says.
  */
-const { after } = require('node:test');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { createHeadless, findBrowser } = require('../../lib/headless');
-const { tempDir } = require('./tmp');
+const { tempDir, endFirst } = require('./tmp');
 
 const PUBLIC = path.join(__dirname, '..', '..', 'public');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
@@ -27,7 +26,7 @@ function serve(boot) {
 
 // One browser for a test file, started by its first test: each page in it is new.
 let headless = null;
-after(async () => { if (headless) await headless.stop(); });
+endFirst(async () => { if (headless) await headless.stop(); });
 
 /** @returns {Promise<any>} what `expression` came to on the page */
 async function onPhone(boot, expression) {

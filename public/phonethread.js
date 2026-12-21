@@ -71,7 +71,7 @@
       $('ask-bar').hidden = choices.length === 0;
       $('quote-chip').hidden = !quote;
       $('quote-text').textContent = quote;
-      const busy = Boolean(row()) && row().mode && row().mode !== 'idle';
+      const busy = Boolean(row() && row().mode && row().mode !== 'idle');
       // The stop button takes width from the line: what is typed there wraps anew.
       if ($('stop').hidden === busy) { $('stop').hidden = !busy; fit(); }
       const can = Face.canSay(row());

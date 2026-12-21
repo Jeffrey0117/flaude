@@ -1099,6 +1099,20 @@ When a turn is done, each run of its tool lines is hidden behind one quiet line 
 - **Cheap.** The plan is worked out from the items on each change and compared as a string; the page is only
   touched when what is folded changed.
 
+## When it was said (2026-12-21)
+
+As a chat shows it, on the desk and the phone alike (`public/stamp.js`, drawn by `public/view.js`).
+- **Every sentence of the person's** has its time beside it, small and dim. An item's id has always carried when
+  it was made, so older talks have theirs too; a talk opened from Claude Code's own record takes the time written
+  there. One whose time is not known shows none.
+- **An answer says when it was done only when the round took longer than a minute:** "14:35 · 做了 3 分鐘", as its
+  last line. One that came at once ended when its sentence was said. The server notes it as the round ends
+  (`lib/roundend.js`), so rounds from before this have none. The time a question stood open is left out: that was
+  the person's, not work. A round stopped at a tool has it on the line that says 已停下.
+- **A date stands where the day turns,** and on top of a talk that did not begin today.
+- **No times in between.** One every ten minutes was considered and dropped.
+- The words are drawn from an attribute, so copying or quoting a sentence does not take its time along.
+
 ## Edits as a real diff (2026-12-14)
 
 An Edit or Write is drawn as a real diff (`public/diff.js`), in the line and in a question about it.

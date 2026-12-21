@@ -27,6 +27,16 @@
 .thread > .msg.user:first-child, #peek > .msg.user:first-child { margin-top: .6em; }
 .msg.user .quoted { display: block; margin-bottom: .35em; padding-left: 10px; border-left: 1px solid var(--faint); font-weight: 400; font-size: calc(13px * var(--z)); color: var(--dim); max-height: 4.9em; overflow: hidden; }
 .msg.user.queued, .msg.user.unsent { color: var(--dim); }
+/* When it was said (public/stamp.js): small, outside the block at its left foot. Drawn from an attribute, so a copy of the sentence has no time in it. */
+.sat { position: absolute; right: calc(100% + 8px); bottom: .3em; color: var(--dim); font-size: calc(11px * var(--z)); font-weight: 400; line-height: 1.6; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sat::before, .dat::before { content: attr(data-t); }
+.qwait .sat { display: none; }
+/* When a long answer was done and how long it took, as its last line. */
+.dat { margin: .2em 0 .6em; color: var(--dim); font-size: calc(11px * var(--z)); font-weight: 400; line-height: 1.6; font-variant-numeric: tabular-nums; }
+/* The date, where the day turns. */
+.dayrow { max-width: var(--measure); margin: 2.2em 0 1em; color: var(--dim); font-size: calc(12px * var(--z)); text-align: center; user-select: none; }
+.dayrow:first-child { margin-top: .6em; }
+.thread > .dayrow + .msg.user, #peek > .dayrow + .msg.user, .dayrow + .msg.act { margin-top: 0; }
 .msg.user.queued::after { content: "排隊中"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--faint); }
 .msg.user.unsent::after { content: "沒送出"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--red); }
 /* Said from a paired phone (lib/remote.js): a faint word over the sentence, so the desk knows it was not typed here. */
@@ -34,7 +44,7 @@
 .msg.user.cut::after { content: "這一輪被重新啟動打斷了"; margin-left: 12px; font-size: calc(12px * var(--z)); font-weight: 400; color: var(--yellow); }
 /* A sentence Flaude did itself as a kept action, with no turn (public/actcard.js): the sentence as it was said, then what was done. */
 .msg.act { margin: 2.2em 0 1.4em; }
-.msg.act .ac-said { width: fit-content; max-width: min(78%, 60ch); margin: 0 0 .7em auto; padding: .45em .95em; border-radius: 14px 14px 3px 14px; background: color-mix(in srgb, var(--tc, var(--accent)) 13%, var(--bg)); font-weight: 500; line-height: 1.7; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.act .ac-said { position: relative; width: fit-content; max-width: min(78%, 60ch); margin: 0 0 .7em auto; padding: .45em .95em; border-radius: 14px 14px 3px 14px; background: color-mix(in srgb, var(--tc, var(--accent)) 13%, var(--bg)); font-weight: 500; line-height: 1.7; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg.act .ac-did { display: flex; gap: .6em; align-items: baseline; }
 .msg.act .ac-did .tn { flex: none; color: var(--tc, var(--accent)); font-weight: 600; }
 .msg.act .ac-did .ts { min-width: 0; overflow-wrap: anywhere; }

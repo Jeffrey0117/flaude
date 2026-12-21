@@ -6,6 +6,7 @@
  *   node dev/demo.js 4498 300   → same, with a 300-message conversation to check it stays quick
  *   node dev/demo.js 4498 0 missing|login|empty|solo → first-run sentences, a new Flaude, a machine with no other model
  *   node dev/demo.js 4498 0 hand → one work tile whose answer holds 交給 cards: a project known here, one not
+ *   node dev/demo.js 4498 0 times → one tile over two days: when things were said, and how long the long ones took
  *   node dev/demo.js 4498 0 output → one tile of what tools print: colours, JSON whole and cut off, failures
  */
 const crypto = require('crypto');
@@ -119,6 +120,26 @@ function seedItems() {
   const all = filler.map((item) => ({ ...item, era: 0 })).concat(before.map((item) => ({ ...item, era: 0 })),
     [{ kind: 'line', relay: true, text: '已接力 · 行李 31 萬 → 9 萬', era: 1 }], after.map((item) => ({ ...item, era: 1 })));
   return all.map((item, i) => ({ ...item, id: `d${i}` }));
+}
+
+/** A talk begun yesterday: a time beside each sentence, the end of the rounds longer than a minute, a date where the day turns. */
+function timedItems() {
+  const today = new Date().setHours(0, 0, 0, 0);
+  const on = (minutes, item) => ({ era: 0, ...item, id: `i${(today + minutes * 60000).toString(36)}-${Math.abs(minutes)}` });
+  const ended = (minutes, took) => ({ ended: { at: today + minutes * 60000, took: took * 60000 } });
+  return [
+    on(-92, user('網站又掛了，幫我看一下部署為什麼一直失敗')),
+    on(-91, tool('Bash', 'pm2 list', 'web  errored  restarts: 47')),
+    on(-90, tool('Read', 'server.js', 'const server = app.listen(port);')),
+    { ...on(-80, say('**找到了：是 port 被舊的程序佔住，不是程式壞掉。**舊的那個程序我還沒動。')), ...ended(-79, 12.5) },
+    on(-20, user('停掉它')),
+    on(-19.9, say('**停掉了，新版已經接手。**')),
+    on(1, user('順便把部署腳本改成換版前先確認舊版真的關了，改完跑一次測試，也看一下 billing 那邊有沒有同樣的洞')),
+    on(2, tool('Bash', 'npm test', '12 passed')),
+    { ...on(80, { kind: 'line', text: '已停下' }), ...ended(81, 80) },
+    { ...on(82, user('從手機說的一句')), phone: true },
+    on(82.1, say('**收到。**')),
+  ];
 }
 
 /** What tools print, each way it can be drawn (public/toolout.js). */
@@ -315,11 +336,13 @@ if (!quiet) {
   const typeOnly = Object.fromEntries([seedConv('c-type', { name: '首頁要不要加快取', slot: 0, chat: true, turns: 3, baggage: 21000,
     items: withIds([user('首頁每次都查資料庫，要不要加快取？加在哪一層'), say(TYPE_REPLY)], 't') })]);
   const outputOnly = Object.fromEntries([seedConv('c-output', { name: '工具印出來的東西', slot: 0, chat: false, cwd: project('webshop'), turns: 1, baggage: 21000, items: outputItems() })]);
+  const timesOnly = Object.fromEntries([seedConv('c-times', { name: '部署一直失敗', slot: 0, chat: false, cwd: project('webshop'), turns: 4, baggage: 21000, items: timedItems() })]);
   const handOnly = Object.fromEntries([seedConv('c-hand', { name: '圖片怎麼不見了', slot: 2, chat: false, cwd: project('webshop'), turns: 1, baggage: 21000,
     items: [{ ...user('文章裡的圖怎麼不見了'), id: 'i1-1', era: 0 }, { ...say(HAND_REPLY), id: 'i1-2', era: 0 }] })]);
   fs.writeFileSync(path.join(dataDir, 'workspace.json'), JSON.stringify(flavour === 'type'
     ? { tiles: ['c-type'], focus: 'c-type', full: false, workDir: home, convs: typeOnly }
     : flavour === 'hand' ? { tiles: ['c-hand'], focus: 'c-hand', full: false, workDir: home, convs: handOnly }
+    : flavour === 'times' ? { tiles: ['c-times'], focus: 'c-times', full: false, workDir: home, convs: timesOnly }
     : flavour === 'output' ? { tiles: ['c-output'], focus: 'c-output', full: false, workDir: home, convs: outputOnly }
     : { tiles: ['c-web', 'c-sse', 'c-sql'], focus: 'c-web', full: false, workDir: home, convs }));
 }

@@ -488,7 +488,8 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 #list-keys .dim { color: var(--faint); }
 /* What was asked stands as a bubble in the list, as in a chat; the answer under it is set as in a tile. */
 /* A very long question is cut short here: the tile has all of it. */
-#peek > .msg.user { max-height: 10.4em; overflow: hidden; }
+/* Cut at the foot only: its time stands outside it, at the left (public/stamp.js). */
+#peek > .msg.user { max-height: 10.4em; overflow: visible clip; }
 /* Where the last thing said from the list stands: on its way (a light runs along the rule), at work, or likely lost. */
 #say-state { flex: none; position: relative; min-height: 1.6em; padding: 0 22px; font-size: calc(12px * var(--z)); font-weight: 600; color: var(--yellow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #say-state.sending, #say-state.lost { color: var(--accent); }

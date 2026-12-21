@@ -15,6 +15,7 @@
   const { statHtml } = root.FlaudeDiff;
   const { readOutput, tailOf, htmlOf } = root.FlaudeToolOut;
   const { madeAt, tookText } = root.FlaudeLive;
+  const { dayPlan, isSaid, saidHtml, endText, endHtml } = root.FlaudeStamp;
   // Flaude's own three tools of the action system are named as the page names them, not by their MCP names.
   const ACTION_TOOL = /^mcp__flaude__(Actions|Act|Keep)$/;
   // An edit this short is shown open: it is read faster than it is clicked.
@@ -47,7 +48,7 @@
     const cut = lines.findIndex((line) => !line.startsWith('> '));
     const quoted = lines.slice(0, cut === -1 ? lines.length : cut).map((line) => line.slice(2)).join('\n');
     const said = (cut === -1 ? [] : lines.slice(cut)).join('\n').trim();
-    return chip + (quoted ? `<span class="quoted">${escapeHtml(quoted)}</span>` : '') + (said || !chip ? `<span class="said">${escapeHtml(said)}</span>` : '') + picsHtml(item.images);
+    return chip + (quoted ? `<span class="quoted">${escapeHtml(quoted)}</span>` : '') + (said || !chip ? `<span class="said">${escapeHtml(said)}</span>` : '') + picsHtml(item.images) + saidHtml(item);
   }
 
   /** A change to a file: what goes out and what comes in, counted in the line and shown under it. */
@@ -138,9 +139,13 @@
     const arrow = text.lastIndexOf('→');
     // A hand-off's line says what 行李 and 只帶 N 字 mean on hover and on keyboard focus (public/tip.js).
     if (/只帶 \d+ 字/.test(item.text)) return `<span tabindex="0" data-tip="carried">${text}</span>`;
-    if (!item.relay || arrow === -1) return `<span>${text}</span>`;
+    // Where a round that was stopped had no words of its own, its line says when it ended (public/stamp.js).
+    if (!item.relay || arrow === -1) return `<span>${text}${item.ended ? ` · ${endText(item)}` : ''}</span>`;
     return `<span>${text.slice(0, arrow + 1)}<b class="drop">${text.slice(arrow + 1)}</b></span>`;
   }
+
+  /** A card of Flaude's own; the sentence in it was said like any other, so it has its time too. */
+  const actHtml = (item) => root.FlaudeActCard.html(item).replace('<div class="ac-said">', (start) => start + saidHtml(item));
 
   /** @returns {{className:string, parts:string[]|null, html:string, blocks:Array}} what one item looks like */
   function describe(item, askState) {
@@ -152,15 +157,15 @@
     // own: a `!` command the person ran themselves (lib/bang.js), marked `!` in the prompt column.
     if (item.kind === 'tool') return { className: `msg toolrow${item.asked ? ' asked' : ''}${item.own ? ' own' : ''}${isRunning(item) ? ' running' : ''}`, parts: null, html: toolHtml(item), blocks: [] };
     // What Flaude did itself on a sentence from the line, or offers to keep (public/actcard.js).
-    if (item.kind === 'act') return { className: `msg act${item.offer ? ' keepit' : ''}${item.undone ? ' undone' : ''}`, parts: null, html: item.picks ? (root.FlaudePicks ? root.FlaudePicks.html(item) : '') : root.FlaudeActCard.html(item), blocks: [] };
+    if (item.kind === 'act') return { className: `msg act${item.offer ? ' keepit' : ''}${item.undone ? ' undone' : ''}`, parts: null, html: item.picks ? (root.FlaudePicks ? root.FlaudePicks.html(item) : '') : actHtml(item), blocks: [] };
     if (item.kind === 'line') return { className: 'msg line', parts: null, html: lineHtml(item), blocks: [] };
-    if (item.kind === 'error') return { className: 'msg error', parts: null, html: escapeHtml(item.text), blocks: [] };
+    if (item.kind === 'error') return { className: 'msg error', parts: null, html: escapeHtml(item.text) + endHtml(item), blocks: [] };
     // An answer ending in `帶去做事：<project>` shows that line as a button, not as words (public/offer.js).
     // One ending in `回報問題：<sentence>` shows it as a button that opens 回報問題 with the sentence in it.
     const offer = offerOf(item.text);
     const report = offer ? null : reportOfferOf(item.text);
     const out = render(offer ? offer.body : report ? report.body : item.text, { lead: Boolean(item.first), ask: true });
-    const parts = offer ? out.parts.concat(offerHtml(offer, false)) : report ? out.parts.concat(reportOfferHtml(report)) : out.parts;
+    const parts = out.parts.concat(offer ? offerHtml(offer, false) : report ? reportOfferHtml(report) : [], endHtml(item) || []);
     return { className: `msg text${item.first ? ' first' : ''}`, parts, html: '', blocks: out.blocks };
   }
 
@@ -198,6 +203,34 @@
     let era = 0;
     // Whether what is drawn now arrives while the thread is watched (a rise) or is the thread being drawn whole (still).
     let arriving = false;
+    // The sentences of the thread, drawn or not, and the dates that stand before some of them (public/stamp.js).
+    let said = [];
+    let days = {};
+    let dayRows = {};
+
+    function planDays(items) {
+      said = items;
+      days = dayPlan(said, Date.now());
+    }
+
+    /**
+     * Each date before its sentence, wherever that sentence stands now (a tile moves the ones that waited their
+     * turn); one already in its place is not touched. It has a data-id like any row, so a reader is held to it too.
+     */
+    function placeDays() {
+      const rowOf = (id) => (nodes[id] && nodes[id].parentNode === container ? nodes[id] : null);
+      Object.keys(dayRows).filter((id) => !days[id] || !rowOf(id)).forEach((id) => {
+        const { [id]: gone, ...rest } = dayRows;
+        gone.remove();
+        dayRows = rest;
+      });
+      Object.keys(days).filter(rowOf).forEach((id) => {
+        const row = dayRows[id] || document.createElement('div');
+        if (!dayRows[id]) { row.className = 'dayrow'; row.dataset.id = `day-${id}`; dayRows = { ...dayRows, [id]: row }; }
+        if (row.textContent !== days[id]) row.textContent = days[id];
+        if (nodes[id].previousElementSibling !== row) nodes[id].before(row);
+      });
+    }
 
     /** The element for one item, made or brought up to date; not placed. */
     function render(item, now) {
@@ -225,24 +258,29 @@
 
     function draw(item, now) {
       era = now;
+      if (isSaid(item)) planDays(said.some((one) => one.id === item.id) ? said.map((one) => (one.id === item.id ? item : one)) : said.concat(item));
       // One not drawn yet is kept as it now is, for when it is scrolled to.
       if (older.some((one) => one.id === item.id)) { older = older.map((one) => (one.id === item.id ? item : one)); return; }
       arriving = true;
       const { node, fresh } = render(item, now);
       arriving = false;
       if (fresh) container.appendChild(node);
+      placeDays();
     }
 
     function drawAll(items, now) {
       container.textContent = '';
       nodes = {};
       drawn = {};
+      dayRows = {};
+      planDays(items.filter(isSaid));
       era = now;
       const from = scroller ? firstShown(items.length, SHOWN) : 0;
       // A sentence still waiting its turn is drawn however far back it was said: it waits above the line (public/tile.js).
       const waits = (item) => item.kind === 'user' && item.queued === true && !item.unsent;
       older = items.slice(0, from).filter((item) => !waits(item));
       items.slice(0, from).filter(waits).concat(items.slice(from)).forEach((item) => { if (!older.some((one) => one.id === item.id)) container.appendChild(render(item, now).node); });
+      placeDays();
       // A stretch of short items that does not fill the screen could not be scrolled up from: draw more now.
       while (scroller && older.length && scroller.scrollHeight < scroller.clientHeight * 2) more();
     }
@@ -256,6 +294,7 @@
       const block = document.createDocumentFragment();
       stretch.forEach((item) => block.appendChild(render(item, era).node));
       container.insertBefore(block, container.firstChild);
+      placeDays();
       onMore();
     }
 
@@ -291,7 +330,7 @@
     /** The blocks of an item as drawn (public/md.js), for its block controls; [] when it is not drawn. */
     const blocksOf = (id) => (drawn[id] && drawn[id].blocks) || [];
 
-    return { draw, drawAll, setEra, blockAt, blocksOf, count: () => Object.keys(nodes).length + older.length };
+    return { draw, drawAll, placeDays, setEra, blockAt, blocksOf, count: () => Object.keys(nodes).length + older.length };
   }
 
   root.FlaudeView = { createList, describe, wan, baseName, firstShown, moreFrom, nearTop, SHOWN, STEP };

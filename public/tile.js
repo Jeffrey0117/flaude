@@ -120,8 +120,12 @@
         if (!node) return;
         if (root.FlaudeAnswer.waiting(item)) { held += 1; if (node.parentElement !== strip) strip.appendChild(node); return; }
         const anchor = item.heardAfter ? thread.querySelector(`:scope > [data-id="${CSS.escape(item.heardAfter)}"]`) : null;
-        if (anchor) { if (anchor.nextElementSibling !== node) anchor.after(node); } else if (node.parentElement !== thread) thread.appendChild(node);
+        // A date may stand between them (public/stamp.js).
+        const next = anchor ? anchor.nextElementSibling : null;
+        const beside = next && next.dataset.id === `day-${key}` ? next.nextElementSibling : next;
+        if (anchor) { if (beside !== node) anchor.after(node); } else if (node.parentElement !== thread) thread.appendChild(node);
       });
+      list.placeDays();
       q('.qwait').hidden = held === 0;
     }
 

@@ -29,7 +29,7 @@
   }
 
   /** When anything last happened in a conversation: said, answered, or an answer come in. The list goes by it, as a chat app's. */
-  const lastAt = (row) => Math.max(row.at || 0, row.unreadAt || 0);
+  const lastAt = (row) => Math.max(row.at || 0, row.unreadAt || 0, row.movedAt || 0);
   const newestFirst = (rows) => rows.slice().sort((a, b) => lastAt(b) - lastAt(a));
 
   /**

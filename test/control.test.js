@@ -215,6 +215,7 @@ test('a tile shows what claude asks and sends back the answer; the conversation 
   assert.deepEqual(t.ws.answer('c-1', 'r1', { choice: 'bogus' }), { error: '這個回答不對' });
   assert.deepEqual(t.ws.answer('c-1', 'nope', { choice: 'allow' }), { error: '這個問題已經不在了' });
   assert.deepEqual(t.ws.answer('c-1', 'r1', { choice: 'allow' }), { ok: true });
+  assert.ok(t.ws.snapshot().convs['c-1'].movedAt > waiting.unreadAt, 'answering moves it, as saying something does');
   assert.deepEqual(proc.responses, [{ requestId: 'r1', response: { behavior: 'allow', updatedInput: WRITE_ASK.request.input } }]);
   const answered = t.items().find((item) => item.kind === 'ask');
   assert.deepEqual([answered.state, answered.said], ['allowed', '允許']);

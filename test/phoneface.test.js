@@ -107,8 +107,8 @@ test('phone pictures: what goes with the sentence is what the server takes, as m
 });
 
 test('the phone list: what something last happened in stands first, read or not', () => {
-  const rows = [{ id: 'old-unread', at: 10, unreadAt: 11 }, { id: 'talking', at: 50 }, { id: 'new-answer', at: 20, unreadAt: 60 }, { id: 'none' }];
-  assert.deepEqual(Face.newestFirst(rows).map((one) => one.id), ['new-answer', 'talking', 'old-unread', 'none']);
+  const rows = [{ id: 'old-unread', at: 10, unreadAt: 11 }, { id: 'talking', at: 50 }, { id: 'new-answer', at: 20, unreadAt: 60 }, { id: 'none' }, { id: 'just-read', at: 5, unreadAt: 0, movedAt: 55 }];
+  assert.deepEqual(Face.newestFirst(rows).map((one) => one.id), ['new-answer', 'just-read', 'talking', 'old-unread', 'none']);
   assert.equal(rows[0].id, 'old-unread', 'nothing is changed in place');
 });
 

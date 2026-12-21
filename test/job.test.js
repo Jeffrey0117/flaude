@@ -105,6 +105,18 @@ test('handed over: Claude is told how, goes on by itself past ordinary endings, 
   assert.match(t.items().pop().text, /^收下 · 你出手 2 次，它做了/);
 });
 
+test('handed over: the card shows the aim as soon as it is written, while the round still goes on', async () => {
+  const t = conversation({ onwardMs: 0 });
+  t.conv.submit({ text: '做', job: true });
+  const proc = t.procs[0];
+  proc.opts.onRow({ type: 'system', subtype: 'init', session_id: 'x' });
+  proc.opts.onRow({ type: 'assistant', message: { id: 'm1', content: [{ type: 'text', text: START }], usage: { input_tokens: 10 } } });
+  proc.opts.onRow({ type: 'assistant', message: { id: 'm2', content: [{ type: 'tool_use', id: 'tu1', name: 'Bash', input: { command: 'ls' } }], usage: { input_tokens: 10 } } });
+  await wait(10);
+  assert.deepEqual([t.job().state, t.job().goal, t.job().criteria.length], ['run', '116 年的演練頁和入口頁都能用', 3]);
+  assert.equal(proc.sent.length, 1, 'nothing is said by itself before the round is over');
+});
+
 test('a veto goes to Claude as the person\'s word; a question about what cannot be undone waits; a chat is never handed over', async () => {
   const t = conversation({ onwardMs: 0 });
   t.conv.submit({ text: '做', job: true });

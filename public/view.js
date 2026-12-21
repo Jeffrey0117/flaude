@@ -294,9 +294,11 @@
       older = items.slice(0, from).filter((item) => !waits(item));
       items.slice(0, from).filter(waits).concat(items.slice(from)).forEach((item) => { if (!older.some((one) => one.id === item.id)) container.appendChild(render(item, now).node); });
       placeDays();
-      // A stretch of short items that does not fill the screen could not be scrolled up from: draw more now.
-      while (scroller && older.length && scroller.scrollHeight < scroller.clientHeight * 2) more();
+      fill();
     }
+
+    /** A stretch of short items (or folded ones) that does not fill the screen could not be scrolled up from: draw more now. */
+    function fill() { while (scroller && older.length && scroller.scrollHeight < scroller.clientHeight * 2) more(); }
 
     /** The next stretch above what is drawn, put in over it. */
     function more() {
@@ -344,7 +346,7 @@
     /** The blocks of an item as drawn (public/md.js), for its block controls; [] when it is not drawn. */
     const blocksOf = (id) => (drawn[id] && drawn[id].blocks) || [];
 
-    return { draw, drawAll, placeDays, setEra, blockAt, blocksOf, count: () => Object.keys(nodes).length + older.length };
+    return { draw, drawAll, fill, placeDays, setEra, blockAt, blocksOf, count: () => Object.keys(nodes).length + older.length };
   }
 
   root.FlaudeView = { createList, describe, wan, baseName, firstShown, moreFrom, keptFrom, nearTop, SHOWN, STEP };

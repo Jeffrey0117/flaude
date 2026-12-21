@@ -67,7 +67,7 @@ body.phone #rows { flex: none; min-height: 0; padding: 0; overflow: visible; }
 #read-only { border-top: 1px solid var(--line); }
 
 /* The line: it grows with what is typed (public/phonethread.js), up to six lines. */
-#composer { padding: 8px 10px calc(8px + env(safe-area-inset-bottom) * 0); border-top: 1px solid var(--line); background: var(--bg); }
+#composer { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
 .line-row { display: flex; align-items: flex-end; gap: 4px; }
 #say { flex: 1; min-width: 0; height: 54px; padding: 13px 58px 13px 18px; border: 1px solid var(--line); border-radius: 27px; background: var(--soft); color: var(--fg); font: inherit; line-height: 26px; resize: none; overflow-y: hidden; }
 #say.scrolls { overflow-y: auto; }
@@ -266,6 +266,8 @@ html[data-motion="off"] #card .card { animation: none; }
 #rows .prow + .phead { padding-top: 22px; border-top: 1px solid var(--line); }
 #rows .phead .face { --tcr: hsl(var(--h, 210) var(--ts) var(--tl)); width: 34px; height: 34px; border-radius: 10px; background: var(--tcr); font-size: calc(15px * var(--z)); }
 #rows .phead.pinned .face { background: none; }
+#rows .phead.asking .face { background: var(--ask); color: var(--bg); font-weight: 700; }
+#rows .phead.asking b { color: var(--ask); }
 #rows .phead.chat .face { background: transparent; border: 1px solid var(--dim); color: var(--fg); border-radius: 50%; }
 #rows .phead b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(18px * var(--z)); font-weight: 700; color: var(--fg); }
 #rows .phead .count { flex: none; font-size: calc(12px * var(--z)); color: var(--dim); }
@@ -299,6 +301,19 @@ body.phone #views, body.phone #tabs { position: relative; z-index: 1; }
 /* Reading or writing, the page is plain to its edges: what shows behind the keyboard's own bar is its ground, not a hill. */
 html:has(#view-list[hidden]), body.phone:has(#view-list[hidden]) { background: var(--bg); }
 body.phone:has(#view-list[hidden]) #phone-wall { display: none; }
+/* In a conversation the whole height is its own: no tab bar; the ‹ at the top and the swipe go back. */
+body.phone:has(#view-thread:not([hidden])) #tabs { display: none; }
+#read-only { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+body.typing #composer { padding-bottom: 8px; }
+/* Over the line while the end is out of sight. */
+.end-spot { position: relative; height: 0; z-index: 4; }
+#to-end { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 22px; background: var(--bg); color: var(--accent); font-size: calc(13.5px * var(--z)); white-space: nowrap; box-shadow: 0 3px 12px color-mix(in srgb, var(--desk, #000) 40%, transparent); }
+#to-end[hidden] { display: none; }
+/* 做了 N 步: a finger's height, and still when the thread is drawn again. */
+#thread .foldline { min-height: 44px; align-items: center; margin: 0; font-size: calc(13px * var(--z)); animation: none; }
+#thread .foldline::before { content: none; }
+#thread .foldline::after { content: "›"; color: var(--dim); font-size: 1.3em; line-height: 1; transition: transform .15s; }
+#thread .foldline.open::after { transform: rotate(90deg); }
 /* Typing: no tab bar between the line and the keyboard; the ground goes on under the keyboard's bar. */
 body.typing #tabs { display: none; }
 html:has(body.typing #view-thread.work:not([hidden])), body.phone.typing:has(#view-thread.work:not([hidden])) { background: color-mix(in srgb, var(--accent) 13%, var(--bg)); }

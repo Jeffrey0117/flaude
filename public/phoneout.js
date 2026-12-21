@@ -21,7 +21,7 @@
   const NO_ANSWER = '電腦上的 Flaude 沒有回應';
   const PAGE_GONE = '頁面重開過，不確定有沒有送到';
 
-  /** The phone's own storage, or this visit's memory where there is none (a private window). */
+  /** The phone's own storage, read anew each time (another tab may have written), or this visit's memory where it takes nothing (a private window). */
   function createStore(storage) {
     let memory = {};
     const read = (name, none) => {
@@ -29,8 +29,8 @@
       try { return JSON.parse(storage.getItem(name)) || none; } catch { return none; }
     };
     const write = (name, value) => {
-      memory = { ...memory, [name]: value };
-      try { storage.setItem(name, JSON.stringify(value)); } catch { /* this visit only */ }
+      const { [name]: was, ...rest } = memory;
+      try { storage.setItem(name, JSON.stringify(value)); memory = rest; } catch { memory = { ...rest, [name]: value }; }
     };
     return { read, write };
   }
@@ -60,12 +60,15 @@
    */
   function createOut({ send, store, onChange, onDone = () => {}, keyOf = newKey, later = (fn, ms) => setTimeout(fn, ms), drop = (timer) => clearTimeout(timer) }) {
     // Sentences found from before the page was loaded: whether they went is not known, and the same key makes asking again safe.
-    let all = store.read(OUT, []).map((one) => ({ ...one, state: 'failed', why: PAGE_GONE, pics: [] }));
+    let all = store.read(OUT, []).map((one) => ({ ...one, state: 'failed', why: PAGE_GONE, pics: [], tries: 0 }));
+    // Every sentence this page has had: what else is kept is another tab's, and is left as it is.
+    let mine = all.map((one) => one.key);
     let chains = {};
 
     const find = (key) => all.find((one) => one.key === key);
     const of = (conv) => all.filter((one) => one.conv === conv);
-    const keep = () => store.write(OUT, all.filter((one) => one.state !== 'sent').map(({ key, conv, text, quote, pics, lost }) => ({ key, conv, text, quote, lost: lost || pics.length })));
+    const keep = () => store.write(OUT, store.read(OUT, []).filter((one) => !mine.includes(one.key))
+      .concat(all.filter((one) => one.state !== 'sent').map(({ key, conv, text, quote, pics, lost }) => ({ key, conv, text, quote, lost: lost || pics.length }))));
     function put(next, conv, failed = null) { all = next; keep(); onChange(conv, failed); }
     const patch = (one, part, failed) => put(all.map((other) => (other.key === one.key ? { ...other, ...part } : other)), one.conv, failed ? { ...one, ...part } : null);
 
@@ -73,7 +76,8 @@
       const one = find(key);
       if (!one || one.state !== 'going') return Promise.resolve();
       return new Promise((settled) => {
-        const failed = (why) => { const now = find(key); if (now && now.state === 'going') patch(now, { state: 'failed', why }, true); settled(); };
+        // Only this try's own end: one given up may still fail while the next is on its way.
+        const failed = (why) => { const now = find(key); if (now && now.state === 'going' && now.tries === one.tries) patch(now, { state: 'failed', why }, true); settled(); };
         const timer = later(() => failed(NO_ANSWER), one.pics.length ? PICS_WAIT_MS : WAIT_MS);
         send(one).then((got) => {
           drop(timer);
@@ -92,7 +96,8 @@
     }
 
     function add({ conv, text, quote = '', pics = [] }) {
-      const one = { key: keyOf(), conv, text, quote, pics, state: 'going', why: '', lost: 0 };
+      const one = { key: keyOf(), conv, text, quote, pics, state: 'going', why: '', lost: 0, tries: 1 };
+      mine = mine.concat(one.key);
       put(all.concat(one), conv);
       return go(one);
     }
@@ -101,7 +106,7 @@
     function again(key) {
       const one = find(key);
       if (!one || one.state !== 'failed') return Promise.resolve();
-      patch(one, { state: 'going', why: '' });
+      patch(one, { state: 'going', why: '', tries: one.tries + 1 });
       return go(one);
     }
 

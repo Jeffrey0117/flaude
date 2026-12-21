@@ -95,14 +95,19 @@
     return home ? foldersOf(home).join('/').toLowerCase() : `copy:${place}`;
   }
 
+  /** It stopped for the person: a question is open, or a piece of work handed over waits for a word (lib/job.js). */
+  const waitsForMe = (row) => row.asking > 0 || (Boolean(row.job) && row.job.state === 'wait' && (!row.mode || row.mode === 'idle'));
+
   /**
-   * The rows as they are drawn: under their project, the projects in the order of their first row; pinned ones over all.
+   * The rows as they are drawn: those waiting for the person over all, then the pinned ones, the rest under their
+   * project, the projects in the order of their first row.
    * @param {object[]} rows newest first  @param {Object<string, number>} pinned when each was pinned
-   * @returns {Array<{place:string, kind:'pinned'|'work'|'chat', rows:object[]}>}
+   * @returns {Array<{place:string, kind:'asking'|'pinned'|'work'|'chat', rows:object[]}>}
    */
   function byProject(rows, pinned) {
-    const top = rows.filter((row) => pinned[row.id]).sort((a, b) => pinned[b.id] - pinned[a.id]);
-    const rest = rows.filter((row) => !pinned[row.id]).map((row) => ({ row, key: projectKey(row, rows) }));
+    const asking = rows.filter(waitsForMe);
+    const top = rows.filter((row) => pinned[row.id] && !asking.includes(row)).sort((a, b) => pinned[b.id] - pinned[a.id]);
+    const rest = rows.filter((row) => !pinned[row.id] && !asking.includes(row)).map((row) => ({ row, key: projectKey(row, rows) }));
     const groups = [...new Set(rest.map((one) => one.key))].map((key) => {
       const own = rest.filter((one) => one.key === key).map((one) => one.row);
       return { place: placeOf(own[0]), kind: own[0].chat ? 'chat' : 'work', rows: own };
@@ -113,7 +118,7 @@
       const inside = twin(group) ? foldersOf(group.rows.find((row) => !isCopy(row)) || group.rows[0]).slice(-2, -1)[0] : '';
       return inside ? { ...group, place: `${group.place}（${inside}）` } : group;
     });
-    return (top.length ? [{ place: '釘選', kind: 'pinned', rows: top }] : []).concat(named);
+    return (asking.length ? [{ place: '等你回', kind: 'asking', rows: asking }] : []).concat(top.length ? [{ place: '釘選', kind: 'pinned', rows: top }] : [], named);
   }
 
   /** A project's place on the colour wheel, from its name: the same on every phone and every day. */
@@ -224,5 +229,5 @@
   const withMarks = (text, count) => [text, Array.from({ length: count }, (_, i) => `[圖${i + 1}]`).join(' ')].filter(Boolean).join('\n');
   const picsBody = (pics) => (pics.length ? { images: pics.map(({ type, data }) => ({ type, data })) } : {});
 
-  return { lastAt, newestFirst, titleOf, subjectOf, byProject, slotOf, placeOf, kindOf, saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, answerable, inTerminal, when, withItem, withDelta, swipeOf, keyboardUp, movedTooFar, lineHeightFor, filesOf, phoneChoices };
+  return { lastAt, newestFirst, titleOf, subjectOf, waitsForMe, byProject, slotOf, placeOf, kindOf, saysYes, MAX_PICS, fitPic, keepsPic, withMarks, picsBody, TABS, TAB_NAMES, HOLD_MS, MAX_LINES, rowState, canSay, answerable, inTerminal, when, withItem, withDelta, swipeOf, keyboardUp, movedTooFar, lineHeightFor, filesOf, phoneChoices };
 });

@@ -2247,6 +2247,23 @@ under his eyes. Drawn again while he is not at the end, the thread now keeps eve
 public/view.js) and the item at the top of the screen stays where it stood (`placeRead`, public/phonethread.js). What he
 opened or folded (a tool's result) stays so, and arriving words draw their own item only. At the end it follows as before. Tried in Chrome at 390 × 844 (test/phoneread.test.js), not on a real phone.
 
+**The desk's own moves, for a finger** (2026-12-21). 帶去做事 is a button again (public/offer.js, the desk's); it had been
+taken out for a sentence to answer with 要, which meant guessing the word. 要 still works. A name this machine does not
+know opens the list of projects; 開新的 stays the desk's, it makes a folder. While the hand-off is written the button says
+so and a second press does nothing; someone who went on to another conversation meanwhile is not pulled out of it.
+
+What is typed and not sent stays with its own conversation (words and quote, in the phone's storage; it used to go along
+into the next one opened). A sentence stands in the thread the moment it is sent (public/phoneout.js) until the desk's
+copy of it comes. One that did not go stays with why, 重送 and 拿回來改. Every try carries the same `key` in `/api/send`,
+kept on the item and, for the last 200, with the conversation (`taken`: the thread itself loses its oldest items); `submit` takes a key once, so an answer lost on the way back never makes a sentence said twice.
+No answer in 20 s (120 s with pictures) counts as not gone; a page loaded again shows what was on its way as not known,
+without its pictures.
+
+The list begins with 等你回: an open question, or a piece of work handed over that stopped for a word (`waitsForMe`); it is
+a category too. What Claude did is one line, 做了 N 步 (public/fold.js with `min: 1, going: true`: here the turn at work
+folds as well, all but the step it is at). 回到最下面 is there while the end is more than 240 px away. An open
+conversation has no tab bar. Tried in Chrome at 390 x 844 (test/phonetalk.test.js), not on a real phone.
+
 ## Notices on the phone: an empty knock (2026-12-15)
 
 A phone that turned notices on in 更多 gives its browser's push address (only Apple's, Google's, Mozilla's or

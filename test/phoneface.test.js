@@ -170,6 +170,10 @@ test('the phone list: conversations stand under their project, the project last 
   assert.deepEqual(drawn.map((one) => [one.place, one.kind, one.rows.map((row) => row.id)]),
     [['釘選', 'pinned', ['e']], ['flaude', 'work', ['a']], ['allbox', 'work', ['b', 'd']], ['聊天', 'chat', ['c']]]);
   assert.deepEqual(Face.byProject([], {}), []);
+  const waiting = [{ id: 'a', cwd: '/w/flaude' }, { id: 'q', cwd: '/w/flaude', asking: 1, mode: 'chat' }, { id: 'j', cwd: '/w/allbox', mode: 'idle', job: { state: 'wait' } },
+    { id: 'k', cwd: '/w/allbox', mode: 'chat', job: { state: 'wait' } }, { id: 'r', cwd: '/w/allbox', job: { state: 'review' } }];
+  assert.deepEqual(Face.byProject(waiting, { q: 9, a: 5 }).map((one) => [one.place, one.kind, one.rows.map((row) => row.id)]),
+    [['等你回', 'asking', ['q', 'j']], ['釘選', 'pinned', ['a']], ['allbox', 'work', ['k', 'r']]], 'what waits for him stands first, pinned or not, and once');
   const twins = Face.byProject([{ id: 'a', cwd: 'C:\\one\\api' }, { id: 'b', cwd: 'C:\\two\\api' }, { id: 'c', cwd: 'c:\\one\\api\\' }, { id: 'd', cwd: '/w/聊天' }, { id: 'e', chat: true, cwd: '/x' }], {});
   assert.deepEqual(twins.map((one) => [one.place, one.rows.map((row) => row.id)]), [['api（one）', ['a', 'c']], ['api（two）', ['b']], ['聊天（w）', ['d']], ['聊天', ['e']]],
     'two folders of one name are two projects, and say which');

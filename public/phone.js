@@ -62,7 +62,8 @@
     if (res.status === 401) { root.location.replace('/pair'); throw new Error('這支手機沒有配對'); }
     const data = await res.json().catch(() => ({}));
     // unknown: no such project on this machine; the page then offers the list to pick from.
-    if (!res.ok) throw Object.assign(new Error(data.error || '沒有成功'), { unknown: data.unknown === true });
+    // The tunnel answers by itself (502 to 504, no words of Flaude's) while Flaude is not there.
+    if (!res.ok) throw Object.assign(new Error(data.error || (res.status >= 502 ? '連不到電腦上的 Flaude' : '沒有成功')), { unknown: data.unknown === true });
     return data;
   }
   const get = (url) => call(url);
@@ -135,6 +136,7 @@
   function categories() {
     const fixed = [
       { key: 'all', label: '全部', keep: (row, closed) => !closed },
+      { key: 'asking', label: '等你回', keep: (row, closed) => !closed && Face.waitsForMe(row) },
       { key: 'unread', label: '沒讀的', keep: (row, closed) => !closed && row.unreadAt > 0 },
       { key: 'busy', label: '在做事', keep: (row) => atWork(row) },
     ];
@@ -191,7 +193,7 @@
   }
 
   /** One conversation under its project's heading: what it is about and when on top, the last words and the unread mark below. */
-  function rowHtml(row, n, now, apart) {
+  function rowHtml(row, n, now, group) {
     const unread = row.unreadAt > 0;
     const busy = atWork(row);
     // The corner is always the time the list goes by; what it is at, and where, stand under it.
@@ -204,17 +206,19 @@
       : `<span class="acts"><button type="button" class="act read" data-act="read"${unread ? '' : ' disabled'}>已讀</button><button type="button" class="act more" data-act="more">其他</button>`
         + `<button type="button" class="act close" data-act="${row.closedHere ? 'reopen' : 'close'}">${row.closedHere ? '放回' : '關閉'}</button>`
         + '<button type="button" class="act del" data-act="delete">刪除</button></span>');
-    // Pinned rows stand together, whatever their project: each says its own.
-    const mark = (apart ? `<i class="place">${escapeText(Face.placeOf(row))}</i>` : '')
-      + (row.asking > 0 ? '<i class="state ask">等你回答</i>' : busy ? '<i class="state busy">做事中</i>' : unread ? '<i class="badge"></i>' : '');
+    // Rows waiting for him, and pinned ones, stand together, whatever their project: each says its own.
+    const mark = (HEAD_FACES[group] ? `<i class="place">${escapeText(Face.placeOf(row))}</i>` : '')
+      + (busy && group !== 'asking' ? '<i class="state busy">做事中</i>' : unread ? '<i class="badge"></i>' : '');
     return `<div class="prow swipes" data-n="${n}">${acts}`
       + `<div class="row${unread ? ' unread' : ''}${busy ? ' busy' : ''}" role="button" tabindex="0">`
       + `<div class="rb"><div class="r1"><span class="rn">${escapeText(Face.subjectOf(row))}</span><span class="when">${escapeText(tag)}</span></div>`
       + `<div class="r2"><span class="ru">${escapeText(underline(row))}</span>${mark}</div></div></div></div>`;
   }
 
+  // The two headings that are no project: what waits for him, and what he pinned.
+  const HEAD_FACES = { asking: '?', pinned: '📌' };
   /** A project's heading: its face and its name, over its conversations. */
-  const headHtml = (one) => `<div class="phead ${one.kind}">${one.kind === 'pinned' ? '<span class="face">📌</span>' : `<span class="face" data-slot="${Face.slotOf(one.place)}">${escapeText(faceOf(one.place))}</span>`}`
+  const headHtml = (one) => `<div class="phead ${one.kind}">${HEAD_FACES[one.kind] ? `<span class="face">${HEAD_FACES[one.kind]}</span>` : `<span class="face" data-slot="${Face.slotOf(one.place)}">${escapeText(faceOf(one.place))}</span>`}`
     + `<b>${escapeText(one.place)}</b>${one.rows.length > 1 ? `<span class="count">${one.rows.length} 場</span>` : ''}</div>`;
 
   let lastAll = [];
@@ -232,7 +236,7 @@
     shown = groups.flatMap((one) => one.rows);
     const empty = picked.key === 'all' ? '還沒有對話。按右下角的 + 開一個。'
       : picked.folder ? `「${picked.label}」裡還沒有對話。在對話上往左滑，按「其他」加進來。` : `「${picked.label}」裡沒有對話。`;
-    $('rows').innerHTML = shown.length ? groups.map((one) => headHtml(one) + one.rows.map((row) => rowHtml(row, shown.indexOf(row), now, one.kind === 'pinned')).join('')).join('') : `<p class="none">${escapeText(empty)}</p>`;
+    $('rows').innerHTML = shown.length ? groups.map((one) => headHtml(one) + one.rows.map((row) => rowHtml(row, shown.indexOf(row), now, one.kind)).join('')).join('') : `<p class="none">${escapeText(empty)}</p>`;
     // Said under 已刪除, so it is never taken for gone: it is only out of sight on this phone.
     if (picked.deleted) $('rows').insertAdjacentHTML('beforeend', '<p class="del-note">這裡的對話沒有真的刪除，只是在這支手機上藏起來。電腦上的對話還在，左滑按「放回來」就會回到清單。</p>');
     // A project's face keeps a colour of its own; set through the style object, which the page's policy allows.

@@ -40,6 +40,34 @@ const BOOT = `<script>
 
 const run = (body) => onPhone(BOOT, `(async () => { ${body} })()`);
 
+test('phone: what it did is one line, 做了 N 步, opened by a tap; 回到最下面 is there while the end is out of sight', { skip }, async () => {
+  const seen = await run(`
+    await talk.open('b'); await frame();
+    const steps = () => document.querySelector('#thread .foldline'); const tall = (id) => document.querySelector('[data-id="' + id + '"]').offsetHeight;
+    const shut = { words: steps().innerText.trim(), tool: tall('t1'), finger: steps().offsetHeight >= 44, away: $('to-end').hidden };
+    steps().click(); const open = tall('t1') > 0; steps().click();
+    $('thread-scroll').scrollTop = 0; await frame();
+    const up = { away: $('to-end').hidden, end: talk.atEnd() };
+    $('to-end').click(); await frame();
+    const down = { away: $('to-end').hidden, end: talk.atEnd() };
+    rows.b = { ...rows.b, mode: 'chat' }; talk.onConv(rows.b);
+    [4, 5].forEach((n) => talk.onItem('b', tool(n))); await frame();
+    const working = { lines: Array.from(document.querySelectorAll('#thread .foldline')).map((one) => one.innerText.trim()), now: tall('t5') > 0, before: tall('t4') };
+    rows.b = { ...rows.b, mode: 'idle' }; talk.onConv(rows.b); await frame();
+    return { shut, open, up, down, working, done: Array.from(document.querySelectorAll('#thread .foldline')).map((one) => one.innerText.trim()), tabs: getComputedStyle($('tabs')).display, back: document.querySelector('#view-thread .to-list').offsetHeight >= 44 };`);
+  assert.deepEqual(seen, { shut: { words: '做了 3 步', tool: 0, finger: true, away: true }, open: true, up: { away: false, end: false }, down: { away: true, end: true },
+    working: { lines: ['做了 3 步', '做了 1 步'], now: true, before: 0 }, done: ['做了 3 步', '做了 2 步'], tabs: 'none', back: true });
+});
+
+test('phone: a run cut by what is not drawn yet has its one line, and all of a long thread can be scrolled to', { skip }, async () => {
+  const seen = await run(`
+    threads.b = [{ id: 'u0', kind: 'user', text: 'begin here', era: 0 }].concat(Array.from({ length: 300 }, (_, n) => tool(n)), { id: 'z', kind: 'text', text: 'end', era: 0 });
+    await talk.open('b'); await frame();
+    for (let n = 0; n < 6; n += 1) { $('thread-scroll').scrollTop = 0; await frame(); }
+    return { lines: Array.from(document.querySelectorAll('#thread .foldline')).map((one) => one.innerText.trim()), begin: shows('begin here'), first: document.querySelector('#thread').children[1].className };`);
+  assert.deepEqual(seen, { lines: ['做了 300 步'], begin: true, first: 'foldline' });
+});
+
 test('phone: what is typed and not sent stays with its own conversation', { skip }, async () => {
   const seen = await run(`
     await talk.open('a'); type('for a only');

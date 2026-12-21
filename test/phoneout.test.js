@@ -95,6 +95,40 @@ test('phone out: no answer counts as not sent; a late one still counts; the next
   assert.deepEqual(states(t), ['sent', 'going']);
 });
 
+test('phone out: the first try failing late does not speak for the second, still on its way', async () => {
+  const t = setup();
+  t.out.add({ conv: 'a', text: 'hi' });
+  await tick();
+  t.timers[0].fn();
+  await tick();
+  t.out.again('key-1');
+  await tick();
+  t.answers[0].reject(new Error('連不到'));
+  await tick();
+  assert.deepEqual(states(t), ['going']);
+  assert.equal(t.out.takeBack('key-1'), null);
+  t.answers[1].reject(new Error('又連不到'));
+  await tick();
+  assert.deepEqual(states(t), ['failed']);
+});
+
+test('phone out: two tabs keep their own; neither writes over what the other has', async () => {
+  const storage = shelf();
+  const one = setup(storage);
+  const drafts = [createDrafts(createStore(storage)), createDrafts(createStore(storage))];
+  drafts[0].get('x');
+  drafts[1].set('y', { text: 'from two' });
+  drafts[0].set('x', { text: 'from one' });
+  drafts[1].set('y', { text: 'from two, more' });
+  assert.deepEqual(['x', 'y'].map((conv) => createDrafts(createStore(storage)).get(conv).text), ['from one', 'from two, more']);
+  const two = createOut({ store: createStore(storage), keyOf: () => 'key-of-two', send: () => new Promise(() => {}), onChange() {}, later: () => 0, drop() {} });
+  one.out.add({ conv: 'x', text: 'mine' });
+  two.add({ conv: 'y', text: 'other' });
+  one.out.settle('x', [{ id: 'i', key: 'key-1' }]);
+  two.add({ conv: 'y', text: 'other' });
+  assert.deepEqual(JSON.parse(storage.getItem('flaude.phone.out')).map((item) => item.key), ['key-of-two', 'key-of-two']);
+});
+
 test('phone out: after a reload what had not gone is still there, to be sent under the same key', async () => {
   const storage = shelf();
   setup(storage).out.add({ conv: 'a', text: 'hi', pics: [{ url: 'blob:1', data: 'xx' }] });
@@ -114,6 +148,25 @@ test('the desk: the same key is the same sentence, said to claude once', () => {
   assert.equal(conv.snapshot().items.filter((item) => item.kind === 'user').length, 2);
   assert.deepEqual(sent, ['hi'], 'the second waits its turn');
   conv.shutdown();
+});
+
+test('the desk: a key is still known when its sentence has long fallen off the thread, and after a restart', () => {
+  let saved = {};
+  const make = () => createConversation({ spawnClaude: () => ({ send() {}, interrupt() {}, close() {} }), emit() {}, store: { load: () => saved, save: (state) => { saved = JSON.parse(JSON.stringify(state)); } },
+    others: { ask() {}, snapshot: () => ({}), names: () => [], clear() {} }, saveBaton: () => '', relayAt: 250000, homeDir: '/home/a' });
+  const conv = make();
+  const first = conv.submit({ text: 'deploy it', phone: true, key: 'mb2k-0a1b2c3d' });
+  Array.from({ length: 450 }, (_, n) => conv.note(`step ${n}`));
+  conv.submit({ text: 'and then' });
+  assert.equal(conv.snapshot().items.some((item) => item.id === first), false, 'gone from the thread');
+  const said = (one) => one.snapshot().items.filter((item) => item.text === 'deploy it').length;
+  assert.equal(conv.submit({ text: 'deploy it', phone: true, key: 'mb2k-0a1b2c3d' }), first);
+  assert.equal(said(conv), 0);
+  conv.shutdown();
+  const again = make();
+  assert.equal(again.submit({ text: 'deploy it', phone: true, key: 'mb2k-0a1b2c3d' }), first);
+  assert.equal(said(again), 0);
+  again.shutdown();
 });
 
 test('the desk: a sentence\'s key is short and plain, and goes with it', () => {

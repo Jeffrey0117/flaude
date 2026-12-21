@@ -12,6 +12,8 @@
   const BLOCK = 'p, pre, li, blockquote, table, h1, h2, h3, h4, .msg.user';
   // 帶去做事. 開新的 beside it makes a folder, which only the desk may (public/phone.css hides it).
   const OFFER = '.offer:not(.rep):not(.new)';
+  // Scrolled up by more than this, the way back to the end is offered.
+  const AWAY_PX = 240;
   const LINE_PX = 26;
   const LINE_PAD = 28;
   // How often a conversation running in a terminal is read again while it is open here.
@@ -34,7 +36,11 @@
     let sending = false;
     // The chats whose conclusion is being taken to work now: the hand-off is written first, which takes a while.
     let carrying = [];
-    const list = createList(thread, { scroller: $('thread-scroll'), onMore: () => foldAgain(), askState: (ask) => (ask.askId === answering.askId ? answering.state : null) });
+    const list = createList(thread, { scroller: $('thread-scroll'), onMore: () => { drawSteps(true); foldAgain(); }, askState: (ask) => (ask.askId === answering.askId ? answering.state : null) });
+
+    // The tools it used are one line, 做了 N 步, opened by a tap; while it works, the step it is at stands under it.
+    const steps = root.FlaudeFold.createFolds(thread, { min: 1, going: true, words: (fold) => `做了 ${fold.steps} 步` });
+    const drawSteps = (force) => steps.apply(items, isBusy(), force);
 
     const pics = root.FlaudePhonePics.create(doc, { card, onNotice, line });
 
@@ -44,17 +50,27 @@
       send: (one) => post('/api/send', { conv: one.conv, text: Face.withMarks(one.text, one.pics.length), typed: true, key: one.key, ...(one.quote ? { quote: one.quote } : {}), ...Face.picsBody(one.pics) }) });
 
     const row = () => rowOf(id);
-    const nearEnd = () => { const el = $('thread-scroll'); return el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
+    const isBusy = () => Boolean(row() && row().mode && row().mode !== 'idle');
+    const below = () => { const el = $('thread-scroll'); return el.scrollHeight - el.scrollTop - el.clientHeight; };
+    const nearEnd = () => below() < 80;
+    /** 回到最下面 is there while the end is out of sight. */
+    const drawEnd = () => { $('to-end').hidden = below() < AWAY_PX; };
 
-    /** The item at the top of the screen and where it stands, so a thread drawn again can be put back under the reader's eyes. */
+    const nodesInSight = () => Array.from(thread.children).filter((one) => one.dataset.id && one.offsetHeight > 0);
+    /**
+     * The items from the top of the screen on and where they stand, so a thread drawn again can be put back under the
+     * reader's eyes: by the first of them that is not folded away meanwhile.
+     */
     function placeRead() {
       const top = $('thread-scroll').getBoundingClientRect().top;
-      const node = Array.from(thread.children).find((one) => one.getBoundingClientRect().bottom > top);
-      return node ? { id: node.dataset.id, at: node.getBoundingClientRect().top } : null;
+      const seen = nodesInSight().map((one) => ({ id: one.dataset.id, box: one.getBoundingClientRect() }));
+      const from = seen.findIndex((one) => one.box.bottom > top);
+      return from === -1 ? [] : seen.slice(from).map((one) => ({ id: one.id, at: one.box.top }));
     }
-    function backTo(place) {
-      const node = place && Array.from(thread.children).find((one) => one.dataset.id === place.id);
-      if (node) $('thread-scroll').scrollTop += node.getBoundingClientRect().top - place.at;
+    function backTo(places) {
+      const byId = new Map(nodesInSight().map((one) => [one.dataset.id, one]));
+      const place = places.find((one) => byId.has(one.id));
+      if (place) $('thread-scroll').scrollTop += byId.get(place.id).getBoundingClientRect().top - place.at;
     }
 
     const toolsOf = (node) => Array.from(node.querySelectorAll('details'));
@@ -120,6 +136,8 @@
     function draw(follow) {
       const place = follow ? null : placeRead();
       list.drawAll(items, 0, { keep: !follow });
+      drawSteps(true);
+      list.fill();
       foldAgain();
       // The desk's "always" choice is not offered here (the server refuses it from a phone anyway).
       const open = A.openAsk(items);
@@ -131,6 +149,7 @@
       // Again after the frame: the view finishes some blocks (code, diffs) only once they are on the page.
       if (follow) { toEnd(); root.requestAnimationFrame(toEnd); }
       else backTo(place);
+      drawEnd();
     }
 
     /** Over the thread, as in the list: work's project first, what it is about under it. Work has a ground of its own above and below. */
@@ -150,7 +169,7 @@
       $('ask-bar').hidden = choices.length === 0;
       $('quote-chip').hidden = !quote;
       $('quote-text').textContent = quote;
-      const busy = Boolean(row() && row().mode && row().mode !== 'idle');
+      const busy = isBusy();
       const can = Face.canSay(row());
       $('composer').hidden = !can;
       // The stop button takes width from the line: what is typed there wraps anew.
@@ -303,8 +322,18 @@
       list.draw(item, 0);
       drawOffers();
       if (follow) toEnd();
+      drawEnd();
     }
-    function onConv(summary) { if (summary && summary.id === id) { drawHead(summary); drawBar(); drawOffers(); } }
+    function onConv(summary) {
+      if (!summary || summary.id !== id) return;
+      const follow = nearEnd();
+      const place = follow ? [] : placeRead();
+      drawHead(summary);
+      drawBar();
+      drawOffers();
+      drawSteps(false);
+      if (follow) toEnd(); else backTo(place);
+    }
     /** The line to the desk is up again: what came meanwhile in a conversation the desk has no tile of is asked for. */
     async function onBack() {
       const at = id;
@@ -322,6 +351,8 @@
 
     line.addEventListener('input', () => { drafts.set(id, { text: line.value }); fit(); });
     line.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && root.matchMedia('(hover: hover)').matches) { event.preventDefault(); say(); } });
+    $('thread-scroll').addEventListener('scroll', drawEnd, { passive: true });
+    $('to-end').addEventListener('click', toEnd);
     $('send').addEventListener('click', say);
     $('stop').addEventListener('click', () => post('/api/stop', { id }).catch((err) => onNotice(err.message)));
     $('quote-drop').addEventListener('click', () => setQuote(''));

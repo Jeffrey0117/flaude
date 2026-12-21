@@ -184,3 +184,8 @@ test('what Claude is to be told outlives a restart, and waits past a command of 
   after.conv.submit({ text: '那登入頁呢' });
   assert.equal(after.procs[0].sent[1], '（附註）\n\n那登入頁呢');
 });
+
+test('a line of 做完 goes by its own mark; the words count only when it has none', () => {
+  const said = '做完：\n- ✓ 測試全過：1148 過、0 失敗\n- ✓ 送失敗時圖還在\n- ✗ 沒有試\n- 部署失敗\n- 測試通過';
+  assert.deepEqual(Job.readJob([said]).done.map((one) => one.ok), [true, true, false, false, true]);
+});

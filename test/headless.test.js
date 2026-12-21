@@ -12,6 +12,7 @@ const path = require('path');
 const http = require('http');
 const { spawn } = require('child_process');
 const { PassThrough } = require('stream');
+const { EventEmitter } = require('events');
 const { createCdp } = require('../lib/cdp');
 const { createHeadless, findBrowser } = require('../lib/headless');
 const { tempDir } = require('./fixtures/tmp');
@@ -61,6 +62,30 @@ test('headless: with no browser installed, a call says so plainly', async () => 
   const headless = createHeadless({ program: null, profileDir: scratch() });
   await assert.rejects(headless.use(async () => 1), /No Chrome or Edge/);
   assert.strictEqual(headless.running(), false);
+});
+
+/** A browser that says nothing until told to, then answers every command. */
+function slowBrowser() {
+  const toBrowser = new PassThrough();
+  const fromBrowser = new PassThrough();
+  const child = Object.assign(new EventEmitter(), { pid: 1, stdio: [null, null, null, toBrowser, fromBrowser], kill: () => child.emit('exit') });
+  const answer = () => toBrowser.on('data', (chunk) => String(chunk).split('\0').filter(Boolean).map((one) => JSON.parse(one))
+    .forEach(({ id }) => fromBrowser.write(`${JSON.stringify({ id, result: { browserContextId: 'c', targetId: 't', sessionId: 's' } })}\0`)));
+  return { child, answer };
+}
+
+test('headless: a browser slow to start has the whole time it was given, and past that it is said', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { child, answer } = slowBrowser();
+  const start = () => createHeadless({ program: 'browser', profileDir: scratch(), startMs: 60000, spawn: () => child, platform: 'win32' });
+  const slow = start().use(async () => 'read').catch((err) => err.message);
+  t.mock.timers.tick(45000);
+  answer();
+  assert.strictEqual(await slow, 'read', 'it answered after 45 of its 60 seconds');
+  const never = createHeadless({ program: 'browser', profileDir: scratch(), startMs: 60000, spawn: () => slowBrowser().child, platform: 'win32' })
+    .use(async () => 'read').catch((err) => err.message);
+  t.mock.timers.tick(60000);
+  assert.strictEqual(await never, 'the browser did not answer within 60 s');
 });
 
 test('headless: a page of the fixture server is read, in a fresh incognito context each call', real, async () => {

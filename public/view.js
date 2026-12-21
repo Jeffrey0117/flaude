@@ -187,6 +187,15 @@
   const firstShown = (total, shown) => Math.max(0, total - shown);
   /** Where the next stretch up begins, of the `left` items not drawn yet. */
   const moreFrom = (left, step) => Math.max(0, left - step);
+  /**
+   * The first item to draw when a thread being read is drawn again: what was scrolled up to stays drawn.
+   * @param {{id:string}[]} items  @param {string} topId the first item of what was drawn  @param {number} shown
+   */
+  function keptFrom(items, topId, shown) {
+    const first = items.findIndex((item) => item.id === topId);
+    const last = firstShown(items.length, shown);
+    return first < 0 ? last : Math.min(first, last);
+  }
   /** Within a screen of the top: time to draw what is above. */
   const nearTop = (scrollTop, screen) => scrollTop < screen;
 
@@ -200,6 +209,8 @@
     let drawn = {};
     // Items above what is drawn, oldest first: not in the page until scrolled to.
     let older = [];
+    // The first item of the stretch that is drawn. A waiting sentence drawn from further back is not it.
+    let topId = '';
     let era = 0;
     // Whether what is drawn now arrives while the thread is watched (a rise) or is the thread being drawn whole (still).
     let arriving = false;
@@ -268,14 +279,16 @@
       placeDays();
     }
 
-    function drawAll(items, now) {
+    /** Draws the whole list again. `keep`: the thread is being read further up, so nothing drawn goes back to undrawn. */
+    function drawAll(items, now, { keep = false } = {}) {
       container.textContent = '';
       nodes = {};
       drawn = {};
       dayRows = {};
       planDays(items.filter(isSaid));
       era = now;
-      const from = scroller ? firstShown(items.length, SHOWN) : 0;
+      const from = !scroller ? 0 : keep ? keptFrom(items, topId, SHOWN) : firstShown(items.length, SHOWN);
+      topId = items.length ? items[from].id : '';
       // A sentence still waiting its turn is drawn however far back it was said: it waits above the line (public/tile.js).
       const waits = (item) => item.kind === 'user' && item.queued === true && !item.unsent;
       older = items.slice(0, from).filter((item) => !waits(item));
@@ -291,6 +304,7 @@
       const from = moreFrom(older.length, STEP);
       const stretch = older.slice(from);
       older = older.slice(0, from);
+      topId = stretch[0].id;
       const block = document.createDocumentFragment();
       stretch.forEach((item) => block.appendChild(render(item, era).node));
       container.insertBefore(block, container.firstChild);
@@ -333,5 +347,5 @@
     return { draw, drawAll, placeDays, setEra, blockAt, blocksOf, count: () => Object.keys(nodes).length + older.length };
   }
 
-  root.FlaudeView = { createList, describe, wan, baseName, firstShown, moreFrom, nearTop, SHOWN, STEP };
+  root.FlaudeView = { createList, describe, wan, baseName, firstShown, moreFrom, keptFrom, nearTop, SHOWN, STEP };
 })(self);

@@ -35,8 +35,31 @@
     const row = () => rowOf(id);
     const nearEnd = () => { const el = $('thread-scroll'); return el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
 
+    /** The item at the top of the screen and where it stands, so a thread drawn again can be put back under the reader's eyes. */
+    function placeRead() {
+      const top = $('thread-scroll').getBoundingClientRect().top;
+      const node = Array.from(thread.children).find((one) => one.getBoundingClientRect().bottom > top);
+      return node ? { id: node.dataset.id, at: node.getBoundingClientRect().top } : null;
+    }
+    function backTo(place) {
+      const node = place && Array.from(thread.children).find((one) => one.dataset.id === place.id);
+      if (node) $('thread-scroll').scrollTop += node.getBoundingClientRect().top - place.at;
+    }
+
+    const toolsOf = (node) => Array.from(node.querySelectorAll('details'));
+    /** What he opened (a tool's result, a helper's steps), by item and by its place in it. */
+    const opened = () => Array.from(thread.children).flatMap((node) => toolsOf(node).map((one, n) => ({ id: node.dataset.id, n, open: one.open }))).filter((one) => one.open);
+    function openAgain(kept) {
+      if (!kept.length) return;
+      const byId = new Map(Array.from(thread.children).map((node) => [node.dataset.id, node]));
+      kept.forEach(({ id: item, n }) => { const one = byId.has(item) ? toolsOf(byId.get(item))[n] : null; if (one) one.open = true; });
+    }
+
     function draw(follow) {
-      list.drawAll(items, 0);
+      const kept = opened();
+      const place = follow ? null : placeRead();
+      list.drawAll(items, 0, { keep: !follow });
+      openAgain(kept);
       // The desk's "always" choice is not offered here (the server refuses it from a phone anyway).
       const open = A.openAsk(items);
       if (open && open.form === 'permit' && open.always) thread.querySelectorAll('.ask.open button[data-pick="2"]').forEach((button) => button.closest('li').remove());
@@ -52,6 +75,7 @@
       drawBar();
       // Again after the frame: the view finishes some blocks (code, diffs) only once they are on the page.
       if (follow) { const end = () => { $('thread-scroll').scrollTop = $('thread-scroll').scrollHeight; }; end(); root.requestAnimationFrame(end); }
+      else backTo(place);
     }
 
     /** Over the thread, as in the list: work's project first, what it is about under it. Work has a ground of its own above and below. */

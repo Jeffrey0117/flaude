@@ -22,3 +22,11 @@ test('long thread: only the last stretch is drawn at first; scrolling near the t
   assert.equal(nearTop(200, 800), true, 'within a screen of the top');
   assert.equal(nearTop(5000, 800), false);
 });
+
+test('long thread: drawn again while it is read further up, what was scrolled up to stays drawn', () => {
+  const { keptFrom, SHOWN } = loadView();
+  const items = Array.from({ length: 400 }, (_, n) => ({ id: `i${n}` }));
+  assert.equal(keptFrom(items, 'i160', SHOWN), 160, 'two stretches up: still two stretches up');
+  assert.equal(keptFrom(items, 'i390', SHOWN), 400 - SHOWN, 'never less than the last stretch');
+  assert.equal(keptFrom(items, 'gone', SHOWN), 400 - SHOWN, 'another conversation: its last stretch');
+});

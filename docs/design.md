@@ -2241,6 +2241,12 @@ conversation, files and 更多 keep a plain ground to read on. A picture used as
 browser gives an event stream answered with an error up for good: what was then said from the phone was taken and worked
 on, and nothing showed. The page now opens the line anew by itself, and when it is looked at again after 5 s away.
 
+**Reading further up is left alone** (2026-12-21). The phone draws its thread whole again for every word that arrives
+and whenever the line is taken up again, and that put it back to the last 80 items: what he had scrolled up to went from
+under his eyes. Drawn again while he is not at the end, the thread now keeps every stretch already drawn (`keptFrom`,
+public/view.js) and the item at the top of the screen stays where it stood (`placeRead`, public/phonethread.js). What he
+opened (a tool's result) stays open. At the end it follows as before. Tried in Chrome at 390 × 844 (test/phoneread.test.js), not on a real phone.
+
 ## Notices on the phone: an empty knock (2026-12-15)
 
 A phone that turned notices on in 更多 gives its browser's push address (only Apple's, Google's, Mozilla's or

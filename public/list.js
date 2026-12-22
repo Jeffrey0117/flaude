@@ -51,8 +51,8 @@
     let page = 'flaude';
     // The 專案 page's projects and their checks, as /api/checks last said (lib/checks.js).
     let projectData = null;
-    // Ctrl+K G: the Flaude page's conversations one tray a project (public/inbox.js groupByProject); remembered here.
-    let grouped = kept(KEEP.group) === 'on';
+    // The Flaude page's conversations one tray a project (public/inbox.js groupByProject), unless Ctrl+K G turned it off.
+    let grouped = kept(KEEP.group) !== 'off';
     // Ctrl+K C pressed once: the conversations it named, put away on the second press.
     let tidying = null;
     // A conversation in a terminal about to be taken over: asked once (twice when it is at work there) before anything is ended.

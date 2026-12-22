@@ -74,3 +74,24 @@ test('tile badge: beside the title, what the work needs; the bar no longer repea
   assert.ok(!bar.includes('學測英文依題型練習'), 'the title says it already');
   assert.match(html({ ...job('run', { goal: '' }), acts: 1 }, { busy: false, now: 0 }), /它正在寫目的/);
 });
+
+test('terminal tray: what is open in a terminal and quiet there stands right under the board, ready to take over', () => {
+  const { inTerminal } = require('../public/preview.js');
+  const { prefixActionOf } = require('../public/keys.js');
+  const rows = [
+    { kind: 'conv', id: 'read', name: 'r', mode: 'idle', open: true, at: 9 },
+    { kind: 'session', id: 'sess', name: 's', live: true, mode: 'idle', at: 3 },
+    { kind: 'conv', id: 'held', name: 'h', outside: true, mode: 'idle', open: false, at: 2 },
+    { kind: 'session', id: 'talking', name: 't', live: true, mode: 'chat', at: 1 },
+    { kind: 'session', id: 'answered', name: 'a', live: true, mode: 'idle', unreadAt: 5, at: 1 },
+    { kind: 'conv', id: 'job', name: 'j', mode: 'idle', open: true, at: 1, job: job('review') },
+  ];
+  const laid = lay(arrange(rows, 'unread'), rows, {});
+  assert.deepEqual(laid.map((tray) => [tray.title, tray.rows.map((row) => row.id)]),
+    [['待收', ['job']], ['終端機開著的', ['sess', 'held']], ['沒讀的', ['answered']], ['在跑', ['talking']], ['讀過的', ['read']]]);
+  assert.deepEqual(rows.filter(inTerminal).map((row) => row.id), ['sess', 'held'], 'what Ctrl+K T takes: not one at work, not one with an answer waiting');
+  const settled = arrange(rows, 'unread');
+  const taken = rows.map((row) => (row.id === 'sess' ? { ...row, kind: 'conv', live: false, open: true } : row));
+  assert.equal(resettle(settled, taken).tray.sess, 'read', 'taken over: it leaves the tray at once');
+  assert.equal(prefixActionOf({ code: 'KeyT' }), 'takeall');
+});

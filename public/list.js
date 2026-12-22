@@ -7,7 +7,7 @@
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
   const { createList } = root.FlaudeView;
-  const { underline, nextUnread, atWork, inboxLine, nameOf } = root.FlaudePreview;
+  const { underline, nextUnread, atWork, inboxLine, nameOf, inTerminal: quietInTerminal } = root.FlaudePreview;
   const { rowHtml, headHtml, draftNote } = root.FlaudeListFace;
   const { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, HOLD_MS, LOST_MS } = root.FlaudeInbox;
   const { hueOf } = root.FlaudePalette;
@@ -44,6 +44,8 @@
     let prefix = false;
     let sending = false;
     let armed = '';
+    // Ctrl+K T pressed once: the conversations it named, and only those, come over on the second press (this list being up).
+    let takingAll = null;
     // A conversation in a terminal about to be taken over: asked once (twice when it is at work there) before anything is ended.
     let taking = null;
     let draft = null;
@@ -246,6 +248,7 @@
       naming = false;
       prefix = false;
       draft = null;
+      takingAll = null;
       tell();
       onClose();
     }
@@ -253,6 +256,7 @@
     function open() {
       $('list').hidden = false;
       broughtId = '';
+      takingAll = null;
       $('list').dataset.side = side;
       naming = false;
       prefix = false;
@@ -397,6 +401,27 @@
       say.focus();
     }
 
+    /**
+     * Ctrl+K T: every conversation open in a terminal and quiet there comes over, each as a tile. Asked once first, as
+     * one is: the terminals' copies are ended. One at work there is left alone; it shows under 在跑 until it stops.
+     */
+    async function takeAll() {
+      const named = takingAll;
+      takingAll = null;
+      // Still open in a terminal and quiet there: one that went to work or was closed since the question is left alone.
+      const quiet = all.filter(quietInTerminal).filter((row) => !named || named.includes(row.id));
+      if (quiet.length === 0) { onNotice('沒有開在終端機裡、而且停著的對話'); return; }
+      if (!named) { takingAll = quiet.map((row) => row.id); onNotice(`${quiet.length} 場開在終端機裡的對話會搬進來，終端機那邊會關掉。再按一次 Ctrl+K T`); return; }
+      onNotice(`接管中… 0/${quiet.length}`, true);
+      const failed = [];
+      for (const [i, row] of quiet.entries()) {
+        try { await post('/api/takeover', { id: row.id }); } catch (err) { failed.push(`${nameOf(row)}：${err.message}`); }
+        onNotice(`接管中… ${i + 1}/${quiet.length}`, true);
+      }
+      onNotice(failed.length ? `接過來 ${quiet.length - failed.length} 場；沒接到：${failed.join('、')}` : `${quiet.length} 場都接過來了`, !failed.length);
+      await refresh();
+    }
+
     async function closeTile(row) {
       if (row.kind !== 'conv' || !(row.open || row.kept)) { onNotice('它已經關著了'); return; }
       if (atWork(row) && armed !== row.id) { armed = row.id; onNotice('還在跑，再按一次 Alt+X 才關'); return; }
@@ -417,6 +442,7 @@
       if (['left', 'right', 'middle'].includes(name)) { setSide(name === 'middle' ? '' : name); return; }
       if (name === 'order') { order = order === 'busy' ? 'unread' : 'busy'; keep(KEEP.order, order); settled = arrange(all, order); draw(); return; }
       if (name === 'closed') { withClosed = !withClosed; draw(); return; }
+      if (name === 'takeall') { await takeAll(); return; }
       if (name === 'scroll-up' || name === 'scroll-down') { $('peek').scrollBy({ top: (name === 'scroll-up' ? -1 : 1) * $('peek').clientHeight * 0.6 }); return; }
       if (!row || row.kind === 'new') return;
       if (row.kind === 'draft') { if (name === 'close') { draft = null; draw(); loadPeek(); } return; }

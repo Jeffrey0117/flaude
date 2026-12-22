@@ -10,7 +10,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.FlaudeInbox = api;
 })(typeof self !== 'undefined' ? self : this, function (Preview) {
-  const { trayOf, atWork } = Preview;
+  const { trayOf, atWork, titleOf } = Preview;
   const TITLES = { wait: '等你', review: '待收', running: '交辦在跑', unread: '沒讀的', busy: '在跑', read: '讀過的', taken: '今天收下的', closed: '已關閉' };
   // Work handed over stands first, whatever the order: what waits on the person, what is to be taken, what runs by itself.
   const BOARD = ['wait', 'review', 'running'];
@@ -137,7 +137,7 @@
     if (!began) return { since, say: '' };
     const { [summary.id]: gone, ...rest } = since;
     const worth = worthTelling({ worked: now - began, focused: focusId === summary.id, open: summary.open });
-    return { since: rest, say: worth ? `Claude 做完了：${summary.name} · ${summary.spaceLabel || `工作區 ${Number(summary.space) || 1}`}` : '' };
+    return { since: rest, say: worth ? `Claude 做完了：${titleOf(summary)} · ${summary.spaceLabel || `工作區 ${Number(summary.space) || 1}`}` : '' };
   }
 
   /** What the list's line says before anything is typed: what Enter will do with this row. @param {string} state from sendState */

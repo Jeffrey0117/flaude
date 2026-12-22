@@ -57,3 +57,20 @@ test('tile title: a tile with work in hand is called by what the work is for; ot
   const taken = { name: 'n', mode: 'idle', job: null, receipt: { goal: '舊的', at: NOW } };
   assert.equal(titleOf(taken), 'n', 'open again after it was taken: not the old receipt');
 });
+
+test('tile badge: beside the title, what the work needs; the bar no longer repeats what it is for', () => {
+  const { badgeOf } = require('../public/preview.js');
+  const { turnStep } = require('../public/inbox.js');
+  const { html } = require('../public/jobbar.js');
+  const base = { name: 'n', mode: 'idle' };
+  assert.deepEqual(badgeOf({ ...base, job: job('wait') }), { text: '等你', cls: 'wait' });
+  assert.deepEqual(badgeOf({ ...base, job: job('review', { done: [{ text: 'a', ok: true }, { text: 'b', ok: true }, { text: 'c', ok: false }] }) }), { text: '待收 2/3 ✓', cls: 'review' });
+  assert.deepEqual(badgeOf({ ...base, mode: 'chat', job: job('run') }), { text: '交辦中', cls: 'run' });
+  assert.deepEqual(badgeOf(base), { text: '', cls: '' });
+  assert.deepEqual(badgeOf({ ...base, chat: true, job: job('wait') }), { text: '', cls: '' });
+  const ended = turnStep({ a: 1 }, { id: 'a', name: 'n', open: true, space: 1, mode: 'idle', job: job('review') }, 9000, 'b').say;
+  assert.equal(ended, 'Claude 做完了：學測英文依題型練習 · 工作區 1');
+  const bar = html({ ...job('run'), acts: 1 }, { busy: false, now: 0 });
+  assert.ok(!bar.includes('學測英文依題型練習'), 'the title says it already');
+  assert.match(html({ ...job('run', { goal: '' }), acts: 1 }, { busy: false, now: 0 }), /它正在寫目的/);
+});

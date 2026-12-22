@@ -1,5 +1,5 @@
 /**
- * 交辦 (lib/job.js) in a tile: one bar above the line while a piece of work is handed over. What it is for and
+ * 交辦 (lib/job.js) in a tile (what it is for stands in the tile's title, public/preview.js titleOf): one bar above the line while a piece of work is handed over. What it is for and
  * what counts as done, what Claude picked by itself (each can be vetoed), and at its end 收下. Always in sight:
  * what the person spent on it and what Claude did for it.
  */
@@ -29,7 +29,7 @@
     const worked = (job.workMs || 0) + (busy && job.roundAt ? Math.max(0, now - job.roundAt) : 0);
     const counts = `你出手 ${job.acts} 次 · 它做了 ${spent(worked)}${job.auto ? ` · 自己接了 ${job.auto} 次` : ''}`;
     const head = `<div class="jh"><b class="js ${job.state}">${STATES[job.state]}</b>`
-      + `<span class="jg">${job.goal ? esc(job.goal) : '它正在寫目的和「做完是」…'}</span>`
+      + `<span class="jg">${job.goal ? '' : '它正在寫目的和「做完是」…'}</span>`
       + `<span class="jl">${counts}</span><button type="button" class="jx" title="結束交辦：它不再自己接著做">×</button></div>`;
     const done = job.state === 'review' && Array.isArray(job.done);
     const criteria = done ? listHtml(job.done.map((row) => `<li class="${row.ok ? 'ok' : 'no'}">${esc(row.text)}</li>`), 'jc done')

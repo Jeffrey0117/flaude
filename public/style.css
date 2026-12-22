@@ -302,6 +302,9 @@ textarea { overflow-y: auto; }
 .tile:not(.focused) .label { opacity: .7; }
 .tile.focused .label { color: var(--tc); }
 .label .nm { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.label .jb { flex: none; font-weight: 600; opacity: .85; }
+.label .jb.wait { color: var(--ask); opacity: 1; }
+.label .jb.review { color: var(--green); opacity: 1; }
 .label .pl { flex: none; opacity: .75; font-variant-numeric: tabular-nums; }
 .label .dot { flex: none; display: none; width: 7px; height: 7px; }
 /* An answer not yet read says so on the label, and a click there reads it. */

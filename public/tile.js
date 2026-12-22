@@ -38,7 +38,7 @@
     + '<div class="pics" hidden></div>'
     + '<div class="line"><span class="prompt">&gt;</span><textarea rows="1" aria-label="訊息" placeholder="說點什麼"></textarea></div>'
     + '</div></div></div>'
-    + '<div class="label"><i class="dot"></i><span class="nm"></span><span class="pl"></span><button type="button" class="ub" title="這個回覆還沒讀。點一下標為已讀（Alt+A）">未讀</button></div>';
+    + '<div class="label"><i class="dot"></i><span class="nm"></span><span class="jb"></span><span class="pl"></span><button type="button" class="ub" title="這個回覆還沒讀。點一下標為已讀（Alt+A）">未讀</button></div>';
 
   const mark = (n) => `[圖${n}]`;
   // The empty line of a tile that works in a project: the second key, which no button names until something is done.
@@ -304,7 +304,10 @@
       drawPulse();
       const called = root.FlaudePreview.titleOf(summary);
       q('.nm').textContent = project && called !== project ? `${project} › ${called}` : called;
-      q('.nm').title = called !== summary.name ? summary.name : '';
+      q('.nm').title = called !== summary.name ? `${called}\n${summary.name}` : '';
+      const badge = root.FlaudePreview.badgeOf(summary);
+      q('.jb').textContent = badge.text;
+      q('.jb').className = badge.cls ? `jb ${badge.cls}` : 'jb';
       el.classList.toggle('busy', busy);
       el.classList.toggle('unread', summary.unreadAt > 0);
       drawHello();

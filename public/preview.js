@@ -110,6 +110,16 @@
   /** A tile's own title: what its work is for while it has a piece of work in hand; an open tile never wears an old receipt. */
   const titleOf = (summary) => nameOf({ ...summary, open: true });
 
+  /** Beside a tile's title, what its piece of work needs of the person: 等你, 待收 with the checks that held, or that it runs. */
+  function badgeOf(summary) {
+    const tray = jobTray({ ...summary, open: true });
+    if (tray === 'wait') return { text: '等你', cls: 'wait' };
+    if (tray === 'running') return { text: '交辦中', cls: 'run' };
+    if (tray !== 'review') return { text: '', cls: '' };
+    const done = Array.isArray(summary.job.done) ? summary.job.done : [];
+    return { text: done.length ? `待收 ${done.filter((row) => row.ok).length}/${done.length} ✓` : '待收', cls: 'review' };
+  }
+
   const minutesOf = (ms) => { const m = Math.floor((ms || 0) / 60000); return m < 1 ? '不到 1 分' : m < 60 ? `${m} 分` : `${Math.floor(m / 60)} 時 ${m % 60} 分`; };
   const ticks = (ok, n) => (n ? `${ok}/${n} ✓${n - ok ? ` · ${n - ok} ✗` : ''}` : '沒有逐條對照');
 
@@ -219,5 +229,5 @@
     return found ? found.id : '';
   }
 
-  return { plain, typedOf, previewOf, underline, jobTray, nameOf, titleOf, BOARD, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxWords, inboxLine, tagOf, nextUnread, atWork };
+  return { plain, typedOf, previewOf, underline, jobTray, nameOf, titleOf, badgeOf, BOARD, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxWords, inboxLine, tagOf, nextUnread, atWork };
 });

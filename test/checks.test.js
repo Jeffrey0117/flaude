@@ -18,6 +18,8 @@ function fakeWorkspace(rows = []) {
     started,
     set: (next) => { all = next; },
     list: async () => ({ rows: all }),
+    resumed: [],
+    resumeCut(id) { this.resumed.push(id); return { ok: true }; },
     startKept: ({ cwd, title, meta, model }, input) => {
       const row = { id: `c-${started.length}`, kind: 'conv', cwd, name: title, check: meta.check, job: { state: 'run' }, mode: 'chat' };
       started.push({ cwd, title, meta, model, input });
@@ -47,21 +49,19 @@ test('checks: ordered on projects, a few run at once, one per project, the rest 
   assert.match(workspace.started[0].input.text, /^資安健檢/);
   assert.match(workspace.started[0].title, /^資安健檢：duk/);
   assert.deepEqual(await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['security'] }), { ok: true, added: 0, queued: 2 }, 'not twice while it runs');
-  // The first one is done and waits to be taken: the person may still send it back to work, so its folder stays its own.
+  // The first one is done and waits to be taken: its work is committed, the next one in that folder starts.
   const withFirst = async (patch) => workspace.set((await workspace.list()).rows.map((row) => (row.id === 'c-0' ? { ...row, ...patch } : row)));
   await withFirst({ job: { state: 'review', done: [{ ok: true }, { ok: false }] }, mode: 'idle' });
   await checks.tick();
-  assert.equal(workspace.started.length, 2, 'not beside one waiting to be taken');
-  assert.equal(Face.underOf((await checks.list()).projects.find((one) => one.name === 'duk')), '資安 12/22 待收 1/2 ✓ · 體驗快 排隊中 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 —');
-  // Taken: the next one waiting for that folder starts.
-  await withFirst({ job: null, receipt: { ok: 1, n: 2 } });
-  await checks.tick();
-  assert.deepEqual(workspace.started.slice(2).map((one) => [one.cwd, one.meta.check.kind]), [['C:\\code\\duk', 'speed']]);
+  assert.deepEqual(workspace.started.slice(2).map((one) => [one.cwd, one.meta.check.kind]), [['C:\\code\\duk', 'speed']], 'beside one waiting to be taken');
   const seen = await checks.list();
   const duk = seen.projects.find((one) => one.name === 'duk');
-  assert.equal(duk.checks.security.state, 'taken');
-  assert.equal(Face.underOf(duk), '資安 12/22 收下 1/2 ✓ · 體驗快 在跑 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 —');
+  assert.equal(Face.underOf(duk), '資安 12/22 待收 1/2 ✓ · 體驗快 在跑 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 —');
   assert.equal(Face.underOf(seen.projects.find((one) => one.name === 'revid')), '資安 在跑 · 體驗快 排隊中 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 —');
+  // One stopped to ask still holds its folder: the answer sets it working there again.
+  await withFirst({ job: { state: 'wait' } });
+  await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['structure'] });
+  assert.equal(workspace.started.length, 3, 'not beside one waiting for the person');
 });
 
 test('checks: nothing new starts while the 5-hour window is nearly spent; the queue outlives a restart', async (t) => {
@@ -240,4 +240,17 @@ test('checks: the 總報告 says how far, what waits for the person, and each pr
   assert.match(Face.reportOf([], NOW), /還沒有排任何健檢/);
   const again = Face.reportOf([{ name: 'x', queued: ['security'], checks: { security: { state: 'taken', ok: 1, n: 1, said: '舊的' }, speed: { state: 'ended', said: '停了' } } }], NOW);
   assert.doesNotMatch(again, /舊的|停了/, 'ordered again, or stopped: no result to show');
+});
+
+test('checks: one done lets its project go on to the next; one a restart cut off is said again, once', async (t) => {
+  const rows = [
+    { id: 'done', kind: 'conv', cwd: 'C:\\code\\duk', check: { kind: 'security', at: 1 }, job: { state: 'review' }, mode: 'idle' },
+    { id: 'cut', kind: 'conv', cwd: 'C:\\code\\revid', check: { kind: 'security', at: 1 }, job: { state: 'run' }, mode: 'idle', lost: '資安健檢：…' },
+  ];
+  const { checks, workspace } = setup({ rows });
+  t.after(() => checks.stop());
+  await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['speed'] });
+  assert.deepEqual(workspace.started.map((one) => [one.cwd, one.meta.check.kind]), [['C:\\code\\duk', 'speed']], 'duk goes on while its 資安 waits to be taken');
+  await checks.tick();
+  assert.deepEqual(workspace.resumed, ['cut']);
 });

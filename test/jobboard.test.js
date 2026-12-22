@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { trayOf, nameOf, underline } = require('../public/preview.js');
+const { trayOf, nameOf, underline, titleOf } = require('../public/preview.js');
 const { arrange, resettle, lay } = require('../public/inbox.js');
 
 const job = (state, more = {}) => ({ state, goal: '學測英文依題型練習', workMs: 6 * 60000, auto: 2, done: null, ...more });
@@ -47,4 +47,13 @@ test('board: a waiting piece of work shows the question at the end of a long ans
   const taken = { kind: 'conv', id: 'a', name: 'a', mode: 'idle', open: false, job: null, receipt: { goal: 'g', ok: 1, n: 1, workMs: 0, at: NOW } };
   assert.equal(trayOf({ ...taken, unreadAt: NOW }), 'unread');
   assert.equal(trayOf({ ...taken, mode: 'chat' }), 'busy');
+});
+
+test('tile title: a tile with work in hand is called by what the work is for; otherwise, and once taken, by its name', () => {
+  const summary = { name: '現在是怎樣（做事：allbox）· 交辦', mode: 'chat', job: job('run') };
+  assert.equal(titleOf(summary), '學測英文依題型練習');
+  assert.equal(titleOf({ ...summary, job: job('run', { goal: '' }) }), summary.name, 'no aim written yet');
+  assert.equal(titleOf({ ...summary, chat: true }), summary.name, 'a chat tile is never a piece of work');
+  const taken = { name: 'n', mode: 'idle', job: null, receipt: { goal: '舊的', at: NOW } };
+  assert.equal(titleOf(taken), 'n', 'open again after it was taken: not the old receipt');
 });

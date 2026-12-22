@@ -107,6 +107,9 @@
     return goal || row.name || '';
   }
 
+  /** A tile's own title: what its work is for while it has a piece of work in hand; an open tile never wears an old receipt. */
+  const titleOf = (summary) => nameOf({ ...summary, open: true });
+
   const minutesOf = (ms) => { const m = Math.floor((ms || 0) / 60000); return m < 1 ? '不到 1 分' : m < 60 ? `${m} 分` : `${Math.floor(m / 60)} 時 ${m % 60} 分`; };
   const ticks = (ok, n) => (n ? `${ok}/${n} ✓${n - ok ? ` · ${n - ok} ✗` : ''}` : '沒有逐條對照');
 
@@ -216,5 +219,5 @@
     return found ? found.id : '';
   }
 
-  return { plain, typedOf, previewOf, underline, jobTray, nameOf, BOARD, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxWords, inboxLine, tagOf, nextUnread, atWork };
+  return { plain, typedOf, previewOf, underline, jobTray, nameOf, titleOf, BOARD, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxWords, inboxLine, tagOf, nextUnread, atWork };
 });

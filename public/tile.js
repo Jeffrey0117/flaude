@@ -302,7 +302,9 @@
       root.FlaudeTurnLine.drawGauge(q('.bag'), summary);
       drawFrame(busy);
       drawPulse();
-      q('.nm').textContent = project && summary.name !== project ? `${project} › ${summary.name}` : summary.name;
+      const called = root.FlaudePreview.titleOf(summary);
+      q('.nm').textContent = project && called !== project ? `${project} › ${called}` : called;
+      q('.nm').title = called !== summary.name ? summary.name : '';
       el.classList.toggle('busy', busy);
       el.classList.toggle('unread', summary.unreadAt > 0);
       drawHello();

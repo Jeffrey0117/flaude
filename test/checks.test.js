@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const Checks = require('../lib/checks');
 const Face = require('../public/checkface.js');
+const { tempDir } = require('./fixtures/tmp');
 
 const NOW = Date.UTC(2026, 11, 22, 12);
 const DAY = 24 * 3600 * 1000;
@@ -27,7 +28,7 @@ function fakeWorkspace(rows = []) {
 }
 
 function setup({ rows = [], limits = null, projects } = {}) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-'));
+  const dataDir = tempDir('flaude-checks-');
   const workspace = fakeWorkspace(rows);
   const list = projects || [{ cwd: 'C:\\code\\duk', name: 'duk', at: NOW - DAY }, { cwd: 'C:\\code\\revid', name: 'revid', at: NOW - 2 * DAY }, { cwd: 'C:\\code\\classroo', name: 'classroo', at: NOW - 3 * DAY }];
   const checks = Checks.createChecks({ workspace, projects: { list: async () => list }, dataDir, limits: () => limits, checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true });
@@ -80,7 +81,7 @@ test('checks: a bad order is refused; a folder that is not there is said', async
   t.after(() => checks.stop());
   assert.match((await checks.order({ cwds: [], kinds: ['security'] })).error, /要選專案/);
   assert.match((await checks.order({ cwds: ['C:\\x'], kinds: ['hack'] })).error, /不對/);
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-'));
+  const dataDir = tempDir('flaude-checks-');
   const missing = Checks.createChecks({ workspace: fakeWorkspace(), projects: { list: async () => [] }, dataDir, limits: () => null, checkFolder: () => ({ ok: false, error: '找不到這個資料夾' }), now: () => NOW });
   t.after(() => missing.stop());
   assert.match((await missing.order({ cwds: ['C:\\nope'], kinds: ['security'] })).error, /找不到這個資料夾/);
@@ -133,7 +134,7 @@ test('checks: a project once, not its deployed copies or a folder of projects; p
 });
 
 test('checks: one order asking for the same check twice, or one folder spelled two ways, is one check', async (t) => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-'));
+  const dataDir = tempDir('flaude-checks-');
   const workspace = fakeWorkspace();
   const checks = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir, limits: () => null, now: () => NOW,
     checkFolder: (cwd) => ({ ok: true, value: path.resolve(cwd) }) });
@@ -167,7 +168,7 @@ test('checks: a check started in a real workspace begins on its model, then is h
   const { createWorkspace } = require('../lib/workspace');
   const { createStore } = require('../lib/store');
   const { createOthers } = require('../lib/others');
-  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-ws-'));
+  const top = tempDir('flaude-checks-ws-');
   const procs = [];
   const spawnClaude = (opts) => { const proc = { opts, sent: [], send(text) { proc.sent.push(text); }, interrupt() {}, close() {} }; procs.push(proc); return proc; };
   const ws = createWorkspace({ store: createStore(path.join(top, 'data')), emit: () => {}, others: createOthers({ emit: () => {} }), spawnClaude, relayAt: 250000,

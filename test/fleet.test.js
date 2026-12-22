@@ -277,8 +277,8 @@ test('the list in trays: unread, at work, open in a terminal, read, closed; each
   assert.deepEqual([trayOf(bg), tagOf(bg, 0), tagOf({ ...bg, open: true, space: 3 }, 0), tagOf(rows[2], 0), tagOf(rows[5], 0)], ['read', '背景', '工作區 3', '終端機', '在跑']);
   assert.deepEqual([nextUnread(rows, 'unread'), nextUnread(rows, 'termunread'), nextUnread([bg], 'bg')], ['termunread', 'unread', '']);
   assert.deepEqual(sortRows(rows).map((r) => r.id), ['termunread', 'unread', 'busy', 'termbusy', 'term', 'open', 'closed', 'old']);
-  assert.deepEqual(rows.map(trayOf), ['closed', 'closed', 'terminal', 'read', 'busy', 'busy', 'unread', 'unread']);
-  assert.deepEqual(trays(rows).map((t) => [t.name, t.title, t.rows.length]), [['terminal', '終端機開著的', 1], ['unread', '沒讀的', 2], ['busy', '在跑', 2], ['read', '讀過的', 1], ['closed', '已關閉', 2]]);
+  assert.deepEqual(rows.map(trayOf), ['closed', 'closed', 'terminal', 'read', 'busy', 'busy', 'unread', 'terminal']);
+  assert.deepEqual(trays(rows).map((t) => [t.name, t.title, t.rows.length]), [['terminal', '終端機開著的', 2], ['unread', '沒讀的', 1], ['busy', '在跑', 2], ['read', '讀過的', 1], ['closed', '已關閉', 2]]);
   assert.deepEqual(sortRows(rows, 'busy').slice(0, 2).map((r) => r.id), ['busy', 'termbusy'], 'those at work can be set first');
   assert.deepEqual(inboxOf(rows), { unread: 2, busy: 2, waiting: 0, review: 0 });
 });

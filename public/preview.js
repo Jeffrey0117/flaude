@@ -180,8 +180,11 @@
   const TRAYS = [['wait', '等你'], ['review', '待收'], ['running', '交辦在跑'], ['terminal', '終端機開著的'], ['unread', '沒讀的'], ['busy', '在跑'], ['read', '讀過的'], ['taken', '今天收下的'], ['closed', '已關閉']];
   const BOARD = ['wait', 'review', 'running'];
 
-  /** Open in a terminal and quiet there: Flaude can take it over (Enter, or all of them at once). */
-  const inTerminal = (row) => row.kind !== 'draft' && row.kind !== 'new' && Boolean(row.live || row.outside) && !(row.unreadAt > 0) && !atWork(row);
+  /**
+   * Open in a terminal and quiet there: Flaude can take it over (Enter, or all of them at once). An answer it gave there
+   * was read there, whatever Flaude's dot says: it stays in this tray, its dot on it.
+   */
+  const inTerminal = (row) => row.kind !== 'draft' && row.kind !== 'new' && Boolean(row.live || row.outside) && !atWork(row);
 
   /** Which tray of the list a row lies in: work handed over first, by what it needs (jobTray); then what is open in a terminal. */
   function trayOf(row) {

@@ -88,8 +88,8 @@ test('terminal tray: what is open in a terminal and quiet there stands right und
   ];
   const laid = lay(arrange(rows, 'unread'), rows, {});
   assert.deepEqual(laid.map((tray) => [tray.title, tray.rows.map((row) => row.id)]),
-    [['待收', ['job']], ['終端機開著的', ['sess', 'held']], ['沒讀的', ['answered']], ['在跑', ['talking']], ['讀過的', ['read']]]);
-  assert.deepEqual(rows.filter(inTerminal).map((row) => row.id), ['sess', 'held'], 'what Ctrl+K T takes: not one at work, not one with an answer waiting');
+    [['待收', ['job']], ['終端機開著的', ['sess', 'held', 'answered']], ['在跑', ['talking']], ['讀過的', ['read']]]);
+  assert.deepEqual(rows.filter(inTerminal).map((row) => row.id), ['sess', 'held', 'answered'], 'what Ctrl+K T takes: not one at work; one whose answer was read in the terminal is there too');
   const settled = arrange(rows, 'unread');
   const taken = rows.map((row) => (row.id === 'sess' ? { ...row, kind: 'conv', live: false, open: true } : row));
   assert.equal(resettle(settled, taken).tray.sess, 'read', 'taken over: it leaves the tray at once');

@@ -24,6 +24,9 @@
         + `<div class="rb"><div class="rn">在這個資料夾做事</div><div class="ru">${escapeHtml(row.cwd)}</div></div></div>`;
     }
     // A project on the 專案 page (public/checkface.js): its checks under its name, how many wait in the queue at the right.
+    if (row.kind === 'project' && row.report) {
+      return `<div class="row${on}" role="option" data-n="${n}"><span class="face sq">報</span><div class="rb"><div class="rn">總報告</div><div class="ru">每個專案做了什麼，一頁看完</div></div></div>`;
+    }
     if (row.kind === 'project') {
       const when = row.at ? row.ago : '';
       const waiting = row.queued.length ? `<span class="ago">排 ${row.queued.length}</span>` : `<span class="ago dim">${row.pinned ? '釘選 ' : ''}${escapeHtml(when)}</span>`;
@@ -49,7 +52,7 @@
   }
 
   function headHtml(row, justIn) {
-    if (row && row.kind === 'project') return `<span class="pn">${escapeHtml(row.name)}</span><span class="pm">健檢</span>`;
+    if (row && row.kind === 'project') return `<span class="pn">${escapeHtml(row.name)}</span><span class="pm">${row.report ? '全部專案' : '健檢'}</span>`;
     if (!row || row.kind === 'new' || row.kind === 'draft') return row && row.kind === 'draft' ? `<span class="pn">${escapeHtml(row.name)}</span>` : '';
     const where = row.chat ? '聊天' : baseName(row.cwd);
     // Where it is, as the panel says it; and whether its process has been given back (it starts again when spoken to).

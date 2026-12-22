@@ -8,7 +8,7 @@
   const { escapeHtml } = root.FlaudeMd;
   const { createList } = root.FlaudeView;
   const { underline, nextUnread, atWork, inboxLine, nameOf, inTerminal: quietInTerminal, pageOf, ago } = root.FlaudePreview;
-  const { readOrder, peekOf, HOW, totalOf } = root.FlaudeCheckFace;
+  const { readOrder, peekOf, HOW, totalOf, reportOf } = root.FlaudeCheckFace;
   const { rowHtml, headHtml, draftNote } = root.FlaudeListFace;
   const { groupByProject, tidyOf, projectOf, arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, HOLD_MS, LOST_MS } = root.FlaudeInbox;
   const { hueOf } = root.FlaudePalette;
@@ -123,7 +123,8 @@
       peekFrame = 0;
       const row = chosen();
       $('peek-head').innerHTML = headHtml(row, row && justIn === row.id);
-      const mine = row && row.kind === 'project' ? [{ id: 'p', kind: 'text', text: peekOf(row, projectData && /額度/.test(projectData.hold || '') ? projectData.hold : '') }]
+      const mine = row && row.report ? [{ id: 'p', kind: 'text', text: reportOf(projectData ? projectData.projects.filter((one) => one.listed || one.queued.length) : [], Date.now()) }]
+        : row && row.kind === 'project' ? [{ id: 'p', kind: 'text', text: peekOf(row, projectData && /額度/.test(projectData.hold || '') ? projectData.hold : '') }]
         : row && row.kind === 'draft' ? [{ id: 'd', kind: 'line', text: draftNote(row) }] : row && peeked.id === row.id ? peeked.items : [];
       // Nothing new to show: what stands there is left alone, so a selection in it (to ask about, to copy) is not wiped
       // by the list looking again every second.
@@ -211,20 +212,24 @@
       const shown = (projectData ? projectData.projects : [])
         .filter((one) => (needle ? one.name.toLowerCase().includes(needle) || one.cwd.toLowerCase().includes(needle) : one.listed))
         .map((one) => ({ ...one, kind: 'project', id: `p:${one.cwd}`, ago: ago(one.at, Date.now()) }));
-      rows = shown;
+      // The report of every check, first: what the morning looks at (public/checkface.js reportOf).
+      const report = needle ? [] : [{ kind: 'project', report: true, id: 'p:report', name: '總報告', cwd: '', checks: {}, queued: [], at: 0, ago: '' }];
+      rows = report.concat(shown);
       if (!rows.some((row) => row.id === chosenId)) {
         stash();
         chosenId = rows.length ? rows[0].id : '';
         if (!naming) say.value = drafts[chosenId] || '';
       }
-      return shown.length ? [{ title: '專案', rows: shown }] : [];
+      return (report.length ? [{ title: '健檢', rows: report }] : []).concat(shown.length ? [{ title: '專案', rows: shown }] : []);
     }
 
     /** Enter on a project: the checks typed (1 2 3), on it or, with 全部, on every project shown. */
     async function orderChecks(row) {
       const { kinds, everyProject } = readOrder(say.value);
       if (!kinds.length) { onNotice(HOW); return; }
-      const cwds = everyProject ? rows.filter((one) => one.kind === 'project').map((one) => one.cwd) : [row.cwd];
+      // On the report, an order is for every project: it is no project of its own.
+      if (row.report && !everyProject && kinds.length) { onNotice('總報告不是一個專案：打「全幹」，或選一個專案再打號碼'); return; }
+      const cwds = everyProject || row.report ? rows.filter((one) => one.kind === 'project' && !one.report).map((one) => one.cwd) : [row.cwd];
       const sent = say.value;
       const done = await run('/api/checks', { cwds, kinds });
       if (!done) return;
@@ -236,7 +241,8 @@
 
     async function loadPeek() {
       const row = chosen();
-      if (!row || row.kind === 'new' || row.kind === 'draft' || row.kind === 'project') { peeked = { id: row ? row.id : '', items: [], fresh: true }; drawPeek(); return; }
+      // Drawn afresh only when another row is chosen: the report read halfway down stays where it is as the list looks again.
+      if (!row || row.kind === 'new' || row.kind === 'draft' || row.kind === 'project') { const id = row ? row.id : ''; peeked = { id, items: [], fresh: peeked.id !== id }; drawPeek(); return; }
       if (peeked.id !== row.id) { peeked = { id: row.id, items: [], fresh: true }; drawPeek(); }
       try {
         const got = await get(`/api/peek?id=${encodeURIComponent(row.id)}`);
@@ -547,7 +553,7 @@
       // The 專案健檢 page has projects, not conversations: what is done to a conversation is done on its own page.
       const anyPage = ['find', 'left', 'right', 'middle', 'scroll-up', 'scroll-down', 'page', 'takeall', 'pin'];
       if (name === 'pin') {
-        if (row && row.kind === 'project' && await run('/api/checks/pin', { cwd: row.cwd, on: !row.pinned })) await refresh();
+        if (row && row.kind === 'project' && !row.report && await run('/api/checks/pin', { cwd: row.cwd, on: !row.pinned })) await refresh();
         return;
       }
       if (page === 'projects' && !anyPage.includes(name)) { onNotice('這頁是專案：按 Alt+T 回到對話'); return; }

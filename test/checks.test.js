@@ -225,3 +225,18 @@ test('checks: a 官網 check holds the introduction site too, and one waiting fo
   assert.equal(Checks.nextOf([{ cwd: Checks.SITE_DIR, kind: 'structure' }, { cwd: 'C:\\code\\c', kind: 'speed' }], site), 1, 'the site repo itself waits');
   assert.equal(Checks.firstParagraph('<'.repeat(200000)), '', 'a long run of < is read quickly');
 });
+
+test('checks: the 總報告 says how far, what waits for the person, and each project\'s results', () => {
+  const projects = [
+    { name: 'duk', queued: ['speed'], checks: { security: { state: 'review', at: NOW, ok: 3, n: 3, said: '修了兩個洞\n都有測試' }, structure: { state: 'wait', since: NOW } } },
+    { name: 'revid', queued: [], checks: { upgrade: { state: 'run', since: NOW, steps: 5 } } },
+  ];
+  const text = Face.reportOf(projects, NOW);
+  assert.match(text, /完成 \*\*1\/4\*\* · 在跑 1 · 排隊 1 · \*\*等你 1\*\*/);
+  assert.match(text, /### 等你回答\n\n- \*\*duk\*\* 結構/);
+  assert.match(text, /#### duk\n\n- \*\*資安\*\* .*3\/3 ✓：修了兩個洞 都有測試/);
+  assert.doesNotMatch(text, /#### revid/, 'nothing done there yet');
+  assert.match(Face.reportOf([], NOW), /還沒有排任何健檢/);
+  const again = Face.reportOf([{ name: 'x', queued: ['security'], checks: { security: { state: 'taken', ok: 1, n: 1, said: '舊的' }, speed: { state: 'ended', said: '停了' } } }], NOW);
+  assert.doesNotMatch(again, /舊的|停了/, 'ordered again, or stopped: no result to show');
+});

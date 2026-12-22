@@ -91,5 +91,28 @@
     return `## ${project.name}\n\n${about}\`${project.cwd}\`\n\n### 健檢\n\n${rows}${hold ? `\n\n暫停：${hold}` : ''}\n\n${HOW}`;
   }
 
-  return { CHECKS, HOW, readOrder, barOf, totalOf, cellOf, underOf, peekOf };
+  /**
+   * The page of all checks at once, for the morning: how far, what waits for the person, then each project's results.
+   * @param {object[]} projects as /api/checks lists them
+   */
+  function reportOf(projects, now) {
+    const total = totalOf(projects, now);
+    if (!total.total) return '## 健檢總報告\n\n還沒有排任何健檢。打「全幹」Enter，每個專案的健檢全部排下去。';
+    const head = `## 健檢總報告\n\n完成 **${total.done}/${total.total}** · 在跑 ${total.run} · 排隊 ${total.queued}${total.wait ? ` · **等你 ${total.wait}**` : ''}${total.stopped ? ` · 停掉 ${total.stopped}` : ''}`;
+    const pick = (state) => projects.flatMap((project) => CHECKS.filter((one) => project.checks && project.checks[one.kind] && project.checks[one.kind].state === state)
+      .map((one) => ({ project, one, last: project.checks[one.kind] })));
+    const waiting = pick('wait');
+    const asks = waiting.length ? `\n\n### 等你回答\n\n${waiting.map(({ project, one }) => `- **${project.name}** ${one.label}`).join('\n')}\n\n在 Flaude 那頁點開它回一句，它就接著做。` : '';
+    const done = projects.map((project) => {
+      const lines = CHECKS.map((one) => [one, project.checks && project.checks[one.kind]])
+        // Finished with an answer, and not ordered again since (a check in the queue again says 排隊中, not its old result).
+        .filter(([one, last]) => last && ['review', 'taken'].includes(last.state) && !(project.queued || []).includes(one.kind))
+        .map(([one, last]) => `- **${one.label}** ${cellOf(project, one.kind)}${last.said ? `：${last.said.replace(/\s*\n\s*/g, ' ').slice(0, 160)}` : ''}`);
+      return lines.length ? `#### ${project.name}\n\n${lines.join('\n')}` : '';
+    }).filter(Boolean);
+    const results = done.length ? `\n\n### 做完的\n\n${done.join('\n\n')}\n\n待收的在 Flaude 那頁的「待收」：點開看全文，沒問題按收下。健檢只 commit 在本機，不會 push。` : '\n\n還沒有做完的，進度條在跑。';
+    return `${head}${asks}${results}`;
+  }
+
+  return { reportOf, CHECKS, HOW, readOrder, barOf, totalOf, cellOf, underOf, peekOf };
 });

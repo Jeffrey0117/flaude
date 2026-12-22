@@ -7,7 +7,8 @@
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
   const { createList } = root.FlaudeView;
-  const { underline, nextUnread, atWork, inboxLine, nameOf, inTerminal: quietInTerminal, pageOf } = root.FlaudePreview;
+  const { underline, nextUnread, atWork, inboxLine, nameOf, inTerminal: quietInTerminal, pageOf, ago } = root.FlaudePreview;
+  const { readOrder, peekOf, HOW } = root.FlaudeCheckFace;
   const { rowHtml, headHtml, draftNote } = root.FlaudeListFace;
   const { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, HOLD_MS, LOST_MS } = root.FlaudeInbox;
   const { hueOf } = root.FlaudePalette;
@@ -48,6 +49,8 @@
     let takingAll = null;
     // Which page of the list is up: Flaude's own conversations, or those open in a terminal (Alt+T, or a click on its tab).
     let page = 'flaude';
+    // The 專案 page's projects and their checks, as /api/checks last said (lib/checks.js).
+    let projectData = null;
     // A conversation in a terminal about to be taken over: asked once (twice when it is at work there) before anything is ended.
     let taking = null;
     let draft = null;
@@ -85,6 +88,7 @@
     function build() {
       const typed = naming ? '' : find.value.trim();
       const needle = typed.toLowerCase();
+      if (page === 'projects') { hidden = 0; return buildProjects(needle); }
       const fresh = looksLikePath(typed) ? [{ kind: 'new', id: 'new', cwd: typed }] : [];
       if (page === 'terminal' && !all.some((row) => pageOf(row) === 'terminal')) page = 'flaude';
       const mine = all.filter((row) => pageOf(row) === page);
@@ -114,7 +118,8 @@
       peekFrame = 0;
       const row = chosen();
       $('peek-head').innerHTML = headHtml(row, row && justIn === row.id);
-      const mine = row && row.kind === 'draft' ? [{ id: 'd', kind: 'line', text: draftNote(row) }] : row && peeked.id === row.id ? peeked.items : [];
+      const mine = row && row.kind === 'project' ? [{ id: 'p', kind: 'text', text: peekOf(row, projectData && projectData.hold) }]
+        : row && row.kind === 'draft' ? [{ id: 'd', kind: 'line', text: draftNote(row) }] : row && peeked.id === row.id ? peeked.items : [];
       // Nothing new to show: what stands there is left alone, so a selection in it (to ask about, to copy) is not wiped
       // by the list looking again every second.
       const shown = `${row ? row.id : ''}|${JSON.stringify(mine)}`;
@@ -139,8 +144,9 @@
       const first = n ? rowHtml(rows[0], 0, rows[0].id === chosenId) : '';
       const parts = laid.map((tray) => `<div class="tray">${escapeHtml(tray.title)} <b>${tray.rows.length}</b></div>`
         + tray.rows.map((row) => { n += 1; return rowHtml(row, n - 1, row.id === chosenId); }).join(''));
-      const last = draft ? rowHtml(draft, rows.length - 1, draft.id === chosenId) : '';
-      $('rows').innerHTML = rows.length ? first + parts.join('') + last : `<div class="none">${emptyLine(read)}</div>`;
+      const last = draft && page !== 'projects' ? rowHtml(draft, rows.length - 1, draft.id === chosenId) : '';
+      const none = page === 'projects' ? (projectData ? '最近一個月沒有在哪個專案裡做事' : '讀取中…') : emptyLine(read);
+      $('rows').innerHTML = rows.length ? first + parts.join('') + last : `<div class="none">${escapeHtml(none)}</div>`;
       // A face takes its conversation's colour; set through the style object, which the page's policy allows.
       $('rows').querySelectorAll('.row').forEach((el) => {
         const row = rows[Number(el.dataset.n)];
@@ -194,9 +200,37 @@
       say.placeholder = lineHint(row, state);
     }
 
+    /** The 專案 page: one row a project, those whose name or folder has what was typed. */
+    function buildProjects(needle) {
+      const shown = (projectData ? projectData.projects : [])
+        .filter((one) => !needle || one.name.toLowerCase().includes(needle) || one.cwd.toLowerCase().includes(needle))
+        .map((one) => ({ ...one, kind: 'project', id: `p:${one.cwd}`, ago: ago(one.at, Date.now()) }));
+      rows = shown;
+      if (!rows.some((row) => row.id === chosenId)) {
+        stash();
+        chosenId = rows.length ? rows[0].id : '';
+        if (!naming) say.value = drafts[chosenId] || '';
+      }
+      return shown.length ? [{ title: '專案', rows: shown }] : [];
+    }
+
+    /** Enter on a project: the checks typed (1 2 3), on it or, with 全部, on every project shown. */
+    async function orderChecks(row) {
+      const { kinds, everyProject } = readOrder(say.value);
+      if (!kinds.length) { onNotice(HOW); return; }
+      const cwds = everyProject ? rows.filter((one) => one.kind === 'project').map((one) => one.cwd) : [row.cwd];
+      const sent = say.value;
+      const done = await run('/api/checks', { cwds, kinds });
+      if (!done) return;
+      // Cleared only if the line still holds what was sent, for that project: by now it may be another's.
+      if (chosenId === row.id && say.value === sent) { say.value = ''; stash(); }
+      onNotice(`排進去 ${done.added} 個健檢${done.queued ? `，還在排隊 ${done.queued} 個` : '，都開始跑了'}`, true);
+      await refresh();
+    }
+
     async function loadPeek() {
       const row = chosen();
-      if (!row || row.kind === 'new' || row.kind === 'draft') { peeked = { id: row ? row.id : '', items: [], fresh: true }; drawPeek(); return; }
+      if (!row || row.kind === 'new' || row.kind === 'draft' || row.kind === 'project') { peeked = { id: row ? row.id : '', items: [], fresh: true }; drawPeek(); return; }
       if (peeked.id !== row.id) { peeked = { id: row.id, items: [], fresh: true }; drawPeek(); }
       try {
         const got = await get(`/api/peek?id=${encodeURIComponent(row.id)}`);
@@ -228,6 +262,7 @@
       try {
         all = (await get('/api/list')).rows;
         read = true;
+        if (page === 'projects') projectData = await get('/api/checks');
         if (!isOpen()) return;
         // Brought up before the conversations were read: the order is settled now.
         if (unsettled) { unsettled = false; settled = arrange(all, order); }
@@ -287,6 +322,7 @@
     async function openChosen() {
       const row = chosen();
       if (!row) return;
+      if (row.kind === 'project') { say.focus(); onNotice(HOW); return; }
       const done = row.kind === 'new' ? await run('/api/new', { cwd: row.cwd })
         : row.kind === 'draft' ? await run(row.fork ? '/api/fork' : '/api/new', row.fork ? { id: row.fork } : {})
           : await run('/api/open', { id: row.id });
@@ -331,6 +367,7 @@
     /** Enter in the line: with words, said to the chosen one where it is; with none, it is opened as a tile. */
     async function sayToChosen() {
       const row = chosen();
+      if (row && row.kind === 'project') { orderChecks(row); return; }
       if (inTerminal(row)) { takeOver(row); return; }
       // What the server knows never arrived (or was cut off by a restart) is said again by Enter alone: the same bubble.
       if (row && row.lost && !say.value.trim() && !sending) { sayAgain(row); return; }
@@ -432,14 +469,17 @@
       const mine = all.filter((row) => pageOf(row) === page);
       const there = all.filter((row) => pageOf(row) === 'terminal').length;
       const tab = (name, words) => `<button type="button" data-page="${name}" class="pg${page === name ? ' on' : ''}">${escapeHtml(words)}</button>`;
-      const tabs = there ? `<span class="pages">${tab('flaude', 'Flaude')}${tab('terminal', `終端機 ${there}`)}</span>` : '';
-      const line = read || all.length ? (page === 'terminal' ? `開在終端機裡 ${there} 場 · Enter 接過來一場 · Ctrl+K T 停著的全部接過來` : inboxLine(mine)) : '收件匣';
+      const tabs = `<span class="pages">${tab('flaude', 'Flaude')}${there ? tab('terminal', `終端機 ${there}`) : ''}${tab('projects', '專案健檢')}</span>`;
+      const checking = projectData ? [`在跑 ${projectData.running}`, projectData.queued ? `排隊 ${projectData.queued}` : '', projectData.hold].filter(Boolean).join(' · ') : '';
+      const line = page === 'projects' ? `健檢 · ${checking || '讀取中…'}`
+        : read || all.length ? (page === 'terminal' ? `開在終端機裡 ${there} 場 · Enter 接過來一場 · Ctrl+K T 停著的全部接過來` : inboxLine(mine)) : '收件匣';
       $('inbox').innerHTML = `${tabs}<span>${escapeHtml(line)}</span>`;
     }
 
-    function setPage(next) {
+    async function setPage(next) {
       // A name being typed belongs to the row chosen now: the page stays until it is done.
       if (next === page || naming) return;
+      if (next === 'projects') { try { projectData = await get('/api/checks'); } catch (err) { onNotice(err.message); return; } }
       page = next;
       draw();
       loadPeek();
@@ -460,15 +500,23 @@
 
     async function act(name) {
       const row = chosen();
+      // The 專案健檢 page has projects, not conversations: what is done to a conversation is done on its own page.
+      const anyPage = ['find', 'left', 'right', 'middle', 'scroll-up', 'scroll-down', 'page', 'takeall'];
+      if (page === 'projects' && !anyPage.includes(name)) { onNotice('這頁是專案：按 Alt+T 回到對話'); return; }
       if (name === 'fresh') { startDraft(null); return; }
       if (name === 'find') { find.focus(); return; }
       if (['left', 'right', 'middle'].includes(name)) { setSide(name === 'middle' ? '' : name); return; }
       if (name === 'order') { order = order === 'busy' ? 'unread' : 'busy'; keep(KEEP.order, order); settled = arrange(all, order); draw(); return; }
       if (name === 'closed') { withClosed = !withClosed; draw(); return; }
       if (name === 'takeall') { await takeAll(); return; }
-      if (name === 'page') { setPage(page === 'terminal' ? 'flaude' : 'terminal'); return; }
+      if (name === 'page') {
+        // Alt+T goes round the pages: the terminal's only while something is open in one.
+        const pages = ['flaude'].concat(all.some((one) => pageOf(one) === 'terminal') ? ['terminal'] : [], ['projects']);
+        setPage(pages[(pages.indexOf(page) + 1) % pages.length]);
+        return;
+      }
       if (name === 'scroll-up' || name === 'scroll-down') { $('peek').scrollBy({ top: (name === 'scroll-up' ? -1 : 1) * $('peek').clientHeight * 0.6 }); return; }
-      if (!row || row.kind === 'new') return;
+      if (!row || row.kind === 'new' || row.kind === 'project') return;
       if (row.kind === 'draft') { if (name === 'close') { draft = null; draw(); loadPeek(); } return; }
       if (name === 'rename') { startNaming(); return; }
       if (name === 'fork') { startDraft(row); return; }

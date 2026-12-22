@@ -175,7 +175,7 @@ test('inbox: a list brought up before the server has answered says it is reading
   assert.equal(emptyLine(false), '讀取對話中…');
   assert.equal(emptyLine(true), '沒有符合的對話');
   const list = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'list.js'), 'utf8');
-  assert.match(list, /class="none">\$\{emptyLine\(read\)\}</);
+  assert.match(list, /: emptyLine\(read\);\s+\$\('rows'\)\.innerHTML = rows\.length \? first \+ parts\.join\(''\) \+ last : `<div class="none">\$\{escapeHtml\(none\)\}</);
   assert.match(list, /all = \(await get\('\/api\/list'\)\)\.rows;\s+read = true;/);
   // Each time it is brought up it is read again: an empty list from last time is not taken for the answer.
   assert.match(list, /chosenId = '';\s+read = false;/);

@@ -13,6 +13,12 @@
       return `<div class="row${on}" role="option" data-n="${n}"><span class="face plain">+</span>`
         + `<div class="rb"><div class="rn">在這個資料夾做事</div><div class="ru">${escapeHtml(row.cwd)}</div></div></div>`;
     }
+    // A project on the 專案 page (public/checkface.js): its checks under its name, how many wait in the queue at the right.
+    if (row.kind === 'project') {
+      const waiting = row.queued.length ? `<span class="ago">排 ${row.queued.length}</span>` : `<span class="ago dim">${escapeHtml(row.ago)}</span>`;
+      return `<div class="row${on}" role="option" data-n="${n}"><span class="face sq">${escapeHtml(faceOf(row.name))}</span>`
+        + `<div class="rb"><div class="rn">${escapeHtml(row.name)}</div><div class="ru">${escapeHtml(root.FlaudeCheckFace.underOf(row))}</div></div><div class="rr">${waiting}</div></div>`;
+    }
     if (row.kind === 'draft') {
       return `<div class="row draft${on}" role="option" data-n="${n}"><span class="face plain">${row.fork ? '⑂' : '+'}</span>`
         + `<div class="rb"><div class="rn">${escapeHtml(row.name)}</div><div class="ru">還沒開始</div></div></div>`;
@@ -32,6 +38,7 @@
   }
 
   function headHtml(row, justIn) {
+    if (row && row.kind === 'project') return `<span class="pn">${escapeHtml(row.name)}</span><span class="pm">健檢</span>`;
     if (!row || row.kind === 'new' || row.kind === 'draft') return row && row.kind === 'draft' ? `<span class="pn">${escapeHtml(row.name)}</span>` : '';
     const where = row.chat ? '聊天' : baseName(row.cwd);
     // Where it is, as the panel says it; and whether its process has been given back (it starts again when spoken to).

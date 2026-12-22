@@ -61,6 +61,7 @@ const { appFiles } = require('./lib/appmanifest');
 const { markSeen } = require('./lib/startup');
 const { aboutOf } = require('./lib/about');
 const { createLimitsKeep } = require('./lib/limits');
+const { createChecks } = require('./lib/checks');
 const { createPhone } = require('./lib/phone');
 const { createReportRoutes } = require('./lib/reportroutes');
 const { createActionRoutes } = require('./lib/actionroutes');
@@ -225,6 +226,7 @@ function create(opts) {
     try { return startClaude({ ...tooled.how, settings: tries.settingsFor(how.cwd) }); } catch (err) { tooled.done(); throw err; }
   }
 
+  const limitsKeep = createLimitsKeep({ dataDir: opts.dataDir, claudeJson: opts.claudeJson || '' });
   const workspace = createWorkspace({
     spawnClaude: startWith,
     beforeRound: (id) => (actions ? actions.ready(id) : undefined),
@@ -238,7 +240,7 @@ function create(opts) {
     running,
     takeover: walled ? NO_TAKEOVER : opts.takeover || createTakeover({ running }),
     // The subscription's limits, kept across restarts; Claude Code's own file is read by the main copy only.
-    limitsKeep: createLimitsKeep({ dataDir: opts.dataDir, claudeJson: opts.claudeJson || '' }),
+    limitsKeep,
     saveBaton: store.saveBaton,
     relayAt: opts.relayAt === undefined ? RELAY_AT : opts.relayAt,
     homeDir,
@@ -256,6 +258,8 @@ function create(opts) {
   owns = (sessionId) => workspace.ownsSession(sessionId);
   // The chat folder is Flaude's own, not somewhere to work.
   const projects = opts.projects || createProjects({ exclude: [chatDir, tries.dir], home: homeDir, nearby: true });
+  // 健檢 (lib/checks.js): checks ordered on projects, run a few at a time out of sight.
+  const checks = createChecks({ workspace, projects, dataDir: opts.dataDir, limits: () => limitsKeep.current(), checkFolder: (cwd) => checkCwd({ cwd }) });
   // The action system (lib/actionroutes.js): a kept change run again on a project Flaude knows, and its ledger.
   actions = createActionRoutes({ dataDir: opts.dataDir, convOf: htmlTool.convOf, attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields),
     folderOf: (id) => workspace.workFolder(id), folders: () => workspace.summaries().filter((one) => !one.chat && one.cwd).map((one) => one.cwd), projects,
@@ -684,6 +688,8 @@ function create(opts) {
     if (pathname === '/api/read') return onTarget(res, body, (id) => workspace.markRead(id));
     if (pathname === '/api/stop') return onTarget(res, body, (id) => ({ stopped: workspace.stop(id) }));
     if (pathname === '/api/job') return jobAct(res, body);
+    if (pathname === '/api/checks') return checks.order({ cwds: body.cwds, kinds: body.kinds }).then((done) => sendJson(res, done.error ? 400 : 200, done));
+    if (pathname === '/api/checks/cancel') return checks.cancel({ cwd: String(body.cwd || '') }).then((done) => sendJson(res, 200, done));
     if (pathname === '/api/handover') return handOver(res, body);
     if (pathname === '/api/rename') return rename(res, body);
     if (pathname === '/api/layout') return layout(res, body);
@@ -773,6 +779,7 @@ function create(opts) {
     if (pathname === '/api/typed') { sendJson(res, 200, typed.handle('GET', pathname, {}).json); return Promise.resolve(); }
     if (pathname === '/api/devices') { sendJson(res, 200, phone.handle('GET', pathname, {}).json); return Promise.resolve(); }
     if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
+    if (pathname === '/api/checks') return checks.list().then((list) => sendJson(res, 200, list));
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
     if (pathname === '/api/carries') return carries(res, searchParams.get('id') || '');
     if (pathname === '/api/newproject') return newParent().then((parent) => sendJson(res, 200, { parent, sep: path.sep, home: homeDir }));
@@ -825,6 +832,7 @@ function create(opts) {
     clearInterval(naming);
     clearTimeout(firstNaming);
     workspace.shutdown();
+    checks.stop();
     headless.stop();
     installed.close();
     files.close();

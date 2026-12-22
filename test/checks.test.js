@@ -1,0 +1,125 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const Checks = require('../lib/checks');
+const Face = require('../public/checkface.js');
+
+const NOW = Date.UTC(2026, 11, 22, 12);
+const DAY = 24 * 3600 * 1000;
+
+/** A workspace that keeps what was started, each a check at work until told otherwise. */
+function fakeWorkspace(rows = []) {
+  const started = [];
+  let all = rows;
+  return {
+    started,
+    set: (next) => { all = next; },
+    list: async () => ({ rows: all }),
+    startKept: ({ cwd, title, meta }, input) => {
+      const row = { id: `c-${started.length}`, kind: 'conv', cwd, name: title, check: meta.check, job: { state: 'run' }, mode: 'chat' };
+      started.push({ cwd, title, meta, input });
+      all = all.concat(row);
+      return row.id;
+    },
+  };
+}
+
+function setup({ rows = [], limits = null, projects } = {}) {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-'));
+  const workspace = fakeWorkspace(rows);
+  const list = projects || [{ cwd: 'C:\\code\\duk', name: 'duk', at: NOW - DAY }, { cwd: 'C:\\code\\revid', name: 'revid', at: NOW - 2 * DAY }, { cwd: 'C:\\code\\classroo', name: 'classroo', at: NOW - 3 * DAY }];
+  const checks = Checks.createChecks({ workspace, projects: { list: async () => list }, dataDir, limits: () => limits, checkFolder: () => ({ ok: true }), now: () => NOW });
+  return { checks, workspace, dataDir };
+}
+
+test('checks: ordered on projects, a few run at once, one per project, the rest wait their turn as work handed over', async (t) => {
+  const { checks, workspace } = setup();
+  t.after(() => checks.stop());
+  const done = await checks.order({ cwds: ['C:\\code\\duk', 'C:\\code\\revid'], kinds: ['security', 'speed'] });
+  assert.deepEqual(done, { ok: true, added: 4, queued: 2 });
+  assert.deepEqual(workspace.started.map((one) => [one.cwd, one.meta.check.kind]), [['C:\\code\\duk', 'security'], ['C:\\code\\revid', 'security']], 'two at once, never two in one folder');
+  assert.equal(workspace.started[0].input.job, true, 'each runs as a piece of work handed over');
+  assert.match(workspace.started[0].input.text, /^資安健檢/);
+  assert.match(workspace.started[0].title, /^資安健檢：duk/);
+  assert.deepEqual(await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['security'] }), { ok: true, added: 0, queued: 2 }, 'not twice while it runs');
+  // The first one is done and waits to be taken: the person may still send it back to work, so its folder stays its own.
+  const withFirst = async (patch) => workspace.set((await workspace.list()).rows.map((row) => (row.id === 'c-0' ? { ...row, ...patch } : row)));
+  await withFirst({ job: { state: 'review', done: [{ ok: true }, { ok: false }] }, mode: 'idle' });
+  await checks.tick();
+  assert.equal(workspace.started.length, 2, 'not beside one waiting to be taken');
+  assert.equal(Face.underOf((await checks.list()).projects.find((one) => one.name === 'duk')), '資安 12/22 待收 1/2 ✓ · 體驗快 排隊中 · 結構 —');
+  // Taken: the next one waiting for that folder starts.
+  await withFirst({ job: null, receipt: { ok: 1, n: 2 } });
+  await checks.tick();
+  assert.deepEqual(workspace.started.slice(2).map((one) => [one.cwd, one.meta.check.kind]), [['C:\\code\\duk', 'speed']]);
+  const seen = await checks.list();
+  const duk = seen.projects.find((one) => one.name === 'duk');
+  assert.equal(duk.checks.security.state, 'taken');
+  assert.equal(Face.underOf(duk), '資安 12/22 收下 1/2 ✓ · 體驗快 在跑 · 結構 —');
+  assert.equal(Face.underOf(seen.projects.find((one) => one.name === 'revid')), '資安 在跑 · 體驗快 排隊中 · 結構 —');
+});
+
+test('checks: nothing new starts while the 5-hour window is nearly spent; the queue outlives a restart', async (t) => {
+  const { checks, workspace, dataDir } = setup({ limits: { windows: [{ name: 'five_hour', used: 93 }] } });
+  t.after(() => checks.stop());
+  await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['structure'] });
+  assert.equal(workspace.started.length, 0);
+  assert.match((await checks.list()).hold, /5 小時額度用了 93%/);
+  const again = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir, limits: () => null, checkFolder: () => ({ ok: true }), now: () => NOW });
+  t.after(() => again.stop());
+  await again.tick();
+  assert.deepEqual(workspace.started.map((one) => one.meta.check.kind), ['structure'], 'kept in the data folder, started once the window allows');
+});
+
+test('checks: a bad order is refused; a folder that is not there is said', async (t) => {
+  const { checks } = setup();
+  t.after(() => checks.stop());
+  assert.match((await checks.order({ cwds: [], kinds: ['security'] })).error, /要選專案/);
+  assert.match((await checks.order({ cwds: ['C:\\x'], kinds: ['hack'] })).error, /不對/);
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-'));
+  const missing = Checks.createChecks({ workspace: fakeWorkspace(), projects: { list: async () => [] }, dataDir, limits: () => null, checkFolder: () => ({ ok: false, error: '找不到這個資料夾' }), now: () => NOW });
+  t.after(() => missing.stop());
+  assert.match((await missing.order({ cwds: ['C:\\nope'], kinds: ['security'] })).error, /找不到這個資料夾/);
+});
+
+test('checks: the list shows projects worked on lately, not the home folder or temp ones; an old one stays once checked', () => {
+  const projects = [
+    { cwd: 'C:\\Users\\jeffb', name: '~', at: NOW, home: true },
+    { cwd: 'C:\\Users\\jeffb\\AppData\\Local\\Temp', name: 'Temp', at: NOW },
+    { cwd: 'C:\\code\\new', name: 'new', at: NOW - DAY },
+    { cwd: 'C:\\code\\old', name: 'old', at: NOW - 90 * DAY },
+    { cwd: 'C:\\code\\oldchecked', name: 'oldchecked', at: NOW - 90 * DAY },
+  ];
+  const rows = [{ id: 'c-1', cwd: 'C:\\code\\oldchecked\\', check: { kind: 'speed', at: NOW - 80 * DAY }, receipt: { ok: 2, n: 2 } }];
+  const shown = Checks.projectsOf(projects, rows, [], NOW);
+  assert.deepEqual(shown.map((one) => one.name), ['new', 'oldchecked']);
+  assert.deepEqual(shown[1].checks.speed, { state: 'taken', id: 'c-1', at: NOW - 80 * DAY, ok: 2, n: 2 });
+});
+
+test('check face: what is typed orders which checks, 全部 for every project shown', () => {
+  assert.deepEqual(Face.readOrder('13'), { kinds: ['security', 'structure'], everyProject: false });
+  assert.deepEqual(Face.readOrder('全部 體驗快'), { kinds: ['speed'], everyProject: true });
+  assert.deepEqual(Face.readOrder('好'), { kinds: [], everyProject: false });
+  assert.deepEqual(Face.readOrder('install 1'), { kinds: ['security'], everyProject: false }, '「all」 inside a word is not 全部');
+});
+
+test('checks: a project under the temp folder is a project; the temp folder itself and scratch folders are not', () => {
+  const projects = [
+    { cwd: 'C:\\Users\\j\\AppData\\Local\\Temp\\demo\\code\\shop', name: 'shop', at: NOW },
+    { cwd: 'C:\\Users\\j\\AppData\\Roaming\\Claude\\scratch-workspaces\\a\\b', name: 'b', at: NOW },
+  ];
+  assert.deepEqual(Checks.projectsOf(projects, [], [], NOW).map((one) => one.name), ['shop']);
+});
+
+test('checks: one order asking for the same check twice, or one folder spelled two ways, is one check', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-'));
+  const workspace = fakeWorkspace();
+  const checks = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir, limits: () => null, now: () => NOW,
+    checkFolder: (cwd) => ({ ok: true, value: path.resolve(cwd) }) });
+  t.after(() => checks.stop());
+  const done = await checks.order({ cwds: ['C:\\code\\duk', 'C:\\code\\other\\..\\duk\\'], kinds: ['security', 'security', 'speed'] });
+  assert.deepEqual(done, { ok: true, added: 2, queued: 1 });
+  assert.deepEqual(workspace.started.map((one) => [one.cwd, one.meta.check.kind]), [[path.resolve('C:\\code\\duk'), 'security']], 'one at a time in that folder');
+});

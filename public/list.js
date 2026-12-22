@@ -10,7 +10,7 @@
   const { underline, nextUnread, atWork, inboxLine, nameOf, inTerminal: quietInTerminal, pageOf, ago } = root.FlaudePreview;
   const { readOrder, peekOf, HOW } = root.FlaudeCheckFace;
   const { rowHtml, headHtml, draftNote } = root.FlaudeListFace;
-  const { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, HOLD_MS, LOST_MS } = root.FlaudeInbox;
+  const { groupByProject, tidyOf, projectOf, arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, HOLD_MS, LOST_MS } = root.FlaudeInbox;
   const { hueOf } = root.FlaudePalette;
   const { listActionOf, prefixActionOf, LIST_HINTS, PREFIX_HINT, closedHint, PREFIX_EVERYDAY } = root.FlaudeKeys;
   const looksLikePath = (text) => /^(~|\.{1,2}[\\/]|[a-zA-Z]:[\\/]|[\\/])/.test(text.trim());
@@ -19,7 +19,7 @@
   const REFRESH_MS = 3000;
   const LIVE_MS = 1000;
   const JUST_IN_MS = 4000;
-  const KEEP = { order: 'flaude.listOrder', side: 'flaude.listSide', drafts: 'flaude.listDrafts' };
+  const KEEP = { order: 'flaude.listOrder', side: 'flaude.listSide', drafts: 'flaude.listDrafts', group: 'flaude.listGroup' };
   const kept = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
   const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* used now, not remembered */ } };
   const readDrafts = () => { try { const got = JSON.parse(kept(KEEP.drafts) || '{}'); return got && typeof got === 'object' ? got : {}; } catch { return {}; } };
@@ -51,6 +51,10 @@
     let page = 'flaude';
     // The 專案 page's projects and their checks, as /api/checks last said (lib/checks.js).
     let projectData = null;
+    // Ctrl+K G: the Flaude page's conversations one tray a project (public/inbox.js groupByProject); remembered here.
+    let grouped = kept(KEEP.group) === 'on';
+    // Ctrl+K C pressed once: the conversations it named, put away on the second press.
+    let tidying = null;
     // A conversation in a terminal about to be taken over: asked once (twice when it is at work there) before anything is ended.
     let taking = null;
     let draft = null;
@@ -98,7 +102,8 @@
       if (!settled) settled = arrange(all, order);
       // A row moves only when its conversation goes to work or stops, and not while the list is being gone through.
       else if (Date.now() - keyAt >= HOLD_MS) settled = resettle(settled, all);
-      const laid = lay(settled, found, { first: order, withClosed, looking: Boolean(needle), keep: chosenId });
+      const flat = lay(settled, found, { first: order, withClosed, looking: Boolean(needle), keep: chosenId });
+      const laid = grouped && page === 'flaude' ? groupByProject(flat) : flat;
       hidden = lay(settled, mine, { first: order, withClosed }).hidden;
       // An open conversation's tag says its workspace by name when it has one (public/spaces.js label).
       const called = (row) => (spaceLabel && row.open ? { ...row, spaceLabel: spaceLabel(Number(row.space) || 1) } : row);
@@ -252,6 +257,7 @@
       stash();
       chosenId = id;
       armed = '';
+      tidying = null;
       say.value = drafts[id] || '';
       recall.onInput();
       draw();
@@ -289,6 +295,7 @@
       prefix = false;
       draft = null;
       takingAll = null;
+      tidying = null;
       tell();
       onClose();
     }
@@ -297,6 +304,7 @@
       $('list').hidden = false;
       broughtId = '';
       takingAll = null;
+      tidying = null;
       $('list').dataset.side = side;
       naming = false;
       prefix = false;
@@ -486,6 +494,37 @@
       loadPeek();
     }
 
+    /**
+     * Ctrl+K C: the chosen row's project put away — what is at work there, asks something, or holds a piece of work
+     * stays. Asked once first; an unread one is marked read as it goes, and all of it stays under 已關閉.
+     */
+    async function tidyProject() {
+      const named = tidying;
+      tidying = null;
+      const row = chosen();
+      const can = tidyOf(all, row).filter((one) => !named || named.includes(one.id));
+      if (!can.length) { onNotice('這個專案沒有可以收掉的：在跑的、在問你的、還有交辦的都留著'); return; }
+      if (!named) {
+        tidying = can.map((one) => one.id);
+        const unread = can.filter((one) => one.unreadAt > 0).length;
+        onNotice(`${projectOf(row)}：${can.length} 場會關掉${unread ? `（其中 ${unread} 場沒讀過，會標成已讀）` : ''}，在跑的、在問你的、交辦都留著。再按一次 Ctrl+K C`);
+        return;
+      }
+      // Looked at again just before: one that went to work, or started asking, since the question is left alone.
+      try { all = (await get('/api/list')).rows; } catch (err) { onNotice(err.message); return; }
+      const still = tidyOf(all, row).filter((one) => named.includes(one.id));
+      let shut = 0;
+      for (const one of still) {
+        try {
+          if (one.unreadAt > 0) await post('/api/read', { id: one.id });
+          await post('/api/close', { id: one.id });
+          shut += 1;
+        } catch (err) { onNotice(err.message); }
+      }
+      onNotice(`收掉 ${shut} 場，都在「已關閉」裡（Ctrl+K H 看得到）`, true);
+      await refresh();
+    }
+
     async function closeTile(row) {
       if (row.kind !== 'conv' || !(row.open || row.kept)) { onNotice('它已經關著了'); return; }
       if (atWork(row) && armed !== row.id) { armed = row.id; onNotice('還在跑，再按一次 Alt+X 才關'); return; }
@@ -514,6 +553,8 @@
       if (name === 'order') { order = order === 'busy' ? 'unread' : 'busy'; keep(KEEP.order, order); settled = arrange(all, order); draw(); return; }
       if (name === 'closed') { withClosed = !withClosed; draw(); return; }
       if (name === 'takeall') { await takeAll(); return; }
+      if (name === 'group') { grouped = !grouped; keep(KEEP.group, grouped ? 'on' : 'off'); draw(); onNotice(grouped ? '依專案分組：同一個專案的對話排在一起' : '照沒讀、在跑、讀過分組', true); return; }
+      if (name === 'tidy') { await tidyProject(); return; }
       if (name === 'page') {
         // Alt+T goes round the pages: the terminal's only while something is open in one.
         const pages = ['flaude'].concat(all.some((one) => pageOf(one) === 'terminal') ? ['terminal'] : [], ['projects']);

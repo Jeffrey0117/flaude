@@ -59,11 +59,11 @@
   /** Ctrl+K, then one key, as in the U panel: the rarer things, and where the list stands. Any other key goes back. */
   function prefixActionOf(event) {
     if (event.ctrlKey || event.metaKey || event.altKey) return null;
-    return { KeyR: 'rename', KeyF: 'fork', KeyX: 'close', KeyS: 'order', KeyH: 'closed', KeyN: 'fresh', KeyT: 'takeall', Slash: 'find', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'middle' }[event.code] || null;
+    return { KeyR: 'rename', KeyF: 'fork', KeyX: 'close', KeyS: 'order', KeyH: 'closed', KeyN: 'fresh', KeyT: 'takeall', KeyG: 'group', KeyC: 'tidy', Slash: 'find', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'middle' }[event.code] || null;
   }
 
   /** @param {string} order  @param {{withClosed?:boolean, hidden?:number}} [closed] whether the closed ones are shown, and how many are not */
-  const PREFIX_HINT = (order, closed = {}) => `R 改名　F 分岔出新對話　X 關掉它　T 終端機開著的全部接過來　S ${order === 'busy' ? '新回覆排上面' : '在跑的排上面'}　`
+  const PREFIX_HINT = (order, closed = {}) => `R 改名　F 分岔出新對話　X 關掉它　T 終端機開著的全部接過來　G 依專案分組　C 收掉這個專案停著的　S ${order === 'busy' ? '新回覆排上面' : '在跑的排上面'}　`
     + `H ${closed.withClosed ? '收起' : '顯示'}已關閉的對話${closed.hidden ? `（${closed.hidden}）` : ''}　/ 找對話　← → 靠左靠右看後面　↓ 回中間　其他鍵返回`;
   // The keys of the list itself, named on that page too, for looking up.
   const PREFIX_EVERYDAY = ['↑↓ 換對話', 'Alt+↑↓ 捲回覆', 'Alt+A 已讀', 'Shift+Tab 回剛剛那個', 'Alt+N 新對話', 'Alt+X 關掉', 'Enter 沒打字就打開'];

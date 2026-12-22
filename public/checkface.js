@@ -11,8 +11,9 @@
     { kind: 'security', key: '1', label: '資安' },
     { kind: 'speed', key: '2', label: '體驗快' },
     { kind: 'structure', key: '3', label: '結構' },
+    { kind: 'upgrade', key: '4', label: '升級' },
   ];
-  const HOW = '打 1 資安、2 體驗快、3 結構（可以一次打好幾個），Enter 排進去；前面加「全部」就排給下面列著的每個專案。'
+  const HOW = '打 1 資安、2 體驗快、3 結構、4 升級（可以一次打好幾個），Enter 排進去；前面加「全部」就排給下面列著的每個專案。'
     + '上面的搜尋找得到每個專案，Alt+P 釘在清單上';
   const STATES = { run: '在跑', wait: '等你', review: '待收', taken: '收下', ended: '結束了' };
 

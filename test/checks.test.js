@@ -17,9 +17,9 @@ function fakeWorkspace(rows = []) {
     started,
     set: (next) => { all = next; },
     list: async () => ({ rows: all }),
-    startKept: ({ cwd, title, meta }, input) => {
+    startKept: ({ cwd, title, meta, model }, input) => {
       const row = { id: `c-${started.length}`, kind: 'conv', cwd, name: title, check: meta.check, job: { state: 'run' }, mode: 'chat' };
-      started.push({ cwd, title, meta, input });
+      started.push({ cwd, title, meta, model, input });
       all = all.concat(row);
       return row.id;
     },
@@ -41,6 +41,8 @@ test('checks: ordered on projects, a few run at once, one per project, the rest 
   assert.deepEqual(done, { ok: true, added: 4, queued: 2 });
   assert.deepEqual(workspace.started.map((one) => [one.cwd, one.meta.check.kind]), [['C:\\code\\duk', 'security'], ['C:\\code\\revid', 'security']], 'two at once, never two in one folder');
   assert.equal(workspace.started[0].input.job, true, 'each runs as a piece of work handed over');
+  assert.equal(workspace.started[0].model, 'fable', 'on Fable first: its own share of the subscription');
+  assert.match(workspace.started[0].input.text, /開 agent 分頭平行查.*改程式只由你一個人動手/);
   assert.match(workspace.started[0].input.text, /^資安健檢/);
   assert.match(workspace.started[0].title, /^資安健檢：duk/);
   assert.deepEqual(await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['security'] }), { ok: true, added: 0, queued: 2 }, 'not twice while it runs');
@@ -49,7 +51,7 @@ test('checks: ordered on projects, a few run at once, one per project, the rest 
   await withFirst({ job: { state: 'review', done: [{ ok: true }, { ok: false }] }, mode: 'idle' });
   await checks.tick();
   assert.equal(workspace.started.length, 2, 'not beside one waiting to be taken');
-  assert.equal(Face.underOf((await checks.list()).projects.find((one) => one.name === 'duk')), '資安 12/22 待收 1/2 ✓ · 體驗快 排隊中 · 結構 —');
+  assert.equal(Face.underOf((await checks.list()).projects.find((one) => one.name === 'duk')), '資安 12/22 待收 1/2 ✓ · 體驗快 排隊中 · 結構 — · 升級 —');
   // Taken: the next one waiting for that folder starts.
   await withFirst({ job: null, receipt: { ok: 1, n: 2 } });
   await checks.tick();
@@ -57,8 +59,8 @@ test('checks: ordered on projects, a few run at once, one per project, the rest 
   const seen = await checks.list();
   const duk = seen.projects.find((one) => one.name === 'duk');
   assert.equal(duk.checks.security.state, 'taken');
-  assert.equal(Face.underOf(duk), '資安 12/22 收下 1/2 ✓ · 體驗快 在跑 · 結構 —');
-  assert.equal(Face.underOf(seen.projects.find((one) => one.name === 'revid')), '資安 在跑 · 體驗快 排隊中 · 結構 —');
+  assert.equal(Face.underOf(duk), '資安 12/22 收下 1/2 ✓ · 體驗快 在跑 · 結構 — · 升級 —');
+  assert.equal(Face.underOf(seen.projects.find((one) => one.name === 'revid')), '資安 在跑 · 體驗快 排隊中 · 結構 — · 升級 —');
 });
 
 test('checks: nothing new starts while the 5-hour window is nearly spent; the queue outlives a restart', async (t) => {
@@ -103,6 +105,8 @@ test('check face: what is typed orders which checks, 全部 for every project sh
   assert.deepEqual(Face.readOrder('13'), { kinds: ['security', 'structure'], everyProject: false });
   assert.deepEqual(Face.readOrder('全部 體驗快'), { kinds: ['speed'], everyProject: true });
   assert.deepEqual(Face.readOrder('好'), { kinds: [], everyProject: false });
+  assert.deepEqual(Face.readOrder('4'), { kinds: ['upgrade'], everyProject: false });
+  assert.match(Checks.CHECKS.find((one) => one.kind === 'upgrade').sentence, /^升級健檢.*一次升一個/);
   assert.deepEqual(Face.readOrder('install 1'), { kinds: ['security'], everyProject: false }, '「all」 inside a word is not 全部');
 });
 
@@ -157,4 +161,20 @@ test('checks: a pinned or queued project older than the ones Flaude lists is sti
   await checks.order({ cwds: ['C:\\code\\revid'], kinds: ['speed'] });
   const seen = (await checks.list()).projects.filter((one) => one.listed);
   assert.deepEqual(seen.map((one) => [one.name, one.pinned, one.queued]), [['duckshot', true, []], ['new', false, []], ['revid', false, ['speed']]]);
+});
+
+test('checks: a check started in a real workspace begins on its model, then is handed over as work', async () => {
+  const { createWorkspace } = require('../lib/workspace');
+  const { createStore } = require('../lib/store');
+  const { createOthers } = require('../lib/others');
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-ws-'));
+  const procs = [];
+  const spawnClaude = (opts) => { const proc = { opts, sent: [], send(text) { proc.sent.push(text); }, interrupt() {}, close() {} }; procs.push(proc); return proc; };
+  const ws = createWorkspace({ store: createStore(path.join(top, 'data')), emit: () => {}, others: createOthers({ emit: () => {} }), spawnClaude, relayAt: 250000,
+    homeDir: top, chatDir: path.join(top, 'chat'), saveBaton: () => 'b.md', sessions: { list: async () => [], load: async () => null }, keepImage: () => 'i', saveDelayMs: 0 });
+  const id = ws.startKept({ cwd: top, title: '資安健檢：x', meta: { check: { kind: 'security', at: 1 } }, model: 'fable' }, { text: '資安健檢：做', job: true });
+  assert.equal(procs[0].opts.model, 'fable');
+  const row = (await ws.list()).rows.find((one) => one.id === id);
+  assert.deepEqual([row.check, row.job && row.job.state], [{ kind: 'security', at: 1 }, 'run']);
+  ws.shutdown();
 });

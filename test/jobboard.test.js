@@ -105,3 +105,25 @@ test('list pages: what is open in a terminal, at work there or not, has a page o
   assert.equal(pageOf({ kind: 'conv', open: true, mode: 'chat' }), 'flaude');
   assert.deepEqual(listActionOf({ altKey: true, code: 'KeyT' }), { name: 'page' });
 });
+
+test('list grouped by project (Ctrl+K G): one tray a project, the one last heard from first, the unread first inside; the board stays on top', () => {
+  const { groupByProject, tidyOf } = require('../public/inbox.js');
+  const rows = [
+    { kind: 'conv', id: 'a1', name: 'a1', cwd: 'C:\\code\\allbox', mode: 'idle', open: true, at: 5 },
+    { kind: 'conv', id: 'a2', name: 'a2', cwd: 'C:\\code\\allbox', mode: 'idle', open: true, at: 1, unreadAt: 2 },
+    { kind: 'conv', id: 'f1', name: 'f1', cwd: 'C:\\code\\flaude', mode: 'chat', open: true, at: 9 },
+    { kind: 'conv', id: 'c1', name: 'c1', chat: true, mode: 'idle', open: true, at: 3, unreadAt: 3 },
+    { kind: 'conv', id: 'j1', name: 'j1', cwd: 'C:\\code\\allbox', mode: 'idle', open: true, at: 8, job: job('review') },
+    { kind: 'conv', id: 'a3', name: 'a3', cwd: 'C:\\code\\allbox', mode: 'idle', open: true, at: 4, asking: 1 },
+    { kind: 'conv', id: 't1', name: 't1', cwd: 'C:\\code\\members', mode: 'idle', open: false, at: 7, receipt: { goal: 'g', ok: 1, n: 1, workMs: 0, at: NOW } },
+  ];
+  const laid = groupByProject(lay(arrange(rows, 'unread'), rows, {}));
+  assert.deepEqual(laid.map((tray) => [tray.title, tray.rows.map((row) => row.id)]),
+    [['待收', ['j1']], ['flaude', ['f1']], ['allbox · 1 沒讀', ['a2', 'a1', 'a3']], ['聊天 · 1 沒讀', ['c1']], ['今天收下的', ['t1']]]);
+  assert.deepEqual(tidyOf(rows, rows[0]).map((row) => row.id), ['a1', 'a2'], 'Ctrl+K C: not the one asking, not the piece of work, not another project');
+  assert.deepEqual(tidyOf(rows, rows[2]).map((row) => row.id), [], 'one at work stays');
+  const more = rows.concat({ kind: 'conv', id: 'other', name: 'o', cwd: 'D:\\else\\allbox', mode: 'idle', open: true, at: 1 },
+    { kind: 'conv', id: 'dev', name: 'd', cwd: 'C:\\code\\allbox', mode: 'idle', open: true, at: 1, shell: true });
+  assert.deepEqual(tidyOf(more, rows[0]).map((row) => row.id), ['a1', 'a2'], 'another folder of the same name is another project; a running command keeps its tile');
+  assert.equal(groupByProject(lay(arrange(more, 'unread'), more, {})).filter((tray) => tray.title.startsWith('allbox')).length, 2);
+});

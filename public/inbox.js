@@ -83,6 +83,44 @@
     return Object.assign(trays, { hidden: ordered.length - shown.length });
   }
 
+  const folderName = (cwd) => String(cwd || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() || '';
+  /** The project a conversation is about: its folder (the whole path: two `api` folders are two projects), or the chats. */
+  const projectKey = (row) => (row.chat ? 'chat:' : `dir:${String(row.cwd || '').replace(/[\\/]+$/, '').toLowerCase()}`);
+  /** What the project is called on its tray: the folder's own name, or 聊天. */
+  const projectOf = (row) => (row.chat ? '聊天' : folderName(row.cwd) || '其他');
+  const newest = (row) => Math.max(row.unreadAt || 0, row.at || 0);
+
+  /**
+   * Ctrl+K G: the trays after the board, as one tray a project — what is said about one project together, the
+   * project last heard from first; inside, the unread first. The board, 今天收下的 and the closed tray stay as they are.
+   * @param {Array<{name:string,title:string,rows:object[]}>} laid from lay()
+   */
+  function groupByProject(laid) {
+    const keep = (tray) => BOARD.includes(tray.name) || ['terminal', 'taken', 'closed'].includes(tray.name);
+    const loose = laid.filter((tray) => !keep(tray)).flatMap((tray) => tray.rows);
+    const keys = [...new Set(loose.map(projectKey))];
+    const groups = keys.map((key) => {
+      const rows = loose.filter((row) => projectKey(row) === key)
+        .sort((a, b) => ((b.unreadAt > 0) - (a.unreadAt > 0)) || (newest(b) - newest(a)));
+      const unread = rows.filter((row) => row.unreadAt > 0).length;
+      const name = projectOf(rows[0]);
+      return { name: `project:${key}`, title: unread ? `${name} · ${unread} 沒讀` : name, rows, at: Math.max(...rows.map(newest)) };
+    }).sort((a, b) => b.at - a.at).map(({ at, ...tray }) => tray);
+    return laid.filter((tray) => BOARD.includes(tray.name) || tray.name === 'terminal').concat(groups, laid.filter((tray) => tray.name === 'taken' || tray.name === 'closed'));
+  }
+
+  /**
+   * Ctrl+K C: what of the chosen row's project can be put away — its conversations with a tile or in the background
+   * that are not at work, not asking, and hold no piece of work that is not finished with.
+   */
+  function tidyOf(rows, chosen) {
+    if (!chosen || chosen.kind !== 'conv') return [];
+    const project = projectKey(chosen);
+    // At work counts a command of the person's own still running (!npm run dev) and anything left in the background.
+    return rows.filter((row) => row.kind === 'conv' && (row.open || row.kept) && projectKey(row) === project && !atWork(row)
+      && !(row.asking > 0) && !row.job && !row.shell && !(row.tasks > 0));
+  }
+
   /**
    * Where a sentence said from the list stands.
    * @param {null|{id:string, at:number}} pending the last thing said from the list and not yet seen taken up
@@ -145,7 +183,7 @@
   function lineHint(row, state) {
     if (state === 'sending') return '送出中…';
     if (!row) return '';
-    if (row.kind === 'project') return '打 1 資安、2 體驗快、3 結構，Enter 排進去；前面加「全部」就排給每個專案';
+    if (row.kind === 'project') return '打 1 資安、2 體驗快、3 結構、4 升級，Enter 排進去；前面加「全部」就排給每個專案';
     if (state === 'lost') return '剛剛那句好像沒送到，按 Enter 再送一次';
     if (state === 'cut') return '那一輪被重新啟動打斷了，按 Enter 把那句再送一次';
     if (row.kind === 'draft') return row.fork ? '接著想聊什麼？　留空按 Enter 改開成一格' : '第一句要問什麼？　留空按 Enter 改開成一格';
@@ -164,5 +202,5 @@
    */
   const emptyLine = (read) => (read ? '沒有符合的對話' : '讀取對話中…');
 
-  return { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, fleetStep, worthTelling, turnStep, HOLD_MS, LOST_MS, WORTH_MS, TITLES };
+  return { groupByProject, tidyOf, projectOf, arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, fleetStep, worthTelling, turnStep, HOLD_MS, LOST_MS, WORTH_MS, TITLES };
 });

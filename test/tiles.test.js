@@ -233,6 +233,8 @@ test('fork: a new conversation that begins with all of the first, started with -
   const snap = t.ws.snapshot();
   assert.deepEqual(snap.tiles, ['c-1', forked.id]);
   assert.equal(snap.convs[forked.id].name, '原本的 ⑂');
+  const again = await t.ws.fork(forked.id);
+  assert.equal(t.ws.snapshot().convs[again.id].name, '原本的 ⑂', 'a fork of a fork is marked once');
   assert.deepEqual(snap.items[forked.id].map((it) => it.text), ['原本的', '原本的答案']);
   await t.ws.send(forked.id, { text: '走另一條路' });
   const proc = t.claude.procs[1];

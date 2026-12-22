@@ -302,7 +302,8 @@ npm run sample -- --take 20
 
 const HOUR = 3600000;
 // Projects for the picker: real folders (a work tile needs one), under the demo's own data.
-const project = (name) => { const dir = path.join(dataDir, 'code', name); fs.mkdirSync(dir, { recursive: true }); return dir; };
+// Each a git repository, as the 專案健檢 page lists only those (lib/checks.js).
+const project = (name) => { const dir = path.join(dataDir, 'code', name); fs.mkdirSync(path.join(dir, '.git'), { recursive: true }); return dir; };
 const PROJECTS = [['webshop', 0.4, 31], ['old/notes', 300, 2], ['reports', 5, 12], ['members', 26, 86], ['notes', 72, 4], ['landing-page', 200, 9]]
   .map(([name, hours, count]) => ({ cwd: project(name), name: path.basename(name), at: Date.now() - hours * HOUR, count }));
 const quiet = ['missing', 'login', 'empty'].includes(flavour);

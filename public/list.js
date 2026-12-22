@@ -8,7 +8,7 @@
   const { escapeHtml } = root.FlaudeMd;
   const { createList } = root.FlaudeView;
   const { underline, nextUnread, atWork, inboxLine, nameOf, inTerminal: quietInTerminal, pageOf, ago } = root.FlaudePreview;
-  const { readOrder, peekOf, HOW } = root.FlaudeCheckFace;
+  const { readOrder, peekOf, HOW, totalOf } = root.FlaudeCheckFace;
   const { rowHtml, headHtml, draftNote } = root.FlaudeListFace;
   const { groupByProject, tidyOf, projectOf, arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, HOLD_MS, LOST_MS } = root.FlaudeInbox;
   const { hueOf } = root.FlaudePalette;
@@ -479,10 +479,13 @@
       const there = all.filter((row) => pageOf(row) === 'terminal').length;
       const tab = (name, words) => `<button type="button" data-page="${name}" class="pg${page === name ? ' on' : ''}">${escapeHtml(words)}</button>`;
       const tabs = `<span class="pages">${tab('flaude', 'Flaude')}${there ? tab('terminal', `終端機 ${there}`) : ''}${tab('projects', '專案健檢')}</span>`;
-      const checking = projectData ? [`在跑 ${projectData.running}`, projectData.queued ? `排隊 ${projectData.queued}` : '', projectData.hold].filter(Boolean).join(' · ') : '';
-      const line = page === 'projects' ? `健檢 · ${checking || '讀取中…'}`
+      const total = projectData ? totalOf(projectData.projects.filter((one) => one.listed || one.queued.length), Date.now()) : null;
+      const checking = !projectData ? '讀取中…' : !total.total ? '打「全幹」：每個專案的四種健檢全部排下去'
+        : [`完成 ${total.done}/${total.total}`, `在跑 ${total.run}`, total.wait ? `等你 ${total.wait}` : '', total.stopped ? `停掉 ${total.stopped}` : '', total.queued ? `排隊 ${total.queued}` : '', projectData.hold].filter(Boolean).join(' · ');
+      const line = page === 'projects' ? `健檢 · ${checking}`
         : read || all.length ? (page === 'terminal' ? `開在終端機裡 ${there} 場 · Enter 接過來一場 · Ctrl+K T 停著的全部接過來` : inboxLine(mine)) : '收件匣';
-      $('inbox').innerHTML = `${tabs}<span>${escapeHtml(line)}</span>`;
+      const bar = page === 'projects' && total && total.total ? `<span class="allbar${total.run ? ' going' : ''}"><i style="width:${total.pct}%"></i><b>${total.pct}%</b></span>` : '';
+      $('inbox').innerHTML = `${tabs}<span>${escapeHtml(line)}</span>${bar}`;
     }
 
     async function setPage(next) {

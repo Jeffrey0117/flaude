@@ -183,7 +183,7 @@
   function lineHint(row, state) {
     if (state === 'sending') return '送出中…';
     if (!row) return '';
-    if (row.kind === 'project') return '打 1 資安、2 體驗快、3 結構、4 升級，Enter 排進去；前面加「全部」就排給每個專案';
+    if (row.kind === 'project') return '打「全幹」Enter：每個專案四種健檢全排下去；只要某幾種打 1 資安、2 體驗快、3 結構、4 升級';
     if (state === 'lost') return '剛剛那句好像沒送到，按 Enter 再送一次';
     if (state === 'cut') return '那一輪被重新啟動打斷了，按 Enter 把那句再送一次';
     if (row.kind === 'draft') return row.fork ? '接著想聊什麼？　留空按 Enter 改開成一格' : '第一句要問什麼？　留空按 Enter 改開成一格';

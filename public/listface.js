@@ -7,6 +7,16 @@
   const { wan, baseName } = root.FlaudeView;
   const { underline, faceOf, tagOf, atWork, nameOf, jobTray } = root.FlaudePreview;
 
+  /** A project's checks as four bars, each filling as its check goes (public/checkface.js barOf). */
+  function barsHtml(project) {
+    const Face = root.FlaudeCheckFace;
+    const now = Date.now();
+    return `<div class="cks">${Face.CHECKS.map((one) => {
+      const bar = Face.barOf(project, one.kind, now);
+      return `<span class="ck t-${bar.tone}"><i style="width:${bar.pct}%"></i><b>${escapeHtml(one.label)}</b><em>${escapeHtml(bar.label)}</em></span>`;
+    }).join('')}</div>`;
+  }
+
   function rowHtml(row, n, chosen) {
     const on = chosen ? ' on' : '';
     if (row.kind === 'new') {
@@ -18,7 +28,7 @@
       const when = row.at ? row.ago : '';
       const waiting = row.queued.length ? `<span class="ago">排 ${row.queued.length}</span>` : `<span class="ago dim">${row.pinned ? '釘選 ' : ''}${escapeHtml(when)}</span>`;
       return `<div class="row${on}" role="option" data-n="${n}"><span class="face sq">${escapeHtml(faceOf(row.name))}</span>`
-        + `<div class="rb"><div class="rn">${escapeHtml(row.name)}</div><div class="ru">${escapeHtml(root.FlaudeCheckFace.underOf(row))}</div></div><div class="rr">${waiting}</div></div>`;
+        + `<div class="rb"><div class="rn">${escapeHtml(row.name)}</div>${barsHtml(row)}</div><div class="rr">${waiting}</div></div>`;
     }
     if (row.kind === 'draft') {
       return `<div class="row draft${on}" role="option" data-n="${n}"><span class="face plain">${row.fork ? '⑂' : '+'}</span>`

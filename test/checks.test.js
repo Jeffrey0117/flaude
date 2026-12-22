@@ -97,7 +97,7 @@ test('checks: the list shows projects worked on lately, not the home folder or t
   const rows = [{ id: 'c-1', cwd: 'C:\\code\\oldchecked\\', check: { kind: 'speed', at: NOW - 80 * DAY }, receipt: { ok: 2, n: 2 } }];
   const shown = Checks.projectsOf(projects, rows, [], NOW).filter((one) => one.listed);
   assert.deepEqual(shown.map((one) => one.name), ['new', 'oldchecked']);
-  assert.deepEqual(shown[1].checks.speed, { state: 'taken', id: 'c-1', at: NOW - 80 * DAY, ok: 2, n: 2 });
+  assert.deepEqual(shown[1].checks.speed, { state: 'taken', id: 'c-1', at: NOW - 80 * DAY, since: 0, ok: 2, n: 2 });
   assert.deepEqual(Checks.projectsOf(projects, rows, [], NOW).map((one) => one.name), ['new', 'old', 'oldchecked'], 'the old one is there to be found by name');
 });
 
@@ -177,4 +177,30 @@ test('checks: a check started in a real workspace begins on its model, then is h
   const row = (await ws.list()).rows.find((one) => one.id === id);
   assert.deepEqual([row.check, row.job && row.job.state], [{ kind: 'security', at: 1 }, 'run']);
   ws.shutdown();
+});
+
+test('checks: 全幹 is every check on every project; the bars fill with the time at work and are full when done', () => {
+  const every = ['security', 'speed', 'structure', 'upgrade'];
+  for (const said of ['全幹', '全搞', ' 全幹 ', '全部']) assert.deepEqual(Face.readOrder(said), { kinds: every, everyProject: true }, said);
+  assert.deepEqual(Face.readOrder('全幹 一下').kinds, [], 'only the word itself');
+  for (const said of ['全部 5', '全部取消', 'all abc']) assert.deepEqual(Face.readOrder(said).kinds, [], `${said}: names no check, orders nothing`);
+  assert.equal(Face.barOf({ queued: ['security'], checks: { security: { state: 'wait', since: NOW } } }, 'security', NOW).tone, 'wait', 'one waiting for the person shows, not the queue');
+  assert.equal(Face.totalOf([{ queued: [], checks: { security: { state: 'ended' } } }], NOW).done, 0, 'stopped is not done');
+  const MIN = 60000;
+  const project = { queued: ['upgrade'], checks: {
+    security: { state: 'run', since: NOW - 10 * MIN }, speed: { state: 'review', ok: 2, n: 3 }, structure: { state: 'wait', since: NOW - 60 * MIN }, upgrade: null } };
+  const bars = every.map((kind) => Face.barOf(project, kind, NOW));
+  assert.deepEqual(bars.map((bar) => [bar.tone, bar.label]), [['run', '10 分'], ['done', '2/3 ✓'], ['wait', '等你'], ['queued', '']]);
+  assert.ok(bars[0].pct > 5 && bars[0].pct < 90, 'climbing, not full');
+  assert.ok(Face.barOf(project, 'structure', NOW).pct > bars[0].pct, 'longer at work, further along');
+  assert.equal(bars[1].pct, 100);
+  assert.deepEqual(Face.totalOf([project, { queued: [], checks: {} }], NOW), { total: 4, done: 1, stopped: 0, run: 1, wait: 1, queued: 1, pct: Math.round((bars[0].pct + 100 + bars[2].pct) / 4) });
+});
+
+test('checks: one waiting for the person is not ordered again by 全幹', async (t) => {
+  const waiting = { id: 'w', kind: 'conv', cwd: 'C:\\code\\duk', check: { kind: 'security', at: 1 }, job: { state: 'wait' }, mode: 'idle' };
+  const { checks } = setup({ rows: [waiting] });
+  t.after(() => checks.stop());
+  const done = await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['security', 'speed'] });
+  assert.equal(done.added, 1, 'only 體驗快');
 });

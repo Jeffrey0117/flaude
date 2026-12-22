@@ -13,14 +13,56 @@
     { kind: 'structure', key: '3', label: '結構' },
     { kind: 'upgrade', key: '4', label: '升級' },
   ];
-  const HOW = '打 1 資安、2 體驗快、3 結構、4 升級（可以一次打好幾個），Enter 排進去；前面加「全部」就排給下面列著的每個專案。'
+  const HOW = '打「全幹」：每個專案的四種健檢一次全部排下去。只要某幾種就打 1 資安、2 體驗快、3 結構、4 升級（可以一次打好幾個），Enter 排進去；前面加「全部」就排給下面列著的每個專案。'
     + '上面的搜尋找得到每個專案，Alt+P 釘在清單上';
   const STATES = { run: '在跑', wait: '等你', review: '待收', taken: '收下', ended: '結束了' };
 
-  /** Typed in the line: "13", "資安 結構", "全部 2" → which checks, and whether for every project shown (全部 first, only). */
+  // 全幹: every check on every project shown, in a word.
+  const ALL_IN = /^\s*(全幹|全搞|全部幹|全部搞|全做|全上|all in)\s*$/i;
+
+  /**
+   * Typed in the line: "13", "資安 結構", "全部 2" → which checks, and whether for every project shown (全部 first, only).
+   * 全部 with no check named, or 全幹, is every check.
+   */
   function readOrder(text) {
     const said = String(text || '');
-    return { kinds: CHECKS.filter((one) => said.includes(one.key) || said.includes(one.label)).map((one) => one.kind), everyProject: /^\s*(全部|all\b)/i.test(said) };
+    const every = CHECKS.map((one) => one.kind);
+    if (ALL_IN.test(said)) return { kinds: every, everyProject: true };
+    const kinds = CHECKS.filter((one) => said.includes(one.key) || said.includes(one.label)).map((one) => one.kind);
+    const everyProject = /^\s*(全部|all\b)/i.test(said);
+    // 全部 alone is every check; 全部 with words that name none (全部 5, 全部取消) orders nothing.
+    const bare = /^\s*(全部|all)\s*$/i.test(said);
+    return { kinds: bare ? every : kinds, everyProject };
+  }
+
+  // A check's bar climbs with its time at work, slower and slower, and is full only when it is done: how long one
+  // takes is not known, the curve says it is going without saying when it ends.
+  const CLIMB_MS = 20 * 60 * 1000;
+  const minutes = (ms) => Math.max(0, Math.floor(ms / 60000));
+
+  /**
+   * One check of one project as a bar: how full, its colour, and its words.
+   * @returns {{pct:number, tone:'none'|'queued'|'run'|'wait'|'done'|'off', label:string}}
+   */
+  function barOf(project, kind, now) {
+    const last = project.checks && project.checks[kind];
+    const atIt = last && (last.state === 'run' || last.state === 'wait');
+    if (!atIt && project.queued && project.queued.includes(kind)) return { pct: 0, tone: 'queued', label: '' };
+    if (!last) return { pct: 0, tone: 'none', label: '—' };
+    const worked = last.since ? now - last.since : 0;
+    const climbed = Math.round(5 + 85 * (1 - Math.exp(-worked / CLIMB_MS)));
+    if (last.state === 'run') return { pct: climbed, tone: 'run', label: `${minutes(worked)} 分` };
+    if (last.state === 'wait') return { pct: climbed, tone: 'wait', label: '等你' };
+    if (last.state === 'review' || last.state === 'taken') return { pct: 100, tone: 'done', label: last.n ? `${last.ok}/${last.n} ✓` : '完成' };
+    return { pct: 100, tone: 'off', label: '結束' };
+  }
+
+  /** Everything ordered, as one: how many are done, at work, waiting for the person, and in the queue. */
+  function totalOf(projects, now) {
+    const bars = projects.flatMap((project) => CHECKS.map((one) => barOf(project, one.kind, now))).filter((bar) => bar.tone !== 'none');
+    const count = (tone) => bars.filter((bar) => bar.tone === tone).length;
+    const pct = bars.length ? Math.round(bars.reduce((sum, bar) => sum + bar.pct, 0) / bars.length) : 0;
+    return { total: bars.length, done: count('done'), stopped: count('off'), run: count('run'), wait: count('wait'), queued: count('queued'), pct };
   }
 
   const day = (at) => { const d = new Date(at); return `${d.getMonth() + 1}/${d.getDate()}`; };
@@ -43,5 +85,5 @@
     return `\`${project.cwd}\`\n\n${rows}${hold ? `\n\n暫停：${hold}` : ''}\n\n${HOW}`;
   }
 
-  return { CHECKS, HOW, readOrder, cellOf, underOf, peekOf };
+  return { CHECKS, HOW, readOrder, barOf, totalOf, cellOf, underOf, peekOf };
 });

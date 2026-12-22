@@ -12,9 +12,13 @@
     { kind: 'speed', key: '2', label: '體驗快' },
     { kind: 'structure', key: '3', label: '結構' },
     { kind: 'upgrade', key: '4', label: '升級' },
+    { kind: 'readme', key: '5', label: 'README' },
+    { kind: 'site', key: '6', label: '官網' },
+    { kind: 'pack', key: '7', label: '打包' },
+    { kind: 'copy', key: '8', label: '行銷' },
   ];
-  const HOW = '打「全幹」：每個專案的四種健檢一次全部排下去。只要某幾種就打 1 資安、2 體驗快、3 結構、4 升級（可以一次打好幾個），Enter 排進去；前面加「全部」就排給下面列著的每個專案。'
-    + '上面的搜尋找得到每個專案，Alt+P 釘在清單上';
+  const HOW = '打「全幹」：每個專案的健檢一次全部排下去。只要某幾種就打號碼（1 資安 2 體驗快 3 結構 4 升級 5 README 6 官網 7 打包 8 行銷，可以一次打好幾個）；'
+    + '前面加「全部」就排給下面列著的每個專案。上面的搜尋找得到每個專案，Alt+P 釘在清單上';
   const STATES = { run: '在跑', wait: '等你', review: '待收', taken: '收下', ended: '結束了' };
 
   // 全幹: every check on every project shown, in a word.
@@ -35,9 +39,9 @@
     return { kinds: bare ? every : kinds, everyProject };
   }
 
-  // A check's bar climbs with its time at work, slower and slower, and is full only when it is done: how long one
-  // takes is not known, the curve says it is going without saying when it ends.
-  const CLIMB_MS = 20 * 60 * 1000;
+  // A check's bar climbs a little with each step it takes (each file read, command run, edit), slower and slower, and
+  // is full only when it is done: how many steps one takes is not known, the curve says it is going.
+  const CLIMB_STEPS = 60;
   const minutes = (ms) => Math.max(0, Math.floor(ms / 60000));
 
   /**
@@ -50,8 +54,8 @@
     if (!atIt && project.queued && project.queued.includes(kind)) return { pct: 0, tone: 'queued', label: '' };
     if (!last) return { pct: 0, tone: 'none', label: '—' };
     const worked = last.since ? now - last.since : 0;
-    const climbed = Math.round(5 + 85 * (1 - Math.exp(-worked / CLIMB_MS)));
-    if (last.state === 'run') return { pct: climbed, tone: 'run', label: `${minutes(worked)} 分` };
+    const climbed = Math.round(5 + 85 * (1 - Math.exp(-(last.steps || 0) / CLIMB_STEPS)));
+    if (last.state === 'run') return { pct: climbed, tone: 'run', label: `${last.steps || 0} 步 · ${minutes(worked)} 分` };
     if (last.state === 'wait') return { pct: climbed, tone: 'wait', label: '等你' };
     if (last.state === 'review' || last.state === 'taken') return { pct: 100, tone: 'done', label: last.n ? `${last.ok}/${last.n} ✓` : '完成' };
     return { pct: 100, tone: 'off', label: '結束' };
@@ -81,8 +85,10 @@
 
   /** The peek beside a chosen project, as markdown: where it is, each check in a line, and the keys. */
   function peekOf(project, hold) {
-    const rows = CHECKS.map((one) => `- **${one.key} ${one.label}**：${cellOf(project, one.kind)}`).join('\n');
-    return `\`${project.cwd}\`\n\n${rows}${hold ? `\n\n暫停：${hold}` : ''}\n\n${HOW}`;
+    const said = (last) => (last && last.said ? `\n\n  ${last.said.replace(/\s*\n\s*/g, ' ')}` : '');
+    const rows = CHECKS.map((one) => `- **${one.label}**：${cellOf(project, one.kind)}${said(project.checks && project.checks[one.kind])}`).join('\n');
+    const about = project.about ? `${project.about}\n\n` : '';
+    return `## ${project.name}\n\n${about}\`${project.cwd}\`\n\n### 健檢\n\n${rows}${hold ? `\n\n暫停：${hold}` : ''}\n\n${HOW}`;
   }
 
   return { CHECKS, HOW, readOrder, barOf, totalOf, cellOf, underOf, peekOf };

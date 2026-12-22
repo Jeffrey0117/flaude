@@ -926,3 +926,4 @@ html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-i
 #inbox .allbar.going i { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--green) 80%, transparent) 0 8px, color-mix(in srgb, var(--green) 55%, transparent) 8px 16px);
   background-size: 22.6px 22.6px; animation: ckrun .6s linear infinite; }
 #inbox .allbar b { display: none; }
+.cstep { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); font-family: var(--mono, monospace); font-size: calc(10.5px * var(--z)); }

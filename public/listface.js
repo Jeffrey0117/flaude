@@ -13,7 +13,7 @@
     const now = Date.now();
     return `<div class="cks">${Face.CHECKS.map((one) => {
       const bar = Face.barOf(project, one.kind, now);
-      return `<span class="ck t-${bar.tone}"><i style="width:${bar.pct}%"></i><b>${escapeHtml(one.label)}</b><em>${escapeHtml(bar.label)}</em></span>`;
+      return `<span class="ck t-${bar.tone}"><i style="width:${bar.pct}%"></i><b>${escapeHtml(one.label)}</b></span>`;
     }).join('')}</div>`;
   }
 

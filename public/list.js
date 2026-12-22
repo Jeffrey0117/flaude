@@ -123,7 +123,7 @@
       peekFrame = 0;
       const row = chosen();
       $('peek-head').innerHTML = headHtml(row, row && justIn === row.id);
-      const mine = row && row.kind === 'project' ? [{ id: 'p', kind: 'text', text: peekOf(row, projectData && projectData.hold) }]
+      const mine = row && row.kind === 'project' ? [{ id: 'p', kind: 'text', text: peekOf(row, projectData && /額度/.test(projectData.hold || '') ? projectData.hold : '') }]
         : row && row.kind === 'draft' ? [{ id: 'd', kind: 'line', text: draftNote(row) }] : row && peeked.id === row.id ? peeked.items : [];
       // Nothing new to show: what stands there is left alone, so a selection in it (to ask about, to copy) is not wiped
       // by the list looking again every second.
@@ -480,8 +480,9 @@
       const tab = (name, words) => `<button type="button" data-page="${name}" class="pg${page === name ? ' on' : ''}">${escapeHtml(words)}</button>`;
       const tabs = `<span class="pages">${tab('flaude', 'Flaude')}${there ? tab('terminal', `終端機 ${there}`) : ''}${tab('projects', '專案健檢')}</span>`;
       const total = projectData ? totalOf(projectData.projects.filter((one) => one.listed || one.queued.length), Date.now()) : null;
-      const checking = !projectData ? '讀取中…' : !total.total ? '打「全幹」：每個專案的四種健檢全部排下去'
-        : [`完成 ${total.done}/${total.total}`, `在跑 ${total.run}`, total.wait ? `等你 ${total.wait}` : '', total.stopped ? `停掉 ${total.stopped}` : '', total.queued ? `排隊 ${total.queued}` : '', projectData.hold].filter(Boolean).join(' · ');
+      const checking = !projectData ? '讀取中…' : !total.total ? '打「全幹」：每個專案的健檢全部排下去'
+        // Only what matters at a glance: how far, and what waits for the person; the bars say the rest.
+        : [`完成 ${total.done}/${total.total}`, total.wait ? `等你 ${total.wait}` : '', /額度/.test(projectData.hold || '') ? projectData.hold : ''].filter(Boolean).join(' · ');
       const line = page === 'projects' ? `健檢 · ${checking}`
         : read || all.length ? (page === 'terminal' ? `開在終端機裡 ${there} 場 · Enter 接過來一場 · Ctrl+K T 停著的全部接過來` : inboxLine(mine)) : '收件匣';
       const bar = page === 'projects' && total && total.total ? `<span class="allbar${total.run ? ' going' : ''}"><i style="width:${total.pct}%"></i><b>${total.pct}%</b></span>` : '';

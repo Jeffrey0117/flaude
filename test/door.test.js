@@ -324,6 +324,10 @@ test('door: a piece of work handed over is told when it begins, waits and is don
     assert.ok(await until(() => jobs().length === 4));
     assert.equal((await t.door.job(conv, 'take')).ok, true);
     assert.equal((await t.door.conversation(conv)).job, null, 'taken: no longer a piece of work');
+    // Taken, its tile goes; it waits on the board under 今天收下的, with what it came to.
+    const row = (await fetch(`${t.base}/api/list`).then((res) => res.json())).rows.find((one) => one.id === conv);
+    assert.deepEqual([row.open, row.receipt.goal, row.receipt.ok, row.receipt.n], [false, '報表可以匯出', 1, 1]);
+    assert.equal(require('../public/preview.js').trayOf(row), 'taken');
   } finally { stream.close(); t.stop(); }
 });
 

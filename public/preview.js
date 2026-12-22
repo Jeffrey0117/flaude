@@ -80,12 +80,49 @@
     // lost: the last sentence never reached claude, or (cut) a restart stopped its round; it is offered again.
     const gone = Boolean(list[last].unsent || list[last].cut);
     const ending = list.slice(last + 1).filter((item) => item.kind === 'text' && plain(item.text)).pop();
-    return { said: plain(typedOf(list[last].text)), reply: answer ? plain(answer.text) : '', gist: ending ? gistOf(ending.text) : '', waiting: !answer,
+    // asked: the last line of the answer, where a question it stops on stands (the board's 等你, however long the answer).
+    const asked = ending ? plain(String(ending.text).split('\n').map((l) => l.trim()).filter((l) => l && !/^(```|~~~)/.test(l)).pop() || '') : '';
+    return { said: plain(typedOf(list[last].text)), reply: answer ? plain(answer.text) : '', gist: ending ? gistOf(ending.text) : '', asked, waiting: !answer,
       lost: gone ? String(list[last].id || '') : '', cut: gone && Boolean(list[last].cut) };
+  }
+
+  const sameDay = (at, now) => new Date(at).toDateString() === new Date(now).toDateString();
+  const JOB_TRAYS = { wait: 'wait', review: 'review', run: 'running' };
+
+  /**
+   * Where work handed over (lib/job.js) stands on the board at the top of the list: 'wait' on the person, 'review' to be
+   * taken, 'running' by itself, 'taken' today (its tile closed); '' for any other conversation.
+   */
+  function jobTray(row, now = Date.now()) {
+    if (row.job && !row.chat && JOB_TRAYS[row.job.state]) return JOB_TRAYS[row.job.state];
+    // Spoken to again since, it is a conversation like any other: what it answers is not hidden under an old receipt.
+    const again = row.unreadAt > 0 || atWork(row);
+    return row.receipt && !row.job && !row.open && !again && sameDay(row.receipt.at, now) ? 'taken' : '';
+  }
+
+  /** A piece of work is called by what it is for; any other conversation by its name. */
+  function nameOf(row) {
+    const tray = jobTray(row);
+    const goal = tray === 'taken' ? row.receipt.goal : tray ? row.job.goal : '';
+    return goal || row.name || '';
+  }
+
+  const minutesOf = (ms) => { const m = Math.floor((ms || 0) / 60000); return m < 1 ? '不到 1 分' : m < 60 ? `${m} 分` : `${Math.floor(m / 60)} 時 ${m % 60} 分`; };
+  const ticks = (ok, n) => (n ? `${ok}/${n} ✓${n - ok ? ` · ${n - ok} ✗` : ''}` : '沒有逐條對照');
+
+  /** Under a piece of work's name: the one thing it asks of the person, or that it needs nothing. */
+  function jobLine(row, tray) {
+    if (tray === 'taken') return `收下 · ${ticks(row.receipt.ok, row.receipt.n)} · 做了 ${minutesOf(row.receipt.workMs)}`;
+    const job = row.job;
+    if (tray === 'review') { const done = job.done || []; return `${ticks(done.filter((one) => one.ok).length, done.length)} · 做了 ${minutesOf(job.workMs)}`; }
+    if (tray === 'wait') { return row.asked ? `問：${row.asked}` : '它停下來等你'; }
+    return `做了 ${minutesOf(job.workMs)}${job.auto ? ` · 自己接了 ${job.auto} 次` : ''}`;
   }
 
   /** The line under a name in the list. */
   function underline(row) {
+    const tray = jobTray(row);
+    if (tray) return jobLine(row, tray);
     if (row.mode === 'chat' || row.mode === 'relay') return '正在輸入…';
     if (row.waiting && row.said) return `你：${row.said}`;
     if (row.reply) return row.reply;
@@ -127,17 +164,19 @@
     return rows.slice().sort((a, b) => (place(a) - place(b)) || ((b.unreadAt || 0) - (a.unreadAt || 0)) || ((b.at || 0) - (a.at || 0)));
   }
 
-  const TRAYS = [['unread', '沒讀的'], ['busy', '在跑'], ['read', '讀過的'], ['closed', '已關閉']];
+  const TRAYS = [['wait', '等你'], ['review', '待收'], ['running', '交辦在跑'], ['unread', '沒讀的'], ['busy', '在跑'], ['read', '讀過的'], ['taken', '今天收下的'], ['closed', '已關閉']];
+  const BOARD = ['wait', 'review', 'running'];
 
-  /** Which tray of the list a row lies in. */
+  /** Which tray of the list a row lies in: work handed over first, by what it needs (jobTray). */
   function trayOf(row) {
-    return ['unread', 'busy', 'read', 'closed', 'closed'][rank(row)];
+    return jobTray(row) || ['unread', 'busy', 'read', 'closed', 'closed'][rank(row)];
   }
 
   /** The list as trays, each with its name and its rows in order; an empty tray is left out. */
   function trays(rows, first) {
     const sorted = sortRows(rows, first);
-    const order = first === 'busy' ? [TRAYS[1], TRAYS[0], TRAYS[2], TRAYS[3]] : TRAYS;
+    const rest = TRAYS.filter(([name]) => !BOARD.includes(name));
+    const order = TRAYS.filter(([name]) => BOARD.includes(name)).concat(first === 'busy' ? [rest[1], rest[0]].concat(rest.slice(2)) : rest);
     return order.map(([name, title]) => ({ name, title, rows: sorted.filter((row) => trayOf(row) === name) })).filter((tray) => tray.rows.length > 0);
   }
 
@@ -177,5 +216,5 @@
     return found ? found.id : '';
   }
 
-  return { plain, typedOf, previewOf, underline, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxWords, inboxLine, tagOf, nextUnread, atWork };
+  return { plain, typedOf, previewOf, underline, jobTray, nameOf, BOARD, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxWords, inboxLine, tagOf, nextUnread, atWork };
 });

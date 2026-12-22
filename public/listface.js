@@ -5,7 +5,7 @@
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
   const { wan, baseName } = root.FlaudeView;
-  const { underline, faceOf, tagOf, atWork } = root.FlaudePreview;
+  const { underline, faceOf, tagOf, atWork, nameOf, jobTray } = root.FlaudePreview;
 
   function rowHtml(row, n, chosen) {
     const on = chosen ? ' on' : '';
@@ -26,8 +26,8 @@
     const quiet = !there && !unread && !busy;
     const square = row.kind === 'conv' && !row.open && !quiet;
     return `<div class="row${on}${unread ? ' unread' : ''}${busy ? ' busy' : ''}" role="option" data-n="${n}">`
-      + `<span class="face${quiet ? ' plain' : ''}${square ? ' sq' : ''}${row.kind === 'session' && row.live ? ' term' : ''}">${escapeHtml(faceOf(row.name))}</span>`
-      + `<div class="rb"><div class="rn">${escapeHtml(row.name)}</div><div class="ru">${escapeHtml(underline(row))}</div></div>`
+      + `<span class="face${quiet ? ' plain' : ''}${square ? ' sq' : ''}${row.kind === 'session' && row.live ? ' term' : ''}">${escapeHtml(faceOf(nameOf(row)))}</span>`
+      + `<div class="rb"><div class="rn">${escapeHtml(nameOf(row))}</div><div class="ru">${escapeHtml(underline(row))}</div></div>`
       + `<div class="rr">${side}</div></div>`;
   }
 
@@ -40,8 +40,10 @@
     const bits = [row.live || row.outside ? '終端機' : '', where, place, resting, row.turns ? `${row.turns} 回合` : '',
       row.baggage ? `<span class="bag ${escapeHtml(row.level || 'ok')}">行李 ${wan(row.baggage)}</span>` : ''].filter(Boolean).join(' · ');
     const read = row.unreadAt > 0 ? '<button type="button" class="mr" id="mark-read">✓ 標為已讀　Alt+A</button>' : '';
+    // Done and to be taken: taken from here, and its tile goes (lib/workspace.js, jobAct).
+    const take = row.kind === 'conv' && jobTray(row) === 'review' ? '<button type="button" class="mr" id="take-job">收下</button>' : '';
     const right = justIn ? '<span class="in">✓ 回覆來了</span>' : bits;
-    return `<span class="pn">${escapeHtml(row.name)}</span>${read}<span class="pm">${right}</span>`;
+    return `<span class="pn">${escapeHtml(nameOf(row))}</span>${take}${read}<span class="pm">${right}</span>`;
   }
 
   function draftNote(row) {

@@ -108,7 +108,7 @@ Alt is the main key (a web page never receives Super). `?` shows this sheet in t
 | Alt+H | time: how long you were there today, how long the AIs worked, turns and commits; D opens every day's record |
 | Alt+R | update: when the bar says a new version is ready, switch to it now (what you typed stays) |
 | Alt+Z | report a problem: say in one line what is off; your Claude writes it up, you read and edit it, then send it yourself on GitHub |
-| Alt+U (or Ctrl+K) | the list: every conversation in trays (unread, at work, read, closed). Type and Enter answers the chosen one without opening it; Enter alone opens it; Tab jumps to the next unread; Alt+N starts one in the background; Alt+B forks; Alt+A marks read |
+| Alt+U (or Ctrl+K) | the list: every conversation in trays (unread, at work, read, closed). Work handed over stands first, called by what it is for: 等你, 待收 (收下 right there), 交辦在跑; taken, its tile closes and it waits under 今天收下的 for the rest of the day. Type and Enter answers the chosen one without opening it; Enter alone opens it; Tab jumps to the next unread; Alt+N starts one in the background; Alt+B forks; Alt+A marks read |
 | Alt+← ↑ ↓ → | move to the tile in that direction |
 | Alt+Shift+← ↑ ↓ → | swap with the tile in that direction |
 | Alt+- / Alt+= | this tile narrower / wider (in the row layout, its column) |

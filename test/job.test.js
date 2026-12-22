@@ -117,6 +117,18 @@ test('handed over: the card shows the aim as soon as it is written, while the ro
   assert.equal(proc.sent.length, 1, 'nothing is said by itself before the round is over');
 });
 
+test('taken: the receipt is kept apart from what was said with a key, so a sentence sent again is still known', async () => {
+  const t = conversation({ onwardMs: 0 });
+  t.conv.submit({ text: '做', job: true, key: 'k1' });
+  t.reply(t.procs[0], DONE);
+  await wait(10);
+  assert.deepEqual(t.conv.jobAct('take'), { ok: true });
+  assert.equal(t.conv.snapshot().state.receipt.n, 3);
+  t.conv.submit({ text: '再一句', key: 'k2' });
+  t.conv.submit({ text: '再一句', key: 'k2' });
+  assert.equal(t.items().filter((it) => it.text === '再一句').length, 1, 'the same key twice is said once');
+});
+
 test('a veto goes to Claude as the person\'s word; a question about what cannot be undone waits; a chat is never handed over', async () => {
   const t = conversation({ onwardMs: 0 });
   t.conv.submit({ text: '做', job: true });

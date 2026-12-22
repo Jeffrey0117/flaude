@@ -7,7 +7,7 @@
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
   const { createList } = root.FlaudeView;
-  const { underline, nextUnread, atWork, inboxLine } = root.FlaudePreview;
+  const { underline, nextUnread, atWork, inboxLine, nameOf } = root.FlaudePreview;
   const { rowHtml, headHtml, draftNote } = root.FlaudeListFace;
   const { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, HOLD_MS, LOST_MS } = root.FlaudeInbox;
   const { hueOf } = root.FlaudePalette;
@@ -81,7 +81,7 @@
       const needle = typed.toLowerCase();
       const fresh = looksLikePath(typed) ? [{ kind: 'new', id: 'new', cwd: typed }] : [];
       const found = looksLikePath(typed) ? [] : all
-        .filter((row) => !needle || row.name.toLowerCase().includes(needle) || String(row.cwd || '').toLowerCase().includes(needle)
+        .filter((row) => !needle || row.name.toLowerCase().includes(needle) || nameOf(row).toLowerCase().includes(needle) || String(row.cwd || '').toLowerCase().includes(needle)
           || underline(row).toLowerCase().includes(needle));
       if (!settled) settled = arrange(all, order);
       // A row moves only when its conversation goes to work or stops, and not while the list is being gone through.
@@ -515,7 +515,11 @@
       if (row.id === chosenId) openChosen(); else choose(row.id);
       say.focus();
     });
-    $('peek-head').addEventListener('click', (event) => { if (event.target.id === 'mark-read') act('read'); });
+    $('peek-head').addEventListener('click', (event) => {
+      if (event.target.id === 'mark-read') act('read');
+      const row = chosen();
+      if (event.target.id === 'take-job' && row) run('/api/job', { id: row.id, act: 'take' }).then(refresh);
+    });
     $('peek').addEventListener('scroll', () => {
       const el = $('peek');
       const row = chosen();

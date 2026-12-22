@@ -1,0 +1,50 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { trayOf, nameOf, underline } = require('../public/preview.js');
+const { arrange, resettle, lay } = require('../public/inbox.js');
+
+const job = (state, more = {}) => ({ state, goal: '學測英文依題型練習', workMs: 6 * 60000, auto: 2, done: null, ...more });
+const NOW = Date.now();
+
+test('board: work handed over stands first, by what it needs of the person, and is called by what it is for', () => {
+  const rows = [
+    { kind: 'conv', id: 'plain', name: '聊天', unreadAt: 5, at: 5, mode: 'idle', open: true },
+    { kind: 'conv', id: 'run', name: '現在是怎樣（做事：allbox）· 交辦', mode: 'chat', open: true, at: 4, job: job('run') },
+    { kind: 'conv', id: 'review', name: 'x', mode: 'idle', open: true, at: 3, job: job('review', { goal: '五科加 PTT 說法', done: [{ text: 'a', ok: true }, { text: 'b', ok: false }] }) },
+    { kind: 'conv', id: 'wait', name: 'y', mode: 'idle', open: true, at: 2, reply: '好了', asked: '要推上線嗎？', job: job('wait', { goal: '' }) },
+  ];
+  const settled = arrange(rows, 'unread');
+  const laid = lay(settled, rows, {});
+  assert.deepEqual(laid.map((tray) => [tray.title, tray.rows.map((row) => row.id)]),
+    [['等你', ['wait']], ['待收', ['review']], ['交辦在跑', ['run']], ['沒讀的', ['plain']]]);
+  assert.equal(nameOf(rows[1]), '學測英文依題型練習');
+  assert.equal(nameOf(rows[3]), 'y', 'no aim written yet: its own name');
+  assert.equal(underline(rows[3]), '問：要推上線嗎？', 'waiting: the question it ended on');
+  assert.equal(underline(rows[2]), '1/2 ✓ · 1 ✗ · 做了 6 分');
+  assert.equal(underline(rows[1]), '做了 6 分 · 自己接了 2 次');
+  assert.deepEqual(arrange(rows, 'busy').order.slice(0, 3), ['wait', 'review', 'run'], 'first, whichever order the rest is in');
+});
+
+test('board: a piece of work moves at once when what it needs changes; taken today it stands under 今天收下的, closed', () => {
+  const running = { kind: 'conv', id: 'a', name: 'a', mode: 'chat', open: true, at: 1, job: job('run') };
+  const settled = arrange([running], 'unread');
+  assert.equal(resettle(settled, [running]), settled, 'running and still running: nothing moves');
+  const waiting = { ...running, mode: 'idle', job: job('wait') };
+  assert.equal(resettle(settled, [waiting]).tray.a, 'wait');
+  const taken = { ...running, mode: 'idle', open: false, job: null, receipt: { goal: '學測英文依題型練習', ok: 4, n: 4, workMs: 52 * 60000, at: NOW } };
+  assert.equal(trayOf(taken), 'taken');
+  assert.equal(nameOf(taken), '學測英文依題型練習');
+  assert.equal(underline(taken), '收下 · 4/4 ✓ · 做了 52 分');
+  assert.deepEqual(lay(arrange([taken], 'unread'), [taken], {}).map((tray) => tray.title), ['今天收下的'], 'shown, not hidden with the closed ones');
+  assert.equal(trayOf({ ...taken, receipt: { ...taken.receipt, at: NOW - 2 * 86400000 } }), 'closed', 'taken another day: closed like any other');
+  assert.equal(trayOf({ ...taken, open: true }), 'read', 'opened again: a conversation like any other');
+});
+
+test('board: a waiting piece of work shows the question at the end of a long answer; spoken to again, a taken one leaves 今天收下的', () => {
+  const { previewOf } = require('../public/preview.js');
+  const long = `${'前面做了很多事。'.repeat(80)}\n\n**要推上線嗎？**`;
+  assert.equal(previewOf([{ kind: 'user', text: '做' }, { kind: 'text', text: long }]).asked, '要推上線嗎？');
+  const taken = { kind: 'conv', id: 'a', name: 'a', mode: 'idle', open: false, job: null, receipt: { goal: 'g', ok: 1, n: 1, workMs: 0, at: NOW } };
+  assert.equal(trayOf({ ...taken, unreadAt: NOW }), 'unread');
+  assert.equal(trayOf({ ...taken, mode: 'chat' }), 'busy');
+});

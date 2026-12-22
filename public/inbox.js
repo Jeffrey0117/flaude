@@ -11,8 +11,10 @@
   else root.FlaudeInbox = api;
 })(typeof self !== 'undefined' ? self : this, function (Preview) {
   const { trayOf, atWork } = Preview;
-  const TITLES = { unread: '沒讀的', busy: '在跑', read: '讀過的', closed: '已關閉' };
-  const NAMES = ['unread', 'busy', 'read', 'closed'];
+  const TITLES = { wait: '等你', review: '待收', running: '交辦在跑', unread: '沒讀的', busy: '在跑', read: '讀過的', taken: '今天收下的', closed: '已關閉' };
+  // Work handed over stands first, whatever the order: what waits on the person, what is to be taken, what runs by itself.
+  const BOARD = ['wait', 'review', 'running'];
+  const NAMES = BOARD.concat(['unread', 'busy', 'read', 'taken', 'closed']);
   /** No row moves until the keys have been still this long. */
   const HOLD_MS = 2500;
   /** Said and not taken up this long after: it likely never arrived. */
@@ -20,7 +22,7 @@
   /** A turn at least this long has been turned away from: its end is worth saying. */
   const WORTH_MS = 8000;
 
-  const traysIn = (first) => (first === 'busy' ? ['busy', 'unread', 'read', 'closed'] : NAMES);
+  const traysIn = (first) => (first === 'busy' ? BOARD.concat(['busy', 'unread', 'read', 'taken', 'closed']) : NAMES);
 
   /** Within a tray: answers in the order they came, the longest waiting first; the rest, the most recently touched first. */
   function within(tray, a, b) {
@@ -50,7 +52,10 @@
       const was = settled.tray[row.id];
       if (!was) return { id: row.id, tray: trayOf(row), at: Infinity };
       // Out of the closed tray when something came of it, even if its going to work was never seen: it would be hidden with an answer waiting.
-      const moved = (was === 'busy') !== atWork(row) || (was === 'closed' && trayOf(row) === 'unread');
+      const here = trayOf(row);
+      // A piece of work moves as soon as what it needs changes: it is the board's whole point.
+      const board = [was, here].some((tray) => BOARD.includes(tray) || tray === 'taken');
+      const moved = board ? here !== was : (was === 'busy') !== atWork(row) || (was === 'closed' && here === 'unread');
       return { id: row.id, tray: moved ? trayOf(row) : was, at: moved ? Infinity : settled.order.indexOf(row.id) };
     });
     const same = now.length === settled.order.length && now.every((one) => settled.tray[one.id] === one.tray);

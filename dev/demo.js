@@ -309,16 +309,16 @@ const quiet = ['missing', 'login', 'empty'].includes(flavour);
 const home = os.homedir();
 const withIds = (items, tag) => items.map((item, i) => ({ era: 0, ...item, id: `${tag}${i}` }));
 /** One conversation as the demo starts with it: its saved state, and how the workspace remembers it. */
-function seedConv(id, { name, slot, chat, items, turns, baggage, era = 0, at = Date.now(), unreadAt = 0, cwd = home }) {
+function seedConv(id, { name, slot, chat, items, turns, baggage, era = 0, at = Date.now(), unreadAt = 0, cwd = home, job = null, receipt = null }) {
   // A chat has been talked in, so its conclusion can be taken to a project.
-  const state = { cwd, chat, sessionId: chat ? crypto.randomUUID() : null, started: chat, turns, baggage, lastMsgId: '', era, blockedUntilTurn: 0, baton: '', items };
+  const state = { cwd, chat, sessionId: chat ? crypto.randomUUID() : null, started: chat, turns, baggage, lastMsgId: '', era, blockedUntilTurn: 0, baton: '', job, receipt, items };
   fs.mkdirSync(path.join(dataDir, 'convs'), { recursive: true });
   fs.writeFileSync(path.join(dataDir, 'convs', `${id}.json`), JSON.stringify(state));
   const last = items.map((item) => item.kind).lastIndexOf('user');
   const answer = items.slice(last + 1).find((item) => item.kind === 'text');
   return [id, { name, title: '', slot, at, unreadAt, sessionIds: [], summary: { cwd, chat, turns, baggage, level: baggage >= 200000 ? 'yellow' : 'ok',
     relay: '', era, relayAt: 250000, sessionId: '', empty: false, said: last === -1 ? '' : items[last].text,
-    reply: answer ? answer.text.split('\n')[0].replace(/\*\*|`/g, '') : '', waiting: false } }];
+    reply: answer ? answer.text.split('\n')[0].replace(/\*\*|`/g, '') : '', waiting: false, job, receipt } }];
 }
 
 if (!quiet) {
@@ -327,10 +327,12 @@ if (!quiet) {
     seedConv('c-sse', { name: 'SSE 還是 WebSocket', slot: 1, chat: true, turns: 1, baggage: 7400,
       items: withIds([user('推訊息給瀏覽器，SSE 跟 WebSocket 選哪個'), say(CHAT_REPLY)], 's') }),
     seedConv('c-sql', { name: '這個 SQL 為什麼跑三秒', slot: 2, chat: false, cwd: project('reports'), turns: 12, baggage: 214000,
+      job: { state: 'review', from: 'q0', since: Date.now() - 40 * 60000, acts: 1, auto: 6, workMs: 38 * 60000, roundAt: 0, talked: 0, goal: '月報 SQL 三秒內跑完', criteria: ['月報 1 秒內', '數字跟舊的一樣'], not: '', decisions: ['加複合索引（理由：查詢都先篩日期）'], vetoed: [], done: [{ text: '✓ 月報 0.4 秒', ok: true }, { text: '✓ 數字一樣', ok: true }] },
       items: withIds([user('這個 SQL 為什麼跑三秒'), tool('Bash', 'EXPLAIN ANALYZE SELECT …', 'Seq Scan on orders  (actual time=3104.2)'), say(SQL_REPLY)], 'q') }),
     seedConv('c-readme', { name: '把 README 寫得像人話', slot: 3, chat: true, turns: 6, baggage: 31000, at: Date.now() - 20 * 60000, unreadAt: Date.now() - 3 * 60000,
       items: withIds([user('幫我把 README 寫得像人話'), say('**改好了，開頭三行就講完它是什麼、給誰用、怎麼開始。**原本的安裝步驟移到後面。')], 'r') }),
     seedConv('c-login', { name: '登入改成 email 連結', slot: 4, chat: false, cwd: project('members'), turns: 86, baggage: 188000, at: Date.now() - 5 * HOUR,
+      receipt: { goal: '登入改成 email 連結，不用密碼', ok: 3, n: 3, workMs: 52 * 60000, acts: 2, at: Date.now() - HOUR },
       items: withIds([user('把登入改成用 email 連結，不要密碼'), say('**做完了，舊的密碼登入還留著當備用。**寄信走原本的寄信服務，連結 15 分鐘失效。')], 'l') }),
   ]);
   const typeOnly = Object.fromEntries([seedConv('c-type', { name: '首頁要不要加快取', slot: 0, chat: true, turns: 3, baggage: 21000,

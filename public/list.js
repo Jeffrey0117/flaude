@@ -37,6 +37,8 @@
     let read = false;
     let rows = [];
     let chosenId = '';
+    // The row last brought into sight: a redraw for news (a tile at work) leaves the list where the person scrolled it.
+    let broughtId = '';
     let before = '';
     let naming = false;
     let prefix = false;
@@ -141,8 +143,11 @@
       const on = $('rows').querySelector('.on');
       // The first row of a tray is shown with the tray's name over it.
       const head = on && on.previousElementSibling;
-      if (head && head.classList.contains('tray')) head.scrollIntoView({ block: 'nearest' });
-      if (on) on.scrollIntoView({ block: 'nearest' });
+      if (on && chosenId !== broughtId) {
+        if (head && head.classList.contains('tray')) head.scrollIntoView({ block: 'nearest' });
+        on.scrollIntoView({ block: 'nearest' });
+      }
+      broughtId = on ? chosenId : '';
       $('inbox').textContent = read || all.length ? inboxLine(all) : '收件匣';
       tell();
       noteArrival();
@@ -247,6 +252,7 @@
 
     function open() {
       $('list').hidden = false;
+      broughtId = '';
       $('list').dataset.side = side;
       naming = false;
       prefix = false;

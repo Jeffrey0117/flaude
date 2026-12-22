@@ -186,6 +186,9 @@
    */
   const inTerminal = (row) => row.kind !== 'draft' && row.kind !== 'new' && Boolean(row.live || row.outside) && !atWork(row);
 
+  /** The list's two pages: what lives in Flaude, and what is open in a terminal (at work there or not), apart. */
+  const pageOf = (row) => (row.kind !== 'draft' && row.kind !== 'new' && (row.live || row.outside) ? 'terminal' : 'flaude');
+
   /** Which tray of the list a row lies in: work handed over first, by what it needs (jobTray); then what is open in a terminal. */
   function trayOf(row) {
     return jobTray(row) || (inTerminal(row) ? 'terminal' : ['unread', 'busy', 'read', 'closed', 'closed'][rank(row)]);
@@ -235,5 +238,5 @@
     return found ? found.id : '';
   }
 
-  return { plain, typedOf, previewOf, underline, jobTray, nameOf, titleOf, badgeOf, inTerminal, BOARD, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxWords, inboxLine, tagOf, nextUnread, atWork };
+  return { plain, typedOf, previewOf, underline, jobTray, nameOf, titleOf, badgeOf, inTerminal, pageOf, BOARD, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxWords, inboxLine, tagOf, nextUnread, atWork };
 });

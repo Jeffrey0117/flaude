@@ -95,3 +95,13 @@ test('terminal tray: what is open in a terminal and quiet there stands right und
   assert.equal(resettle(settled, taken).tray.sess, 'read', 'taken over: it leaves the tray at once');
   assert.equal(prefixActionOf({ code: 'KeyT' }), 'takeall');
 });
+
+test('list pages: what is open in a terminal, at work there or not, has a page of its own (Alt+T)', () => {
+  const { pageOf } = require('../public/preview.js');
+  const { listActionOf } = require('../public/keys.js');
+  assert.equal(pageOf({ kind: 'session', live: true, mode: 'chat' }), 'terminal');
+  assert.equal(pageOf({ kind: 'conv', outside: true, mode: 'idle' }), 'terminal');
+  assert.equal(pageOf({ kind: 'session', live: false }), 'flaude', 'no longer running anywhere: Flaude\'s to open');
+  assert.equal(pageOf({ kind: 'conv', open: true, mode: 'chat' }), 'flaude');
+  assert.deepEqual(listActionOf({ altKey: true, code: 'KeyT' }), { name: 'page' });
+});

@@ -52,7 +52,7 @@
   /** What the list adds while it is up. Alt stands in for the U panel's Ctrl, which a browser keeps for itself (Ctrl+N, Ctrl+W, Ctrl+R). */
   function listActionOf(event) {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
-    const name = { KeyR: 'rename', KeyB: 'fork', KeyA: 'read', KeyX: 'close', KeyN: 'fresh', KeyS: 'order', ArrowUp: 'scroll-up', ArrowDown: 'scroll-down' }[event.code];
+    const name = { KeyR: 'rename', KeyB: 'fork', KeyA: 'read', KeyX: 'close', KeyN: 'fresh', KeyS: 'order', KeyT: 'page', ArrowUp: 'scroll-up', ArrowDown: 'scroll-down' }[event.code];
     return name ? { name } : null;
   }
 
@@ -205,7 +205,7 @@
   const PICK_HINTS = [['↑↓', '選'], ['Enter', '就在這裡'], ['打字', '找專案，或貼上資料夾路徑'], ['Esc', '離開']];
 
   // The foot names a few keys only, as the U panel's does; the rest are a Ctrl+K away.
-  const LIST_HINTS = [['Enter', '回覆，沒打字就打開'], ['Tab', '下個沒讀的'], ['Ctrl+↑', '打過的字'], ['Alt+N', '新對話'], ['Ctrl+K', '全部按鍵']];
+  const LIST_HINTS = [['Enter', '回覆，沒打字就打開'], ['Tab', '下個沒讀的'], ['Ctrl+↑', '打過的字'], ['Alt+N', '新對話'], ['Alt+T', '終端機那頁'], ['Ctrl+K', '全部按鍵']];
 
   /** The list's foot while closed conversations are left out: how many, and the keys that show them. */
   const closedHint = (hidden, withClosed) => (hidden > 0 && !withClosed ? `已關閉 ${hidden} · Ctrl+K H 顯示` : '');

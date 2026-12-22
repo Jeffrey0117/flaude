@@ -7,7 +7,7 @@
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
   const { createList } = root.FlaudeView;
-  const { underline, nextUnread, atWork, inboxLine, nameOf, inTerminal: quietInTerminal } = root.FlaudePreview;
+  const { underline, nextUnread, atWork, inboxLine, nameOf, inTerminal: quietInTerminal, pageOf } = root.FlaudePreview;
   const { rowHtml, headHtml, draftNote } = root.FlaudeListFace;
   const { arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, HOLD_MS, LOST_MS } = root.FlaudeInbox;
   const { hueOf } = root.FlaudePalette;
@@ -46,6 +46,8 @@
     let armed = '';
     // Ctrl+K T pressed once: the conversations it named, and only those, come over on the second press (this list being up).
     let takingAll = null;
+    // Which page of the list is up: Flaude's own conversations, or those open in a terminal (Alt+T, or a click on its tab).
+    let page = 'flaude';
     // A conversation in a terminal about to be taken over: asked once (twice when it is at work there) before anything is ended.
     let taking = null;
     let draft = null;
@@ -84,14 +86,16 @@
       const typed = naming ? '' : find.value.trim();
       const needle = typed.toLowerCase();
       const fresh = looksLikePath(typed) ? [{ kind: 'new', id: 'new', cwd: typed }] : [];
-      const found = looksLikePath(typed) ? [] : all
+      if (page === 'terminal' && !all.some((row) => pageOf(row) === 'terminal')) page = 'flaude';
+      const mine = all.filter((row) => pageOf(row) === page);
+      const found = looksLikePath(typed) ? [] : mine
         .filter((row) => !needle || row.name.toLowerCase().includes(needle) || nameOf(row).toLowerCase().includes(needle) || String(row.cwd || '').toLowerCase().includes(needle)
           || underline(row).toLowerCase().includes(needle));
       if (!settled) settled = arrange(all, order);
       // A row moves only when its conversation goes to work or stops, and not while the list is being gone through.
       else if (Date.now() - keyAt >= HOLD_MS) settled = resettle(settled, all);
       const laid = lay(settled, found, { first: order, withClosed, looking: Boolean(needle), keep: chosenId });
-      hidden = lay(settled, all, { first: order, withClosed }).hidden;
+      hidden = lay(settled, mine, { first: order, withClosed }).hidden;
       // An open conversation's tag says its workspace by name when it has one (public/spaces.js label).
       const called = (row) => (spaceLabel && row.open ? { ...row, spaceLabel: spaceLabel(Number(row.space) || 1) } : row);
       rows = fresh.concat(laid.flatMap((tray) => tray.rows).map(called), draft ? [draft] : []);
@@ -150,7 +154,7 @@
         on.scrollIntoView({ block: 'nearest' });
       }
       broughtId = on ? chosenId : '';
-      $('inbox').textContent = read || all.length ? inboxLine(all) : '收件匣';
+      drawPages();
       tell();
       noteArrival();
       $('peek-head').innerHTML = headHtml(chosen(), chosen() && justIn === chosen().id);
@@ -304,7 +308,8 @@
         taking = null;
         onNotice('');
         if (text && say.value.trim() === text) { say.value = ''; stash(); }
-        if (chosenId === row.id) chosenId = done.id;
+        // It lives in Flaude now: its page comes up with it, so what is typed next still goes to it.
+        if (chosenId === row.id) { chosenId = done.id; page = 'flaude'; }
         if (!text) { close(); return; }
       } catch (err) {
         taking = err.busy ? { id: row.id, force: true } : null;
@@ -422,6 +427,24 @@
       await refresh();
     }
 
+    /** The tabs over the list, the terminal's with how many are open there; none while no conversation is open in one. */
+    function drawPages() {
+      const mine = all.filter((row) => pageOf(row) === page);
+      const there = all.filter((row) => pageOf(row) === 'terminal').length;
+      const tab = (name, words) => `<button type="button" data-page="${name}" class="pg${page === name ? ' on' : ''}">${escapeHtml(words)}</button>`;
+      const tabs = there ? `<span class="pages">${tab('flaude', 'Flaude')}${tab('terminal', `終端機 ${there}`)}</span>` : '';
+      const line = read || all.length ? (page === 'terminal' ? `開在終端機裡 ${there} 場 · Enter 接過來一場 · Ctrl+K T 停著的全部接過來` : inboxLine(mine)) : '收件匣';
+      $('inbox').innerHTML = `${tabs}<span>${escapeHtml(line)}</span>`;
+    }
+
+    function setPage(next) {
+      // A name being typed belongs to the row chosen now: the page stays until it is done.
+      if (next === page || naming) return;
+      page = next;
+      draw();
+      loadPeek();
+    }
+
     async function closeTile(row) {
       if (row.kind !== 'conv' || !(row.open || row.kept)) { onNotice('它已經關著了'); return; }
       if (atWork(row) && armed !== row.id) { armed = row.id; onNotice('還在跑，再按一次 Alt+X 才關'); return; }
@@ -443,6 +466,7 @@
       if (name === 'order') { order = order === 'busy' ? 'unread' : 'busy'; keep(KEEP.order, order); settled = arrange(all, order); draw(); return; }
       if (name === 'closed') { withClosed = !withClosed; draw(); return; }
       if (name === 'takeall') { await takeAll(); return; }
+      if (name === 'page') { setPage(page === 'terminal' ? 'flaude' : 'terminal'); return; }
       if (name === 'scroll-up' || name === 'scroll-down') { $('peek').scrollBy({ top: (name === 'scroll-up' ? -1 : 1) * $('peek').clientHeight * 0.6 }); return; }
       if (!row || row.kind === 'new') return;
       if (row.kind === 'draft') { if (name === 'close') { draft = null; draw(); loadPeek(); } return; }
@@ -547,6 +571,11 @@
       if (row.id === chosenId) openChosen(); else choose(row.id);
       say.focus();
     });
+    $('inbox').addEventListener('click', (event) => {
+      const tab = event.target.closest && event.target.closest('[data-page]');
+      if (tab) { setPage(tab.dataset.page); say.focus(); }
+    });
+
     $('peek-head').addEventListener('click', (event) => {
       if (event.target.id === 'mark-read') act('read');
       const row = chosen();

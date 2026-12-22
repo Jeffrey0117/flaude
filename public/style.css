@@ -480,6 +480,9 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .rr .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
 #rows .none { padding: 18px 16px; color: var(--dim); }
 #inbox { flex: none; padding: 9px 16px 2px; color: var(--mid); font-size: calc(12px * var(--z)); }
+#inbox .pages { display: flex; gap: 2px; margin: 0 0 7px; border-bottom: 1px solid var(--line); }
+#inbox .pg { padding: 3px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--dim); font: inherit; font-weight: 600; cursor: pointer; }
+#inbox .pg.on { border-bottom-color: var(--accent); color: var(--fg); }
 /* A tray's name and how many lie in it, then a rule that thins out. */
 .tray { display: flex; align-items: center; gap: .7em; padding: 10px 14px 3px 14px; color: var(--dim); font-size: calc(11.5px * var(--z)); }
 .tray::before { content: "▪"; color: var(--accent); }

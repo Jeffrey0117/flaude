@@ -30,7 +30,7 @@ function setup({ rows = [], limits = null, projects } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-'));
   const workspace = fakeWorkspace(rows);
   const list = projects || [{ cwd: 'C:\\code\\duk', name: 'duk', at: NOW - DAY }, { cwd: 'C:\\code\\revid', name: 'revid', at: NOW - 2 * DAY }, { cwd: 'C:\\code\\classroo', name: 'classroo', at: NOW - 3 * DAY }];
-  const checks = Checks.createChecks({ workspace, projects: { list: async () => list }, dataDir, limits: () => limits, checkFolder: () => ({ ok: true }), now: () => NOW });
+  const checks = Checks.createChecks({ workspace, projects: { list: async () => list }, dataDir, limits: () => limits, checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true });
   return { checks, workspace, dataDir };
 }
 
@@ -67,7 +67,7 @@ test('checks: nothing new starts while the 5-hour window is nearly spent; the qu
   await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['structure'] });
   assert.equal(workspace.started.length, 0);
   assert.match((await checks.list()).hold, /5 小時額度用了 93%/);
-  const again = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir, limits: () => null, checkFolder: () => ({ ok: true }), now: () => NOW });
+  const again = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir, limits: () => null, checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true });
   t.after(() => again.stop());
   await again.tick();
   assert.deepEqual(workspace.started.map((one) => one.meta.check.kind), ['structure'], 'kept in the data folder, started once the window allows');
@@ -93,9 +93,10 @@ test('checks: the list shows projects worked on lately, not the home folder or t
     { cwd: 'C:\\code\\oldchecked', name: 'oldchecked', at: NOW - 90 * DAY },
   ];
   const rows = [{ id: 'c-1', cwd: 'C:\\code\\oldchecked\\', check: { kind: 'speed', at: NOW - 80 * DAY }, receipt: { ok: 2, n: 2 } }];
-  const shown = Checks.projectsOf(projects, rows, [], NOW);
+  const shown = Checks.projectsOf(projects, rows, [], NOW).filter((one) => one.listed);
   assert.deepEqual(shown.map((one) => one.name), ['new', 'oldchecked']);
   assert.deepEqual(shown[1].checks.speed, { state: 'taken', id: 'c-1', at: NOW - 80 * DAY, ok: 2, n: 2 });
+  assert.deepEqual(Checks.projectsOf(projects, rows, [], NOW).map((one) => one.name), ['new', 'old', 'oldchecked'], 'the old one is there to be found by name');
 });
 
 test('check face: what is typed orders which checks, 全部 for every project shown', () => {
@@ -113,6 +114,20 @@ test('checks: a project under the temp folder is a project; the temp folder itse
   assert.deepEqual(Checks.projectsOf(projects, [], [], NOW).map((one) => one.name), ['shop']);
 });
 
+test('checks: a project once, not its deployed copies or a folder of projects; pinned ones first and listed however old', () => {
+  const projects = [
+    { cwd: 'C:\\code\\workhub\\clipay', name: 'clipay', at: NOW },
+    { cwd: 'C:\\code\\cloudpipe\\projects\\plottr', name: 'plottr', at: NOW },
+    { cwd: 'C:\\code', name: 'code', at: NOW },
+    { cwd: 'C:\\code\\clipay', name: 'clipay', at: NOW - DAY },
+    { cwd: 'c:\\code\\CLIPAY\\', name: 'CLIPAY', at: NOW - 2 * DAY },
+    { cwd: 'C:\\code\\duckshot', name: 'duckshot', at: 0 },
+  ];
+  const isRepo = (cwd) => cwd !== 'C:\\code';
+  const shown = Checks.projectsOf(projects, [], [], NOW, { pinned: ['C:\\code\\duckshot'], isRepo });
+  assert.deepEqual(shown.map((one) => [one.name, one.listed, one.pinned]), [['duckshot', true, true], ['clipay', true, false]]);
+});
+
 test('checks: one order asking for the same check twice, or one folder spelled two ways, is one check', async (t) => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'checks-'));
   const workspace = fakeWorkspace();
@@ -122,4 +137,24 @@ test('checks: one order asking for the same check twice, or one folder spelled t
   const done = await checks.order({ cwds: ['C:\\code\\duk', 'C:\\code\\other\\..\\duk\\'], kinds: ['security', 'security', 'speed'] });
   assert.deepEqual(done, { ok: true, added: 2, queued: 1 });
   assert.deepEqual(workspace.started.map((one) => [one.cwd, one.meta.check.kind]), [[path.resolve('C:\\code\\duk'), 'security']], 'one at a time in that folder');
+});
+
+test('checks: a pin is kept in the data folder, and taken back', async (t) => {
+  const { checks, dataDir, workspace } = setup({ projects: [{ cwd: path.join(os.tmpdir()), name: 'tmp', at: 0 }] });
+  t.after(() => checks.stop());
+  assert.deepEqual(await checks.pin({ cwd: os.tmpdir(), on: true }), { ok: true, pinned: true });
+  const again = Checks.createChecks({ workspace, projects: { list: async () => [{ cwd: os.tmpdir(), name: 'tmp', at: 0 }] }, dataDir, limits: () => null, checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true });
+  t.after(() => again.stop());
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, 'checks.json'), 'utf8')).pinned.length, 1);
+  await again.pin({ cwd: os.tmpdir(), on: false });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dataDir, 'checks.json'), 'utf8')).pinned, []);
+});
+
+test('checks: a pinned or queued project older than the ones Flaude lists is still on the list', async (t) => {
+  const { checks } = setup({ limits: { windows: [{ name: 'five_hour', used: 95 }] }, projects: [{ cwd: 'C:\\code\\new', name: 'new', at: NOW }] });
+  t.after(() => checks.stop());
+  await checks.pin({ cwd: 'C:\\code\\duckshot', on: true });
+  await checks.order({ cwds: ['C:\\code\\revid'], kinds: ['speed'] });
+  const seen = (await checks.list()).projects.filter((one) => one.listed);
+  assert.deepEqual(seen.map((one) => [one.name, one.pinned, one.queued]), [['duckshot', true, []], ['new', false, []], ['revid', false, ['speed']]]);
 });

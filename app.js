@@ -689,6 +689,7 @@ function create(opts) {
     if (pathname === '/api/stop') return onTarget(res, body, (id) => ({ stopped: workspace.stop(id) }));
     if (pathname === '/api/job') return jobAct(res, body);
     if (pathname === '/api/checks') return checks.order({ cwds: body.cwds, kinds: body.kinds }).then((done) => sendJson(res, done.error ? 400 : 200, done));
+    if (pathname === '/api/checks/pin') return checks.pin({ cwd: body.cwd, on: body.on === true }).then((done) => sendJson(res, done.error ? 400 : 200, done));
     if (pathname === '/api/checks/cancel') return checks.cancel({ cwd: String(body.cwd || '') }).then((done) => sendJson(res, 200, done));
     if (pathname === '/api/handover') return handOver(res, body);
     if (pathname === '/api/rename') return rename(res, body);

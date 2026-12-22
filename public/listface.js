@@ -15,7 +15,8 @@
     }
     // A project on the 專案 page (public/checkface.js): its checks under its name, how many wait in the queue at the right.
     if (row.kind === 'project') {
-      const waiting = row.queued.length ? `<span class="ago">排 ${row.queued.length}</span>` : `<span class="ago dim">${escapeHtml(row.ago)}</span>`;
+      const when = row.at ? row.ago : '';
+      const waiting = row.queued.length ? `<span class="ago">排 ${row.queued.length}</span>` : `<span class="ago dim">${row.pinned ? '釘選 ' : ''}${escapeHtml(when)}</span>`;
       return `<div class="row${on}" role="option" data-n="${n}"><span class="face sq">${escapeHtml(faceOf(row.name))}</span>`
         + `<div class="rb"><div class="rn">${escapeHtml(row.name)}</div><div class="ru">${escapeHtml(root.FlaudeCheckFace.underOf(row))}</div></div><div class="rr">${waiting}</div></div>`;
     }

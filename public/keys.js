@@ -52,7 +52,7 @@
   /** What the list adds while it is up. Alt stands in for the U panel's Ctrl, which a browser keeps for itself (Ctrl+N, Ctrl+W, Ctrl+R). */
   function listActionOf(event) {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
-    const name = { KeyR: 'rename', KeyB: 'fork', KeyA: 'read', KeyX: 'close', KeyN: 'fresh', KeyS: 'order', KeyT: 'page', ArrowUp: 'scroll-up', ArrowDown: 'scroll-down' }[event.code];
+    const name = { KeyR: 'rename', KeyB: 'fork', KeyA: 'read', KeyX: 'close', KeyN: 'fresh', KeyS: 'order', KeyT: 'page', KeyP: 'pin', ArrowUp: 'scroll-up', ArrowDown: 'scroll-down' }[event.code];
     return name ? { name } : null;
   }
 

@@ -202,8 +202,9 @@
 
     /** The 專案 page: one row a project, those whose name or folder has what was typed. */
     function buildProjects(needle) {
+      // Looked for by name, every project is found; otherwise the pinned, the recent and the checked.
       const shown = (projectData ? projectData.projects : [])
-        .filter((one) => !needle || one.name.toLowerCase().includes(needle) || one.cwd.toLowerCase().includes(needle))
+        .filter((one) => (needle ? one.name.toLowerCase().includes(needle) || one.cwd.toLowerCase().includes(needle) : one.listed))
         .map((one) => ({ ...one, kind: 'project', id: `p:${one.cwd}`, ago: ago(one.at, Date.now()) }));
       rows = shown;
       if (!rows.some((row) => row.id === chosenId)) {
@@ -501,7 +502,11 @@
     async function act(name) {
       const row = chosen();
       // The 專案健檢 page has projects, not conversations: what is done to a conversation is done on its own page.
-      const anyPage = ['find', 'left', 'right', 'middle', 'scroll-up', 'scroll-down', 'page', 'takeall'];
+      const anyPage = ['find', 'left', 'right', 'middle', 'scroll-up', 'scroll-down', 'page', 'takeall', 'pin'];
+      if (name === 'pin') {
+        if (row && row.kind === 'project' && await run('/api/checks/pin', { cwd: row.cwd, on: !row.pinned })) await refresh();
+        return;
+      }
       if (page === 'projects' && !anyPage.includes(name)) { onNotice('這頁是專案：按 Alt+T 回到對話'); return; }
       if (name === 'fresh') { startDraft(null); return; }
       if (name === 'find') { find.focus(); return; }
@@ -590,6 +595,8 @@
         return true;
       }
       const action = listActionOf(event);
+      // Alt+P pins only on the 專案健檢 page; anywhere else it is the wallpaper's, as without the list.
+      if (action && action.name === 'pin' && page !== 'projects') return false;
       if (action) act(action.name);
       return Boolean(action);
     }

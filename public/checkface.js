@@ -60,6 +60,9 @@
     const climbed = Math.round(5 + 85 * (1 - Math.exp(-(last.steps || 0) / CLIMB_STEPS)));
     if (last.state === 'run') return { pct: climbed, tone: 'run', label: `${last.steps || 0} 步 · ${minutes(worked)} 分` };
     if (last.state === 'wait') return { pct: climbed, tone: 'wait', label: '等你' };
+    // Done, and being looked over by the reviewer, or not passed by it (lib/audit.js).
+    if (last.audit && ['run', 'fixing'].includes(last.audit.state)) return { pct: 95, tone: 'run', label: '審查中' };
+    if (last.audit && last.audit.state === 'fail') return { pct: 100, tone: 'fail', label: '審查沒過' };
     if (last.state === 'review' || last.state === 'taken') return { pct: 100, tone: 'done', label: last.n ? `${last.ok}/${last.n} ✓` : '完成' };
     return { pct: 100, tone: 'off', label: '結束' };
   }

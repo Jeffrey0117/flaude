@@ -7,14 +7,20 @@
   const { wan, baseName } = root.FlaudeView;
   const { underline, faceOf, tagOf, atWork, nameOf, jobTray } = root.FlaudePreview;
 
+  // Its push in 全收, after its checks.
+  function pushHtml(project) {
+    const bar = root.FlaudeCheckFace.pushBarOf(project.push);
+    return bar ? `<span class="ck t-${bar.tone} push"><i data-w="${bar.pct}" data-k="${escapeHtml(`${project.cwd}|push`)}"></i><b>${escapeHtml(bar.label)}</b></span>` : '';
+  }
+
   /** A project's checks as four bars, each filling as its check goes (public/checkface.js barOf). */
   function barsHtml(project) {
     const Face = root.FlaudeCheckFace;
     const now = Date.now();
     return `<div class="cks">${Face.CHECKS.map((one) => {
       const bar = Face.barOf(project, one.kind, now);
-      return `<span class="ck t-${bar.tone}"><i style="width:${bar.pct}%"></i><b>${escapeHtml(one.label)}</b></span>`;
-    }).join('')}</div>`;
+      return `<span class="ck t-${bar.tone}"><i data-w="${bar.pct}" data-k="${escapeHtml(`${project.cwd}|${one.kind}`)}"></i><b>${escapeHtml(one.label)}</b></span>`;
+    }).join('')}${pushHtml(project)}</div>`;
   }
 
   function rowHtml(row, n, chosen) {
@@ -72,5 +78,25 @@
       : '新對話。在下面打第一句話，按 Enter 就在背景開始。';
   }
 
-  root.FlaudeListFace = { rowHtml, headHtml, draftNote };
+  // How far each bar was drawn last, so a bar drawn again goes on from there to where it is now.
+  let drawn = {};
+  /**
+   * The bars' widths: the page's policy refuses a style written in the markup, so they are set here. A bar that has
+   * moved on since it was last drawn fills from where it was; a new one fills from nothing.
+   */
+  function fillBars(el) {
+    const bars = Array.from(el.querySelectorAll('i[data-w]'));
+    const next = {};
+    bars.forEach((bar) => {
+      const to = Number(bar.dataset.w) || 0;
+      next[bar.dataset.k] = to;
+      const from = drawn[bar.dataset.k];
+      if (from === to) { bar.style.width = `${to}%`; return; }
+      bar.style.width = `${from || 0}%`;
+      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = `${to}%`; }));
+    });
+    drawn = { ...drawn, ...next };
+  }
+
+  root.FlaudeListFace = { rowHtml, headHtml, draftNote, fillBars };
 })(self);

@@ -8,8 +8,8 @@
   const { escapeHtml } = root.FlaudeMd;
   const { createList } = root.FlaudeView;
   const { underline, nextUnread, atWork, inboxLine, nameOf, inTerminal: quietInTerminal, pageOf, ago } = root.FlaudePreview;
-  const { readOrder, peekOf, HOW, totalOf, reportOf } = root.FlaudeCheckFace;
-  const { rowHtml, headHtml, draftNote } = root.FlaudeListFace;
+  const { readOrder, peekOf, HOW, TAKE_ALL, totalOf, reportOf } = root.FlaudeCheckFace;
+  const { rowHtml, headHtml, draftNote, fillBars } = root.FlaudeListFace;
   const { groupByProject, tidyOf, projectOf, arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, HOLD_MS, LOST_MS } = root.FlaudeInbox;
   const { hueOf } = root.FlaudePalette;
   const { listActionOf, prefixActionOf, LIST_HINTS, PREFIX_HINT, closedHint, PREFIX_EVERYDAY } = root.FlaudeKeys;
@@ -123,7 +123,7 @@
       peekFrame = 0;
       const row = chosen();
       $('peek-head').innerHTML = headHtml(row, row && justIn === row.id);
-      const mine = row && row.report ? [{ id: 'p', kind: 'text', text: reportOf(projectData ? projectData.projects.filter((one) => one.listed || one.queued.length) : [], Date.now()) }]
+      const mine = row && row.report ? [{ id: 'p', kind: 'text', text: reportOf(projectData ? projectData.projects.filter((one) => one.listed || one.queued.length) : [], Date.now(), projectData && projectData.harvest) }]
         : row && row.kind === 'project' ? [{ id: 'p', kind: 'text', text: peekOf(row, projectData && /額度/.test(projectData.hold || '') ? projectData.hold : '') }]
         : row && row.kind === 'draft' ? [{ id: 'd', kind: 'line', text: draftNote(row) }] : row && peeked.id === row.id ? peeked.items : [];
       // Nothing new to show: what stands there is left alone, so a selection in it (to ask about, to copy) is not wiped
@@ -153,6 +153,7 @@
       const last = draft && page !== 'projects' ? rowHtml(draft, rows.length - 1, draft.id === chosenId) : '';
       const none = page === 'projects' ? (projectData ? '最近一個月沒有在哪個專案裡做事' : '讀取中…') : emptyLine(read);
       $('rows').innerHTML = rows.length ? first + parts.join('') + last : `<div class="none">${escapeHtml(none)}</div>`;
+      fillBars($('rows'));
       // A face takes its conversation's colour; set through the style object, which the page's policy allows.
       $('rows').querySelectorAll('.row').forEach((el) => {
         const row = rows[Number(el.dataset.n)];
@@ -206,12 +207,19 @@
       say.placeholder = lineHint(row, state);
     }
 
+    /** 全收 in the line above, while it pushes and a while after. */
+    const pushLine = (harvest) => (harvest && harvest.items && harvest.items.length && (harvest.going || Date.now() - harvest.at < 3600000)
+      ? `推好 ${harvest.items.filter((one) => one.state === 'ok').length}/${harvest.items.length}${harvest.going ? ' ↑' : ''}` : '');
+
+    /** Where a project's push in 全收 stands, if it is in one. */
+    const pushOf = (cwd) => ((projectData && projectData.harvest && projectData.harvest.items) || []).find((one) => one.cwd.toLowerCase() === cwd.toLowerCase()) || null;
+
     /** The 專案 page: one row a project, those whose name or folder has what was typed. */
     function buildProjects(needle) {
       // Looked for by name, every project is found; otherwise the pinned, the recent and the checked.
       const shown = (projectData ? projectData.projects : [])
         .filter((one) => (needle ? one.name.toLowerCase().includes(needle) || one.cwd.toLowerCase().includes(needle) : one.listed))
-        .map((one) => ({ ...one, kind: 'project', id: `p:${one.cwd}`, ago: ago(one.at, Date.now()) }));
+        .map((one) => ({ ...one, kind: 'project', id: `p:${one.cwd}`, ago: ago(one.at, Date.now()), push: pushOf(one.cwd) }));
       // The report of every check, first: what the morning looks at (public/checkface.js reportOf).
       const report = needle ? [] : [{ kind: 'project', report: true, id: 'p:report', name: '總報告', cwd: '', checks: {}, queued: [], at: 0, ago: '' }];
       rows = report.concat(shown);
@@ -224,7 +232,31 @@
     }
 
     /** Enter on a project: the checks typed (1 2 3), on it or, with 全部, on every project shown. */
+    // 全收 typed once says what it would do; the same again soon after does it.
+    let takeAllAsked = 0;
+    let takeAllIds = [];
+    const TAKE_ALL_MS = 30000;
+    async function takeAll() {
+      const sent = say.value;
+      const go = Date.now() - takeAllAsked < TAKE_ALL_MS;
+      const done = await run('/api/checks/harvest', go ? { go: true, ids: takeAllIds } : {});
+      if (!done) return;
+      if (!go) {
+        if (!done.take) { onNotice('沒有做完等收的健檢'); return; }
+        takeAllAsked = Date.now();
+        takeAllIds = done.ids;
+        const later = done.wait.length ? `；${done.wait.join('、')} 還有健檢在做，先不推` : '';
+        onNotice(`全收：收下 ${done.take} 份報告，接著 push ${done.push.length} 個專案（${done.push.join('、') || '沒有'}），push 了就上線${later}。再按一次 Enter 開始`, true);
+        return;
+      }
+      takeAllAsked = 0;
+      if (say.value === sent) { say.value = ''; stash(); }
+      onNotice(`收下 ${done.taken} 份，開始推 ${done.pushing} 個專案`, true);
+      await refresh();
+    }
+
     async function orderChecks(row) {
+      if (TAKE_ALL.test(say.value)) { await takeAll(); return; }
       const { kinds, everyProject } = readOrder(say.value);
       if (!kinds.length) { onNotice(HOW); return; }
       // On the report, an order is for every project: it is no project of its own.
@@ -488,11 +520,12 @@
       const total = projectData ? totalOf(projectData.projects.filter((one) => one.listed || one.queued.length), Date.now()) : null;
       const checking = !projectData ? '讀取中…' : !total.total ? '打「全幹」：每個專案的健檢全部排下去'
         // Only what matters at a glance: how far, and what waits for the person; the bars say the rest.
-        : [`完成 ${total.done}/${total.total}`, total.wait ? `等你 ${total.wait}` : '', /額度/.test(projectData.hold || '') ? projectData.hold : ''].filter(Boolean).join(' · ');
+        : [`完成 ${total.done}/${total.total}`, total.wait ? `等你 ${total.wait}` : '', pushLine(projectData.harvest), /額度/.test(projectData.hold || '') ? projectData.hold : ''].filter(Boolean).join(' · ');
       const line = page === 'projects' ? `健檢 · ${checking}`
         : read || all.length ? (page === 'terminal' ? `開在終端機裡 ${there} 場 · Enter 接過來一場 · Ctrl+K T 停著的全部接過來` : inboxLine(mine)) : '收件匣';
-      const bar = page === 'projects' && total && total.total ? `<span class="allbar${total.run ? ' going' : ''}"><i style="width:${total.pct}%"></i><b>${total.pct}%</b></span>` : '';
+      const bar = page === 'projects' && total && total.total ? `<span class="allbar${total.run ? ' going' : ''}"><i data-w="${total.pct}" data-k="all"></i><b>${total.pct}%</b></span>` : '';
       $('inbox').innerHTML = `${tabs}<span>${escapeHtml(line)}</span>${bar}`;
+      fillBars($('inbox'));
     }
 
     async function setPage(next) {

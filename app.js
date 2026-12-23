@@ -61,7 +61,8 @@ const { appFiles } = require('./lib/appmanifest');
 const { markSeen } = require('./lib/startup');
 const { aboutOf } = require('./lib/about');
 const { createLimitsKeep } = require('./lib/limits');
-const { createChecks } = require('./lib/checks');
+const { createChecks, SITE_DIR } = require('./lib/checks');
+const { createHarvest } = require('./lib/harvest');
 const { createPhone } = require('./lib/phone');
 const { createReportRoutes } = require('./lib/reportroutes');
 const { createActionRoutes } = require('./lib/actionroutes');
@@ -260,6 +261,8 @@ function create(opts) {
   const projects = opts.projects || createProjects({ exclude: [chatDir, tries.dir], home: homeDir, nearby: true });
   // 健檢 (lib/checks.js): checks ordered on projects, run a few at a time out of sight.
   const checks = createChecks({ workspace, projects, dataDir: opts.dataDir, limits: () => limitsKeep.current(), checkFolder: (cwd) => checkCwd({ cwd }) });
+  // 全收 (lib/harvest.js): every check report done is taken, and the projects are pushed one after another.
+  const harvest = createHarvest({ workspace, rowsNow: async () => (await workspace.list()).rows, siteDir: SITE_DIR, push: opts.push });
   // The action system (lib/actionroutes.js): a kept change run again on a project Flaude knows, and its ledger.
   actions = createActionRoutes({ dataDir: opts.dataDir, convOf: htmlTool.convOf, attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields),
     folderOf: (id) => workspace.workFolder(id), folders: () => workspace.summaries().filter((one) => !one.chat && one.cwd).map((one) => one.cwd), projects,
@@ -690,6 +693,7 @@ function create(opts) {
     if (pathname === '/api/job') return jobAct(res, body);
     if (pathname === '/api/checks') return checks.order({ cwds: body.cwds, kinds: body.kinds }).then((done) => sendJson(res, done.error ? 400 : 200, done));
     if (pathname === '/api/checks/pin') return checks.pin({ cwd: body.cwd, on: body.on === true }).then((done) => sendJson(res, done.error ? 400 : 200, done));
+    if (pathname === '/api/checks/harvest') return (body.go === true ? harvest.run(Array.isArray(body.ids) ? body.ids.filter((id) => typeof id === 'string').slice(0, 500) : undefined) : harvest.preview()).then((done) => sendJson(res, done.error ? 400 : 200, done));
     if (pathname === '/api/checks/cancel') return checks.cancel({ cwd: String(body.cwd || '') }).then((done) => sendJson(res, 200, done));
     if (pathname === '/api/handover') return handOver(res, body);
     if (pathname === '/api/rename') return rename(res, body);
@@ -780,7 +784,7 @@ function create(opts) {
     if (pathname === '/api/typed') { sendJson(res, 200, typed.handle('GET', pathname, {}).json); return Promise.resolve(); }
     if (pathname === '/api/devices') { sendJson(res, 200, phone.handle('GET', pathname, {}).json); return Promise.resolve(); }
     if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
-    if (pathname === '/api/checks') return checks.list().then((list) => sendJson(res, 200, list));
+    if (pathname === '/api/checks') return checks.list().then((list) => sendJson(res, 200, { ...list, harvest: harvest.state() }));
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
     if (pathname === '/api/carries') return carries(res, searchParams.get('id') || '');
     if (pathname === '/api/newproject') return newParent().then((parent) => sendJson(res, 200, { parent, sep: path.sep, home: homeDir }));

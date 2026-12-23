@@ -16,13 +16,16 @@
     { kind: 'site', key: '6', label: '官網' },
     { kind: 'pack', key: '7', label: '打包' },
     { kind: 'copy', key: '8', label: '行銷' },
+    { kind: 'tests', key: '9', label: '測試' },
   ];
-  const HOW = '打「全幹」：每個專案的健檢一次全部排下去。只要某幾種就打號碼（1 資安 2 體驗快 3 結構 4 升級 5 README 6 官網 7 打包 8 行銷，可以一次打好幾個）；'
+  const HOW = '打「全幹」：每個專案的健檢一次全部排下去。只要某幾種就打號碼（1 資安 2 體驗快 3 結構 4 升級 5 README 6 官網 7 打包 8 行銷 9 測試，可以一次打好幾個）；'
     + '前面加「全部」就排給下面列著的每個專案。上面的搜尋找得到每個專案，Alt+P 釘在清單上';
   const STATES = { run: '在跑', wait: '等你', review: '待收', taken: '收下', ended: '結束了' };
 
   // 全幹: every check on every project shown, in a word.
   const ALL_IN = /^\s*(全幹|全搞|全部幹|全部搞|全做|全上|all in)\s*$/i;
+  // 全收: every report done taken, and the projects pushed (lib/harvest.js).
+  const TAKE_ALL = /^\s*(全收|全部收|收全部|全推)\s*$/;
 
   /**
    * Typed in the line: "13", "資安 結構", "全部 2" → which checks, and whether for every project shown (全部 first, only).
@@ -61,6 +64,23 @@
     return { pct: 100, tone: 'off', label: '結束' };
   }
 
+  /** A project's push in 全收, as a bar: queued, going, pushed, refused, or left for later. */
+  function pushBarOf(item) {
+    if (!item) return null;
+    const tone = { queued: 'queued', run: 'run', ok: 'done', fail: 'fail', skip: 'off' }[item.state] || 'off';
+    return { pct: item.state === 'queued' ? 0 : item.state === 'run' ? 60 : 100, tone, label: item.state === 'fail' ? '推失敗' : item.state === 'skip' ? '先不推' : '推送' };
+  }
+
+  /** 全收 as a few words and lines: how many pushed, each project and what git said. */
+  function harvestOf(harvest) {
+    const items = (harvest && harvest.items) || [];
+    if (!items.length) return '';
+    const pushed = items.filter((one) => one.state === 'ok').length;
+    const mark = { queued: '⋯', run: '↑', ok: '✓', fail: '✗', skip: '–' };
+    return `### 全收\n\n收下 ${harvest.taken} 份 · 推好 **${pushed}/${items.length}**${harvest.going ? ' · 推送中' : ''}\n\n`
+      + items.map((one) => `- ${mark[one.state] || ''} **${one.name}**${one.note ? `：${one.note}` : ''}`).join('\n');
+  }
+
   /** Everything ordered, as one: how many are done, at work, waiting for the person, and in the queue. */
   function totalOf(projects, now) {
     const bars = projects.flatMap((project) => CHECKS.map((one) => barOf(project, one.kind, now))).filter((bar) => bar.tone !== 'none');
@@ -95,8 +115,10 @@
    * The page of all checks at once, for the morning: how far, what waits for the person, then each project's results.
    * @param {object[]} projects as /api/checks lists them
    */
-  function reportOf(projects, now) {
+  function reportOf(projects, now, harvest) {
     const total = totalOf(projects, now);
+    const took = harvestOf(harvest);
+    if (!total.total && took) return `## 健檢總報告\n\n${took}`;
     if (!total.total) return '## 健檢總報告\n\n還沒有排任何健檢。打「全幹」Enter，每個專案的健檢全部排下去。';
     const head = `## 健檢總報告\n\n完成 **${total.done}/${total.total}** · 在跑 ${total.run} · 排隊 ${total.queued}${total.wait ? ` · **等你 ${total.wait}**` : ''}${total.stopped ? ` · 停掉 ${total.stopped}` : ''}`;
     const pick = (state) => projects.flatMap((project) => CHECKS.filter((one) => project.checks && project.checks[one.kind] && project.checks[one.kind].state === state)
@@ -110,9 +132,9 @@
         .map(([one, last]) => `- **${one.label}** ${cellOf(project, one.kind)}${last.said ? `：${last.said.replace(/\s*\n\s*/g, ' ').slice(0, 160)}` : ''}`);
       return lines.length ? `#### ${project.name}\n\n${lines.join('\n')}` : '';
     }).filter(Boolean);
-    const results = done.length ? `\n\n### 做完的\n\n${done.join('\n\n')}\n\n待收的在 Flaude 那頁的「待收」：點開看全文，沒問題按收下。健檢只 commit 在本機，不會 push。` : '\n\n還沒有做完的，進度條在跑。';
-    return `${head}${asks}${results}`;
+    const results = done.length ? `\n\n### 做完的\n\n${done.join('\n\n')}\n\n健檢只 commit 在本機。打「全收」Enter：做完的全部收下，一個個專案 push 上去（先說要推哪些，再按一次才推）。` : '\n\n還沒有做完的，進度條在跑。';
+    return `${head}${took ? `\n\n${took}` : ''}${asks}${results}`;
   }
 
-  return { reportOf, CHECKS, HOW, readOrder, barOf, totalOf, cellOf, underOf, peekOf };
+  return { reportOf, CHECKS, HOW, TAKE_ALL, readOrder, barOf, pushBarOf, harvestOf, totalOf, cellOf, underOf, peekOf };
 });

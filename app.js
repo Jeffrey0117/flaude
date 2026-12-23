@@ -224,7 +224,7 @@ function create(opts) {
   function startWith(how) {
     const promptFile = how.lean ? chatPrompt : WORK_PROMPT_FILE;
     const tooled = withTools(promptFile ? { ...how, promptFile } : how);
-    try { return startClaude({ ...tooled.how, settings: tries.settingsFor(how.cwd) || checks.selfSettings(how.cwd) }); } catch (err) { tooled.done(); throw err; }
+    try { return startClaude({ ...tooled.how, settings: tries.settingsFor(how.cwd) || checks.selfSettings(how.cwd), effort: checks.effortFor(how.cwd) }); } catch (err) { tooled.done(); throw err; }
   }
 
   const limitsKeep = createLimitsKeep({ dataDir: opts.dataDir, claudeJson: opts.claudeJson || '' });
@@ -691,7 +691,8 @@ function create(opts) {
     if (pathname === '/api/read') return onTarget(res, body, (id) => workspace.markRead(id));
     if (pathname === '/api/stop') return onTarget(res, body, (id) => ({ stopped: workspace.stop(id) }));
     if (pathname === '/api/job') return jobAct(res, body);
-    if (pathname === '/api/checks') return checks.order({ cwds: body.cwds, kinds: body.kinds }).then((done) => sendJson(res, done.error ? 400 : 200, done));
+    if (pathname === '/api/checks') return checks.order({ cwds: body.cwds, kinds: body.kinds, front: body.front === true }).then((done) => sendJson(res, done.error ? 400 : 200, done));
+    if (pathname === '/api/checks/burn') return checks.setBurn({ on: body.on === true }).then((done) => sendJson(res, 200, done));
     if (pathname === '/api/checks/patrol') return checks.setPatrol({ on: body.on === true }).then((done) => sendJson(res, 200, done));
     if (pathname === '/api/checks/pin') return checks.pin({ cwd: body.cwd, on: body.on === true }).then((done) => sendJson(res, done.error ? 400 : 200, done));
     if (pathname === '/api/checks/harvest') return Promise.resolve(Number.isInteger(body.todoDone) ? harvest.doneTodo(body.todoDone) : body.watch === false ? harvest.stopWatch() : body.go === true ? harvest.run() : harvest.preview()).then((done) => sendJson(res, done.error ? 400 : 200, done));

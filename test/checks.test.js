@@ -56,8 +56,8 @@ test('checks: ordered on projects, a few run at once, one per project, the rest 
   assert.deepEqual(workspace.started.slice(2).map((one) => [one.cwd, one.meta.check.kind]), [['C:\\code\\duk', 'speed']], 'beside one waiting to be taken');
   const seen = await checks.list();
   const duk = seen.projects.find((one) => one.name === 'duk');
-  assert.equal(Face.underOf(duk), '資安 12/22 待收 1/2 ✓ · 體驗快 在跑 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 — · 修理 —');
-  assert.equal(Face.underOf(seen.projects.find((one) => one.name === 'revid')), '資安 在跑 · 體驗快 排隊中 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 — · 修理 —');
+  assert.equal(Face.underOf(duk), '資安 12/22 待收 1/2 ✓ · 體驗快 在跑 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 — · 修理 — · 寫文章 —');
+  assert.equal(Face.underOf(seen.projects.find((one) => one.name === 'revid')), '資安 在跑 · 體驗快 排隊中 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 — · 修理 — · 寫文章 —');
   // One stopped to ask still holds its folder: the answer sets it working there again.
   await withFirst({ job: { state: 'wait' } });
   await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['structure'] });
@@ -187,7 +187,7 @@ test('checks: a check started in a real workspace begins on its model, then is h
 });
 
 test('checks: 全幹 is every check on every project; the bars fill with the time at work and are full when done', () => {
-  const every = ['security', 'speed', 'structure', 'upgrade', 'readme', 'site', 'pack', 'copy', 'tests', 'fix'];
+  const every = ['security', 'speed', 'structure', 'upgrade', 'readme', 'site', 'pack', 'copy', 'tests', 'fix', 'post'];
   for (const said of ['全幹', '全搞', ' 全幹 ', '全部']) assert.deepEqual(Face.readOrder(said), { kinds: every, everyProject: true }, said);
   assert.deepEqual(Face.readOrder('全幹 一下').kinds, [], 'only the word itself');
   for (const said of ['全部取消', 'all abc']) assert.deepEqual(Face.readOrder(said).kinds, [], `${said}: names no check, orders nothing`);
@@ -336,4 +336,38 @@ test('checks: one at 等你 that asks nothing is told to go on by itself, a few 
   assert.equal(said.length, 2, 'a few times at most');
   assert.equal(Checks.asksPerson('…\n\n**要不要我先跑一次？**'), true);
   assert.equal(Checks.asksPerson('收到'), false);
+});
+
+test('checks: 狂燒 starts each check with ultracode and the most effort, 寫文章 commits in the blog, and an order asked to go first goes first', async (t) => {
+  const started = [];
+  const workspace = { list: async () => ({ rows: [] }), resumeCut: () => ({ ok: true }), send: async () => ({ ok: true }),
+    startKept: (how, input) => { started.push([how, input]); return 'x'; } };
+  const checks = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir: tempDir('flaude-checks-'), limits: () => ({ windows: [{ name: 'five_hour', used: 95 }] }),
+    checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true, patrolDefault: false, head: async () => 'abc' });
+  t.after(() => checks.stop());
+  await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['security'] });
+  await checks.order({ cwds: ['C:\\code\\one'], kinds: ['post'], front: true });
+  assert.deepEqual((await checks.list()).projects.map((one) => [one.name, one.queued]).filter(([, q]) => q.length)[0], ['one', ['post']], 'asked to go first');
+  assert.equal(checks.effortFor('C:\\code\\one'), '', 'not on: as it was');
+  assert.deepEqual(await checks.setBurn({ on: true }), { ok: true, burn: true });
+  assert.equal((await checks.list()).burn, true);
+});
+
+test('checks: a check started while 狂燒 is on gets ultracode and max effort; 寫文章 records the blog as where it commits', async (t) => {
+  const started = [];
+  let clock = NOW;
+  const workspace = { list: async () => ({ rows: [] }), resumeCut: () => ({ ok: true }), send: async () => ({ ok: true }),
+    startKept: (how, input) => { started.push([how, input]); return 'x'; } };
+  const checks = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir: tempDir('flaude-checks-'), limits: () => null,
+    checkFolder: () => ({ ok: true }), now: () => clock, isRepo: () => true, patrolDefault: false, head: async () => 'abc' });
+  t.after(() => checks.stop());
+  await checks.setBurn({ on: true });
+  await checks.order({ cwds: ['C:\\code\\one'], kinds: ['post'] });
+  assert.equal(started.length, 1);
+  assert.ok(started[0][1].text.startsWith(Checks.BURN));
+  assert.equal(started[0][0].meta.check.dir, Checks.BLOG_DIR);
+  assert.equal(checks.effortFor('C:\\code\\one'), 'max');
+  assert.equal(checks.effortFor('C:\\code\\other'), '');
+  await checks.setBurn({ on: false });
+  assert.equal(checks.effortFor('C:\\code\\one'), '', 'off: from then on');
 });

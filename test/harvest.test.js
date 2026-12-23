@@ -351,3 +351,8 @@ test('全收 says what each project waits on: what asks the person first, else w
   await harvest.round(false);
   assert.deepEqual(harvest.state().items.map((one) => [one.name, one.note]), [['duk', '升級在等你回答'], ['idle', '沒事在做了，下次全收就推']]);
 });
+
+test('全收 holds the folder a check commits in beside its project: the blog while a 寫文章 is at work', () => {
+  const at = { ...row('a', 'C:\\code\\duk', 'post', 'run'), check: { kind: 'post', dir: 'C:\\code\\Evernote' } };
+  assert.ok(planOf([at], '', '').busy.has('c:\\code\\evernote'));
+});

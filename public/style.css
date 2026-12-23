@@ -994,3 +994,6 @@ html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-i
 #inbox .bigact.patrol { flex: .8; background: color-mix(in srgb, var(--fg) 22%, transparent); box-shadow: none; color: var(--fg); }
 #inbox .bigact.patrol.on { background: var(--ask); color: #fff; box-shadow: 0 2px 0 color-mix(in srgb, var(--ask) 60%, #000); }
 .hv-c.s-ask { background: color-mix(in srgb, var(--ask) 28%, transparent); font-weight: 700; }
+#inbox .bigact.burn { flex: .8; background: color-mix(in srgb, var(--fg) 22%, transparent); box-shadow: none; color: var(--fg); }
+#inbox .bigact.burn.on { background: linear-gradient(90deg, #e2452b, #f29a1d, #e2452b); background-size: 200% 100%; animation: hv-run 1.2s linear infinite; color: #fff; box-shadow: 0 2px 0 #8a2a17; }
+#inbox .bigact.post { flex: .9; background: #6b4bd6; box-shadow: 0 2px 0 #3e2a86; }

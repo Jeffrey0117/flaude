@@ -99,11 +99,12 @@ test('審查 and 全收: a report not passed is not taken, and its project is no
   const harvest = createHarvest({ workspace: { jobAct: async () => ({ ok: true }) },
     rowsNow: async () => [row('a', 'C:\\code\\one', true), row('b', 'C:\\code\\two', false), row('c', 'C:\\code\\two', true)],
     push: async (cwd) => { pushed.push(cwd); return { state: 'ok', note: '' }; } });
-  const done = await harvest.run();
+  await harvest.run();
   await harvest.settled();
-  assert.equal(done.taken, 2);
+  harvest.stop();
+  assert.equal(harvest.state().taken, 1, 'the passed report of a project with one not passed waits with it');
   assert.deepEqual(pushed, ['C:\\code\\one']);
-  assert.match(harvest.state().items.find((one) => one.name === 'two').note, /還沒審過/);
+  assert.equal(harvest.state().items.some((one) => one.name === 'two'), false);
   const bar = (audit) => Face.barOf({ checks: { security: { state: 'review', ok: 0, n: 0, audit } } }, 'security', 0);
   assert.equal(bar({ state: 'run' }).label, '審查中');
   assert.equal(bar({ state: 'fail' }).tone, 'fail');

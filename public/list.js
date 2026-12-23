@@ -32,6 +32,8 @@
     const find = $('find');
     const say = $('say');
     const recall = root.FlaudeRecall.attach(say, { memory, line: 'list', mode: 'ctrl' });
+    // 全收 played out on a screen of its own (public/harvestscreen.js).
+    const harvestScreen = root.FlaudeHarvestScreen.create(doc, { get, post });
     const peekList = createList($('peek'));
     let all = [];
     // Whether the server has said what there is: until then an empty list is one still being read (inbox.js, emptyLine).
@@ -208,8 +210,8 @@
     }
 
     /** 全收 in the line above, while it pushes and a while after. */
-    const pushLine = (harvest) => (harvest && harvest.items && harvest.items.length && (harvest.going || Date.now() - harvest.at < 3600000)
-      ? `推好 ${harvest.items.filter((one) => one.state === 'ok').length}/${harvest.items.length}${harvest.going ? ' ↑' : ''}` : '');
+    const pushLine = (harvest) => (harvest && harvest.items && harvest.items.length && (harvest.watch || harvest.going || Date.now() - harvest.at < 3600000)
+      ? `${harvest.watch ? '全收開著 · ' : ''}推好 ${harvest.items.filter((one) => one.state === 'ok').length}/${harvest.items.length}${harvest.going ? ' ↑' : ''}` : '');
 
     /** Where a project's push in 全收 stands, if it is in one. */
     const pushOf = (cwd) => ((projectData && projectData.harvest && projectData.harvest.items) || []).find((one) => one.cwd.toLowerCase() === cwd.toLowerCase()) || null;
@@ -238,7 +240,7 @@
       const done = await run('/api/checks/harvest', { go: true });
       if (!done) return;
       if (say.value === sent) { say.value = ''; stash(); }
-      onNotice(`收下 ${done.taken} 份，開始推 ${done.pushing} 個專案`, true);
+      harvestScreen.open();
       await refresh();
     }
 

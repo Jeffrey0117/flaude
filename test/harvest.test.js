@@ -264,3 +264,26 @@ test('全收 typed again tries what went up only as a branch: merged into the ma
   await harvest.settled();
   assert.deepEqual(pushed, ['C:\\code\\duck']);
 });
+
+test('全收 counts what goes into the branch, even commits up on GitHub already as a branch of their own', async () => {
+  const dir = tempDir('flaude-harvest7-');
+  const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const remote = path.join(dir, 'remote.git');
+  const work = path.join(dir, 'work');
+  const commit = (file) => { fs.writeFileSync(path.join(work, file), file); git(work, 'add', '.'); git(work, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', `fix: ${file}`); };
+  git(dir, 'init', '-q', '--bare', remote);
+  fs.mkdirSync(work);
+  git(work, 'init', '-q', '-b', 'main');
+  commit('a');
+  git(work, 'remote', 'add', 'origin', remote);
+  git(work, 'push', '-q', '-u', 'origin', 'main');
+  git(work, 'checkout', '-q', '-b', 'audit');
+  commit('b');
+  commit('c');
+  git(work, 'push', '-q', 'origin', 'audit');
+  git(work, 'checkout', '-q', 'main');
+  git(work, 'merge', '-q', '--ff-only', 'audit');
+  const done = await pushOne(work);
+  assert.equal(done.note, '推了 2 個 commit');
+  assert.deepEqual(done.commits.map((one) => one.subject), ['fix: b', 'fix: c']);
+});

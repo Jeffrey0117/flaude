@@ -34,6 +34,7 @@
     const recall = root.FlaudeRecall.attach(say, { memory, line: 'list', mode: 'ctrl' });
     // 全收 played out on a screen of its own (public/harvestscreen.js).
     const harvestScreen = root.FlaudeHarvestScreen.create(doc, { get, post });
+    const articleWall = root.FlaudeArticleWall.create(doc, { get });
     const peekList = createList($('peek'));
     let all = [];
     // Whether the server has said what there is: until then an empty list is one still being read (inbox.js, emptyLine).
@@ -538,7 +539,8 @@
       const acts = page === 'projects' ? `<span class="bigacts"><button type="button" class="bigact" data-act="allin">全幹</button><button type="button" class="bigact go" data-act="harvest">全收</button>`
         + `<button type="button" class="bigact patrol${patrolOn ? ' on' : ''}" data-act="patrol" title="每天自動幫每個專案找錯、修好">巡邏 ${patrolOn ? '開' : '關'}</button>`
         + `<button type="button" class="bigact burn${burnOn ? ' on' : ''}" data-act="burn" title="每個健檢用最高思考力道、開一群 agent 查透；同樣的額度做得少但做得深">狂燒 ${burnOn ? '開' : '關'}</button>`
-        + '<button type="button" class="bigact post" data-act="posts" title="每個專案把值得講的改動寫成技術文章，排在最前面">寫文章</button></span>' : '';
+        + '<button type="button" class="bigact post" data-act="posts" title="每個專案把值得講的改動寫成技術文章，排在最前面">寫文章</button>'
+        + '<button type="button" class="bigact wall" data-act="wall" title="寫好的文章一張一張看，點了就打開">文章牆</button></span>' : '';
       const bar = page === 'projects' && total && total.total ? `<span class="allbar${total.run ? ' going' : ''}"><i data-w="${total.pct}" data-k="all"></i><b>${total.pct}%</b></span>` : '';
       $('inbox').innerHTML = `${tabs}${acts}<span>${escapeHtml(line)}</span>${bar}`;
       fillBars($('inbox'));
@@ -735,6 +737,7 @@
       if (act && act.dataset.act === 'patrol') run('/api/checks/patrol', { on: !(projectData && projectData.patrol) }).then(refresh);
       if (act && act.dataset.act === 'burn') run('/api/checks/burn', { on: !(projectData && projectData.burn) }).then(refresh);
       if (act && act.dataset.act === 'posts') postsAll();
+      if (act && act.dataset.act === 'wall') articleWall.open();
     });
 
     $('peek-head').addEventListener('click', (event) => {

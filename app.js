@@ -61,7 +61,8 @@ const { appFiles } = require('./lib/appmanifest');
 const { markSeen } = require('./lib/startup');
 const { aboutOf } = require('./lib/about');
 const { createLimitsKeep } = require('./lib/limits');
-const { createChecks, SITE_DIR, labelOf } = require('./lib/checks');
+const { createChecks, SITE_DIR, BLOG_DIR, labelOf } = require('./lib/checks');
+const { createArticles } = require('./lib/articles');
 const { createHarvest } = require('./lib/harvest');
 const { createPhone } = require('./lib/phone');
 const { createReportRoutes } = require('./lib/reportroutes');
@@ -262,6 +263,8 @@ function create(opts) {
   // 健檢 (lib/checks.js): checks ordered on projects, run a few at a time out of sight.
   const checks = createChecks({ workspace, projects, dataDir: opts.dataDir, limits: () => limitsKeep.current(), checkFolder: (cwd) => checkCwd({ cwd }) });
   // 全收 (lib/harvest.js): every check report done is taken, and the projects are pushed one after another.
+  // The 文章牆: the blog's articles, read off its history (lib/articles.js).
+  const articles = createArticles({ blogDir: opts.blogDir || BLOG_DIR });
   const harvest = createHarvest({ workspace, rowsNow: checks.rowsNow, siteDir: SITE_DIR, selfDir: __dirname, dataDir: opts.dataDir, push: opts.push, labelOf });
   // The action system (lib/actionroutes.js): a kept change run again on a project Flaude knows, and its ledger.
   actions = createActionRoutes({ dataDir: opts.dataDir, convOf: htmlTool.convOf, attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields),
@@ -788,6 +791,7 @@ function create(opts) {
     if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
     if (pathname === '/api/checks') return checks.list().then((list) => sendJson(res, 200, { ...list, harvest: harvest.state() }));
     if (pathname === '/api/checks/harvest') return Promise.resolve(sendJson(res, 200, harvest.state()));
+    if (pathname === '/api/checks/articles') return articles().then((list) => sendJson(res, 200, { articles: list }));
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
     if (pathname === '/api/carries') return carries(res, searchParams.get('id') || '');
     if (pathname === '/api/newproject') return newParent().then((parent) => sendJson(res, 200, { parent, sep: path.sep, home: homeDir }));

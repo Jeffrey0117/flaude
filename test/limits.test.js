@@ -72,10 +72,9 @@ test('limit bar: unknown is two empty lines, old figures say their age, a spent 
 
 test('limits: what the person keeps in mind comes with them while it lasts, with the days left; none when the file is not there', () => {
   const fs = require('fs');
-  const os = require('os');
   const path = require('path');
   const { notesOf, createLimitsKeep } = require('../lib/limits');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-notes-'));
+  const dir = tempDir('flaude-notes-');
   const file = path.join(dir, 'usage-notes.json');
   const now = Date.parse('2026-12-24T12:00:00+08:00');
   fs.writeFileSync(file, JSON.stringify([{ label: '2倍', note: '歲末 2 倍', until: '2027-01-03T23:59:00+08:00' }, { label: '舊的', until: '2026-12-01' }, { note: 'no label', until: '2027-06-01' }]));

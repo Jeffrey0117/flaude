@@ -88,9 +88,9 @@ test('全收 after review: two presses at once push once; a project whose 官網
     { id: 'f', cwd: 'C:\\code\\talk', mode: 'chat' }, row('g', 'C:\\code\\talk', 'readme', 'review')];
   const pushed = [];
   const taken = [];
-  const harvest = createHarvest({ workspace: { jobAct: async (id) => { taken.push(id); await new Promise((r) => setTimeout(r, 5)); return { ok: true }; } },
+  const harvest = createHarvest({ workspace: { jobAct: async (id) => { taken.push(id); if (id === 'e') rows = rows.concat(row('h', 'C:\\code\\two', 'upgrade', 'run')); await new Promise((r) => setTimeout(r, 5)); return { ok: true }; } },
     rowsNow: async () => rows, siteDir: 'C:\\site',
-    push: async (cwd) => { pushed.push(cwd); if (cwd.endsWith('one')) rows = rows.concat(row('h', 'C:\\code\\two', 'upgrade', 'run')); return { state: 'ok', note: '' }; } });
+    push: async (cwd) => { pushed.push(cwd); return { state: 'ok', note: '' }; } });
   const shown = await harvest.preview();
   assert.deepEqual(shown.wait, ['duk', 'talk'], 'a 官網 check at work holds its own project too; a conversation answering holds its folder');
   rows = rows.concat(row('x', 'C:\\code\\new', 'speed', 'review'));
@@ -100,6 +100,18 @@ test('全收 after review: two presses at once push once; a project whose 官網
   await harvest.settled();
   assert.equal(taken.includes('x'), false, 'one that finished after it was shown is not taken');
   assert.equal(taken.filter((id) => id === 'a').length, 1);
-  assert.deepEqual(pushed, ['C:\\code\\one', 'C:\\code\\late']);
+  assert.deepEqual(pushed.sort(), ['C:\\code\\late', 'C:\\code\\one']);
   assert.equal(harvest.state().items.find((one) => one.name === 'two').state, 'skip', 'a check began there while others pushed');
+});
+
+test('全收 pushes three projects at once, side by side', async () => {
+  const rows = ['p1', 'p2', 'p3', 'p4', 'p5'].map((name, n) => row(`r${n}`, `C:\\code\\${name}`, 'security', 'review'));
+  let going = 0;
+  let most = 0;
+  const harvest = createHarvest({ workspace: { jobAct: async () => ({ ok: true }) }, rowsNow: async () => rows,
+    push: async () => { going += 1; most = Math.max(most, going); await new Promise((r) => setTimeout(r, 20)); going -= 1; return { state: 'ok', note: '' }; } });
+  await harvest.run();
+  await harvest.settled();
+  assert.equal(most, 3);
+  assert.equal(harvest.state().items.filter((one) => one.state === 'ok').length, 5);
 });

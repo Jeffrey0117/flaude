@@ -232,31 +232,18 @@
     }
 
     /** Enter on a project: the checks typed (1 2 3), on it or, with 全部, on every project shown. */
-    // 全收 typed once says what it would do; the same again soon after does it.
-    let takeAllAsked = 0;
-    let takeAllIds = [];
-    const TAKE_ALL_MS = 30000;
-    async function takeAll() {
+    // 全收: every report done is taken and the projects go up, in one Enter; the bars show each push (lib/harvest.js).
+    async function harvestAll() {
       const sent = say.value;
-      const go = Date.now() - takeAllAsked < TAKE_ALL_MS;
-      const done = await run('/api/checks/harvest', go ? { go: true, ids: takeAllIds } : {});
+      const done = await run('/api/checks/harvest', { go: true });
       if (!done) return;
-      if (!go) {
-        if (!done.take) { onNotice('沒有做完等收的健檢'); return; }
-        takeAllAsked = Date.now();
-        takeAllIds = done.ids;
-        const later = done.wait.length ? `；${done.wait.join('、')} 還有健檢在做，先不推` : '';
-        onNotice(`全收：收下 ${done.take} 份報告，接著 push ${done.push.length} 個專案（${done.push.join('、') || '沒有'}），push 了就上線${later}。再按一次 Enter 開始`, true);
-        return;
-      }
-      takeAllAsked = 0;
       if (say.value === sent) { say.value = ''; stash(); }
       onNotice(`收下 ${done.taken} 份，開始推 ${done.pushing} 個專案`, true);
       await refresh();
     }
 
     async function orderChecks(row) {
-      if (TAKE_ALL.test(say.value)) { await takeAll(); return; }
+      if (TAKE_ALL.test(say.value)) { await harvestAll(); return; }
       const { kinds, everyProject } = readOrder(say.value);
       if (!kinds.length) { onNotice(HOW); return; }
       // On the report, an order is for every project: it is no project of its own.

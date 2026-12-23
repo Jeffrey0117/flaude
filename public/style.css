@@ -1056,3 +1056,7 @@ html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-i
 .hd-cr.todo { color: #c92a2a; font-weight: 700; }
 .hd-f { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; font-size: 12px; opacity: .8; }
 .hd-take { padding: 4px 18px; border: 0; border-radius: 8px; background: var(--green); color: #fff; font: inherit; font-weight: 800; cursor: pointer; box-shadow: 0 2px 0 color-mix(in srgb, var(--green) 60%, #000); }
+/* What to keep in mind about the subscription: 2倍 and the days left */
+#limits .lnote { margin-right: 6px; padding: 1px 7px; border-radius: 99px; background: #f29a1d; color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; animation: lnote-glow 2.4s ease-in-out infinite; }
+@keyframes lnote-glow { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, #f29a1d 35%, transparent); } }
+.lrow.note { color: #d9480f; font-weight: 700; }

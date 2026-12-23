@@ -228,7 +228,7 @@ function create(opts) {
     try { return startClaude({ ...tooled.how, settings: tries.settingsFor(how.cwd) || checks.selfSettings(how.cwd), effort: how.lean ? '' : checks.effortFor(how.cwd) }); } catch (err) { tooled.done(); throw err; }
   }
 
-  const limitsKeep = createLimitsKeep({ dataDir: opts.dataDir, claudeJson: opts.claudeJson || '' });
+  const limitsKeep = createLimitsKeep({ dataDir: opts.dataDir, claudeJson: opts.claudeJson || '', notesFile: opts.notesFile || '' });
   const workspace = createWorkspace({
     spawnClaude: startWith,
     beforeRound: (id) => (actions ? actions.ready(id) : undefined),

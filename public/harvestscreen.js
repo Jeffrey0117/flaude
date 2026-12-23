@@ -18,7 +18,7 @@
   const kept = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
   const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* used now, not remembered */ } };
 
-  const MARK = { start: '▶', stop: '■', take: '收', push: '↑', commit: '+', done: '✓', branch: '⑂', fail: '✗' };
+  const MARK = { start: '▶', stop: '■', take: '收', push: '↑', commit: '+', done: '✓', branch: '⑂', fail: '✗', noop: '·' };
 
   /** One line of the feed as markup. */
   function lineHtml(line) {
@@ -169,6 +169,9 @@
       // What was already seen goes up at once; what came while shut plays.
       get('/api/checks/harvest').then((st) => {
         if (!el) return;
+        const newest = (st.feed || []).reduce((most, line) => Math.max(most, line.n), 0);
+        // Never opened here, or the feed begun anew: what is there is put up at once, not played.
+        if (!kept(KEEP.seen) || newest < seen) { seen = newest; keep(KEEP.seen, String(seen)); }
         (st.feed || []).filter((line) => line.n <= seen).slice(-BACKLOG).forEach((line) => put(line, false));
       }).catch(() => undefined).then(look);
       poll = setInterval(look, POLL_MS);

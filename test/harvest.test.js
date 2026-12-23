@@ -226,3 +226,28 @@ test('全收 screen lines: a commit with its project and sha, a project pushed w
   assert.match(done, /rel="noopener noreferrer"/);
   assert.match(Screen.lanesHtml([{ name: 'duk', state: 'ok', commits: 2 }]), /s-ok[\s\S]*推好 · 2/);
 });
+
+test('全收 on its own pushes only what a report taken is owed: not a folder left for later, not when it cannot tell, not where the take failed; a push cut by a restart goes again; nothing new is quiet', async () => {
+  const dataDir = tempDir('flaude-harvest5-');
+  fs.writeFileSync(path.join(dataDir, 'harvest.json'), JSON.stringify({ items: [
+    { cwd: 'C:\\code\\later', name: 'later', state: 'skip', note: '' },
+    { cwd: 'C:\\code\\cut', name: 'cut', state: 'run', owed: true, note: '' }], feed: [], seq: 0 }));
+  let rows = [row('a', 'C:\\code\\nope', 'security', 'review'), row('b', 'C:\\code\\same', 'speed', 'review')];
+  let fail = false;
+  let looks = 0;
+  const pushed = [];
+  const harvest = createHarvest({ dataDir, watchMs: 0,
+    workspace: { jobAct: async (id) => (id === 'a' ? { error: '找不到這場對話' } : { ok: true }) },
+    rowsNow: async () => { if (fail && looks++ > 0) throw new Error('down'); return rows; },
+    push: async (cwd) => { pushed.push(cwd); return { state: 'ok', note: '沒有新的 commit，不用推', commits: [] }; } });
+  assert.equal(harvest.state().items.find((one) => one.name === 'cut').state, 'queued', 'cut off by a restart: to go again');
+  await harvest.round(false);
+  assert.deepEqual(pushed.sort(), ['C:\\code\\cut', 'C:\\code\\same'], 'not later (left for later, nothing owed), not nope (its take failed)');
+  assert.equal(harvest.state().feed.filter((one) => one.kind === 'done').length, 0, 'nothing new sent is no project pushed');
+  assert.equal(harvest.state().feed.filter((one) => one.kind === 'noop').length, 2);
+  rows = [row('c', 'C:\\code\\three', 'security', 'review')];
+  fail = true;
+  await harvest.round(false);
+  assert.equal(pushed.length, 2, 'cannot tell, just before, what is at work there: it does not go');
+  assert.equal(harvest.state().items.find((one) => one.name === 'three').state, 'skip');
+});

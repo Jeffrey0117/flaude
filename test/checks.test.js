@@ -385,3 +385,8 @@ test('checks: 寫文章 runs in a lane of its own, beside six checks at work and
   assert.equal(started.length, Checks.POST_MAX);
   assert.ok(started.every(([how]) => how.meta.check.kind === 'post'));
 });
+
+test('checks: the week\'s share nearly spent, nothing more starts: what is left is the person\'s own', () => {
+  assert.match(Checks.holdOf([], { windows: [{ name: 'seven_day', used: 96 }] }), /本週額度用了 96%/);
+  assert.equal(Checks.holdOf([], { windows: [{ name: 'seven_day', used: 85 }] }), '');
+});

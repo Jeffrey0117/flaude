@@ -224,7 +224,7 @@ function create(opts) {
   function startWith(how) {
     const promptFile = how.lean ? chatPrompt : WORK_PROMPT_FILE;
     const tooled = withTools(promptFile ? { ...how, promptFile } : how);
-    try { return startClaude({ ...tooled.how, settings: tries.settingsFor(how.cwd) || checks.selfSettings(how.cwd), effort: checks.effortFor(how.cwd) }); } catch (err) { tooled.done(); throw err; }
+    try { return startClaude({ ...tooled.how, settings: tries.settingsFor(how.cwd) || checks.selfSettings(how.cwd), effort: how.lean ? '' : checks.effortFor(how.cwd) }); } catch (err) { tooled.done(); throw err; }
   }
 
   const limitsKeep = createLimitsKeep({ dataDir: opts.dataDir, claudeJson: opts.claudeJson || '' });

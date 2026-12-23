@@ -163,3 +163,9 @@ test('審查 holds the folder: a check done and not yet looked over keeps anothe
   assert.equal(Checks.nextOf(queue, [row({ audited: false, auditState: 'fail' })]), 0);
   assert.equal(Checks.nextOf(queue, [row({ audited: true })]), 0);
 });
+
+test('audit: a 寫文章 reviewer looks only at its own project\'s commits in the shared blog, and the blog moving on is no sign of more work', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'lib', 'audit.js'), 'utf8');
+  assert.match(src, /--grep=/);
+  assert.match(src, /SHARED_KINDS\.includes\(row\.check\.kind\)/);
+});

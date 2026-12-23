@@ -255,13 +255,13 @@
       await refresh();
     }
 
-    // 寫文章 on every project listed, ahead of all that waits.
-    async function postsAll() {
+    // One kind of check on every project listed, ahead of all that waits: 寫文章, 使用說明.
+    async function frontAll(kind, word) {
       const cwds = rows.filter((one) => one.kind === 'project' && !one.report).map((one) => one.cwd);
       if (!cwds.length) { onNotice('清單上沒有專案'); return; }
-      const done = await run('/api/checks', { cwds, kinds: ['post'], front: true });
+      const done = await run('/api/checks', { cwds, kinds: [kind], front: true });
       if (!done) return;
-      onNotice(`排進去 ${done.added} 個寫文章，排在最前面`, true);
+      onNotice(`排進去 ${done.added} 個${word}，排在最前面`, true);
       await refresh();
     }
 
@@ -540,6 +540,7 @@
         + `<button type="button" class="bigact patrol${patrolOn ? ' on' : ''}" data-act="patrol" title="每天自動幫每個專案找錯、修好">巡邏 ${patrolOn ? '開' : '關'}</button>`
         + `<button type="button" class="bigact burn${burnOn ? ' on' : ''}" data-act="burn" title="每個健檢用最高思考力道、開一群 agent 查透；同樣的額度做得少但做得深">狂燒 ${burnOn ? '開' : '關'}</button>`
         + '<button type="button" class="bigact post" data-act="posts" title="每個專案把值得講的改動寫成技術文章，排在最前面">寫文章</button>'
+        + '<button type="button" class="bigact guide" data-act="guides" title="每個專案做一份給人看的使用說明，排在最前面">使用說明</button>'
         + '<button type="button" class="bigact wall" data-act="wall" title="寫好的文章一張一張看，點了就打開">文章牆</button></span>' : '';
       const bar = page === 'projects' && total && total.total ? `<span class="allbar${total.run ? ' going' : ''}"><i data-w="${total.pct}" data-k="all"></i><b>${total.pct}%</b></span>` : '';
       $('inbox').innerHTML = `${tabs}${acts}<span>${escapeHtml(line)}</span>${bar}`;
@@ -736,7 +737,8 @@
       if (act && act.dataset.act === 'harvest') harvestAll();
       if (act && act.dataset.act === 'patrol') run('/api/checks/patrol', { on: !(projectData && projectData.patrol) }).then(refresh);
       if (act && act.dataset.act === 'burn') run('/api/checks/burn', { on: !(projectData && projectData.burn) }).then(refresh);
-      if (act && act.dataset.act === 'posts') postsAll();
+      if (act && act.dataset.act === 'posts') frontAll('post', '寫文章');
+      if (act && act.dataset.act === 'guides') frontAll('guide', '使用說明');
       if (act && act.dataset.act === 'wall') articleWall.open();
     });
 

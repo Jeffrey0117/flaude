@@ -56,8 +56,8 @@ test('checks: ordered on projects, a few run at once, one per project, the rest 
   assert.deepEqual(workspace.started.slice(2).map((one) => [one.cwd, one.meta.check.kind]), [['C:\\code\\duk', 'speed']], 'beside one waiting to be taken');
   const seen = await checks.list();
   const duk = seen.projects.find((one) => one.name === 'duk');
-  assert.equal(Face.underOf(duk), '資安 12/22 待收 1/2 ✓ · 體驗快 在跑 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 — · 修理 — · 寫文章 —');
-  assert.equal(Face.underOf(seen.projects.find((one) => one.name === 'revid')), '資安 在跑 · 體驗快 排隊中 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 — · 修理 — · 寫文章 —');
+  assert.equal(Face.underOf(duk), '資安 12/22 待收 1/2 ✓ · 體驗快 在跑 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 — · 修理 — · 寫文章 — · 說明 —');
+  assert.equal(Face.underOf(seen.projects.find((one) => one.name === 'revid')), '資安 在跑 · 體驗快 排隊中 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 — · 修理 — · 寫文章 — · 說明 —');
   // One stopped to ask still holds its folder: the answer sets it working there again.
   await withFirst({ job: { state: 'wait' } });
   await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['structure'] });
@@ -187,7 +187,7 @@ test('checks: a check started in a real workspace begins on its model, then is h
 });
 
 test('checks: 全幹 is every check on every project; the bars fill with the time at work and are full when done', () => {
-  const every = ['security', 'speed', 'structure', 'upgrade', 'readme', 'site', 'pack', 'copy', 'tests', 'fix', 'post'];
+  const every = ['security', 'speed', 'structure', 'upgrade', 'readme', 'site', 'pack', 'copy', 'tests', 'fix', 'post', 'guide'];
   for (const said of ['全幹', '全搞', ' 全幹 ', '全部']) assert.deepEqual(Face.readOrder(said), { kinds: every, everyProject: true }, said);
   assert.deepEqual(Face.readOrder('全幹 一下').kinds, [], 'only the word itself');
   for (const said of ['全部取消', 'all abc']) assert.deepEqual(Face.readOrder(said).kinds, [], `${said}: names no check, orders nothing`);

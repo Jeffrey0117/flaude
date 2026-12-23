@@ -371,3 +371,17 @@ test('checks: a check started while 狂燒 is on gets ultracode and max effort; 
   await checks.setBurn({ on: false });
   assert.equal(checks.effortFor('C:\\code\\one'), '', 'off: from then on');
 });
+
+test('checks: 寫文章 runs in a lane of its own, beside six checks at work and on a project with a check at work, a few at once', async (t) => {
+  const started = [];
+  const busy = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, kind: 'conv', cwd: `C:\\code\\${id}`, check: { kind: 'security', at: 1 }, job: { state: 'run' }, mode: 'busy', at: NOW }));
+  const workspace = { list: async () => ({ rows: busy.concat(started.map(([how], i) => ({ id: `p${i}`, kind: 'conv', cwd: how.cwd, check: how.meta.check, job: { state: 'run' }, mode: 'busy', at: NOW }))) }),
+    resumeCut: () => ({ ok: true }), send: async () => ({ ok: true }), startKept: (how) => { started.push([how]); return 'x'; } };
+  const checks = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir: tempDir('flaude-checks-'), limits: () => null,
+    checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true, patrolDefault: false, head: async () => 'abc' });
+  t.after(() => checks.stop());
+  await checks.order({ cwds: ['C:\\code\\a', 'C:\\code\\b', 'C:\\code\\c', 'C:\\code\\d', 'C:\\code\\e', 'C:\\code\\f'], kinds: ['post', 'speed'] });
+  for (let i = 0; i < 8; i += 1) await checks.tick();
+  assert.equal(started.length, Checks.POST_MAX);
+  assert.ok(started.every(([how]) => how.meta.check.kind === 'post'));
+});

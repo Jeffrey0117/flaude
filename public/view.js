@@ -159,6 +159,8 @@
     // What Flaude did itself on a sentence from the line, or offers to keep (public/actcard.js).
     if (item.kind === 'act') return { className: `msg act${item.offer ? ' keepit' : ''}${item.undone ? ' undone' : ''}`, parts: null, html: item.picks ? (root.FlaudePicks ? root.FlaudePicks.html(item) : '') : actHtml(item), blocks: [] };
     if (item.kind === 'line') return { className: 'msg line', parts: null, html: lineHtml(item), blocks: [] };
+    // Work handed over to the tile beside, as a card that ticks as it goes (public/handed.js).
+    if (item.kind === 'handed') return { className: 'msg handed', parts: null, html: root.FlaudeHanded ? root.FlaudeHanded.html(item) : '', blocks: [] };
     if (item.kind === 'error') return { className: 'msg error', parts: null, html: escapeHtml(item.text) + endHtml(item), blocks: [] };
     // An answer ending in `帶去做事：<project>` shows that line as a button, not as words (public/offer.js).
     // One ending in `回報問題：<sentence>` shows it as a button that opens 回報問題 with the sentence in it.
@@ -259,6 +261,7 @@
       node.dataset.era = item.era;
       if (view.parts) patchParts(node, view.parts, before && before.parts ? before.parts : []);
       else if (!before || before.html !== view.html) node.innerHTML = view.html;
+      if (item.kind === 'handed' && root.FlaudeHanded) root.FlaudeHanded.fill(node);
       // A tool line the person has opened stays open when its result arrives.
       if (wasOpen && node.querySelector('details.tool')) node.querySelector('details.tool').open = true;
       if (agentOpen && node.querySelector('details.agent')) node.querySelector('details.agent').open = true;

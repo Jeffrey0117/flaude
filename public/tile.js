@@ -772,6 +772,11 @@
       if (event.target.closest('.offer.live')) { offers.carry(id); return; }
       const waiting = event.target.closest('.qmv .qgo, .qmv .qx');
       if (waiting) { moveWaiting(waiting); return; }
+      // The 交辦卡: 收下 takes the work beside; anywhere else on it goes to that tile.
+      const handTake = event.target.closest('.hd-take');
+      if (handTake) { post('/api/job', { id: handTake.dataset.to, act: 'take' }).catch((err) => onNotice(err.message)); return; }
+      const handed = event.target.closest('.hd[data-to]');
+      if (handed && !handed.classList.contains('s-taken') && !handed.classList.contains('s-ended')) { post('/api/open', { id: handed.dataset.to }).catch((err) => onNotice(err.message)); return; }
       if (event.target.closest('.dogo')) { doAll(); return; }
       if (event.target.closest('.ub')) { post('/api/read', { id }).catch((err) => onNotice(err.message)); input.focus(); }
       if (event.target.closest('.qd')) { setQuote(null); input.focus(); }

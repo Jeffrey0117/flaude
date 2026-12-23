@@ -251,3 +251,16 @@ test('全收 on its own pushes only what a report taken is owed: not a folder le
   assert.equal(pushed.length, 2, 'cannot tell, just before, what is at work there: it does not go');
   assert.equal(harvest.state().items.find((one) => one.name === 'three').state, 'skip');
 });
+
+test('全收 typed again tries what went up only as a branch: merged into the main line since, it goes up there', async () => {
+  const dataDir = tempDir('flaude-harvest6-');
+  fs.writeFileSync(path.join(dataDir, 'harvest.json'), JSON.stringify({ items: [{ cwd: 'C:\\code\\duck', name: 'duck', state: 'branch', note: '' }], feed: [], seq: 0 }));
+  const pushed = [];
+  const harvest = createHarvest({ dataDir, watchMs: 0, workspace: { jobAct: async () => ({ ok: true }) }, rowsNow: async () => [],
+    push: async (cwd) => { pushed.push(cwd); return { state: 'ok', note: '推了 3 個 commit', commits: [] }; } });
+  await harvest.round(false);
+  assert.deepEqual(pushed, [], 'not by itself');
+  await harvest.run();
+  await harvest.settled();
+  assert.deepEqual(pushed, ['C:\\code\\duck']);
+});

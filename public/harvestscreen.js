@@ -12,9 +12,9 @@
   const PACE_MIN_MS = 18;
   const CARD_MS = 1400;
   // Lines shown at once; the oldest go.
-  const SHOWN_MAX = 160;
+  const SHOWN_MAX = 400;
   // Lines already seen are put up at once on opening, this many of the last.
-  const BACKLOG = 40;
+  const BACKLOG = 160;
   const KEEP = { seen: 'flaude.harvestSeen', mute: 'flaude.harvestMute' };
   const kept = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
   const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* used now, not remembered */ } };

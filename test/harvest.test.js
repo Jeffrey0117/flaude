@@ -69,7 +69,7 @@ test('全收 push: a real repo goes up; behind its remote it goes on top first; 
   git(remote, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   git(work, 'init', '-q', '-b', 'main');
   commit(work, 'a.txt', 'a');
-  assert.deepEqual(await pushOne(work), { state: 'fail', note: '沒有設定遠端 origin（GitHub），沒推' });
+  assert.deepEqual(await pushOne(work), { state: 'fail', note: '沒有設定遠端 origin（GitHub），沒推', stuck: true });
   git(work, 'remote', 'add', 'origin', remote);
   git(work, 'push', '-q', '-u', 'origin', 'main');
   assert.deepEqual(pick(await pushOne(work)), { state: 'ok', note: '沒有新的 commit，不用推' });
@@ -321,4 +321,19 @@ test('全收 screen card: its three lines, what it asks in red, the list of thin
   assert.ok(!/hv-cr todo/.test(Screen.lineHtml({ kind: 'card', name: 'x', text: '', card: { what: 'a', todo: '不用' } })));
   assert.match(Screen.todosHtml([{ n: 7, name: 'duk', todo: '貼 SQL' }]), /要你做 1 件[\s\S]*data-todo="7"/);
   assert.equal(Screen.todosHtml([]), '');
+});
+
+test('全收 does not try again what only the person can fix: a project with no GitHub', async () => {
+  const dataDir = tempDir('flaude-harvest8-');
+  let tries = 0;
+  let rows = [row('a', 'C:\\code\\writty', 'security', 'review')];
+  const harvest = createHarvest({ dataDir, watchMs: 0, workspace: { jobAct: async () => { rows = [row('a', 'C:\\code\\writty', 'security', 'taken')]; return { ok: true }; } },
+    rowsNow: async () => rows,
+    push: async () => { tries += 1; return { state: 'fail', note: '沒有設定遠端 origin（GitHub），沒推', stuck: true }; } });
+  await harvest.run();
+  await harvest.settled();
+  await harvest.run();
+  await harvest.settled();
+  assert.equal(tries, 1);
+  assert.equal((await pushOne(tempDir('flaude-harvest9-'))).stuck, undefined, 'not a repository: no branch, said as it is');
 });

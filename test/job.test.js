@@ -129,6 +129,54 @@ test('taken: the receipt is kept apart from what was said with a key, so a sente
   assert.equal(t.items().filter((it) => it.text === '再一句').length, 1, 'the same key twice is said once');
 });
 
+test('a round claude begins by itself (its agents reporting in) is a round of the work: 做完 there is done, words there go on', async () => {
+  const t = conversation({ onwardMs: 0 });
+  t.conv.submit({ text: '做', job: true });
+  const proc = t.procs[0];
+  t.reply(proc, START, false);
+  await wait(10);
+  t.reply(proc, '等 agent 回來再寫報告。', false);
+  await wait(10);
+  assert.equal(t.job().state, 'wait', 'waiting on its agents, it only talked');
+  // The agents come back: claude goes on by itself, nobody said anything.
+  t.reply(proc, DONE);
+  await wait(10);
+  assert.equal(t.job().state, 'review', 'what it came to is there to take, the project is free');
+  assert.equal(proc.sent.length, 2, 'nothing more is said by itself');
+
+  const more = conversation({ onwardMs: 0 });
+  more.conv.submit({ text: '做', job: true });
+  more.reply(more.procs[0], `${START}\n要我推上線嗎？`);
+  await wait(10);
+  assert.equal(more.job().state, 'wait');
+  more.reply(more.procs[0], '背景的審查回來了，接著改第二處。');
+  await wait(10);
+  assert.deepEqual([more.job().state, more.procs[0].sent.length], ['wait', 1], 'a question to the person is still theirs: nothing goes on past it');
+  more.reply(more.procs[0], DONE);
+  await wait(10);
+  assert.equal(more.job().state, 'review');
+
+  const counting = conversation({ onwardMs: 60000 });
+  counting.conv.submit({ text: '做', job: true });
+  counting.reply(counting.procs[0], START);
+  assert.equal(counting.items().filter((it) => it.auto).length, 1, 'a 繼續 counts down');
+  counting.reply(counting.procs[0], DONE);
+  await wait(10);
+  assert.equal(counting.job().state, 'review');
+  assert.equal(counting.items().filter((it) => it.auto).length, 0, 'done by itself: the 繼續 is not said');
+  assert.equal(counting.procs[0].sent.length, 1);
+});
+
+test('a piece of work found waiting whose last words are its 做完 is there to take; one that asks the person still waits', () => {
+  const left = (last) => conversation({ store: { load: () => ({ cwd: 'C:\\work', job: { ...Job.begin('i1', 0), state: 'wait' },
+    items: [{ id: 'i1', kind: 'user', text: '做' }, { id: 'i2', kind: 'text', text: last }] }), save: () => {} } });
+  const done = left(DONE);
+  assert.equal(done.job().state, 'review');
+  assert.equal(done.job().done.length, 3);
+  assert.equal(left('等 agent 回來。').job().state, 'wait');
+  assert.equal(left(`${START}\n要我推上線嗎？`).job().state, 'wait');
+});
+
 test('a veto goes to Claude as the person\'s word; a question about what cannot be undone waits; a chat is never handed over', async () => {
   const t = conversation({ onwardMs: 0 });
   t.conv.submit({ text: '做', job: true });

@@ -254,3 +254,13 @@ test('checks: one done lets its project go on to the next; one a restart cut off
   await checks.tick();
   assert.deepEqual(workspace.resumed, ['cut']);
 });
+
+test('checks: one at work with nothing going on for 10 minutes (its claude ended before it began) is said again; a fresh one is not', async (t) => {
+  const old = NOW - Checks.STALL_MS - 1;
+  const at = (id, more) => ({ id, kind: 'conv', cwd: `C:\\code\\${id}`, check: { kind: 'security', at: 1 }, job: { state: 'run', since: old }, mode: 'idle', at: old, ...more });
+  const rows = [at('dead'), at('fresh', { at: NOW - 1000 }), at('next', { queued: 1 }), at('agents', { tasks: 2 }), at('busy', { mode: 'chat' })];
+  const { checks, workspace } = setup({ rows });
+  t.after(() => checks.stop());
+  await checks.tick();
+  assert.deepEqual(workspace.resumed, ['dead']);
+});

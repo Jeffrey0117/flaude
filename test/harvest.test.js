@@ -41,7 +41,7 @@ test('全收 run: on from then; each report whose project is free is taken and t
   assert.deepEqual(st.items.map((one) => [one.name, one.state]), [['duk', 'ok'], ['bad', 'fail']]);
   assert.deepEqual(st.total, { projects: 1, commits: 2 });
   assert.deepEqual(st.feed.map((one) => [one.kind, one.name, one.text]), [['start', '', '全收開著：做完、審過的專案，一個一個推上去'],
-    ['take', 'duk', '收下資安健檢'], ['take', 'bad', '收下資安健檢'], ['push', 'duk', '推送中'], ['push', 'bad', '推送中'],
+    ['card', 'duk', '資安健檢'], ['card', 'bad', '資安健檢'], ['push', 'duk', '推送中'], ['push', 'bad', '推送中'],
     ['commit', 'duk', 'fix: 一'], ['commit', 'duk', 'test: 二'], ['done', 'duk', '推了 2 個 commit'], ['fail', 'bad', 'rejected']]);
   assert.equal(st.feed.find((one) => one.kind === 'done').url, 'https://github.com/me/duk/compare/a...b');
   assert.deepEqual(st.feed.map((one) => one.n), [1, 2, 3, 4, 5, 6, 7, 8, 9], 'numbered, for the screen to play only what is new');
@@ -286,4 +286,39 @@ test('全收 counts what goes into the branch, even commits up on GitHub already
   const done = await pushOne(work);
   assert.equal(done.note, '推了 2 個 commit');
   assert.deepEqual(done.commits.map((one) => one.subject), ['fix: b', 'fix: c']);
+});
+
+test('全收 cards: each report taken comes up as its card for the person; what it asks of them is kept until they say it is done', async () => {
+  global.self = global.self || {};
+  const Face = require('../public/checkface.js');
+  const report = '修了兩個洞，細節如下……\n\n**給 Jeff**\n改了什麼：評論者的 email 不再外流\n感覺得到：沒有感覺，是補洞\n要你做：到 Supabase SQL Editor 貼 migrations/lock.sql';
+  assert.deepEqual(Face.cardOf(report), { what: '評論者的 email 不再外流', feel: '沒有感覺，是補洞', todo: '到 Supabase SQL Editor 貼 migrations/lock.sql' });
+  assert.deepEqual(Face.cardOf('## 資安健檢\n\n修了兩個洞'), { what: '修了兩個洞', feel: '', todo: '' }, 'a report with no card: its first line');
+  assert.equal(Face.owesTodo({ todo: '不用' }), false);
+  const rows = [row('a', 'C:\\code\\duk', 'security', 'review'), row('b', 'C:\\code\\revid', 'speed', 'review')];
+  const answers = { a: report, b: '給 Jeff\n改了什麼：首頁快一點\n感覺得到：2.1 秒變 0.8 秒\n要你做：不用' };
+  const harvest = createHarvest({ watchMs: 0, labelOf: (kind) => (kind === 'security' ? '資安' : '體驗快'),
+    workspace: { row: (id) => ({ answer: answers[id] }), jobAct: async () => ({ ok: true }) }, rowsNow: async () => rows,
+    push: async () => ({ state: 'ok', note: '', commits: [] }) });
+  await harvest.run();
+  await harvest.settled();
+  const cards = harvest.state().feed.filter((one) => one.kind === 'card');
+  assert.deepEqual(cards.map((one) => [one.name, one.text, one.card.what]), [['duk', '資安健檢', '評論者的 email 不再外流'], ['revid', '體驗快健檢', '首頁快一點']]);
+  const todos = harvest.state().todos;
+  assert.deepEqual(todos.map((one) => [one.name, one.todo]), [['duk', '到 Supabase SQL Editor 貼 migrations/lock.sql']], '「不用」asks nothing');
+  harvest.doneTodo(todos[0].n);
+  assert.deepEqual(harvest.state().todos, []);
+});
+
+test('全收 screen card: its three lines, what it asks in red, the list of things to do with a button each, all escaped', () => {
+  // The screen reads its neighbours off the page's global when it draws: put on the one it was loaded with.
+  global.self = Object.assign(global.self || {}, { FlaudeMd: require('../public/md.js'), FlaudeCheckFace: require('../public/checkface.js') });
+  const Screen = require('../public/harvestscreen.js');
+  const html = Screen.lineHtml({ n: 3, kind: 'card', name: 'duk', text: '資安健檢', card: { what: '<b>補洞</b>', feel: '沒有感覺', todo: '貼 SQL' } });
+  assert.match(html, /hv-card/);
+  assert.ok(!html.includes('<b>補洞</b>'), 'escaped');
+  assert.match(html, /hv-cr todo/);
+  assert.ok(!/hv-cr todo/.test(Screen.lineHtml({ kind: 'card', name: 'x', text: '', card: { what: 'a', todo: '不用' } })));
+  assert.match(Screen.todosHtml([{ n: 7, name: 'duk', todo: '貼 SQL' }]), /要你做 1 件[\s\S]*data-todo="7"/);
+  assert.equal(Screen.todosHtml([]), '');
 });

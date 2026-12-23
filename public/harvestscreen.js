@@ -10,6 +10,7 @@
   // One line this often; faster the more there are waiting, so a burst still plays as a burst.
   const PACE_MS = 110;
   const PACE_MIN_MS = 18;
+  const CARD_MS = 1400;
   // Lines shown at once; the oldest go.
   const SHOWN_MAX = 160;
   // Lines already seen are put up at once on opening, this many of the last.
@@ -20,8 +21,26 @@
 
   const MARK = { start: '▶', stop: '■', take: '收', push: '↑', commit: '+', done: '✓', branch: '⑂', fail: '✗', noop: '·' };
 
+  const owes = (card) => Boolean(root.FlaudeCheckFace && root.FlaudeCheckFace.owesTodo(card));
+
+  /** A report taken, as its card in plain words: what changed, what anyone notices, what is the person's to do. */
+  function cardHtml(line) {
+    const card = line.card || {};
+    const row = (word, text, cls) => (text ? `<div class="hv-cr${cls}"><i>${word}</i><span>${escapeHtml(text)}</span></div>` : '');
+    return `<div class="hv-card"><div class="hv-ch"><span class="hv-n">${escapeHtml(line.name || '')}</span>${escapeHtml(line.text || '')}</div>`
+      + row('改了什麼', card.what, '') + row('感覺得到', card.feel, '') + row('要你做', card.todo, owes(card) ? ' todo' : '') + '</div>';
+  }
+
+  /** What the cards asked the person to do by hand, each with a button to say it is done. */
+  function todosHtml(todos) {
+    if (!todos || !todos.length) return '';
+    return `<div class="hv-todos"><b>要你做 ${todos.length} 件</b>${todos.map((one) => `<div class="hv-td"><span class="hv-n">${escapeHtml(one.name)}</span>`
+      + `<span class="hv-t">${escapeHtml(one.todo)}</span><button type="button" data-todo="${Number(one.n)}">做好了</button></div>`).join('')}</div>`;
+  }
+
   /** One line of the feed as markup. */
   function lineHtml(line) {
+    if (line.kind === 'card') return cardHtml(line);
     const name = line.name ? `<span class="hv-n">${escapeHtml(line.name)}</span>` : '';
     const sha = line.sha ? `<span class="hv-s">${escapeHtml(line.sha)}</span>` : '';
     const link = line.url ? ` <a class="hv-u" href="${escapeHtml(line.url)}" target="_blank" rel="noopener noreferrer">看改了什麼 ↗</a>` : '';
@@ -51,10 +70,11 @@
       osc.stop(audio.currentTime + at + long);
     };
     return (kind) => {
-      if (kind !== 'commit' && kind !== 'done') { run = 0; return; }
+      if (kind !== 'commit' && kind !== 'done' && kind !== 'card') { run = 0; return; }
       try {
         audio = audio || new (root.AudioContext || root.webkitAudioContext)();
         if (kind === 'commit') { tone(520 * Math.pow(2, Math.min(run, 24) / 24), 0, 0.09, 0.025); run += 1; return; }
+        if (kind === 'card') { [392, 523].forEach((freq, i) => tone(freq, i * 0.08, 0.22, 0.03)); return; }
         run = 0;
         [523, 659, 784].forEach((freq, i) => tone(freq, i * 0.06, 0.32, 0.035));
       } catch { /* no sound to be had */ }
@@ -105,7 +125,8 @@
       if (!mute) sound(line.kind);
       seen = Math.max(seen, line.n);
       keep(KEEP.seen, String(seen));
-      pace = setTimeout(play, Math.max(PACE_MIN_MS, PACE_MS - waiting.length * 6));
+      // A card stays a moment to be read before what follows comes.
+      pace = setTimeout(play, line.kind === 'card' ? CARD_MS : Math.max(PACE_MIN_MS, PACE_MS - waiting.length * 6));
     }
 
     function head(st) {
@@ -117,6 +138,7 @@
       $('hv-x').textContent = st.watch ? '關掉全收' : '';
       $('hv-x').hidden = !st.watch;
       $('hv-lanes').innerHTML = lanesHtml(st.items);
+      $('hv-todo').innerHTML = todosHtml(st.todos);
     }
 
     async function look() {
@@ -160,10 +182,16 @@
       el.innerHTML = '<div class="hv-box"><div class="hv-top"><div class="hv-big hv-pb"><b class="hv-pc">0</b><span>個專案推上去</span></div>'
         + '<div class="hv-big hv-cb"><b class="hv-cc">0</b><span>個 commit</span></div>'
         + '<div class="hv-side"><span class="hv-w"></span><button type="button" class="hv-x"></button></div></div>'
-        + '<div class="hv-lanes"></div><div class="hv-f"></div>'
+        + '<div class="hv-todo"></div><div class="hv-lanes"></div><div class="hv-f"></div>'
         + `<div class="hv-foot"><span>Esc 收起來，全收照樣開著</span><span class="hv-snd">${mute ? '聲音關（M）' : '聲音開（M）'}</span></div></div>`;
       doc.body.appendChild(el);
       $('hv-x').addEventListener('click', async () => { try { await post('/api/checks/harvest', { watch: false }); } catch { /* said on the next look */ } look(); });
+      $('hv-todo').addEventListener('click', async (event) => {
+        const button = event.target.closest && event.target.closest('[data-todo]');
+        if (!button) return;
+        try { await post('/api/checks/harvest', { todoDone: Number(button.dataset.todo) }); } catch { /* said on the next look */ }
+        look();
+      });
       doc.addEventListener('keydown', onKey, true);
       last = null;
       // What was already seen goes up at once; what came while shut plays.
@@ -193,7 +221,7 @@
     return { open, close, isOpen: () => Boolean(el) };
   }
 
-  const api = { create, lineHtml, lanesHtml };
+  const api = { create, lineHtml, lanesHtml, todosHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FlaudeHarvestScreen = api;
 })(typeof self !== 'undefined' ? self : globalThis);

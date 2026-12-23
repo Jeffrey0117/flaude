@@ -979,3 +979,17 @@ html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-i
 #inbox .bigact.go { background: var(--green); box-shadow: 0 2px 0 color-mix(in srgb, var(--green) 60%, #000); }
 #inbox .bigact:hover { filter: brightness(1.08); }
 #inbox .bigact:active { transform: translateY(2px); box-shadow: none; }
+/* A report's card in the 全收 screen, and what it asks of the person. */
+.hv-card { flex: none; margin: 6px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); animation: hv-in .3s var(--ease-out); }
+.hv-ch { font-weight: 800; margin-bottom: 2px; }
+.hv-ch .hv-n { margin-right: 8px; }
+.hv-cr { display: flex; gap: 10px; line-height: 1.6; }
+.hv-cr i { flex: none; font-style: normal; font-size: .82em; opacity: .55; width: 4.5em; padding-top: .15em; }
+.hv-cr.todo span { color: var(--red); font-weight: 700; }
+.hv-todos { padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--red) 11%, transparent); border: 1px solid color-mix(in srgb, var(--red) 35%, transparent); }
+.hv-todos > b { color: var(--red); }
+.hv-td { display: flex; align-items: baseline; gap: 8px; margin-top: 3px; }
+.hv-td .hv-t { flex: 1; }
+.hv-td button { flex: none; font: inherit; font-size: .8em; padding: 0 8px; border-radius: 5px; border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent); background: none; color: inherit; cursor: pointer; }
+#inbox .bigact.patrol { flex: .8; background: color-mix(in srgb, var(--fg) 22%, transparent); box-shadow: none; color: var(--fg); }
+#inbox .bigact.patrol.on { background: var(--ask); color: #fff; box-shadow: 0 2px 0 color-mix(in srgb, var(--ask) 60%, #000); }

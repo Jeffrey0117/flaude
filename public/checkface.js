@@ -17,13 +17,33 @@
     { kind: 'pack', key: '7', label: '打包' },
     { kind: 'copy', key: '8', label: '行銷' },
     { kind: 'tests', key: '9', label: '測試' },
+    { kind: 'fix', key: '0', label: '修理' },
   ];
-  const HOW = '打「全幹」：每個專案的健檢一次全部排下去。只要某幾種就打號碼（1 資安 2 體驗快 3 結構 4 升級 5 README 6 官網 7 打包 8 行銷 9 測試，可以一次打好幾個）；'
+  const HOW = '打「全幹」：每個專案的健檢一次全部排下去。只要某幾種就打號碼（1 資安 2 體驗快 3 結構 4 升級 5 README 6 官網 7 打包 8 行銷 9 測試 0 修理，可以一次打好幾個）；'
     + '前面加「全部」就排給下面列著的每個專案。上面的搜尋找得到每個專案，Alt+P 釘在清單上';
   const STATES = { run: '在跑', wait: '等你', review: '待收', taken: '收下', ended: '結束了' };
 
   // 全幹: every check on every project shown, in a word.
   const ALL_IN = /^\s*(全幹|全搞|全部幹|全部搞|全做|全上|all in)\s*$/i;
+  // The card a check ends its report with, for the person: what changed, what anyone using it notices, what is theirs to do.
+  const CARD_WORDS = { what: '改了什麼', feel: '感覺得到', todo: '要你做' };
+  const CARD_MAX = 200;
+  /** The card at the end of a report; with none, its first line as what changed. @returns {{what:string, feel:string, todo:string}} */
+  function cardOf(text) {
+    const said = String(text || '');
+    // Marks of bold and code off first: 「**改了什麼**：」 is the same line. The card is the last 改了什麼 line and what follows it.
+    const plain = said.replace(/[*_`]+/g, '');
+    const lineOf = (word) => new RegExp(`^[ \\t>\\-]*${word}[ \\t]*[:：][ \\t]*([^\\n]*)`, 'gm');
+    const starts = [...plain.matchAll(lineOf(CARD_WORDS.what))];
+    const part = starts.length ? plain.slice(starts[starts.length - 1].index) : '';
+    const pick = (word) => { const hit = lineOf(word).exec(part); return hit ? hit[1].trim().slice(0, CARD_MAX) : ''; };
+    const card = { what: pick(CARD_WORDS.what), feel: pick(CARD_WORDS.feel), todo: pick(CARD_WORDS.todo) };
+    if (card.what) return card;
+    const first = said.split(/\r?\n/).filter((line) => !/^\s*#/.test(line)).map((line) => line.replace(/^[>*\-\s]+/, '').replace(/[*_`]+/g, '').trim()).find(Boolean) || '';
+    return { what: first.slice(0, CARD_MAX), feel: '', todo: '' };
+  }
+  /** Whether a card asks the person for something. */
+  const owesTodo = (card) => Boolean(card && card.todo) && !/^(不用|不需要|無需?|沒有|none|n\/a|-)/i.test(card.todo.trim());
   // 全收: every report done taken, and the projects pushed (lib/harvest.js).
   const TAKE_ALL = /^\s*(全收|全部收|收全部|全推)\s*$/;
 
@@ -139,5 +159,5 @@
     return `${head}${took ? `\n\n${took}` : ''}${asks}${results}`;
   }
 
-  return { reportOf, CHECKS, HOW, TAKE_ALL, readOrder, barOf, pushBarOf, harvestOf, totalOf, cellOf, underOf, peekOf };
+  return { reportOf, cardOf, owesTodo, CARD_WORDS, CHECKS, HOW, TAKE_ALL, readOrder, barOf, pushBarOf, harvestOf, totalOf, cellOf, underOf, peekOf };
 });

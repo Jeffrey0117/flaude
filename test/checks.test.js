@@ -33,7 +33,7 @@ function setup({ rows = [], limits = null, projects } = {}) {
   const dataDir = tempDir('flaude-checks-');
   const workspace = fakeWorkspace(rows);
   const list = projects || [{ cwd: 'C:\\code\\duk', name: 'duk', at: NOW - DAY }, { cwd: 'C:\\code\\revid', name: 'revid', at: NOW - 2 * DAY }, { cwd: 'C:\\code\\classroo', name: 'classroo', at: NOW - 3 * DAY }];
-  const checks = Checks.createChecks({ workspace, projects: { list: async () => list }, dataDir, limits: () => limits, checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true });
+  const checks = Checks.createChecks({ workspace, projects: { list: async () => list }, dataDir, limits: () => limits, checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true, patrolDefault: false });
   return { checks, workspace, dataDir };
 }
 
@@ -56,8 +56,8 @@ test('checks: ordered on projects, a few run at once, one per project, the rest 
   assert.deepEqual(workspace.started.slice(2).map((one) => [one.cwd, one.meta.check.kind]), [['C:\\code\\duk', 'speed']], 'beside one waiting to be taken');
   const seen = await checks.list();
   const duk = seen.projects.find((one) => one.name === 'duk');
-  assert.equal(Face.underOf(duk), '資安 12/22 待收 1/2 ✓ · 體驗快 在跑 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 —');
-  assert.equal(Face.underOf(seen.projects.find((one) => one.name === 'revid')), '資安 在跑 · 體驗快 排隊中 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 —');
+  assert.equal(Face.underOf(duk), '資安 12/22 待收 1/2 ✓ · 體驗快 在跑 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 — · 修理 —');
+  assert.equal(Face.underOf(seen.projects.find((one) => one.name === 'revid')), '資安 在跑 · 體驗快 排隊中 · 結構 — · 升級 — · README — · 官網 — · 打包 — · 行銷 — · 測試 — · 修理 —');
   // One stopped to ask still holds its folder: the answer sets it working there again.
   await withFirst({ job: { state: 'wait' } });
   await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['structure'] });
@@ -70,7 +70,7 @@ test('checks: nothing new starts while the 5-hour window is nearly spent; the qu
   await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['structure'] });
   assert.equal(workspace.started.length, 0);
   assert.match((await checks.list()).hold, /5 小時額度用了 93%/);
-  const again = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir, limits: () => null, checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true });
+  const again = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir, limits: () => null, checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true, patrolDefault: false });
   t.after(() => again.stop());
   await again.tick();
   assert.deepEqual(workspace.started.map((one) => one.meta.check.kind), ['structure'], 'kept in the data folder, started once the window allows');
@@ -148,7 +148,7 @@ test('checks: a pin is kept in the data folder, and taken back', async (t) => {
   const { checks, dataDir, workspace } = setup({ projects: [{ cwd: path.join(os.tmpdir()), name: 'tmp', at: 0 }] });
   t.after(() => checks.stop());
   assert.deepEqual(await checks.pin({ cwd: os.tmpdir(), on: true }), { ok: true, pinned: true });
-  const again = Checks.createChecks({ workspace, projects: { list: async () => [{ cwd: os.tmpdir(), name: 'tmp', at: 0 }] }, dataDir, limits: () => null, checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true });
+  const again = Checks.createChecks({ workspace, projects: { list: async () => [{ cwd: os.tmpdir(), name: 'tmp', at: 0 }] }, dataDir, limits: () => null, checkFolder: () => ({ ok: true }), now: () => NOW, isRepo: () => true, patrolDefault: false });
   t.after(() => again.stop());
   assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, 'checks.json'), 'utf8')).pinned.length, 1);
   await again.pin({ cwd: os.tmpdir(), on: false });
@@ -187,10 +187,11 @@ test('checks: a check started in a real workspace begins on its model, then is h
 });
 
 test('checks: 全幹 is every check on every project; the bars fill with the time at work and are full when done', () => {
-  const every = ['security', 'speed', 'structure', 'upgrade', 'readme', 'site', 'pack', 'copy', 'tests'];
+  const every = ['security', 'speed', 'structure', 'upgrade', 'readme', 'site', 'pack', 'copy', 'tests', 'fix'];
   for (const said of ['全幹', '全搞', ' 全幹 ', '全部']) assert.deepEqual(Face.readOrder(said), { kinds: every, everyProject: true }, said);
   assert.deepEqual(Face.readOrder('全幹 一下').kinds, [], 'only the word itself');
-  for (const said of ['全部 0', '全部取消', 'all abc']) assert.deepEqual(Face.readOrder(said).kinds, [], `${said}: names no check, orders nothing`);
+  for (const said of ['全部取消', 'all abc']) assert.deepEqual(Face.readOrder(said).kinds, [], `${said}: names no check, orders nothing`);
+  assert.deepEqual(Face.readOrder('全部 0').kinds, ['fix'], '0 is 修理');
   assert.equal(Face.barOf({ queued: ['security'], checks: { security: { state: 'wait', since: NOW } } }, 'security', NOW).tone, 'wait', 'one waiting for the person shows, not the queue');
   assert.equal(Face.totalOf([{ queued: [], checks: { security: { state: 'ended' } } }], NOW).done, 0, 'stopped is not done');
   const MIN = 60000;
@@ -263,4 +264,51 @@ test('checks: one at work with nothing going on for 10 minutes (its claude ended
   t.after(() => checks.stop());
   await checks.tick();
   assert.deepEqual(workspace.resumed, ['dead']);
+});
+
+test('checks: 巡邏 orders 修理 by itself on each project listed, once a day, only while nothing waits; off, it does not', async (t) => {
+  let clock = NOW;
+  const dataDir = tempDir('flaude-checks-');
+  const workspace = fakeWorkspace();
+  const list = [{ cwd: 'C:\\code\\duk', name: 'duk', at: NOW - DAY }, { cwd: 'C:\\code\\old', name: 'old', at: NOW - 400 * DAY }];
+  const checks = Checks.createChecks({ workspace, projects: { list: async () => list }, dataDir, limits: () => ({ windows: [{ name: 'five_hour', used: 95 }] }),
+    checkFolder: () => ({ ok: true }), now: () => clock, isRepo: () => true });
+  t.after(() => checks.stop());
+  assert.equal((await checks.list()).patrol, true, 'on unless turned off');
+  assert.equal(await checks.patrolNow(), 1, 'only the project listed (worked on this month)');
+  assert.equal((await checks.list()).queued, 1);
+  clock += 11 * 60 * 1000;
+  assert.equal(await checks.patrolNow(), 0, 'one waits already: nothing more');
+  await checks.cancel({ cwd: 'C:\\code\\duk' });
+  await checks.setPatrol({ on: false });
+  assert.equal(await checks.patrolNow(), 0, 'off');
+  const again = Checks.createChecks({ workspace, projects: { list: async () => list }, dataDir, limits: () => null, checkFolder: () => ({ ok: true }), now: () => clock, isRepo: () => true });
+  t.after(() => again.stop());
+  assert.equal((await again.list()).patrol, false, 'off is kept');
+});
+
+test('checks: 巡邏 cancelled is not ordered again that day; the person\'s own order goes before what 巡邏 ordered', async (t) => {
+  let clock = NOW;
+  const workspace = fakeWorkspace();
+  const list = [{ cwd: 'C:\\code\\duk', name: 'duk', at: NOW - DAY }, { cwd: 'C:\\code\\revid', name: 'revid', at: NOW - DAY }];
+  const checks = Checks.createChecks({ workspace, projects: { list: async () => list }, dataDir: tempDir('flaude-checks-'), limits: () => ({ windows: [{ name: 'five_hour', used: 95 }] }),
+    checkFolder: () => ({ ok: true }), now: () => clock, isRepo: () => true });
+  t.after(() => checks.stop());
+  assert.equal(await checks.patrolNow(), 2);
+  await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['security'] });
+  const seen = await checks.list();
+  assert.deepEqual(seen.projects.find((one) => one.name === 'duk').queued, ['security', 'fix'], 'the person\'s order first');
+  await checks.cancel({ cwd: 'C:\\code\\duk' });
+  await checks.cancel({ cwd: 'C:\\code\\revid' });
+  clock += 11 * 60 * 1000;
+  assert.equal(await checks.patrolNow(), 0, 'cancelled: not again that day');
+  clock += DAY;
+  assert.equal(await checks.patrolNow(), 2, 'a day on: again');
+});
+
+test('checks card: bold labels, an empty line, 給 Jeff said earlier, and ways of saying nothing to do', () => {
+  const bold = '前面提到要給 Jeff 看。\n\n**給 Jeff**\n- **改了什麼**：補了洞\n- **感覺得到**：\n- **要你做**：貼 SQL\n\n（之後給 Jeff 再確認）';
+  assert.deepEqual(Face.cardOf(bold), { what: '補了洞', feel: '', todo: '貼 SQL' });
+  for (const nothing of ['不用', '不用，已自動套用', '無需', '沒有要做的']) assert.equal(Face.owesTodo({ todo: nothing }), false, nothing);
+  assert.equal(Face.owesTodo({ todo: '到 Supabase 貼 SQL' }), true);
 });

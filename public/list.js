@@ -523,7 +523,9 @@
       const line = page === 'projects' ? `健檢 · ${checking}`
         : read || all.length ? (page === 'terminal' ? `開在終端機裡 ${there} 場 · Enter 接過來一場 · Ctrl+K T 停著的全部接過來` : inboxLine(mine)) : '收件匣';
       // The two words of the page as buttons too.
-      const acts = page === 'projects' ? '<span class="bigacts"><button type="button" class="bigact" data-act="allin">全幹</button><button type="button" class="bigact go" data-act="harvest">全收</button></span>' : '';
+      const patrolOn = Boolean(projectData && projectData.patrol);
+      const acts = page === 'projects' ? `<span class="bigacts"><button type="button" class="bigact" data-act="allin">全幹</button><button type="button" class="bigact go" data-act="harvest">全收</button>`
+        + `<button type="button" class="bigact patrol${patrolOn ? ' on' : ''}" data-act="patrol" title="每天自動幫每個專案找錯、修好">巡邏 ${patrolOn ? '開' : '關'}</button></span>` : '';
       const bar = page === 'projects' && total && total.total ? `<span class="allbar${total.run ? ' going' : ''}"><i data-w="${total.pct}" data-k="all"></i><b>${total.pct}%</b></span>` : '';
       $('inbox').innerHTML = `${tabs}${acts}<span>${escapeHtml(line)}</span>${bar}`;
       fillBars($('inbox'));
@@ -717,6 +719,7 @@
       const act = event.target.closest && event.target.closest('[data-act]');
       if (act && act.dataset.act === 'allin') allIn();
       if (act && act.dataset.act === 'harvest') harvestAll();
+      if (act && act.dataset.act === 'patrol') run('/api/checks/patrol', { on: !(projectData && projectData.patrol) }).then(refresh);
     });
 
     $('peek-head').addEventListener('click', (event) => {

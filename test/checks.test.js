@@ -312,3 +312,28 @@ test('checks card: bold labels, an empty line, 給 Jeff said earlier, and ways o
   for (const nothing of ['不用', '不用，已自動套用', '無需', '沒有要做的']) assert.equal(Face.owesTodo({ todo: nothing }), false, nothing);
   assert.equal(Face.owesTodo({ todo: '到 Supabase 貼 SQL' }), true);
 });
+
+test('checks: one at 等你 that asks nothing is told to go on by itself, a few times at most; one that asks waits for the person', async (t) => {
+  let clock = NOW;
+  const said = [];
+  const answers = { a: '已經改好並 commit。部署後幾天看一下收入，有變少就 revert。', b: '要我現在 push 並部署，趕在 05:00 之前補洞嗎？' };
+  let rows = [{ id: 'a', kind: 'conv', cwd: 'C:\\code\\allbox', check: { kind: 'speed', at: 1 }, job: { state: 'wait' }, mode: 'idle', at: NOW },
+    { id: 'b', kind: 'conv', cwd: 'C:\\code\\clipay', check: { kind: 'security', at: 1 }, job: { state: 'wait' }, mode: 'idle', at: NOW }];
+  const workspace = { list: async () => ({ rows }), resumeCut: () => ({ ok: true }), row: (id) => ({ answer: answers[id] }),
+    send: async (id, input) => { said.push([id, input.text]); return { ok: true }; }, startKept: () => 'x' };
+  const checks = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir: tempDir('flaude-checks-'), limits: () => null,
+    checkFolder: () => ({ ok: true }), now: () => clock, isRepo: () => true, patrolDefault: false });
+  t.after(() => checks.stop());
+  await checks.tick();
+  assert.deepEqual(said, [], 'not at once: it may be answered first');
+  clock += 2 * 60 * 1000;
+  await checks.tick();
+  assert.deepEqual(said.map(([id]) => id), ['a'], 'the one that asks waits for the person');
+  assert.equal(said[0][1], Checks.NUDGE);
+  await checks.tick();
+  assert.equal(said.length, 1, 'once for the same stop');
+  for (const at of [NOW + 1, NOW + 2, NOW + 3]) { rows = rows.map((row) => (row.id === 'a' ? { ...row, at } : row)); await checks.tick(); }
+  assert.equal(said.length, 2, 'a few times at most');
+  assert.equal(Checks.asksPerson('…\n\n**要不要我先跑一次？**'), true);
+  assert.equal(Checks.asksPerson('收到'), false);
+});

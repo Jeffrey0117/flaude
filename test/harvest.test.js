@@ -39,31 +39,49 @@ test('全收 run: each report is taken, then the projects are pushed in turn, an
   assert.equal(harvest.state().going, false);
   const report = Face.harvestOf(harvest.state());
   assert.match(report, /推好 \*\*1\/3\*\*/);
-  assert.match(report, /bad\*\*：hint: pull first/);
+  assert.match(report, /bad\*\*：rejected$/m, 'the refusal, not the hint after it');
 });
 
-test('全收 push: a real repo goes up to its remote; nothing ahead is nothing to do; no remote branch is said', async () => {
+test('全收 push: a real repo goes up; behind its remote it goes on top first; a branch of its own goes up as that branch; work not committed is left alone', async () => {
   const dir = tempDir('flaude-harvest-');
   const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const remote = path.join(dir, 'remote.git');
   const work = path.join(dir, 'work');
+  const other = path.join(dir, 'other');
+  const commit = (cwd, file, text) => { fs.writeFileSync(path.join(cwd, file), text); git(cwd, 'add', '.'); git(cwd, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', file); };
   fs.mkdirSync(work);
   git(dir, 'init', '-q', '--bare', remote);
+  git(remote, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   git(work, 'init', '-q', '-b', 'main');
-  git(work, 'config', 'user.email', 't@t');
-  git(work, 'config', 'user.name', 't');
-  fs.writeFileSync(path.join(work, 'a.txt'), 'a');
-  git(work, 'add', '.');
-  git(work, 'commit', '-q', '-m', 'one');
-  assert.equal((await pushOne(work)).state, 'fail', 'no remote branch yet');
+  commit(work, 'a.txt', 'a');
+  assert.deepEqual(await pushOne(work), { state: 'fail', note: '沒有設定遠端 origin（GitHub），沒推' });
   git(work, 'remote', 'add', 'origin', remote);
   git(work, 'push', '-q', '-u', 'origin', 'main');
   assert.deepEqual(await pushOne(work), { state: 'ok', note: '沒有新的 commit，不用推' });
-  fs.writeFileSync(path.join(work, 'b.txt'), 'b');
-  git(work, 'add', '.');
-  git(work, 'commit', '-q', '-m', 'two');
+  commit(work, 'b.txt', 'b');
   assert.deepEqual(await pushOne(work), { state: 'ok', note: '推了 1 個 commit' });
-  assert.equal(git(remote, 'log', '--oneline', 'main').trim().split('\n').length, 2);
+  // Someone else pushed meanwhile: what is new here goes on top of theirs, then up.
+  git(dir, 'clone', '-q', remote, other);
+  commit(other, 'c.txt', 'c');
+  git(other, 'push', '-q');
+  commit(work, 'd.txt', 'd');
+  assert.deepEqual(await pushOne(work), { state: 'ok', note: '推了 1 個 commit' });
+  assert.deepEqual(git(remote, 'log', '--format=%s', 'main').trim().split('\n'), ['d.txt', 'c.txt', 'b.txt', 'a.txt']);
+  // Behind again, with a change not committed: nothing is moved under it.
+  commit(other, 'e.txt', 'e');
+  git(other, 'pull', '-q', '--rebase');
+  git(other, 'push', '-q');
+  commit(work, 'f.txt', 'f');
+  fs.writeFileSync(path.join(work, 'a.txt'), 'mine');
+  assert.equal((await pushOne(work)).state, 'fail');
+  assert.equal(fs.readFileSync(path.join(work, 'a.txt'), 'utf8'), 'mine');
+  git(work, 'checkout', '-q', '--', 'a.txt');
+  // A branch of its own: it goes up as that branch, and is said not to be live.
+  git(work, 'checkout', '-q', '-b', 'audit');
+  const side = await pushOne(work);
+  assert.equal(side.state, 'branch');
+  assert.match(side.note, /分支 audit，還沒進主線 main/);
+  assert.ok(git(remote, 'branch', '--list', 'audit').includes('audit'));
 });
 
 test('全收 words: typed alone it is 全收; git\'s refusal is one line without a password', () => {
@@ -71,7 +89,7 @@ test('全收 words: typed alone it is 全收; git\'s refusal is one line without
   assert.equal(Face.TAKE_ALL.test(' 全收 '), true);
   assert.equal(Face.TAKE_ALL.test('全收 duk'), false);
   assert.equal(Face.readOrder('全收').kinds.length, 0, 'it orders no check');
-  assert.equal(noteOf('To https://me:secret@github.com/x.git\n ! [rejected] main -> main (fetch first)\nerror: failed to push some refs to \'https://me:secret@github.com/x.git\''),
+  assert.equal(noteOf('To https://me:secret@github.com/x.git\n ! [rejected] main -> main (fetch first)\nerror: failed to push some refs to \'https://me:secret@github.com/x.git\'\nhint: Updates were rejected\nhint: See the note'),
     "error: failed to push some refs to 'https://github.com/x.git'");
 });
 
@@ -114,4 +132,71 @@ test('全收 pushes three projects at once, side by side', async () => {
   await harvest.settled();
   assert.equal(most, 3);
   assert.equal(harvest.state().items.filter((one) => one.state === 'ok').length, 5);
+});
+
+test('全收 push leaves alone: a history GitHub rewrote, a merge halfway, an ignored file the remote now brings, a branch that follows another remote', async () => {
+  const dir = tempDir('flaude-harvest2-');
+  const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const commit = (cwd, file, text) => { fs.writeFileSync(path.join(cwd, file), text); git(cwd, 'add', '-f', file); git(cwd, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', file); };
+  const remote = path.join(dir, 'remote.git');
+  const work = path.join(dir, 'work');
+  const other = path.join(dir, 'other');
+  git(dir, 'init', '-q', '--bare', remote);
+  git(remote, 'symbolic-ref', 'HEAD', 'refs/heads/main');
+  fs.mkdirSync(work);
+  git(work, 'init', '-q', '-b', 'main');
+  commit(work, 'a.txt', 'a');
+  git(work, 'remote', 'add', 'origin', remote);
+  git(work, 'push', '-q', '-u', 'origin', 'main');
+  git(dir, 'clone', '-q', remote, other);
+  // An ignored file here that the remote now tracks.
+  fs.writeFileSync(path.join(work, '.gitignore'), '.env\n');
+  commit(work, '.gitignore', '.env\n');
+  fs.writeFileSync(path.join(work, '.env'), 'SECRET=mine');
+  commit(other, '.env', 'SECRET=theirs');
+  git(other, 'push', '-q');
+  const ignored = await pushOne(work);
+  assert.equal(ignored.state, 'fail');
+  assert.match(ignored.note, /被忽略的 \.env/);
+  assert.equal(fs.readFileSync(path.join(work, '.env'), 'utf8'), 'SECRET=mine');
+  fs.rmSync(path.join(work, '.env'));
+  // GitHub's history rewritten: what it dropped is not brought back.
+  git(work, 'fetch', '-q');
+  git(other, 'reset', '-q', '--hard', 'HEAD~1');
+  commit(other, 'z.txt', 'z');
+  git(other, 'push', '-q', '-f');
+  const rewritten = await pushOne(work);
+  assert.equal(rewritten.state, 'fail');
+  assert.match(rewritten.note, /歷史被改寫/);
+  // A merge halfway: nothing moved.
+  fs.writeFileSync(path.join(work, '.git', 'MERGE_HEAD'), git(work, 'rev-parse', 'HEAD'));
+  assert.match((await pushOne(work)).note, /做到一半/);
+  fs.rmSync(path.join(work, '.git', 'MERGE_HEAD'));
+  // A branch that follows another remote is not pushed anywhere.
+  git(work, 'remote', 'add', 'up', remote);
+  git(work, 'fetch', '-q', 'up');
+  git(work, 'branch', '-q', '--set-upstream-to', 'up/main');
+  assert.match((await pushOne(work)).note, /跟的是遠端 up，不是 origin/);
+});
+
+test('全收 again: what the last one could not push goes again, also after a restart; with nothing to take', async () => {
+  const dataDir = tempDir('flaude-harvest3-');
+  let rows = [row('a', 'C:\\code\\bad', 'security', 'review'), row('b', 'C:\\code\\busy', 'speed', 'review'), row('c', 'C:\\code\\busy', 'pack', 'run')];
+  let works = false;
+  const deps = () => ({ workspace: { jobAct: async () => ({ ok: true }) }, rowsNow: async () => rows, dataDir,
+    push: async (cwd) => (works ? { state: 'ok', note: '推了 1 個 commit' } : { state: 'fail', note: 'rejected' }) });
+  const first = createHarvest(deps());
+  await first.run();
+  await first.settled();
+  assert.deepEqual(first.state().items.map((one) => [one.name, one.state]), [['bad', 'fail'], ['busy', 'skip']]);
+  // Restarted; the reports are taken, the check in busy is done.
+  rows = [row('a', 'C:\\code\\bad', 'security', 'taken'), row('b', 'C:\\code\\busy', 'speed', 'taken'), row('c', 'C:\\code\\busy', 'pack', 'taken')];
+  works = true;
+  const second = createHarvest(deps());
+  assert.equal(second.state().items.length, 2, 'how the last one went is read back');
+  const done = await second.run();
+  assert.equal(done.pushing, 2);
+  await second.settled();
+  assert.deepEqual(second.state().items.map((one) => [one.name, one.state]), [['bad', 'ok'], ['busy', 'ok']]);
+  assert.equal((await second.run()).error, '沒有做完等收的健檢，也沒有上次沒推上去的');
 });

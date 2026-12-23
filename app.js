@@ -262,7 +262,7 @@ function create(opts) {
   // 健檢 (lib/checks.js): checks ordered on projects, run a few at a time out of sight.
   const checks = createChecks({ workspace, projects, dataDir: opts.dataDir, limits: () => limitsKeep.current(), checkFolder: (cwd) => checkCwd({ cwd }) });
   // 全收 (lib/harvest.js): every check report done is taken, and the projects are pushed one after another.
-  const harvest = createHarvest({ workspace, rowsNow: async () => (await workspace.list()).rows, siteDir: SITE_DIR, selfDir: __dirname, push: opts.push });
+  const harvest = createHarvest({ workspace, rowsNow: async () => (await workspace.list()).rows, siteDir: SITE_DIR, selfDir: __dirname, dataDir: opts.dataDir, push: opts.push });
   // The action system (lib/actionroutes.js): a kept change run again on a project Flaude knows, and its ledger.
   actions = createActionRoutes({ dataDir: opts.dataDir, convOf: htmlTool.convOf, attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields),
     folderOf: (id) => workspace.workFolder(id), folders: () => workspace.summaries().filter((one) => !one.chat && one.cwd).map((one) => one.cwd), projects,

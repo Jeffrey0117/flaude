@@ -67,8 +67,8 @@
   /** A project's push in 全收, as a bar: queued, going, pushed, refused, or left for later. */
   function pushBarOf(item) {
     if (!item) return null;
-    const tone = { queued: 'queued', run: 'run', ok: 'done', fail: 'fail', skip: 'off' }[item.state] || 'off';
-    return { pct: item.state === 'queued' ? 0 : item.state === 'run' ? 60 : 100, tone, label: item.state === 'fail' ? '推失敗' : item.state === 'skip' ? '先不推' : '推送' };
+    const tone = { queued: 'queued', run: 'run', ok: 'done', branch: 'wait', fail: 'fail', skip: 'off' }[item.state] || 'off';
+    return { pct: item.state === 'queued' ? 0 : item.state === 'run' ? 60 : 100, tone, label: item.state === 'fail' ? '推失敗' : item.state === 'skip' ? '先不推' : item.state === 'branch' ? '上分支' : '推送' };
   }
 
   /** 全收 as a few words and lines: how many pushed, each project and what git said. */
@@ -76,7 +76,7 @@
     const items = (harvest && harvest.items) || [];
     if (!items.length) return '';
     const pushed = items.filter((one) => one.state === 'ok').length;
-    const mark = { queued: '⋯', run: '↑', ok: '✓', fail: '✗', skip: '–' };
+    const mark = { queued: '⋯', run: '↑', ok: '✓', branch: '⑂', fail: '✗', skip: '–' };
     return `### 全收\n\n收下 ${harvest.taken} 份 · 推好 **${pushed}/${items.length}**${harvest.going ? ' · 推送中' : ''}\n\n`
       + items.map((one) => `- ${mark[one.state] || ''} **${one.name}**${one.note ? `：${one.note}` : ''}`).join('\n');
   }

@@ -536,12 +536,14 @@
       // The two words of the page as buttons too.
       const patrolOn = Boolean(projectData && projectData.patrol);
       const burnOn = Boolean(projectData && projectData.burn);
-      const acts = page === 'projects' ? `<span class="bigacts"><button type="button" class="bigact" data-act="allin">全幹</button><button type="button" class="bigact go" data-act="harvest">全收</button>`
-        + `<button type="button" class="bigact patrol${patrolOn ? ' on' : ''}" data-act="patrol" title="每天自動幫每個專案找錯、修好">巡邏 ${patrolOn ? '開' : '關'}</button>`
-        + `<button type="button" class="bigact burn${burnOn ? ' on' : ''}" data-act="burn" title="每個健檢用最高思考力道、開一群 agent 查透；同樣的額度做得少但做得深">狂燒 ${burnOn ? '開' : '關'}</button>`
-        + '<button type="button" class="bigact post" data-act="posts" title="每個專案把值得講的改動寫成技術文章，排在最前面">寫文章</button>'
-        + '<button type="button" class="bigact guide" data-act="guides" title="每個專案做一份給人看的使用說明，排在最前面">使用說明</button>'
-        + '<button type="button" class="bigact wall" data-act="wall" title="寫好的文章一張一張看，點了就打開">文章牆</button></span>' : '';
+      // The two words of the page as two big buttons; under them the switches and the rest as a row of small ones.
+      const acts = page === 'projects' ? '<span class="bigacts"><span class="ba-main"><button type="button" class="bigact" data-act="allin">全幹</button>'
+        + '<button type="button" class="bigact go" data-act="harvest">全收</button></span><span class="ba-more">'
+        + `<button type="button" class="minact sw${patrolOn ? ' on' : ''}" data-act="patrol" title="每天自動幫每個專案找錯、修好"><i></i>巡邏</button>`
+        + `<button type="button" class="minact sw burn${burnOn ? ' on' : ''}" data-act="burn" title="每個健檢用最高思考力道、開一群 agent 查透；同樣的額度做得少但做得深"><i></i>狂燒</button>`
+        + '<button type="button" class="minact" data-act="posts" title="每個專案把值得講的改動寫成技術文章，排在最前面">寫文章</button>'
+        + '<button type="button" class="minact" data-act="guides" title="每個專案做一份給人看的使用說明，排在最前面">使用說明</button>'
+        + '<button type="button" class="minact" data-act="wall" title="寫好的文章一張一張看，點了就打開">文章牆 ↗</button></span></span>' : '';
       const bar = page === 'projects' && total && total.total ? `<span class="allbar${total.run ? ' going' : ''}"><i data-w="${total.pct}" data-k="all"></i><b>${total.pct}%</b></span>` : '';
       $('inbox').innerHTML = `${tabs}${acts}<span>${escapeHtml(line)}</span>${bar}`;
       fillBars($('inbox'));

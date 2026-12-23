@@ -390,3 +390,25 @@ test('checks: the week\'s share nearly spent, nothing more starts: what is left 
   assert.match(Checks.holdOf([], { windows: [{ name: 'seven_day', used: 96 }] }), /本週額度用了 96%/);
   assert.equal(Checks.holdOf([], { windows: [{ name: 'seven_day', used: 85 }] }), '');
 });
+
+test('checks: one at work that stood still with nothing cut to say again is told to go on, and again only after it stands still once more', async (t) => {
+  let clock = NOW;
+  const said = [];
+  const rows = [{ id: 'a', kind: 'conv', cwd: 'C:\\code\\allbox', check: { kind: 'speed', at: 1 }, job: { state: 'run', since: NOW }, mode: 'idle', at: NOW }];
+  const workspace = { list: async () => ({ rows }), resumeCut: async () => ({ error: '沒有被打斷的話' }), send: async (id, input) => { said.push([id, input.text]); return { ok: true }; }, startKept: () => 'x' };
+  const checks = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir: tempDir('flaude-checks-'), limits: () => null,
+    checkFolder: () => ({ ok: true }), now: () => clock, isRepo: () => true, patrolDefault: false });
+  t.after(() => checks.stop());
+  clock += Checks.STALL_MS + 1000;
+  await checks.tick();
+  await new Promise((done) => setTimeout(done, 10));
+  assert.deepEqual(said.map(([id]) => id), ['a']);
+  assert.match(said[0][1], /^繼續做完這個健檢/);
+  await checks.tick();
+  await new Promise((done) => setTimeout(done, 10));
+  assert.equal(said.length, 1, 'not again at once');
+  clock += Checks.STALL_MS + 1000;
+  await checks.tick();
+  await new Promise((done) => setTimeout(done, 10));
+  assert.equal(said.length, 2, 'again once it stood still once more');
+});

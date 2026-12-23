@@ -973,7 +973,16 @@ html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-i
 .hv-u { flex: none; color: var(--accent); font-weight: 400; font-size: .9em; }
 .hv-foot { display: flex; justify-content: space-between; font-size: .78em; opacity: .55; }
 /* 全幹 and 全收, as buttons on the 專案健檢 page. */
-#inbox .bigacts { display: flex; gap: 8px; margin: 2px 0 8px; }
+#inbox .bigacts { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px; }
+#inbox .ba-main { display: flex; gap: 8px; }
+#inbox .ba-more { display: flex; flex-wrap: wrap; gap: 5px; }
+#inbox .minact { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); border-radius: 99px; background: transparent; color: var(--fg); font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+#inbox .minact:hover { border-color: var(--accent); color: var(--accent); }
+#inbox .minact.sw i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--fg) 28%, transparent); }
+#inbox .minact.sw.on { border-color: var(--green); color: var(--green); }
+#inbox .minact.sw.on i { background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 25%, transparent); }
+#inbox .minact.burn.on { border-color: #e8590c; color: #e8590c; }
+#inbox .minact.burn.on i { background: #e8590c; box-shadow: 0 0 0 3px color-mix(in srgb, #e8590c 25%, transparent); animation: lnote-glow 1.4s ease-in-out infinite; }
 #inbox .bigact { flex: 1; padding: 7px 0; border: 0; border-radius: 8px; font: inherit; font-size: 1.05em; font-weight: 800; letter-spacing: .2em; cursor: pointer; color: #fff; background: var(--accent);
   box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 60%, #000); transition: transform var(--t-fast) var(--ease-out), filter var(--t-fast); }
 #inbox .bigact.go { background: var(--green); box-shadow: 0 2px 0 color-mix(in srgb, var(--green) 60%, #000); }
@@ -991,13 +1000,7 @@ html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-i
 .hv-td { display: flex; align-items: baseline; gap: 8px; margin-top: 3px; }
 .hv-td .hv-t { flex: 1; }
 .hv-td button { flex: none; font: inherit; font-size: .8em; padding: 0 8px; border-radius: 5px; border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent); background: none; color: inherit; cursor: pointer; }
-#inbox .bigact.patrol { flex: .8; background: color-mix(in srgb, var(--fg) 22%, transparent); box-shadow: none; color: var(--fg); }
-#inbox .bigact.patrol.on { background: var(--ask); color: #fff; box-shadow: 0 2px 0 color-mix(in srgb, var(--ask) 60%, #000); }
 .hv-c.s-ask { background: color-mix(in srgb, var(--ask) 28%, transparent); font-weight: 700; }
-#inbox .bigact.burn { flex: .8; background: color-mix(in srgb, var(--fg) 22%, transparent); box-shadow: none; color: var(--fg); }
-#inbox .bigact.burn.on { background: linear-gradient(90deg, #e2452b, #f29a1d, #e2452b); background-size: 200% 100%; animation: hv-run 1.2s linear infinite; color: #fff; box-shadow: 0 2px 0 #8a2a17; }
-#inbox .bigact.post { flex: .9; background: #6b4bd6; box-shadow: 0 2px 0 #3e2a86; }
-#inbox .bigact.wall { flex: .9; background: #d6336c; box-shadow: 0 2px 0 #8a1f45; }
 /* 文章牆 */
 .aw { position: fixed; inset: 0; z-index: 60; display: flex; align-items: stretch; justify-content: center; padding: 3vh 3vw; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(6px); }
 .aw-box { flex: 1; max-width: 1500px; display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 22px 26px; border-radius: 16px; background: var(--bg); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
@@ -1025,7 +1028,6 @@ html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-i
 .aw-title { font-size: 17px; font-weight: 800; line-height: 1.35; }
 .aw-d { font-size: 13px; line-height: 1.5; opacity: .75; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .aw-foot { display: flex; justify-content: space-between; flex: none; font-size: 12px; opacity: .6; }
-#inbox .bigact.guide { flex: .9; background: #1c8a7a; box-shadow: 0 2px 0 #0f5248; }
 /* 交辦卡 */
 .msg.handed { padding: 4px 0; }
 .hd { border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 12px; padding: 10px 14px; cursor: pointer; background: color-mix(in srgb, var(--accent) 6%, var(--bg)); transition: transform .15s, box-shadow .15s; }

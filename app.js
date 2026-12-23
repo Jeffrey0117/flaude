@@ -785,7 +785,7 @@ function create(opts) {
     if (pathname === '/api/devices') { sendJson(res, 200, phone.handle('GET', pathname, {}).json); return Promise.resolve(); }
     if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
     if (pathname === '/api/checks') return checks.list().then((list) => sendJson(res, 200, { ...list, harvest: harvest.state() }));
-    if (pathname === '/api/checks/harvest') return sendJson(res, 200, harvest.state());
+    if (pathname === '/api/checks/harvest') return Promise.resolve(sendJson(res, 200, harvest.state()));
     if (pathname === '/api/peek') return peek(res, searchParams.get('id') || '');
     if (pathname === '/api/carries') return carries(res, searchParams.get('id') || '');
     if (pathname === '/api/newproject') return newParent().then((parent) => sendJson(res, 200, { parent, sep: path.sep, home: homeDir }));

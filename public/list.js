@@ -244,6 +244,16 @@
       await refresh();
     }
 
+    // The 全幹 button: every check on every project shown, as typing 全幹 on the report does.
+    async function allIn() {
+      const cwds = rows.filter((one) => one.kind === 'project' && !one.report).map((one) => one.cwd);
+      if (!cwds.length) { onNotice('清單上沒有專案'); return; }
+      const done = await run('/api/checks', { cwds, kinds: readOrder('全幹').kinds });
+      if (!done) return;
+      onNotice(`排進去 ${done.added} 個健檢${done.queued ? `，還在排隊 ${done.queued} 個` : '，都開始跑了'}`, true);
+      await refresh();
+    }
+
     async function orderChecks(row) {
       if (TAKE_ALL.test(say.value)) { await harvestAll(); return; }
       const { kinds, everyProject } = readOrder(say.value);
@@ -512,8 +522,10 @@
         : [`完成 ${total.done}/${total.total}`, total.wait ? `等你 ${total.wait}` : '', pushLine(projectData.harvest), /額度/.test(projectData.hold || '') ? projectData.hold : ''].filter(Boolean).join(' · ');
       const line = page === 'projects' ? `健檢 · ${checking}`
         : read || all.length ? (page === 'terminal' ? `開在終端機裡 ${there} 場 · Enter 接過來一場 · Ctrl+K T 停著的全部接過來` : inboxLine(mine)) : '收件匣';
+      // The two words of the page as buttons too.
+      const acts = page === 'projects' ? '<span class="bigacts"><button type="button" class="bigact" data-act="allin">全幹</button><button type="button" class="bigact go" data-act="harvest">全收</button></span>' : '';
       const bar = page === 'projects' && total && total.total ? `<span class="allbar${total.run ? ' going' : ''}"><i data-w="${total.pct}" data-k="all"></i><b>${total.pct}%</b></span>` : '';
-      $('inbox').innerHTML = `${tabs}<span>${escapeHtml(line)}</span>${bar}`;
+      $('inbox').innerHTML = `${tabs}${acts}<span>${escapeHtml(line)}</span>${bar}`;
       fillBars($('inbox'));
     }
 
@@ -702,6 +714,9 @@
     $('inbox').addEventListener('click', (event) => {
       const tab = event.target.closest && event.target.closest('[data-page]');
       if (tab) { setPage(tab.dataset.page); say.focus(); }
+      const act = event.target.closest && event.target.closest('[data-act]');
+      if (act && act.dataset.act === 'allin') allIn();
+      if (act && act.dataset.act === 'harvest') harvestAll();
     });
 
     $('peek-head').addEventListener('click', (event) => {

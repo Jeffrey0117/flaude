@@ -954,7 +954,7 @@ html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-i
 .hv-c.s-branch { background: var(--ask); color: #fff; }
 .hv-c.s-fail { background: var(--red); color: #fff; }
 .hv-f { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; padding: 6px 2px; border-top: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); scroll-behavior: smooth; }
-.hv-l { display: flex; align-items: baseline; gap: 8px; font-size: .88em; white-space: nowrap; overflow: hidden; }
+.hv-l { flex: none; display: flex; align-items: baseline; gap: 8px; font-size: .88em; white-space: nowrap; overflow: hidden; }
 .hv-l.in { animation: hv-in .26s var(--ease-out); }
 @keyframes hv-in { from { opacity: 0; transform: translateY(10px); } }
 .hv-m { width: 1.4em; flex: none; text-align: center; font-weight: 700; opacity: .6; }
@@ -972,3 +972,10 @@ html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-i
 .hv-l.k-start, .hv-l.k-stop { opacity: .7; font-style: italic; }
 .hv-u { flex: none; color: var(--accent); font-weight: 400; font-size: .9em; }
 .hv-foot { display: flex; justify-content: space-between; font-size: .78em; opacity: .55; }
+/* 全幹 and 全收, as buttons on the 專案健檢 page. */
+#inbox .bigacts { display: flex; gap: 8px; margin: 2px 0 8px; }
+#inbox .bigact { flex: 1; padding: 7px 0; border: 0; border-radius: 8px; font: inherit; font-size: 1.05em; font-weight: 800; letter-spacing: .2em; cursor: pointer; color: #fff; background: var(--accent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 60%, #000); transition: transform var(--t-fast) var(--ease-out), filter var(--t-fast); }
+#inbox .bigact.go { background: var(--green); box-shadow: 0 2px 0 color-mix(in srgb, var(--green) 60%, #000); }
+#inbox .bigact:hover { filter: brightness(1.08); }
+#inbox .bigact:active { transform: translateY(2px); box-shadow: none; }

@@ -337,3 +337,17 @@ test('全收 does not try again what only the person can fix: a project with no 
   assert.equal(tries, 1);
   assert.equal((await pushOne(tempDir('flaude-harvest9-'))).stuck, undefined, 'not a repository: no branch, said as it is');
 });
+
+test('全收 says what each project waits on: what asks the person first, else what is at work', async () => {
+  const rows = [row('a', 'C:\\code\\duk', 'security', 'run'), row('b', 'C:\\code\\duk', 'upgrade', 'wait'), row('c', 'C:\\code\\one', 'speed', 'run'),
+    row('d', 'C:\\code\\one', 'tests', 'review')];
+  const { why } = planOf(rows, '', '', (kind) => ({ security: '資安', upgrade: '升級', speed: '體驗快' }[kind]));
+  assert.equal(why.get('c:\\code\\duk'), '升級在等你回答');
+  assert.equal(why.get('c:\\code\\one'), '體驗快在跑');
+  const dataDir = tempDir('flaude-harvest10-');
+  fs.writeFileSync(path.join(dataDir, 'harvest.json'), JSON.stringify({ items: [{ cwd: 'C:\\code\\duk', name: 'duk', state: 'skip', note: '' }, { cwd: 'C:\\code\\idle', name: 'idle', state: 'skip', note: '' }], feed: [], seq: 0 }));
+  const harvest = createHarvest({ dataDir, watchMs: 0, labelOf: (kind) => ({ security: '資安', upgrade: '升級' }[kind] || kind), workspace: { jobAct: async () => ({ ok: true }) },
+    rowsNow: async () => rows.slice(0, 2), push: async () => ({ state: 'ok', note: '', commits: [] }) });
+  await harvest.round(false);
+  assert.deepEqual(harvest.state().items.map((one) => [one.name, one.note]), [['duk', '升級在等你回答'], ['idle', '沒事在做了，下次全收就推']]);
+});

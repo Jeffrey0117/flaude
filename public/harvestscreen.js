@@ -50,8 +50,9 @@
   /** The projects of this 全收, each a chip with where it stands. */
   function lanesHtml(items) {
     const word = { queued: '排隊', run: '推送中', ok: '推好', branch: '上分支', fail: '失敗', skip: '等一下' };
-    return (items || []).map((one) => `<span class="hv-c s-${escapeHtml(one.state)}" title="${escapeHtml(one.note || '')}">`
-      + `<b>${escapeHtml(one.name)}</b>${escapeHtml(word[one.state] || '')}${one.commits ? ` · ${one.commits}` : ''}</span>`).join('');
+    // One waiting on the person's answer stands out: it goes nowhere until they answer.
+    return (items || []).map((one) => `<span class="hv-c s-${escapeHtml(one.state === 'skip' && /等你/.test(one.note || '') ? 'ask' : one.state)}" title="${escapeHtml(one.note || '')}">`
+      + `<b>${escapeHtml(one.name)}</b>${escapeHtml(one.state === 'skip' && one.note ? one.note : word[one.state] || '')}${one.commits ? ` · ${one.commits}` : ''}</span>`).join('');
   }
 
   // A short note, rising with each commit in a row; a chord for a project pushed. Quiet, and off with M.

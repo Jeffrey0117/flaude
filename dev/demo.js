@@ -7,6 +7,7 @@
  *   node dev/demo.js 4498 0 missing|login|empty|solo → first-run sentences, a new Flaude, a machine with no other model
  *   node dev/demo.js 4498 0 hand → one work tile whose answer holds 交給 cards: a project known here, one not
  *   node dev/demo.js 4498 0 times → one tile over two days: when things were said, and how long the long ones took
+ *   node dev/demo.js 4498 0 accounts → two accounts, the first one spent (public/accounts.js)
  *   node dev/demo.js 4498 0 output → one tile of what tools print: colours, JSON whole and cut off, failures
  */
 const crypto = require('crypto');
@@ -348,6 +349,12 @@ if (!quiet) {
     : flavour === 'times' ? { tiles: ['c-times'], focus: 'c-times', full: false, workDir: home, convs: timesOnly }
     : flavour === 'output' ? { tiles: ['c-output'], focus: 'c-output', full: false, workDir: home, convs: outputOnly }
     : { tiles: ['c-web', 'c-sse', 'c-sql'], focus: 'c-web', full: false, workDir: home, convs }));
+}
+
+if (flavour === 'accounts') {
+  fs.writeFileSync(path.join(dataDir, 'accounts.json'), JSON.stringify({ auto: true, prefer: 'main', list: [
+    { id: 'main', loggedIn: true, email: 'first@example.com', plan: 'max', spentUntil: Date.now() + 118 * HOUR },
+    { id: 'a-00000002', loggedIn: true, email: 'second@example.com', plan: 'pro' }] }));
 }
 
 const names = flavour === 'solo' ? [] : ['codex', 'agy'];

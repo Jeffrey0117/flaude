@@ -120,9 +120,9 @@
 
   /**
    * @param {Document} doc
-   * @param {{onClose:()=>void, now?:()=>number}} deps
+   * @param {{onClose:()=>void, onOpen?:()=>void, now?:()=>number}} deps
    */
-  function create(doc, { onClose, now = Date.now }) {
+  function create(doc, { onClose, onOpen = () => {}, now = Date.now }) {
     const el = doc.getElementById('limits');
     const veil = doc.getElementById('limits-sheet');
     let limits = null;
@@ -131,9 +131,11 @@
     function draw() {
       const lines = linesOf(limits, now());
       const notes = (limits && limits.notes) || [];
-      el.innerHTML = blockHtml(lines, now(), notes);
+      // Which account this is, when there is more than one (public/accounts.js).
+      const account = Number.isInteger(limits && limits.account) ? limits.account : 0;
+      el.innerHTML = (account ? `<span class="acct">${account}</span>` : '') + blockHtml(lines, now(), notes);
       place(el);
-      el.dataset.tipText = (notes.length ? `記得：${noteWords(notes)}。` : '') + tipOf(lines, now());
+      el.dataset.tipText = (account ? `現在用帳號 ${account}。` : '') + (notes.length ? `記得：${noteWords(notes)}。` : '') + tipOf(lines, now());
       const at = saidAt(lines);
       el.classList.toggle('stale', Boolean(at) && now() - at > STALE_MS);
       if (!veil.hidden) doc.getElementById('limits-body').innerHTML = sheetHtml(lines, rests, now(), notes);
@@ -142,6 +144,7 @@
     function open() {
       doc.getElementById('limits-body').innerHTML = sheetHtml(linesOf(limits, now()), rests, now(), (limits && limits.notes) || []);
       veil.hidden = false;
+      onOpen();
       veil.querySelector('.sheet').focus();
     }
     function close() { if (veil.hidden) return; veil.hidden = true; onClose(); }

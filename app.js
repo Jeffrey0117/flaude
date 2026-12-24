@@ -60,7 +60,9 @@ const { ico } = require('./lib/ico');
 const { appFiles } = require('./lib/appmanifest');
 const { markSeen } = require('./lib/startup');
 const { aboutOf } = require('./lib/about');
-const { createLimitsKeep } = require('./lib/limits');
+const { createLimitsKeep, createLimitsByAccount } = require('./lib/limits');
+const { createAccounts, MAIN } = require('./lib/accounts');
+const { createAccountRoutes } = require('./lib/accountroutes');
 const { createChecks, SITE_DIR, BLOG_DIR, labelOf } = require('./lib/checks');
 const { createArticles } = require('./lib/articles');
 const { createHarvest } = require('./lib/harvest');
@@ -93,6 +95,7 @@ const ICONS = {
 const MAX_DRAFT = 100000;
 // How often the sessions running outside are looked at: with a page open, and with none (as the U panel: 3 s and 20 s).
 const FLEET_MS = 3000;
+const ACCOUNT_MS = 30000;
 const FLEET_AWAY = 7;
 const SEND_BODY = 60 * 1024 * 1024;
 const WALL_BODY = 15 * 1024 * 1024;
@@ -132,7 +135,7 @@ function create(opts) {
   // Chat conversations run in their own empty folder, so no project's CLAUDE.md or settings come along.
   const chatDir = path.join(opts.dataDir, 'chat');
   fs.mkdirSync(chatDir, { recursive: true });
-  const check = opts.checkClaude || checkClaude;
+  const check = opts.checkClaude || (() => checkClaude({ ...process.env, ...accounts.ready(accounts.current()) }));
   // Which newer flags the installed claude knows; a test's stand-in is not asked.
   if (!opts.spawnClaude && !opts.checkClaude) learnFlags();
   // The pictures of a sentence not answered yet are held in the data folder until it is (lib/images.js).
@@ -219,16 +222,39 @@ function create(opts) {
     return { how: { ...how, mcpConfig: file, onExit: (...args) => { done(); how.onExit(...args); } }, done };
   }
 
+  // How many claude processes run on each account: one in use is not taken away under them.
+  let inUseBy = {};
+  const countOn = (id, by) => { inUseBy = { ...inUseBy, [id]: (inUseBy[id] || 0) + by }; };
+
   // Copies of a project to try something in (lib/tries.js); a claude in one gets that copy's rules.
   const tries = createTries({ dataDir: opts.dataDir });
 
   function startWith(how) {
     const promptFile = how.lean ? chatPrompt : WORK_PROMPT_FILE;
     const tooled = withTools(promptFile ? { ...how, promptFile } : how);
-    try { return startClaude({ ...tooled.how, settings: tries.settingsFor(how.cwd) || checks.selfSettings(how.cwd), effort: how.lean ? '' : checks.effortFor(how.cwd) }); } catch (err) { tooled.done(); throw err; }
+    // What an account no longer in use says of its limits is not the bar's any more.
+    const account = how.account || MAIN;
+    const onRow = (row) => { if (row.type !== 'rate_limit_event' || account === accounts.current()) how.onRow(row); };
+    const onExit = (...args) => { countOn(account, -1); tooled.how.onExit(...args); };
+    try {
+      const proc = startClaude({ ...tooled.how, onRow, onExit, accountEnv: accounts.ready(account), settings: tries.settingsFor(how.cwd) || checks.selfSettings(how.cwd), effort: how.lean ? '' : checks.effortFor(how.cwd) });
+      countOn(account, 1);
+      return proc;
+    } catch (err) { tooled.done(); throw err; }
   }
 
-  const limitsKeep = createLimitsKeep({ dataDir: opts.dataDir, claudeJson: opts.claudeJson || '', notesFile: opts.notesFile || '' });
+  // The person's accounts (lib/accounts.js), and the limits of each: the bar shows those of the one in use.
+  const accounts = opts.accounts || createAccounts({ dataDir: opts.dataDir, onChange: () => accountsChanged(),
+    // A test's stand-in for claude has no login to ask about, and shares nothing of the person's own folder.
+    ...(opts.spawnClaude || opts.checkClaude ? { status: async () => null, login: () => false, mainDir: path.join(opts.dataDir, 'claude'), mainJson: path.join(opts.dataDir, 'claude', '.claude.json') } : {}) });
+  const limitsKeep = createLimitsByAccount({ accounts, main: createLimitsKeep({ dataDir: opts.dataDir, claudeJson: opts.claudeJson || '', notesFile: opts.notesFile || '' }),
+    other: (id) => createLimitsKeep({ dataDir: path.join(opts.dataDir, 'accountlimits', id), claudeJson: path.join(opts.dataDir, 'accounts', id, '.claude.json'), notesFile: '' }) });
+  const accountRoutes = createAccountRoutes({ accounts, limits: limitsKeep.of, busy: (id) => (inUseBy[id] || 0) > 0 });
+  function accountsChanged() {
+    // Only that it changed: a paired phone hears this too, and the names are the desk's (GET /api/accounts).
+    emit('accounts', {});
+    emit('limits', limitsKeep.current());
+  }
   const workspace = createWorkspace({
     spawnClaude: startWith,
     beforeRound: (id) => (actions ? actions.ready(id) : undefined),
@@ -243,6 +269,7 @@ function create(opts) {
     takeover: walled ? NO_TAKEOVER : opts.takeover || createTakeover({ running }),
     // The subscription's limits, kept across restarts; Claude Code's own file is read by the main copy only.
     limitsKeep,
+    accounts,
     saveBaton: store.saveBaton,
     relayAt: opts.relayAt === undefined ? RELAY_AT : opts.relayAt,
     homeDir,
@@ -316,6 +343,10 @@ function create(opts) {
 
   const heartbeat = setInterval(() => { clients.forEach((res) => res.write(': ping\n\n')); door.ping(); }, HEARTBEAT_MS);
   // The transcripts are looked at again while somebody has the page open; never on a request's time.
+  // An account whose limit is back is used again: the bar hears of it.
+  const accountTick = setInterval(() => accounts.tick(), ACCOUNT_MS);
+  accountTick.unref();
+  if (accounts.many()) accounts.refresh().catch(() => undefined);
   const timekeeper = setInterval(() => { if (worklog && clients.length > 0) worklog.scan(); }, TIME_SCAN_MS);
   timekeeper.unref();
   if (worklog) worklog.scan();
@@ -652,6 +683,8 @@ function create(opts) {
 
   async function post(res, pathname, body) {
     if (pathname === '/api/rest') return rest(res, body);
+    const switched = accountRoutes.post(pathname, body);
+    if (switched) return sendJson(res, switched.status, switched.json);
     const paired = phone.handle('POST', pathname, body);
     if (paired) return sendJson(res, paired.status, paired.json);
     const reported = reports.post(pathname, body);
@@ -788,6 +821,7 @@ function create(opts) {
     if (pathname === '/api/busy') { sendJson(res, 200, busy()); return Promise.resolve(); }
     if (pathname === '/api/typed') { sendJson(res, 200, typed.handle('GET', pathname, {}).json); return Promise.resolve(); }
     if (pathname === '/api/devices') { sendJson(res, 200, phone.handle('GET', pathname, {}).json); return Promise.resolve(); }
+    if (pathname === '/api/accounts') return accountRoutes.get().then((json) => sendJson(res, 200, json));
     if (pathname === '/api/list') return workspace.list().then((list) => sendJson(res, 200, list));
     if (pathname === '/api/checks') return checks.list().then((list) => sendJson(res, 200, { ...list, harvest: harvest.state() }));
     if (pathname === '/api/checks/harvest') return Promise.resolve(sendJson(res, 200, harvest.state()));
@@ -843,6 +877,8 @@ function create(opts) {
     clearInterval(fleet);
     clearInterval(naming);
     clearTimeout(firstNaming);
+    clearInterval(accountTick);
+    accounts.close();
     workspace.shutdown();
     checks.stop();
     harvest.stop();

@@ -69,7 +69,9 @@
     onClose: (kept) => { tiles.refocus(); if (kept) did('palette'); } });
   self.FlaudeBar.create(document, { get, onNotice: help.setNotice });
   // How much of the subscription is used, as two lines that fill (public/limitbar.js); the other models' rests beside their names.
-  const limitBar = self.FlaudeLimitBar.create(document, { onClose: () => tiles.refocus() });
+  // The accounts stand in the same sheet (public/accounts.js).
+  const accounts = self.FlaudeAccounts.create(document, { get, post });
+  const limitBar = self.FlaudeLimitBar.create(document, { onClose: () => tiles.refocus(), onOpen: accounts.open });
   const report = self.FlaudeReportSheet.create(document, { post, issues: () => about.issues, lastTrouble: () => help.lastTrouble(), onClose: () => tiles.refocus() });
   function showLimits(limits, rests) {
     limitBar.set(limits, rests);
@@ -286,6 +288,7 @@
     delta(data) { tiles.onDelta(data.conv, data.id, data.text); list.onDelta(data.conv, data.id, data.text); },
     other: sides.onColumn,
     limits: (data) => showLimits(data),
+    accounts: () => { if (limitBar.isOpen()) accounts.reload(); },
     rests: (data) => { limitBar.setRests(data); sides.setRests(data); },
     inbox(counts) { showInbox(counts); watchFleet(counts); },
     html(job) { frames.run(job); },

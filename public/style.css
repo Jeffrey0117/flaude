@@ -1062,3 +1062,19 @@ html:not([data-motion="off"]) .lim.out .gauge i { animation: lim-out 1.6s ease-i
 #limits .lnote { margin-right: 6px; padding: 1px 7px; border-radius: 99px; background: #f29a1d; color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; animation: lnote-glow 2.4s ease-in-out infinite; }
 @keyframes lnote-glow { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, #f29a1d 35%, transparent); } }
 .lrow.note { color: #d9480f; font-weight: 700; }
+/* The accounts, in the same sheet (public/accounts.js). */
+.acct { display: inline-block; min-width: 1.5em; padding: 0 .35em; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); font-size: .85em; font-weight: 700; text-align: center; }
+#accounts-body { position: relative; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+#accounts-body > .cap { position: static; }
+#accounts-body .arow { display: flex; align-items: center; gap: .8em; padding: 7px 0; }
+#accounts-body .arow.on .acct { border-color: var(--accent); color: var(--accent); }
+#accounts-body .awho { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#accounts-body .awho i { color: var(--dim); font-style: normal; font-size: .85em; }
+#accounts-body .awho em { color: var(--accent); font-style: normal; font-size: .85em; }
+#accounts-body .awho small { display: block; color: var(--dim); }
+#accounts-body .abtns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4em; }
+#accounts-body .abtn { padding: 3px 9px; border: 1px solid var(--line); border-radius: 5px; background: none; color: inherit; font: inherit; font-size: .9em; cursor: pointer; }
+#accounts-body .abtn:hover, #accounts-body .abtn:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+#accounts-body .afoot { display: flex; flex-wrap: wrap; align-items: center; gap: .6em 1em; margin-top: 8px; }
+#accounts-body .aauto { color: var(--dim); font-size: .9em; cursor: pointer; }
+#accounts-body .anote { margin: 10px 0 0; color: var(--yellow); overflow-wrap: anywhere; }

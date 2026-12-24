@@ -30,6 +30,11 @@ or it has the keyboard's focus.
   spending faster than the window comes back. Hover for the figures and reset times; click for a small sheet, with the
   other models that are out of quota until when. Claude Code says them with each turn and keeps the last ones it
   fetched in its own `~/.claude.json`, which Flaude reads without spending anything.
+- **The number before those lines (帳號).** Which of your accounts is in use, shown once there is more than one. The
+  sheet behind the lines lists them: add one (Claude Code's own login opens in a window), use one now, take one away.
+  When the one in use has spent its limit, the next that has not takes over: the sentence goes again, or a round cut
+  off halfway goes on with 繼續, in the same conversation. When the limit is back, so is the account you chose. Each
+  account keeps only its login to itself; conversations, skills and settings are shared (lib/accounts.js).
 - **工作區 (workspace).** One screen of tiles. Alt+1 … 9 moves between them.
 - **動作 (actions).** A change Claude made once by hand, kept as a small program with blanks (a colour, a
   name, a size) after Flaude replayed it and got the same change. It can be run again on any project with other

@@ -48,6 +48,24 @@ test('self copy: a worktree on a branch of its own, in the data folder; the chec
   assert.equal(fs.existsSync(next.dir), true, 'one with work not home yet stays');
 });
 
+test('self copy: with the data folder given by a link, a copy that is home is swept and one in use is not', async () => {
+  const dir = tempDir('flaude-self-link-');
+  const root = path.join(dir, 'flaude');
+  fs.mkdirSync(root);
+  fs.mkdirSync(path.join(dir, 'real'));
+  // A junction on Windows: it needs no administrator.
+  fs.symlinkSync(path.join(dir, 'real'), path.join(dir, 'data'), 'junction');
+  const git = (...args) => execFileSync('git', args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+  git('init', '-q', '-b', 'master');
+  git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'one');
+  const copies = createSelfCopy({ root, dataDir: path.join(dir, 'data'), now: () => Date.UTC(2026, 11, 23, 4, 5, 6) });
+  const copy = await copies.make('speed');
+  await copies.sweep([copy.dir]);
+  assert.equal(fs.existsSync(copy.dir), true, 'in use: left alone');
+  await copies.sweep([]);
+  assert.equal(fs.existsSync(copy.dir), false, 'home and not in use: gone');
+});
+
 test('checks: one ordered on Flaude itself starts in its copy, and stands on its row; no copy, no check', async (t) => {
   const NOW = Date.UTC(2026, 11, 22, 12);
   const self = 'C:\\code\\flaude';

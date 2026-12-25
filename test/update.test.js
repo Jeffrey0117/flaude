@@ -33,6 +33,9 @@ function makeRemote() {
   const work = path.join(dir, 'work');
   git(dir, 'init', '-q', '--bare', '-b', 'main', bare);
   git(dir, 'init', '-q', '-b', 'main', work);
+  // No tidying in the background after a commit: it can hold index.lock when the next commit comes.
+  git(work, 'config', 'maintenance.auto', 'false');
+  git(work, 'config', 'gc.auto', '0');
   SHIPPED.forEach((name) => copyTree(path.join(ROOT, name), path.join(work, name)));
   const commit = (subject, change = () => {}) => {
     change(work);

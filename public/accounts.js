@@ -13,6 +13,7 @@
   /** What one account's line says of it. */
   function saidOf(one, now) {
     if (one.twin) return `跟帳號 ${one.twin} 是同一個帳號，沒有用處：移除它，或重新登入另一個`;
+    if (!one.loggedIn && one.email) return '登入不在了（失效，或被別的帳號換掉）：按「登入」接回來';
     if (!one.loggedIn) return '還沒登入：在打開的視窗和瀏覽器裡登入，好了這裡會自己更新';
     if (one.spentUntil > now) return `用完了，${Bar.when(one.spentUntil, now)} 恢復（還有 ${Bar.countdown(one.spentUntil - now)}）`;
     const known = Bar.linesOf({ windows: one.windows }, now).filter((line) => line.known);

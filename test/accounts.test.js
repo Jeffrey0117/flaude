@@ -313,3 +313,38 @@ test('accounts: a shared folder that was moved is linked again, and settings of 
   assert.equal(fs.readFileSync(path.join(t.dir, 'skills', 'x.md'), 'utf8'), 'x');
   assert.equal(fs.readFileSync(path.join(t.dir, 'settings.json'), 'utf8'), '{"mine":1}');
 });
+
+test('accounts: another person logged in over the first account: the one before keeps its line, and its limits are not the new one\'s', async () => {
+  const keep = () => { let kept = null; return { put: (x) => { kept = x; return kept; }, current: () => kept }; };
+  const t = await withTwo();
+  const limits = createLimitsByAccount({ accounts: t.accounts, main: keep(), other: keep });
+  limits.put({ windows: [{ name: 'seven_day', used: 100, at: NOW }] });
+  t.accounts.spend('main', WEEKLY);
+  t.clock.now = NOW + 1000;
+  // Each folder has its own login; the line kept for the one before has none yet.
+  const status = async (env) => {
+    const email = !env.CLAUDE_CONFIG_DIR ? 'three@x.com' : env.CLAUDE_CONFIG_DIR.endsWith(t.id) ? 'two@x.com' : '';
+    return { loggedIn: Boolean(email), email, plan: 'pro' };
+  };
+  const again = createAccounts({ dataDir: path.join(t.root, 'data'), mainDir: t.mainDir, mainJson: path.join(t.root, '.claude.json'), now: () => t.clock.now, status, login: () => true });
+  await again.refresh();
+  const { accounts } = again.list();
+  assert.deepEqual(accounts.map((one) => [one.email, one.loggedIn]), [['three@x.com', true], ['two@x.com', true], ['one@x.com', false]]);
+  assert.deepEqual(accounts.map((one) => one.spentUntil), [0, 0, new Date(2026, 11, 29, 19, 0).getTime()]);
+  const fresh = createLimitsByAccount({ accounts: again, main: { current: () => ({ windows: [{ name: 'seven_day', used: 100, at: NOW }, { name: 'five_hour', used: 5, at: NOW + 2000 }] }) }, other: keep });
+  assert.deepEqual(fresh.of('main').windows.map((one) => one.name), ['five_hour']);
+  assert.deepEqual(fresh.current().windows.map((one) => one.name), ['five_hour']);
+  await again.refresh();
+  assert.equal(again.list().accounts.length, 3, 'kept once');
+  assert.match(Page.html(again.list(), { now: t.clock.now }), /one@x\.com[\s\S]*按「登入」接回來[\s\S]*data-act="login"/);
+  again.close();
+});
+
+test('accounts: one that has a line of its own already is not kept a second time', async () => {
+  const t = await withTwo({ people: { next: 'one@x.com' } });
+  t.who.next = 'two@x.com';
+  const again = t.make();
+  await again.refresh();
+  assert.deepEqual(again.list().accounts.map((one) => one.email), ['one@x.com', 'two@x.com']);
+  again.close();
+});

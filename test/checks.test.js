@@ -136,12 +136,14 @@ test('checks: a project once, not its deployed copies or a folder of projects; p
 test('checks: one order asking for the same check twice, or one folder spelled two ways, is one check', async (t) => {
   const dataDir = tempDir('flaude-checks-');
   const workspace = fakeWorkspace();
+  // A path of the system the test runs on: which spellings are one folder is that system's.
+  const duk = path.resolve('/code/duk');
   const checks = Checks.createChecks({ workspace, projects: { list: async () => [] }, dataDir, limits: () => null, now: () => NOW,
     checkFolder: (cwd) => ({ ok: true, value: path.resolve(cwd) }) });
   t.after(() => checks.stop());
-  const done = await checks.order({ cwds: ['C:\\code\\duk', 'C:\\code\\other\\..\\duk\\'], kinds: ['security', 'security', 'speed'] });
+  const done = await checks.order({ cwds: [duk, [path.dirname(duk), 'other', '..', 'duk', ''].join(path.sep)], kinds: ['security', 'security', 'speed'] });
   assert.deepEqual(done, { ok: true, added: 2, queued: 1 });
-  assert.deepEqual(workspace.started.map((one) => [one.cwd, one.meta.check.kind]), [[path.resolve('C:\\code\\duk'), 'security']], 'one at a time in that folder');
+  assert.deepEqual(workspace.started.map((one) => [one.cwd, one.meta.check.kind]), [[duk, 'security']], 'one at a time in that folder');
 });
 
 test('checks: a pin is kept in the data folder, and taken back', async (t) => {

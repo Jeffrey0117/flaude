@@ -1,10 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { listArticles, projectOf } = require('../lib/articles');
+const { tempDir } = require('./fixtures/tmp');
 global.self = { ...(global.self || {}), FlaudeMd: require('../public/md.js') };
 const Wall = require('../public/articlewall.js');
 
@@ -16,8 +16,8 @@ function writePost(dir, slug, title, interactive) {
 }
 
 test('文章牆: every post the blog got lately, newest first, with its project, where it opens, and whether it is online', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-articles-'));
-  const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'flaude-articles-bare-'));
+  const dir = tempDir('flaude-articles-');
+  const bare = tempDir('flaude-articles-bare-');
   gitIn(bare, 'init', '-q', '--bare', '-b', 'main');
   gitIn(dir, 'init', '-q', '-b', 'main');
   gitIn(dir, 'config', 'user.email', 't@t');

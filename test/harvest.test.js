@@ -10,6 +10,9 @@ const { createHarvest, planOf, pushOne, noteOf } = require('../lib/harvest');
 const Face = require('../public/checkface.js');
 const { tempDir } = require('./fixtures/tmp');
 
+// A rebase writes commits too, and git refuses to where nobody's name is set (a CI runner).
+Object.assign(process.env, { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' });
+
 const pick = ({ state, note }) => ({ state, note });
 
 const row = (id, cwd, kind, state) => ({ id, cwd, check: { kind, at: 1 }, job: { state } });

@@ -1,13 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { createAudit, verdictOf } = require('../lib/audit');
 const { createHarvest } = require('../lib/harvest');
 const Face = require('../public/checkface.js');
-
-const tempDir = (name) => fs.mkdtempSync(path.join(os.tmpdir(), name));
+const { tempDir } = require('./fixtures/tmp');
 
 // A pretend Flaude: conversations started, sentences said, reports taken; the reviewer's answer is set by the test.
 function fakeWorkspace() {

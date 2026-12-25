@@ -113,7 +113,11 @@ test('accounts: the conversations and settings are shared; the login is not', as
   assert.equal(fs.existsSync(path.join(t.dir, '.credentials.json')), false);
   const own = JSON.parse(fs.readFileSync(path.join(t.dir, '.claude.json'), 'utf8'));
   assert.deepEqual([own.mcpServers, own.oauthAccount], [{ x: { command: 'x' } }, undefined]);
-  fs.writeFileSync(path.join(t.mainDir, 'settings.json'), '{"a":2}');
+  const settings = path.join(t.mainDir, 'settings.json');
+  fs.writeFileSync(settings, '{"a":2}');
+  // Changed a moment later: two writes within one tick of the disk's clock have the same time (Linux).
+  const later = new Date(Date.now() + 5000);
+  fs.utimesSync(settings, later, later);
   t.accounts.ready(t.id);
   assert.equal(fs.readFileSync(path.join(t.dir, 'settings.json'), 'utf8'), '{"a":2}', 'settings changed since are taken over');
 });

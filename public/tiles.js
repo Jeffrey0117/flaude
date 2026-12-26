@@ -52,6 +52,8 @@
     // The file tiles open anywhere: id → {path} (public/filetile.js).
     let files = {};
     let held = {};
+    // What 巡航 put away and what it left for him (lib/cruise.js), for its tile.
+    let cruise = null;
     let welcome = { done: {}, off: true };
     // The workspace last asked for, until the server says it is in front: a second key pressed before then counts from it.
     let aim = 0;
@@ -149,7 +151,7 @@
 
     /** What a site tile was handed, as the quote of the conversation it is beside: the focused one, or the first here. */
     function takeInto(text, site) {
-      const isConv = (one) => one && one.kind !== 'file' && one.kind !== 'site';
+      const isConv = (one) => one && one.kind !== 'file' && one.kind !== 'site' && one.kind !== 'cruise';
       const target = isConv(tiles[focus]) ? focus : order.find((one) => isConv(tiles[one]));
       if (!target) return false;
       tiles[target].setQuote({ text, source: new URL(site).host });
@@ -173,6 +175,13 @@
 
     function ensure(id) {
       if (tiles[id]) return;
+      if (files[id] && files[id].cruise) {
+        const opened = root.FlaudeCruiseTile.create(doc, id, { post, onNotice, onFocus: (which) => setFocus(which) });
+        opened.setView(cruise);
+        tiles = { ...tiles, [id]: opened };
+        holder.appendChild(opened.el);
+        return;
+      }
       if (files[id] && files[id].site) {
         const opened = root.FlaudeSiteTile.create(doc, id, { file: files[id].path, site: files[id].site, post, onNotice, onFocus: (which) => setFocus(which), onTake: takeInto });
         tiles = { ...tiles, [id]: opened };
@@ -413,6 +422,7 @@
       /** LocalMonkey took a script's new version, or did not (lib/sitetool.js): the tiles showing its site hear of it. */
       onSite: (change) => Object.values(tiles).filter((tile) => tile.kind === 'site' && tile.file && tile.file.toLowerCase() === String(change.path).toLowerCase()).forEach((tile) => tile.onSite(change)),
       onFile: (change) => Object.values(tiles).filter((tile) => tile.kind === 'file' && tile.file.toLowerCase() === String(change.path).toLowerCase()).forEach((tile) => tile.onDisk(change)),
+      setCruise: (view) => { cruise = view || null; Object.values(tiles).filter((tile) => tile.kind === 'cruise').forEach((tile) => tile.setView(cruise)); },
       onDelta: (conv, id, text) => { if (tiles[conv]) tiles[conv].onDelta(id, text); },
       focused: () => tiles[focus] || null,
       /** The tile an element of the page belongs to. */

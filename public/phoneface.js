@@ -173,7 +173,7 @@
 
   /** The files there are to read from the phone: those open in tiles on the desk, by name. */
   function filesOf(files) {
-    return Object.values(files || {}).filter((one) => one && typeof one.path === 'string')
+    return Object.values(files || {}).filter((one) => one && typeof one.path === 'string' && one.path)
       .map((one) => ({ path: one.path, name: one.path.split(/[\\/]/).pop() || one.path }))
       .filter((one, i, all) => all.findIndex((other) => other.path === one.path) === i);
   }

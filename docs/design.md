@@ -2347,3 +2347,13 @@ tried, a work conversation gets a tool that looks through a long log for the lin
   that can miss lines: "nothing found" is checked with Grep or the exit code.
 - Not a sub-agent: many steps in a row were not tried with it. Flaude never starts Ollama or downloads a model.
 - Files of the project's folder and the temp folder only, and none that hold secrets. One question at a time.
+
+**巡航** (2026-12-26; `lib/cruise.js`, `public/cruisetile.js`). Tiles whose work was over stayed open because they ended on a question.
+- A question mark does not tell: "done; shall I also…?" is over, "shall I start?" is not. A 做完 list all ticked, and a question
+  about something that cannot be undone, are told by rules; the rest is asked of haiku, which reads the last answer only
+  (five made-up endings: five right, about two seconds each). Unsure stays open.
+- Never touched: at work, asking, stopped by a limit or an error, looked at, with something typed in it, a 健檢.
+- Only the tile closes, and what it said is marked read. A piece of work handed over still waits under 待收: 巡航 takes nothing.
+- Opened again, a tile is not put away by itself a second time on the same answer. When haiku cannot be asked, the
+  switch waits half an hour.
+- Its questions are asked with `--no-session-persistence`, so none of them stands in the list.

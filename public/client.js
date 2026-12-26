@@ -25,7 +25,7 @@
   const FIRSTS_KEY = 'flaude.firsts';
   const SAYS = /^\/api\/(send|start|fork|takeover)$/;
   // What this page asks for that moves the focus: the server's next word about the workspace is followed here.
-  const FOCUSES = /^\/api\/(new|open|move|handoff|fork|takeover|file\/open)$/;
+  const FOCUSES = /^\/api\/(cruise\/now|cruise\/open|new|open|move|handoff|fork|takeover|file\/open)$/;
   const local = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
   const setLocal = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* kept in this page only */ } };
   // Sentences on their way are kept in this tab's own storage (public/reload.js): another tab's are not this one's to put back.
@@ -112,7 +112,7 @@
     onResult: (source, text, bad) => { const tile = tiles.byId(source.tile); if (tile && source.card) tile.noteSent(source.card, text, bad); help.setNotice(text, !bad); },
     // The block being chosen for 送去, outlined in its thread.
     onBlock: (source, i) => { const tile = tiles.byId(source.tile); if (tile) tile.outline(source.card, i); } });
-  updates = self.FlaudeUpdates.create(document, { post, notice: help.setNotice, drafts: () => tiles.drafts(), onClose: () => tiles.refocus() });
+  updates = self.FlaudeUpdates.create(document, { post, notice: help.setNotice, drafts: () => tiles.drafts(), listDrafts: () => list.drafts(), onClose: () => tiles.refocus() });
   // Alt+V or /memory: what the focused tile's Claude carries; Enter opens a file in a file tile.
   // Alt+Shift+M: the phones paired with this Flaude, and the bar's mark while any is (public/pairsheet.js).
   const pairing = self.FlaudePairSheet.create(document, { get, post, onNotice: help.setNotice, onClose: () => tiles.refocus() });
@@ -253,6 +253,9 @@
     announce(out.say);
   }
 
+  /** 巡航 (lib/cruise.js): its switch in the list, its summary in a tile. */
+  function showCruise(view) { tiles.setCruise(view); list.setCruise(view); }
+
   const handlers = {
     update: (data) => updates.set({ on: true, ...data }),
     snapshot(data) {
@@ -269,6 +272,7 @@
       sides.setAll(data.others || {});
       about = data.about || about;
       updates.set(data.update);
+      showCruise(data.cruise);
       help.setAbout({ ...about, updating: Boolean(data.update && data.update.on) });
       applyWorkspace(data);
       pairing.onPaired(data.paired);
@@ -296,6 +300,7 @@
     file: (change) => tiles.onFile(change),
     site: (change) => tiles.onSite(change),
     paired: (data) => pairing.onPaired(data.count),
+    cruise: showCruise,
   };
   // The Html tool's frames, and the renders Claude is waiting on (public/htmlframe.js).
   const frames = self.FlaudeHtml.create(document, { post,

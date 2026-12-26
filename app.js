@@ -71,6 +71,8 @@ const { createArticles } = require('./lib/articles');
 const { createHarvest } = require('./lib/harvest');
 const { createPhone } = require('./lib/phone');
 const { createReportRoutes } = require('./lib/reportroutes');
+const { askOnce } = require('./lib/report');
+const { createCruise } = require('./lib/cruise');
 const { createActionRoutes } = require('./lib/actionroutes');
 const { sourceOf } = require('./lib/update');
 const { createUpdateRoutes, PAGE_ID } = require('./lib/updateroutes');
@@ -159,6 +161,7 @@ function create(opts) {
   let files = null;
   let actions = null;
   let siteTool = null;
+  let cruise = null;
   let phone = null;
   function emit(type, data) {
     // A turn that begins in a work tile: the action system notes the project's state (lib/actiontool.js).
@@ -174,6 +177,8 @@ function create(opts) {
     // Other programs hear of it through the door, in the door's own few events.
     if (door) door.onEvent(type, data);
     if (phone) phone.onEvent(type, data);
+    // One in the summary of 巡航 was answered, opened or went to work: the summary follows.
+    if (cruise && type === 'conv') cruise.changed();
   }
 
   // A model out of quota is saved, and the bar hears until when (public/limitbar.js).
@@ -369,7 +374,7 @@ function create(opts) {
 
   // The page is what its files held when this server started (lib/page.js); a tab with another stamp loads itself again.
   const page = loadPage(publicDir, PAGE_FILES);
-  const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp, about: ABOUT, update: updates.view(), paired: phone.count() });
+  const snapshot = () => ({ ...workspace.snapshot(), day: today.bar(), stamp: page.stamp, about: ABOUT, update: updates.view(), cruise: cruise.view(), paired: phone.count() });
 
   // What is installed on this desk (lib/installed.js): its status is asked only while a page is open.
   const installed = createInstalledRoutes({ dataDir: opts.dataDir, emit, pagesOpen: () => clients.length > 0 });
@@ -411,6 +416,9 @@ function create(opts) {
   const busy = () => ({ ...countBusy(workspace.summaries()), resting: resting(), pages: countPages(stamps.map((one) => one.stamp), page.stamp) });
   // Flaude updating itself (lib/updater.js): only when server.js says this copy may, and only when nobody would notice.
   const updates = createUpdateRoutes({ update: opts.update || null, dataDir: opts.dataDir, emit, busy });
+  // 巡航 (lib/cruise.js): tiles whose work is over are put away, with a summary; the small model runs on the account in use.
+  cruise = createCruise({ workspace, dataDir: opts.dataDir, onChange: (view) => emit('cruise', view), drafted: updates.drafted, ...optional('now'),
+    ask: opts.cruiseAsk || ((prompt, model) => askOnce({ start: startWith, cwd: chatDir, prompt, model, unkept: true, account: accounts.current() })) });
   // 回報問題 (lib/report.js): the draft only; the person sends it from GitHub's own page.
   const reports = createReportRoutes({ root: __dirname, dataDir: opts.dataDir, chatDir, url: sourceOf({}, require('./package.json')), start: startClaude,
     setup: () => setup, projects: () => projects.list(), issues: ABOUT.issues, ...optional('reportAsk'), ...optional('reportVersion') });
@@ -749,6 +757,9 @@ function create(opts) {
     if (pathname === '/api/checks/pin') return checks.pin({ cwd: body.cwd, on: body.on === true }).then((done) => sendJson(res, done.error ? 400 : 200, done));
     if (pathname === '/api/checks/harvest') return Promise.resolve(Number.isInteger(body.todoDone) ? harvest.doneTodo(body.todoDone) : body.watch === false ? harvest.stopWatch() : body.go === true ? harvest.run() : harvest.preview()).then((done) => sendJson(res, done.error ? 400 : 200, done));
     if (pathname === '/api/checks/cancel') return checks.cancel({ cwd: String(body.cwd || '') }).then((done) => sendJson(res, 200, done));
+    if (pathname === '/api/cruise') return sendJson(res, 200, cruise.set(body.on === true));
+    if (pathname === '/api/cruise/now') return cruise.go({ all: true }).then((done) => sendJson(res, done.error ? 500 : 200, done));
+    if (pathname === '/api/cruise/open') return sendJson(res, 200, workspace.openCruise({ front: true }));
     if (pathname === '/api/handover') return handOver(res, body);
     if (pathname === '/api/rename') return rename(res, body);
     if (pathname === '/api/layout') return layout(res, body);
@@ -902,6 +913,7 @@ function create(opts) {
     clearInterval(accountTick);
     accounts.close();
     clearInterval(localTimer);
+    cruise.stop();
     workspace.shutdown();
     checks.stop();
     harvest.stop();

@@ -326,7 +326,7 @@ function seedConv(id, { name, slot, chat, items, turns, baggage, era = 0, at = D
 if (!quiet) {
   const convs = Object.fromEntries([
     seedConv('c-web', { name: '部署一直失敗', slot: 0, chat: false, cwd: project('webshop'), items: seedItems(), turns: 14, baggage: 92000, era: 1 }),
-    seedConv('c-sse', { name: 'SSE 還是 WebSocket', slot: 1, chat: true, turns: 1, baggage: 7400,
+    seedConv('c-sse', { name: 'SSE 還是 WebSocket', slot: 1, at: Date.now() - HOUR, chat: true, turns: 1, baggage: 7400,
       items: withIds([user('推訊息給瀏覽器，SSE 跟 WebSocket 選哪個'), say(CHAT_REPLY)], 's') }),
     seedConv('c-sql', { name: '這個 SQL 為什麼跑三秒', slot: 2, chat: false, cwd: project('reports'), turns: 12, baggage: 214000,
       job: { state: 'review', from: 'q0', since: Date.now() - 40 * 60000, acts: 1, auto: 6, workMs: 38 * 60000, roundAt: 0, talked: 0, goal: '月報 SQL 三秒內跑完', criteria: ['月報 1 秒內', '數字跟舊的一樣'], not: '', decisions: ['加複合索引（理由：查詢都先篩日期）'], vetoed: [], done: [{ text: '✓ 月報 0.4 秒', ok: true }, { text: '✓ 數字一樣', ok: true }] },
@@ -362,6 +362,9 @@ const app = create({
   dataDir,
   relayAt: 250000,
   spawnClaude: fakeClaude,
+  // 巡航's small model: what offers to look at more is over, anything else asks first.
+  cruiseAsk: async (prompt) => { await new Promise((resolve) => setTimeout(resolve, 900));
+    return JSON.stringify(/順便/.test(prompt) ? { verdict: 'done', result: '加了索引，月報從 3.1 秒變 0.04 秒', ask: '要不要順便檢查另外兩個報表？' } : /SSE/.test(prompt) ? { verdict: 'done', result: '用 SSE 就好，不需要 WebSocket', ask: '' } : { verdict: 'waiting', result: '', ask: '要先動手嗎？' }); },
   checkClaude: async () => (flavour === 'missing' || flavour === 'login' ? flavour : 'ok'),
   detectModels: async () => ({ names, ask: sideAnswer }),
   sessions: { list: async () => SESSIONS, load: async () => null },

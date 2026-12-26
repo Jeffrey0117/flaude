@@ -54,6 +54,8 @@
     let page = 'flaude';
     // The 專案 page's projects and their checks, as /api/checks last said (lib/checks.js).
     let projectData = null;
+    // 巡航 (lib/cruise.js), as the server last said.
+    let cruise = null;
     // The Flaude page's conversations one tray a project (public/inbox.js groupByProject), unless Ctrl+K G turned it off.
     let grouped = kept(KEEP.group) !== 'off';
     // Ctrl+K C pressed once: the conversations it named, put away on the second press.
@@ -543,7 +545,11 @@
         + `<button type="button" class="minact sw burn${burnOn ? ' on' : ''}" data-act="burn" title="每個健檢用最高思考力道、開一群 agent 查透；同樣的額度做得少但做得深"><i></i>狂燒</button>`
         + '<button type="button" class="minact" data-act="posts" title="每個專案把值得講的改動寫成技術文章，排在最前面">寫文章</button>'
         + '<button type="button" class="minact" data-act="guides" title="每個專案做一份給人看的使用說明，排在最前面">使用說明</button>'
-        + '<button type="button" class="minact" data-act="wall" title="寫好的文章一張一張看，點了就打開">文章牆 ↗</button></span></span>' : '';
+        + '<button type="button" class="minact" data-act="wall" title="寫好的文章一張一張看，點了就打開">文章牆 ↗</button></span></span>'
+        : page === 'flaude' ? '<span class="ba-more cruise">'
+        + `<button type="button" class="minact sw${cruise && cruise.on ? ' on' : ''}" data-act="cruise" title="停下超過 10 分鐘的格子自動看一次：做完的收掉，還在等你決定的留著，結果寫進總結"><i></i>巡航</button>`
+        + `<button type="button" class="minact" data-act="cruise-now"${cruise && cruise.running ? ' disabled' : ''} title="現在就把停下來的格子都看一次">${cruise && cruise.running ? '正在巡…' : '現在巡一次'}</button>`
+        + (cruise && cruise.at ? '<button type="button" class="minact" data-act="cruise-open" title="收了哪些、哪些在等你">看總結</button>' : '') + '</span>' : '';
       const bar = page === 'projects' && total && total.total ? `<span class="allbar${total.run ? ' going' : ''}"><i data-w="${total.pct}" data-k="all"></i><b>${total.pct}%</b></span>` : '';
       $('inbox').innerHTML = `${tabs}${acts}<span>${escapeHtml(line)}</span>${bar}`;
       fillBars($('inbox'));
@@ -741,6 +747,9 @@
       if (act && act.dataset.act === 'burn') run('/api/checks/burn', { on: !(projectData && projectData.burn) }).then(refresh);
       if (act && act.dataset.act === 'posts') frontAll('post', '寫文章');
       if (act && act.dataset.act === 'guides') frontAll('guide', '使用說明');
+      if (act && act.dataset.act === 'cruise') run('/api/cruise', { on: !(cruise && cruise.on) });
+      if (act && act.dataset.act === 'cruise-now') { run('/api/cruise/now', {}); close(); }
+      if (act && act.dataset.act === 'cruise-open') { run('/api/cruise/open', {}); close(); }
       if (act && act.dataset.act === 'wall') articleWall.open();
     });
 
@@ -774,6 +783,7 @@
 
     return {
       quote,
+      setCruise: (view) => { cruise = view || null; if (isOpen()) drawPages(); },
       open, close, isOpen, onKey, onConv, toggle: () => (isOpen() ? close() : open()),
       /** Words for a row's line, from outside the list (a sentence a page that went away was still sending). */
       drafts: () => drafts,

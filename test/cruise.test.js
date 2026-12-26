@@ -1,14 +1,15 @@
-/** 巡航 (lib/cruise.js): which stopped tiles are put away, which stay, and the summary (public/cruisetile.js). */
+/** 巡航 (lib/cruise.js): which stopped tiles are put away, which stay, and what the list says of them (public/preview.js). */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createCruise, endingOf, leftAlone, byRule, readVerdict } = require('../lib/cruise');
+const { createCruise, endingOf, leftAlone, byRule, readVerdict, yesOf, marksOf } = require('../lib/cruise');
 const { createWorkspace } = require('../lib/workspace');
 const { createStore } = require('../lib/store');
 const { createOthers } = require('../lib/others');
 const { createUpdateRoutes } = require('../lib/updateroutes');
 const { claudeArgs } = require('../lib/claude');
 const { tidy } = require('../lib/tidy');
-const Tile = require('../public/cruisetile.js');
+const { trayOf, underline, pressOf, inboxOf, lampWords, needOf } = require('../public/preview.js');
+const { arrange, lay } = require('../public/inbox.js');
 const { tempDir } = require('./fixtures/tmp');
 
 const NOW = Date.now();
@@ -44,8 +45,7 @@ test('cruise: what is over is closed and stays findable; a plan not begun and a 
   assert.deepEqual(view.waits.map((one) => [one.id, one.ask]), [['c-plan', '照這樣做嗎？'], ['c-push', '要我現在推上線嗎？']]);
   assert.deepEqual(view.shut.map((one) => [one.id, one.result, one.ask]), [['c-over', '改好了', '要不要順便改 B？'], ['c-list', '全部好了。', '']]);
   assert.equal(d.ws.summary('c-over').unreadAt, 0, 'what the summary says is not unread as well');
-  assert.equal(Object.values(d.ws.snapshot().files).filter((one) => one.cruise).length, 1, 'the summary has a tile');
-  assert.equal(d.ws.snapshot().focus, 'c-plan', 'and takes no focus');
+  assert.deepEqual(d.ws.snapshot().files, {}, 'no tile of its own');
   assert.equal(d.ws.items('c-over').length, 2, 'the conversation is all there');
   d.cruise.stop(); d.ws.shutdown();
 });
@@ -80,7 +80,7 @@ test('cruise: a tile looked at, typed in, just stopped, asking, at work, out of 
   const d = desk({ 'c-seen': '好了，要不要順便改 B？', 'c-typed': '好了，要不要順便改 B？' }, { ask: byWord, drafted: (id) => id === 'c-typed' });
   d.ws.setLayout({ space: 1, tiles: ['c-seen', 'c-typed'], focus: 'c-seen', full: false, visible: true });
   await d.cruise.go({ all: true });
-  assert.deepEqual(d.open(), ['c-seen', 'c-typed'], 'the one he looked at stays even with the summary brought to the front');
+  assert.deepEqual(d.open(), ['c-seen', 'c-typed'], 'the one he looks at stays');
   assert.equal(d.asked.length, 0);
   d.ws.goSpace(2);
   d.ws.setChosen('c-seen');
@@ -114,7 +114,7 @@ test('cruise: a model that says over of something that cannot be undone is not b
   assert.equal(byRule({ job: { state: 'wait' } }, '選 A 還是 B，你決定').verdict, 'waiting');
 });
 
-test('cruise: the switch and the summary tile are kept across a restart', () => {
+test('cruise: the switch is kept across a restart, and the summary tile of before is taken away', () => {
   const d = desk({ 'c-one': '好' });
   assert.equal(d.cruise.view().on, false, 'off until he turns it on');
   d.cruise.set(true);
@@ -122,11 +122,11 @@ test('cruise: the switch and the summary tile are kept across a restart', () => 
   const again = d.make();
   assert.equal(again.view().on, true);
   again.stop();
-  const { id } = d.ws.openCruise({ front: true });
-  assert.equal(d.ws.openCruise({ front: true }).id, id, 'one tile, always the same');
   d.ws.shutdown();
-  const saved = { space: 1, spaces: { 1: { tiles: [id], focus: id } }, files: { [id]: { path: '', cruise: true, at: 1 } }, convs: {} };
-  assert.equal(tidy(saved, 'C:\\home').files[id].cruise, true);
+  const id = 'f-0123456789ab';
+  const saved = { space: 1, spaces: { 1: { tiles: ['c-0123456789ab', id], focus: id } }, files: { [id]: { path: '', cruise: true, at: 1 } }, convs: { 'c-0123456789ab': { name: 'n' } } };
+  const kept = tidy(saved, 'C:\\home');
+  assert.deepEqual([kept.files, kept.spaces[1].tiles], [{}, ['c-0123456789ab']], 'the summary tile there used to be is gone, the others stay');
 });
 
 test('cruise: which lines hold unsent words is known by page; before any page has said, every one may', () => {
@@ -140,13 +140,47 @@ test('cruise: which lines hold unsent words is known by page; before any page ha
   assert.equal(routes.drafted('c-0123456789ab'), false);
 });
 
-test('cruise: the summary escapes what it shows and says yes in words; the question asked of haiku leaves no session', () => {
-  const html = Tile.html({ on: true, at: NOW, waits: [{ id: 'c-1', name: '<b>', ask: '做嗎？', result: '', at: NOW }], shut: [{ id: 'c-2', name: 'n', ask: '順便改 B？', result: '好了', at: NOW }] });
-  assert.ok(html.includes('&lt;b&gt;') && !html.includes('<b><b>'));
-  assert.ok(html.indexOf('等你決定') < html.indexOf('收掉的'));
-  assert.match(html, /它還問：順便改 B？/);
-  assert.equal(Tile.yesOf('順便改 B？'), '好，就做這個：順便改 B？');
+test('cruise: a question asked of haiku leaves no session', () => {
   const args = claudeArgs({ sessionId: '11111111-1111-4111-8111-111111111111', lean: true, model: 'haiku', unkept: true });
   assert.ok(args.includes('--no-session-persistence'));
   assert.ok(!claudeArgs({ sessionId: '11111111-1111-4111-8111-111111111111' }).includes('--no-session-persistence'));
+});
+
+test('cruise: 好 on a row says what the button under the answer says, and is never there for what cannot be undone', () => {
+  assert.deepEqual(yesOf('我打算分三步。\n\n照這樣做嗎？', ''), { text: '好', quote: '照這樣做嗎？' });
+  assert.equal(yesOf('文章寫好了。\n\n要我現在推上線嗎？', ''), null, 'a push is opened and read');
+  assert.equal(yesOf('都好了。\n\n照這樣做嗎？', '要把舊資料刪掉嗎？'), null, 'also when only the model said what it is');
+  assert.equal(yesOf('要 A 單欄，還是 B 雙欄？', ''), null, 'a choice is no yes');
+  assert.equal(yesOf('第一步刪除全部舊資料。\n\n第二步整理目錄。\n\n第三步產生報表。\n\n照這樣做嗎？', ''), null, 'the step that cannot be undone stands far above the question');
+  assert.equal(yesOf('等你說好再改首頁。\n\n配色要 A 還是 B？', ''), null, 'the yes would answer another question than the one shown');
+  assert.deepEqual(marksOf({ waits: [{ id: 'c', ask: '要動手嗎？', at: 1, yes: { text: '好', quote: '照這樣做嗎？' } }], shut: [] }).c.ask, '照這樣做嗎？', 'the row shows the words the 好 answers');
+});
+
+test('等你: one tray for all that waits, questions first; one press each; what 巡航 closed is listed apart; 健檢 are left out of both', async () => {
+  const d = desk({ 'c-over': '改好了。\n\n要不要順便改 B？', 'c-plan': '我打算分三步。\n\n照這樣做嗎？', 'c-push': '文章寫好了。\n\n要我現在推上線嗎？' }, { ask: byWord });
+  await d.cruise.go();
+  d.ws.setCruised(marksOf(d.cruise.view()));
+  const at = Date.now();
+  const more = [
+    { kind: 'conv', id: 'done', name: 'd', mode: 'idle', open: true, at, job: { state: 'review', goal: 'g', done: [{ text: 'a', ok: true }], workMs: 0 } },
+    { kind: 'conv', id: 'may', name: 'm', mode: 'chat', open: true, at, asking: 1 },
+    { kind: 'conv', id: 'check', name: 'k', mode: 'idle', open: false, at, unreadAt: at, check: { kind: 'fix' }, job: { state: 'review', goal: 'g', done: [], workMs: 0 } },
+  ];
+  const rows = ['c-over', 'c-plan', 'c-push'].map((id) => ({ ...d.ws.summary(id), kind: 'conv' })).concat(more);
+  const by = Object.fromEntries(rows.map((row) => [row.id, row]));
+  assert.deepEqual(rows.map(trayOf), ['shut', 'wait', 'wait', 'wait', 'wait', 'checks']);
+  const laid = lay(arrange(rows, 'unread'), rows, {});
+  assert.deepEqual(laid.map((tray) => tray.title), ['等你', '巡航收掉的']);
+  assert.equal(laid[0].rows[laid[0].rows.length - 1].id, 'done', 'what is to be taken stands after the questions');
+  assert.equal(laid.hidden, 1, 'the 健檢 is shown with the closed ones only');
+  assert.deepEqual(['c-over', 'c-plan', 'c-push', 'done', 'may', 'check'].map((id) => (pressOf(by[id]) || {}).word), ['就做這個', '好', '打開', '收下', '打開', undefined]);
+  assert.deepEqual([underline(by['c-plan']), underline(by['c-over'])], ['問：照這樣做嗎？', '它還問：要不要順便改 B？']);
+  assert.deepEqual(inboxOf(rows), { waiting: 4, unread: 0, busy: 1 });
+  assert.equal(lampWords(inboxOf(rows)), '等你 4');
+  const running = { kind: 'conv', id: 'r', name: 'r', mode: 'chat', open: false, at, check: { kind: 'fix' } };
+  assert.deepEqual([trayOf(running), inboxOf([running]).busy], ['checks', 0], 'a 健檢 at work is on its own page too');
+  assert.equal(lampWords({ waiting: 0, unread: 2, busy: 1 }), '2 封新回覆');
+  await d.ws.send('c-plan', { text: '好', images: [] });
+  assert.equal(needOf({ ...d.ws.summary('c-plan'), kind: 'conv' }), '', 'answered: it waits no more');
+  d.cruise.stop(); d.ws.shutdown();
 });

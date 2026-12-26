@@ -5,7 +5,7 @@
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
   const { wan, baseName } = root.FlaudeView;
-  const { underline, faceOf, tagOf, atWork, nameOf, jobTray } = root.FlaudePreview;
+  const { underline, faceOf, tagOf, atWork, nameOf, jobTray, pressOf } = root.FlaudePreview;
 
   // Its push in 全收, after its checks.
   function pushHtml(project) {
@@ -46,7 +46,9 @@
     const unread = row.unreadAt > 0;
     const busy = atWork(row);
     const tag = tagOf(row, Date.now());
-    const side = unread ? `<span class="ago">✓ ${escapeHtml(tag)}</span><i class="dot"></i>` : `<span class="ago dim">${escapeHtml(tag)}</span>`;
+    // What waits for him, and what 巡航 put away, has its one press here instead (public/preview.js pressOf).
+    const press = pressOf(row);
+    const side = press ? `<button type="button" class="do ${press.act}" data-do="${press.act}"${press.act === 'yes' ? ` title="${escapeHtml(row.cruise.yes.quote || row.cruise.yes.text)}"` : ''}>${press.word}</button>` : unread ? `<span class="ago">✓ ${escapeHtml(tag)}</span><i class="dot"></i>` : `<span class="ago dim">${escapeHtml(tag)}</span>`;
     // The face says where it is: round for a tile, square for one with no tile that is still there, an outline for one that is closed.
     const there = row.kind === 'conv' ? row.open || row.kept : row.live;
     const quiet = !there && !unread && !busy;

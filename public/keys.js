@@ -179,7 +179,7 @@
     { keys: '打字', does: '對選到的那一場說話，Enter 直接送，不用打開' },
     { keys: 'Enter', does: '沒打字就把它打開成一格' },
     { keys: '↑ ↓', does: '換一場' },
-    { keys: 'Tab', does: '下一個沒讀的（Shift+Tab 回剛剛那個）' },
+    { keys: 'Tab', does: '下一個等你的或沒讀的（Shift+Tab 回剛剛那個）' },
     { keys: 'Alt+↑ ↓', does: '捲右邊的回覆' },
     { keys: 'Ctrl+↑ ↓', does: '叫回在清單裡打過的字，↓ 回到正在打的' },
     { keys: 'Alt+A', does: '標成已讀' },
@@ -193,22 +193,22 @@
     { keys: 'Ctrl+K', does: '再按一鍵：← → 清單靠左靠右，↓ 回中間，還有上面這些' },
   ];
 
-  const HINTS = [['Alt+Enter', '新聊天'], ['Alt+Shift+Enter', '到專案做事'], ['Alt+G', '帶去做事'], ['Alt+J', '今天'], ['Alt+U', '清單'], ['Alt+←→', '換格'], ['Alt+1-9', '工作區'], ['Alt+L', '排法'], ['Alt+M', '放大'], ['Alt+W', '關'], ['Alt+/', '全部按鍵']];
+  const HINTS = [['Alt+U', '等你的、所有對話'], ['Alt+Enter', '新聊天'], ['Alt+Shift+Enter', '到專案做事'], ['Alt+G', '帶去做事'], ['Alt+←→', '換格'], ['Alt+W', '關'], ['Alt+/', '全部按鍵']];
 
   /**
-   * The foot's keys. Where codex or agy is installed, the key that asks them is named (Enter never asks them),
-   * in the place of the layout's: the foot is one row, and the way to all keys stays at its end.
+   * The foot's keys: the few used all day, the rest are in Alt+/. Where codex or agy is installed, the key that asks
+   * them is named too (Enter never asks them), before the way to all keys, which stays at the end.
    */
   const hintsFor = (models) => (models && models.length
-    ? HINTS.map((hint) => (hint[0] === 'Alt+L' ? ['Alt+I', '第二意見'] : hint)) : HINTS);
+    ? HINTS.slice(0, -1).concat([['Alt+I', '第二意見']], HINTS.slice(-1)) : HINTS);
 
   const PICK_HINTS = [['↑↓', '選'], ['Enter', '就在這裡'], ['打字', '找專案，或貼上資料夾路徑'], ['Esc', '離開']];
 
   // The foot names a few keys only, as the U panel's does; the rest are a Ctrl+K away.
-  const LIST_HINTS = [['Enter', '回覆，沒打字就打開'], ['Tab', '下個沒讀的'], ['Ctrl+↑', '打過的字'], ['Alt+N', '新對話'], ['Alt+T', '換頁'], ['Ctrl+K', '全部按鍵']];
+  const LIST_HINTS = [['Enter', '回覆，沒打字就打開'], ['Tab', '下個等你的'], ['Ctrl+↑', '打過的字'], ['Alt+N', '新對話'], ['Alt+T', '換頁'], ['Ctrl+K', '全部按鍵']];
 
   /** The list's foot while closed conversations are left out: how many, and the keys that show them. */
-  const closedHint = (hidden, withClosed) => (hidden > 0 && !withClosed ? `已關閉 ${hidden} · Ctrl+K H 顯示` : '');
+  const closedHint = (hidden, withClosed) => (hidden > 0 && !withClosed ? `已關閉和健檢 ${hidden} · Ctrl+K H 顯示` : '');
 
   return { closedHint, actionOf, listActionOf, prefixActionOf, KEYS, KEY_GROUPS, LIST_KEYS, HINTS, hintsFor, LIST_HINTS, PREFIX_HINT, PREFIX_EVERYDAY, PICK_HINTS };
 });

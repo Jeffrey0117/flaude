@@ -65,8 +65,14 @@ function endFirst(end) {
   if (!process.env.NODE_TEST_CONTEXT) require('node:test').after(end);
 }
 
+/** On a busy machine a browser's helpers hold a file in its profile for some seconds after it has gone (6 s seen). */
+const HELD_MS = 30000;
+
 async function endAndRemove() {
-  try { for (const end of enders) await end(); } finally { removeAll(); }
+  try { for (const end of enders) await end(); } finally {
+    const until = Date.now() + HELD_MS;
+    while (!removeAll() && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 200));
+  }
 }
 
 // When the file's tests are over, under node --test (a script that is not a test file starts no test run by it);

@@ -16,11 +16,11 @@ test('board: work handed over stands first, by what it needs of the person, and 
   const settled = arrange(rows, 'unread');
   const laid = lay(settled, rows, {});
   assert.deepEqual(laid.map((tray) => [tray.title, tray.rows.map((row) => row.id)]),
-    [['等你', ['wait']], ['待收', ['review']], ['交辦在跑', ['run']], ['沒讀的', ['plain']]]);
+    [['等你', ['wait', 'review']], ['交辦在跑', ['run']], ['沒讀的', ['plain']]]);
   assert.equal(nameOf(rows[1]), '學測英文依題型練習');
   assert.equal(nameOf(rows[3]), 'y', 'no aim written yet: its own name');
   assert.equal(underline(rows[3]), '問：要推上線嗎？', 'waiting: the question it ended on');
-  assert.equal(underline(rows[2]), '1/2 ✓ · 1 ✗ · 做了 6 分');
+  assert.equal(underline(rows[2]), '做完了 1/2 ✓ · 1 ✗ · 做了 6 分');
   assert.equal(underline(rows[1]), '做了 6 分 · 自己接了 2 次');
   assert.deepEqual(arrange(rows, 'busy').order.slice(0, 3), ['wait', 'review', 'run'], 'first, whichever order the rest is in');
 });
@@ -88,7 +88,7 @@ test('terminal tray: what is open in a terminal and quiet there stands right und
   ];
   const laid = lay(arrange(rows, 'unread'), rows, {});
   assert.deepEqual(laid.map((tray) => [tray.title, tray.rows.map((row) => row.id)]),
-    [['待收', ['job']], ['終端機開著的', ['sess', 'held', 'answered']], ['在跑', ['talking']], ['讀過的', ['read']]]);
+    [['等你', ['job']], ['終端機開著的', ['sess', 'held', 'answered']], ['在跑', ['talking']], ['讀過的', ['read']]]);
   assert.deepEqual(rows.filter(inTerminal).map((row) => row.id), ['sess', 'held', 'answered'], 'what Ctrl+K T takes: not one at work; one whose answer was read in the terminal is there too');
   const settled = arrange(rows, 'unread');
   const taken = rows.map((row) => (row.id === 'sess' ? { ...row, kind: 'conv', live: false, open: true } : row));
@@ -119,7 +119,7 @@ test('list grouped by project (Ctrl+K G): one tray a project, the one last heard
   ];
   const laid = groupByProject(lay(arrange(rows, 'unread'), rows, {}));
   assert.deepEqual(laid.map((tray) => [tray.title, tray.rows.map((row) => row.id)]),
-    [['待收', ['j1']], ['flaude', ['f1']], ['allbox · 1 沒讀', ['a2', 'a1', 'a3']], ['聊天 · 1 沒讀', ['c1']], ['今天收下的', ['t1']]]);
+    [['等你', ['a3', 'j1']], ['flaude', ['f1']], ['allbox · 1 沒讀', ['a2', 'a1']], ['聊天 · 1 沒讀', ['c1']], ['今天收下的', ['t1']]]);
   assert.deepEqual(tidyOf(rows, rows[0]).map((row) => row.id), ['a1', 'a2'], 'Ctrl+K C: not the one asking, not the piece of work, not another project');
   assert.deepEqual(tidyOf(rows, rows[2]).map((row) => row.id), [], 'one at work stays');
   const more = rows.concat({ kind: 'conv', id: 'other', name: 'o', cwd: 'D:\\else\\allbox', mode: 'idle', open: true, at: 1 },

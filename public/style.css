@@ -477,6 +477,12 @@ body.pictured #desk-hint kbd { color: var(--fg); }
 .row.busy .ru { color: var(--yellow); animation: blink 1.4s ease-in-out infinite; }
 .rr { flex: none; display: flex; align-items: center; gap: 7px; font-size: calc(11.5px * var(--z)); color: var(--green); }
 .rr .dim { color: var(--faint); }
+/* The one press on a row that waits for him, or that 巡航 put away (public/preview.js pressOf). */
+.rr .do { padding: 3px 12px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+.rr .do.yes, .rr .do.take { border-color: transparent; background: color-mix(in srgb, var(--green) 24%, transparent); }
+.rr .do:hover, .rr .do:focus-visible { border-color: var(--accent); }
+#inbox .ba-more.cruise { margin: 0 0 7px; }
+#inbox .minact:disabled { opacity: .5; cursor: default; }
 .rr .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
 #rows .none { padding: 18px 16px; color: var(--dim); }
 #inbox { flex: none; padding: 9px 16px 2px; color: var(--mid); font-size: calc(12px * var(--z)); }

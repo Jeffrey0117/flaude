@@ -10,12 +10,15 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.FlaudeInbox = api;
 })(typeof self !== 'undefined' ? self : this, function (Preview) {
-  const { trayOf, atWork, titleOf } = Preview;
-  const TITLES = { wait: '等你', review: '待收', running: '交辦在跑', terminal: '終端機開著的', unread: '沒讀的', busy: '在跑', read: '讀過的', taken: '今天收下的', closed: '已關閉' };
-  // Work handed over stands first, whatever the order: what waits on the person, what is to be taken, what runs by itself.
-  const BOARD = ['wait', 'review', 'running'];
+  const { trayOf, atWork, titleOf, needOf } = Preview;
+  const TITLES = { wait: '等你', running: '交辦在跑', terminal: '終端機開著的', unread: '沒讀的', busy: '在跑', read: '讀過的', shut: '巡航收掉的', taken: '今天收下的', checks: '健檢', closed: '已關閉' };
+  // First, whatever the order: what waits on the person, then work handed over that runs by itself.
+  const BOARD = ['wait', 'running'];
+  // Left out until asked for: what is closed, and the 健檢, which have a page of their own.
+  const ASIDE = ['checks', 'closed'];
+  const LAST = ['read', 'shut', 'taken'].concat(ASIDE);
   // Then what is open in a terminal, for taking over: as much the person's to act on as the board.
-  const NAMES = BOARD.concat(['terminal', 'unread', 'busy', 'read', 'taken', 'closed']);
+  const NAMES = BOARD.concat(['terminal', 'unread', 'busy'], LAST);
   /** No row moves until the keys have been still this long. */
   const HOLD_MS = 2500;
   /** Said and not taken up this long after: it likely never arrived. */
@@ -23,11 +26,12 @@
   /** A turn at least this long has been turned away from: its end is worth saying. */
   const WORTH_MS = 8000;
 
-  const traysIn = (first) => (first === 'busy' ? BOARD.concat(['terminal', 'busy', 'unread', 'read', 'taken', 'closed']) : NAMES);
+  const traysIn = (first) => (first === 'busy' ? BOARD.concat(['terminal', 'busy', 'unread'], LAST) : NAMES);
 
-  /** Within a tray: answers in the order they came, the longest waiting first; the rest, the most recently touched first. */
+  /** Within a tray: answers in the order they came, the longest waiting first; in 等你 the questions before what is to be taken; the rest, the most recently touched first. */
   function within(tray, a, b) {
     if (tray === 'unread') return (a.unreadAt || 0) - (b.unreadAt || 0);
+    if (tray === 'wait' && needOf(a) !== needOf(b)) return needOf(a) === 'ask' ? -1 : 1;
     return (b.at || 0) - (a.at || 0);
   }
 
@@ -55,7 +59,7 @@
       // Out of the closed tray when something came of it, even if its going to work was never seen: it would be hidden with an answer waiting.
       const here = trayOf(row);
       // A piece of work moves as soon as what it needs changes: it is the board's whole point.
-      const board = [was, here].some((tray) => BOARD.includes(tray) || tray === 'taken' || tray === 'terminal');
+      const board = [was, here].some((tray) => BOARD.includes(tray) || ['shut', 'taken', 'checks', 'terminal'].includes(tray));
       const moved = board ? here !== was : (was === 'busy') !== atWork(row) || (was === 'closed' && here === 'unread');
       return { id: row.id, tray: moved ? trayOf(row) : was, at: moved ? Infinity : settled.order.indexOf(row.id) };
     });
@@ -75,9 +79,10 @@
     const placeOf = (row) => { const at = settled.order.indexOf(row.id); return at === -1 ? Infinity : at; };
     const trayNow = (row) => settled.tray[row.id] || trayOf(row);
     const ordered = rows.slice().sort((a, b) => placeOf(a) - placeOf(b));
-    const open = ordered.filter((row) => trayNow(row) !== 'closed');
+    const aside = (row) => ASIDE.includes(trayNow(row));
+    const open = ordered.filter((row) => !aside(row));
     const all = opts.withClosed || opts.looking || open.length === 0;
-    const shown = all ? ordered : ordered.filter((row) => trayNow(row) !== 'closed' || row.id === opts.keep);
+    const shown = all ? ordered : ordered.filter((row) => !aside(row) || row.id === opts.keep);
     const trays = traysIn(opts.first).map((name) => ({ name, title: TITLES[name], rows: shown.filter((row) => trayNow(row) === name) }))
       .filter((tray) => tray.rows.length > 0);
     return Object.assign(trays, { hidden: ordered.length - shown.length });
@@ -96,7 +101,7 @@
    * @param {Array<{name:string,title:string,rows:object[]}>} laid from lay()
    */
   function groupByProject(laid) {
-    const keep = (tray) => BOARD.includes(tray.name) || ['terminal', 'taken', 'closed'].includes(tray.name);
+    const keep = (tray) => BOARD.includes(tray.name) || ['terminal', 'shut', 'taken'].concat(ASIDE).includes(tray.name);
     const loose = laid.filter((tray) => !keep(tray)).flatMap((tray) => tray.rows);
     const keys = [...new Set(loose.map(projectKey))];
     const groups = keys.map((key) => {
@@ -106,7 +111,7 @@
       const name = projectOf(rows[0]);
       return { name: `project:${key}`, title: unread ? `${name} · ${unread} 沒讀` : name, rows, at: Math.max(...rows.map(newest)) };
     }).sort((a, b) => b.at - a.at).map(({ at, ...tray }) => tray);
-    return laid.filter((tray) => BOARD.includes(tray.name) || tray.name === 'terminal').concat(groups, laid.filter((tray) => tray.name === 'taken' || tray.name === 'closed'));
+    return laid.filter((tray) => BOARD.includes(tray.name) || tray.name === 'terminal').concat(groups, laid.filter((tray) => ['shut', 'taken'].concat(ASIDE).includes(tray.name)));
   }
 
   /**

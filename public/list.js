@@ -7,7 +7,7 @@
 (function (root) {
   const { escapeHtml } = root.FlaudeMd;
   const { createList } = root.FlaudeView;
-  const { underline, nextUnread, atWork, inboxLine, nameOf, inTerminal: quietInTerminal, pageOf, ago } = root.FlaudePreview;
+  const { underline, nextUnread, atWork, inboxLine, nameOf, inTerminal: quietInTerminal, pageOf, ago, pressOf } = root.FlaudePreview;
   const { readOrder, peekOf, HOW, TAKE_ALL, totalOf, reportOf } = root.FlaudeCheckFace;
   const { rowHtml, headHtml, draftNote, fillBars } = root.FlaudeListFace;
   const { groupByProject, tidyOf, projectOf, arrange, resettle, lay, sendState, sendLine, takeLine, lineHint, emptyLine, HOLD_MS, LOST_MS } = root.FlaudeInbox;
@@ -70,6 +70,8 @@
     let order = kept(KEEP.order) === 'busy' ? 'busy' : 'unread';
     let side = ['left', 'right'].includes(kept(KEEP.side)) ? kept(KEEP.side) : '';
     let drafts = readDrafts();
+    // The row whose button was pressed, until the server has answered: a second press does nothing.
+    let pressing = '';
     // The order the list was brought up with, held while it is up (inbox.js).
     let settled = null;
     let unsettled = false;
@@ -547,9 +549,9 @@
         + '<button type="button" class="minact" data-act="guides" title="每個專案做一份給人看的使用說明，排在最前面">使用說明</button>'
         + '<button type="button" class="minact" data-act="wall" title="寫好的文章一張一張看，點了就打開">文章牆 ↗</button></span></span>'
         : page === 'flaude' ? '<span class="ba-more cruise">'
-        + `<button type="button" class="minact sw${cruise && cruise.on ? ' on' : ''}" data-act="cruise" title="停下超過 10 分鐘的格子自動看一次：做完的收掉，還在等你決定的留著，結果寫進總結"><i></i>巡航</button>`
+        + `<button type="button" class="minact sw${cruise && cruise.on ? ' on' : ''}" data-act="cruise" title="停下超過 10 分鐘的格子自動看一次：做完的收掉，還在等你的留著，都列在下面"><i></i>巡航</button>`
         + `<button type="button" class="minact" data-act="cruise-now"${cruise && cruise.running ? ' disabled' : ''} title="現在就把停下來的格子都看一次">${cruise && cruise.running ? '正在巡…' : '現在巡一次'}</button>`
-        + (cruise && cruise.at ? '<button type="button" class="minact" data-act="cruise-open" title="收了哪些、哪些在等你">看總結</button>' : '') + '</span>' : '';
+        + '</span>' : '';
       const bar = page === 'projects' && total && total.total ? `<span class="allbar${total.run ? ' going' : ''}"><i data-w="${total.pct}" data-k="all"></i><b>${total.pct}%</b></span>` : '';
       $('inbox').innerHTML = `${tabs}${acts}<span>${escapeHtml(line)}</span>${bar}`;
       fillBars($('inbox'));
@@ -593,6 +595,32 @@
       }
       onNotice(`收掉 ${shut} 場，都在「已關閉」裡（Ctrl+K H 看得到）`, true);
       await refresh();
+    }
+
+    /** The button on a row of 等你 or 巡航收掉的 (public/preview.js pressOf). A yes does what 好，照做 under the answer does (public/tile.js). */
+    async function press(row) {
+      const what = pressOf(row);
+      if (!what || pressing) return;
+      if (what.act === 'open') { if (await run('/api/open', { id: row.id })) close(); return; }
+      pressing = row.id;
+      const yes = row.cruise && row.cruise.yes;
+      const said = yes ? { text: yes.text, ...(yes.quote ? { quote: yes.quote } : {}) } : null;
+      const done = what.act === 'take' ? await run('/api/job', { id: row.id, act: 'take' })
+        : what.act === 'also' ? await run('/api/send', { conv: row.id, text: `好，就做這個：${row.cruise.ask}` })
+          : row.chat || row.job ? await run('/api/send', { conv: row.id, ...said }) : await run('/api/handover', { id: row.id, ...said });
+      pressing = '';
+      if (done) onNotice(what.act === 'take' ? '收下了' : '交代下去了', true);
+      await refresh();
+    }
+
+    /** 現在巡一次: the list stays up, and its trays say what came of it. */
+    async function cruiseNow() {
+      const done = await run('/api/cruise/now', {});
+      if (!done) return;
+      // The server took the chosen row for one not looked at while it went round: it is told again.
+      toldId = null;
+      onNotice(done.failed ? '有幾格問不到 Haiku（額度或登入），先留著' : `巡完了：收了 ${done.shut} 格，${done.waits} 件等你`, !done.failed);
+      if (isOpen()) await refresh();
     }
 
     async function closeTile(row) {
@@ -650,7 +678,7 @@
     /** Tab: the next answer not yet read. Shift+Tab: back to the one that was chosen before it. */
     function tab(back) {
       const to = back ? before : nextUnread(rows, chosenId);
-      if (!to || !rows.some((row) => row.id === to)) { if (!back) onNotice('沒有新回覆'); return; }
+      if (!to || !rows.some((row) => row.id === to)) { if (!back) onNotice('沒有在等你的'); return; }
       before = chosenId;
       choose(to);
     }
@@ -734,6 +762,7 @@
       const el = event.target.closest('.row');
       if (!el) return;
       const row = rows[Number(el.dataset.n)];
+      if (event.target.closest('[data-do]')) { press(row); say.focus(); return; }
       if (row.id === chosenId) openChosen(); else choose(row.id);
       say.focus();
     });
@@ -748,8 +777,7 @@
       if (act && act.dataset.act === 'posts') frontAll('post', '寫文章');
       if (act && act.dataset.act === 'guides') frontAll('guide', '使用說明');
       if (act && act.dataset.act === 'cruise') run('/api/cruise', { on: !(cruise && cruise.on) });
-      if (act && act.dataset.act === 'cruise-now') { run('/api/cruise/now', {}); close(); }
-      if (act && act.dataset.act === 'cruise-open') { run('/api/cruise/open', {}); close(); }
+      if (act && act.dataset.act === 'cruise-now') cruiseNow();
       if (act && act.dataset.act === 'wall') articleWall.open();
     });
 

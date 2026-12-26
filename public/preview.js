@@ -100,6 +100,34 @@
     return row.receipt && !row.job && !row.open && !again && sameDay(row.receipt.at, now) ? 'taken' : '';
   }
 
+  /** A 健檢 (lib/checks.js), or its reviewer, with no tile: it has a page of its own, and waits there. */
+  const ofChecks = (row) => Boolean(row.check || row.audit) && !row.open;
+
+  /**
+   * What a conversation needs of the person: 'ask' an answer (a permission, work handed over that stopped to ask, or an
+   * answer 巡航 found to be waiting: lib/cruise.js), 'take' work done and to be taken, '' nothing.
+   */
+  function needOf(row) {
+    if (row.asking > 0) return 'ask';
+    if (ofChecks(row)) return '';
+    const tray = jobTray(row);
+    if (tray === 'wait') return 'ask';
+    if (tray === 'review') return 'take';
+    return row.cruise && row.cruise.state === 'wait' && row.open && !atWork(row) ? 'ask' : '';
+  }
+
+  /** Put away by 巡航 today, and not come back since. */
+  const putAway = (row, now = Date.now()) => Boolean(row.cruise) && row.cruise.state === 'shut' && !row.open && !(row.unreadAt > 0) && !atWork(row) && sameDay(row.cruise.at, now);
+
+  /** The one press a row of 等你 or 巡航收掉的 has: what it does, and its word. null for any other row. */
+  function pressOf(row) {
+    const need = needOf(row);
+    if (need === 'take') return { act: 'take', word: '收下' };
+    if (need === 'ask') return row.cruise && row.cruise.yes && !(row.asking > 0) ? { act: 'yes', word: '好' } : { act: 'open', word: '打開' };
+    if (!putAway(row) || jobTray(row)) return null;
+    return row.cruise.ask ? { act: 'also', word: '就做這個' } : { act: 'open', word: '開回來' };
+  }
+
   /** A piece of work is called by what it is for; any other conversation by its name. */
   function nameOf(row) {
     const tray = jobTray(row);
@@ -127,16 +155,19 @@
   function jobLine(row, tray) {
     if (tray === 'taken') return `收下 · ${ticks(row.receipt.ok, row.receipt.n)} · 做了 ${minutesOf(row.receipt.workMs)}`;
     const job = row.job;
-    if (tray === 'review') { const done = job.done || []; return `${ticks(done.filter((one) => one.ok).length, done.length)} · 做了 ${minutesOf(job.workMs)}`; }
+    if (tray === 'review') { const done = job.done || []; return `做完了 ${ticks(done.filter((one) => one.ok).length, done.length)} · 做了 ${minutesOf(job.workMs)}`; }
     if (tray === 'wait') { return row.asked ? `問：${row.asked}` : '它停下來等你'; }
     return `做了 ${minutesOf(job.workMs)}${job.auto ? ` · 自己接了 ${job.auto} 次` : ''}`;
   }
 
   /** The line under a name in the list. */
   function underline(row) {
+    if (row.asking > 0) return '在問你，打開來回答';
     const tray = jobTray(row);
     if (tray) return jobLine(row, tray);
     if (row.mode === 'chat' || row.mode === 'relay') return '正在輸入…';
+    if (needOf(row) === 'ask') return `問：${row.cruise.ask || row.asked}`;
+    if (putAway(row)) return row.cruise.ask ? `它還問：${row.cruise.ask}` : row.cruise.result;
     if (row.waiting && row.said) return `你：${row.said}`;
     if (row.reply) return row.reply;
     return row.said ? `你：${row.said}` : '還沒有回覆';
@@ -177,8 +208,8 @@
     return rows.slice().sort((a, b) => (place(a) - place(b)) || ((b.unreadAt || 0) - (a.unreadAt || 0)) || ((b.at || 0) - (a.at || 0)));
   }
 
-  const TRAYS = [['wait', '等你'], ['review', '待收'], ['running', '交辦在跑'], ['terminal', '終端機開著的'], ['unread', '沒讀的'], ['busy', '在跑'], ['read', '讀過的'], ['taken', '今天收下的'], ['closed', '已關閉']];
-  const BOARD = ['wait', 'review', 'running'];
+  const TRAYS = [['wait', '等你'], ['running', '交辦在跑'], ['terminal', '終端機開著的'], ['unread', '沒讀的'], ['busy', '在跑'], ['read', '讀過的'], ['shut', '巡航收掉的'], ['taken', '今天收下的'], ['checks', '健檢'], ['closed', '已關閉']];
+  const BOARD = ['wait', 'running'];
 
   /**
    * Open in a terminal and quiet there: Flaude can take it over (Enter, or all of them at once). An answer it gave there
@@ -189,35 +220,39 @@
   /** The list's two pages: what lives in Flaude, and what is open in a terminal (at work there or not), apart. */
   const pageOf = (row) => (row.kind !== 'draft' && row.kind !== 'new' && (row.live || row.outside) ? 'terminal' : 'flaude');
 
-  /** Which tray of the list a row lies in: work handed over first, by what it needs (jobTray); then what is open in a terminal. */
+  /** Which tray of the list a row lies in: what needs the person first (needOf), then work that runs by itself, then what is open in a terminal. */
   function trayOf(row) {
-    return jobTray(row) || (inTerminal(row) ? 'terminal' : ['unread', 'busy', 'read', 'closed', 'closed'][rank(row)]);
+    if (needOf(row)) return 'wait';
+    if (ofChecks(row)) return 'checks';
+    return jobTray(row) || (putAway(row) ? 'shut' : '') || (inTerminal(row) ? 'terminal' : ['unread', 'busy', 'read', 'closed', 'closed'][rank(row)]);
   }
 
   /** The list as trays, each with its name and its rows in order; an empty tray is left out. */
   function trays(rows, first) {
     const sorted = sortRows(rows, first);
     const named = (names) => names.map((name) => TRAYS.find(([one]) => one === name));
-    const order = named(BOARD.concat(['terminal'], first === 'busy' ? ['busy', 'unread'] : ['unread', 'busy'], ['read', 'taken', 'closed']));
+    const order = named(BOARD.concat(['terminal'], first === 'busy' ? ['busy', 'unread'] : ['unread', 'busy'], ['read', 'shut', 'taken', 'checks', 'closed']));
     return order.map(([name, title]) => ({ name, title, rows: sorted.filter((row) => trayOf(row) === name) })).filter((tray) => tray.rows.length > 0);
   }
 
-  /** How many answers wait unread, how many conversations are at work, and of the work handed over (lib/job.js) how much waits on the person. */
+  /** How many conversations wait on the person (needOf), how many other answers are new, and how many are at work. 健檢 are counted on their own page. */
   function inboxOf(rows) {
-    const handed = (state) => rows.filter((row) => row.job && row.job.state === state).length;
-    return { unread: rows.filter((row) => row.unreadAt > 0).length, busy: rows.filter((row) => !(row.unreadAt > 0) && atWork(row)).length,
-      waiting: handed('wait'), review: handed('review') };
+    return { waiting: rows.filter((row) => needOf(row)).length, unread: rows.filter((row) => row.unreadAt > 0 && !needOf(row) && !ofChecks(row)).length,
+      busy: rows.filter((row) => !(row.unreadAt > 0) && atWork(row) && !ofChecks(row)).length };
   }
 
-  /** The same counts in words, the ones that are not 0: "2 封新回覆 · 3 個在跑 · 等你 1 · 待驗收 2". */
-  function inboxWords({ unread = 0, busy = 0, waiting = 0, review = 0 } = {}) {
-    return [unread ? `${unread} 封新回覆` : '', busy ? `${busy} 個在跑` : '', waiting ? `等你 ${waiting}` : '', review ? `待驗收 ${review}` : ''].filter(Boolean).join(' · ');
-  }
+  const inboxParts = ({ unread = 0, busy = 0, waiting = 0 } = {}) => [waiting ? `等你 ${waiting}` : '', unread ? `${unread} 封新回覆` : '', busy ? `${busy} 個在跑` : ''].filter(Boolean);
+
+  /** The same counts in words, the ones that are not 0: "等你 3 · 2 封新回覆 · 1 個在跑". */
+  const inboxWords = (counts) => inboxParts(counts).join(' · ');
+
+  /** The bar says the first of them only: what matters most now. The rest is in its tip. */
+  const lampWords = (counts) => inboxParts(counts)[0] || '';
 
   /** The line over the list: how much waits. */
   function inboxLine(rows) {
     const words = inboxWords(inboxOf(rows));
-    return words ? `收件匣 · ${words}` : '收件匣 · 沒有新回覆';
+    return words || '沒有在等你的';
   }
 
   /** The small word at the right of a row: how long ago its unread answer came, or where it is. */
@@ -230,13 +265,13 @@
     return row.kept ? '背景' : ago(row.at, now);
   }
 
-  /** Tab: the next answer not yet read after the chosen row, going round the list; '' when there is none. */
+  /** Tab: the next one that waits for him or has a new answer, after the chosen row, going round the list; '' when there is none. */
   function nextUnread(rows, chosenId) {
     const at = rows.findIndex((row) => row.id === chosenId);
     const round = rows.slice(at + 1).concat(rows.slice(0, Math.max(0, at)));
-    const found = round.find((row) => row.unreadAt > 0);
+    const found = round.find((row) => needOf(row) || row.unreadAt > 0);
     return found ? found.id : '';
   }
 
-  return { plain, typedOf, previewOf, underline, jobTray, nameOf, titleOf, badgeOf, inTerminal, pageOf, BOARD, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxWords, inboxLine, tagOf, nextUnread, atWork };
+  return { plain, typedOf, previewOf, underline, jobTray, needOf, pressOf, lampWords, nameOf, titleOf, badgeOf, inTerminal, pageOf, BOARD, ago, faceOf, rank, sortRows, trayOf, trays, inboxOf, inboxWords, inboxLine, tagOf, nextUnread, atWork };
 });

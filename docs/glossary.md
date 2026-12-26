@@ -38,8 +38,11 @@ or it has the keyboard's focus.
   account is logged in over one, the one before keeps a line in the list, to be signed in again. 健檢 are the
   exception: they run on the account you chose and wait for it, and never go on to the next.
 - **巡航 (the switch over the list).** Tiles that stopped more than ten minutes ago are looked at once: one whose work is
-  over closes, one that waits for your decision stays. 巡航總結, a tile of its own, lists both; 開回來 opens one again,
-  就做這個 says yes to what it still offered. 現在巡一次 looks at every stopped tile now. Not 巡邏, which orders 健檢.
+  over closes, one that waits for your decision stays, under 等你 in the list. What closed today is under 巡航收掉的: 開回來 opens
+  one again, 就做這個 says yes to what it still offered. 現在巡一次 looks at every stopped tile now. Not 巡邏, which orders 健檢.
+- **等你 (the first tray of the list, and the bar's number).** Everything that waits for you, in one place: a question,
+  a permission, work that is done and to be taken. Each has one press: 好 says yes, 收下 takes the work, 打開 is for what
+  has to be read first (a choice, or something that cannot be undone, such as a push). 健檢 wait on their own page.
 - **工作區 (workspace).** One screen of tiles. Alt+1 … 9 moves between them.
 - **動作 (actions).** A change Claude made once by hand, kept as a small program with blanks (a colour, a
   name, a size) after Flaude replayed it and got the same change. It can be run again on any project with other

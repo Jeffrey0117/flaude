@@ -2348,12 +2348,19 @@ tried, a work conversation gets a tool that looks through a long log for the lin
 - Not a sub-agent: many steps in a row were not tried with it. Flaude never starts Ollama or downloads a model.
 - Files of the project's folder and the temp folder only, and none that hold secrets. One question at a time.
 
-**巡航** (2026-12-26; `lib/cruise.js`, `public/cruisetile.js`). Tiles whose work was over stayed open because they ended on a question.
+**等你** (2026-12-26; `needOf`, `pressOf` in `public/preview.js`; docs/superpowers/specs/2026-12-26-one-waiting-list-design.md).
+What waits for the person stood under four names in three places, and 45 of the 46 the bar counted were 健檢.
+- One tray and one number for all of it; the bar says only what matters most now, the rest is in its tip.
+- One press on each row. 好 is not offered for a push, a deploy or a deletion: those are opened and read.
+- 健檢 with no tile count on their own page only, and lie with the closed ones in the list.
+
+**巡航** (2026-12-26; `lib/cruise.js`). Tiles whose work was over stayed open because they ended on a question.
 - A question mark does not tell: "done; shall I also…?" is over, "shall I start?" is not. A 做完 list all ticked, and a question
   about something that cannot be undone, are told by rules; the rest is asked of haiku, which reads the last answer only
   (five made-up endings: five right, about two seconds each). Unsure stays open.
 - Never touched: at work, asking, stopped by a limit or an error, looked at, with something typed in it, a 健檢.
-- Only the tile closes, and what it said is marked read. A piece of work handed over still waits under 待收: 巡航 takes nothing.
+- Only the tile closes, and what it said is marked read. A piece of work handed over still waits under 等你: 巡航 takes nothing.
+- It had a summary tile of its own for a day; what it found now stands in the list, where the rest that waits is.
 - Opened again, a tile is not put away by itself a second time on the same answer. When haiku cannot be asked, the
   switch waits half an hour.
 - Its questions are asked with `--no-session-persistence`, so none of them stands in the list.

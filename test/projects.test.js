@@ -116,8 +116,8 @@ test('keys: Alt+G takes a chat to work; the sheet is grouped by what one wants t
   const withModels = hintsFor(['codex', 'agy']);
   assert.ok(withModels.some(([keys, does]) => keys === 'Alt+I' && does === '第二意見'));
   assert.deepEqual(withModels[withModels.length - 1], HINTS[HINTS.length - 1]);
-  // The foot is one row: the key takes the place of the layout's, it does not push the last one off the page.
-  assert.equal(withModels.length, HINTS.length);
+  // The foot names the few keys of every day (docs/superpowers/specs/2026-12-26-one-waiting-list-design.md).
+  assert.equal(withModels.length, HINTS.length + 1);
   assert.equal(withModels.some(([keys]) => keys === 'Alt+L'), false);
   assert.deepEqual(KEYS, KEY_GROUPS.flatMap((group) => group.rows));
   assert.ok(KEY_GROUPS.find((group) => group.title === '做事').rows.some((row) => row.keys === 'Alt+G'));

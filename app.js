@@ -72,7 +72,7 @@ const { createHarvest } = require('./lib/harvest');
 const { createPhone } = require('./lib/phone');
 const { createReportRoutes } = require('./lib/reportroutes');
 const { askOnce } = require('./lib/report');
-const { createCruise } = require('./lib/cruise');
+const { createCruise, marksOf } = require('./lib/cruise');
 const { createActionRoutes } = require('./lib/actionroutes');
 const { sourceOf } = require('./lib/update');
 const { createUpdateRoutes, PAGE_ID } = require('./lib/updateroutes');
@@ -417,8 +417,10 @@ function create(opts) {
   // Flaude updating itself (lib/updater.js): only when server.js says this copy may, and only when nobody would notice.
   const updates = createUpdateRoutes({ update: opts.update || null, dataDir: opts.dataDir, emit, busy });
   // 巡航 (lib/cruise.js): tiles whose work is over are put away, with a summary; the small model runs on the account in use.
-  cruise = createCruise({ workspace, dataDir: opts.dataDir, onChange: (view) => emit('cruise', view), drafted: updates.drafted, ...optional('now'),
+  cruise = createCruise({ workspace, dataDir: opts.dataDir, onChange: (view) => { workspace.setCruised(marksOf(view)); emit('cruise', view); }, drafted: updates.drafted, ...optional('now'),
     ask: opts.cruiseAsk || ((prompt, model) => askOnce({ start: startWith, cwd: chatDir, prompt, model, unkept: true, account: accounts.current() })) });
+  // What it made of each before the restart is on the rows from the start.
+  cruise.changed();
   // 回報問題 (lib/report.js): the draft only; the person sends it from GitHub's own page.
   const reports = createReportRoutes({ root: __dirname, dataDir: opts.dataDir, chatDir, url: sourceOf({}, require('./package.json')), start: startClaude,
     setup: () => setup, projects: () => projects.list(), issues: ABOUT.issues, ...optional('reportAsk'), ...optional('reportVersion') });
@@ -759,7 +761,6 @@ function create(opts) {
     if (pathname === '/api/checks/cancel') return checks.cancel({ cwd: String(body.cwd || '') }).then((done) => sendJson(res, 200, done));
     if (pathname === '/api/cruise') return sendJson(res, 200, cruise.set(body.on === true));
     if (pathname === '/api/cruise/now') return cruise.go({ all: true }).then((done) => sendJson(res, done.error ? 500 : 200, done));
-    if (pathname === '/api/cruise/open') return sendJson(res, 200, workspace.openCruise({ front: true }));
     if (pathname === '/api/handover') return handOver(res, body);
     if (pathname === '/api/rename') return rename(res, body);
     if (pathname === '/api/layout') return layout(res, body);

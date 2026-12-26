@@ -215,7 +215,7 @@ test('the bar says what the work is for, what was picked, and how much each side
   assert.match(barHtml({ ...job, state: 'review', done: [{ text: 'a', ok: true }] }, { busy: false, now: 0 }), /class="jt">收下/);
   assert.equal(barHtml(null, { busy: false, now: 0 }), '');
   const counts = inboxOf([{ job: { state: 'wait' } }, { job: { state: 'review' } }, { job: { state: 'review' } }, { unreadAt: 1 }]);
-  assert.equal(inboxWords(counts), '1 封新回覆 · 等你 1 · 待驗收 2');
+  assert.equal(inboxWords(counts), '等你 3 · 1 封新回覆');
 });
 
 test('what cannot be undone is the person\'s in any words; a done list may begin with its own marks; names keep their underscores', () => {

@@ -25,7 +25,7 @@
   const FIRSTS_KEY = 'flaude.firsts';
   const SAYS = /^\/api\/(send|start|fork|takeover)$/;
   // What this page asks for that moves the focus: the server's next word about the workspace is followed here.
-  const FOCUSES = /^\/api\/(cruise\/now|cruise\/open|new|open|move|handoff|fork|takeover|file\/open)$/;
+  const FOCUSES = /^\/api\/(new|open|move|handoff|fork|takeover|file\/open)$/;
   const local = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
   const setLocal = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* kept in this page only */ } };
   // Sentences on their way are kept in this tab's own storage (public/reload.js): another tab's are not this one's to put back.
@@ -208,17 +208,17 @@
 
   const favicon = self.FlaudeFavicon.create(document);
 
-  /** The bar's lamp, the tab's title and its icon: how many answers wait unread, how many conversations are at work, tiles or not. */
+  /** The bar's lamp says what matters most now: what waits for him, else what is new, else what runs. The tab's title and icon count the first two. */
   function showInbox(counts) {
-    const { unread = 0, waiting = 0, review = 0 } = counts || {};
+    const { unread = 0, waiting = 0 } = counts || {};
     const lamp = document.getElementById('inbox-lamp');
-    // With work handed over (lib/job.js): how much of it waits on the person, to answer or to take.
-    const words = self.FlaudePreview.inboxWords(counts || {});
+    const words = self.FlaudePreview.lampWords(counts || {});
     lamp.hidden = !words;
-    lamp.className = `bi can${unread || waiting || review ? ' unread' : ' busy'}`;
+    lamp.className = `bi can${unread || waiting ? ' unread' : ' busy'}`;
     lamp.textContent = words;
-    document.title = unread ? `(${unread}) Flaude` : 'Flaude';
-    favicon.setUnread(unread);
+    lamp.title = `${self.FlaudePreview.inboxWords(counts || {})}（Alt+U）`;
+    document.title = unread + waiting ? `(${unread + waiting}) Flaude` : 'Flaude';
+    favicon.setUnread(unread + waiting);
   }
   document.getElementById('inbox-lamp').addEventListener('click', () => perform({ name: 'list' }));
   // The font and the colours, from the bar at any time: the same as Alt+Y and Alt+T.
@@ -253,8 +253,16 @@
     announce(out.say);
   }
 
-  /** 巡航 (lib/cruise.js): its switch in the list, its summary in a tile. */
-  function showCruise(view) { tiles.setCruise(view); list.setCruise(view); }
+  // What 巡航 had put away when it last said, by conversation; null until it has.
+  let away0 = null;
+  /** 巡航 (lib/cruise.js): its switch in the list. A tile that went away by itself is said, once. */
+  function showCruise(view) {
+    const shut = ((view && view.shut) || []).map((one) => one.id);
+    const more = away0 && !list.isOpen() ? shut.filter((id) => !away0.includes(id)).length : 0;
+    away0 = shut;
+    if (more) announce(`巡航收掉 ${more} 格做完的。Alt+U 看得到，按一下就開回來`);
+    list.setCruise(view);
+  }
 
   const handlers = {
     update: (data) => updates.set({ on: true, ...data }),

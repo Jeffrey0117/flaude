@@ -37,7 +37,7 @@ test('picker: a typed folder says whether it is there before Enter goes anywhere
 
 test('list: its foot says how many are closed and the key that shows them', () => {
   assert.equal(closedHint(0, false), '');
-  assert.equal(closedHint(1, false), '已關閉 1 · Ctrl+K H 顯示');
+  assert.equal(closedHint(1, false), '已關閉和健檢 1 · Ctrl+K H 顯示');
   assert.equal(closedHint(3, true), '');
 });
 

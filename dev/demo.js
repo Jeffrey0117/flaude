@@ -8,6 +8,7 @@
  *   node dev/demo.js 4498 0 hand → one work tile whose answer holds 交給 cards: a project known here, one not
  *   node dev/demo.js 4498 0 times → one tile over two days: when things were said, and how long the long ones took
  *   node dev/demo.js 4498 0 accounts → two accounts, the first one spent (public/accounts.js)
+ *   node dev/demo.js 4498 0 waits → what waits for the person, of each kind, for 等你 in the list (press 現在巡一次)
  *   node dev/demo.js 4498 0 output → one tile of what tools print: colours, JSON whole and cut off, failures
  */
 const crypto = require('crypto');
@@ -337,6 +338,12 @@ if (!quiet) {
       receipt: { goal: '登入改成 email 連結，不用密碼', ok: 3, n: 3, workMs: 52 * 60000, acts: 2, at: Date.now() - HOUR },
       items: withIds([user('把登入改成用 email 連結，不要密碼'), say('**做完了，舊的密碼登入還留著當備用。**寄信走原本的寄信服務，連結 15 分鐘失效。')], 'l') }),
   ]);
+  const waits = flavour !== 'waits' ? {} : Object.fromEntries([
+    seedConv('c-plan', { name: '課程頁改版', slot: 5, chat: true, turns: 2, baggage: 9000, at: Date.now() - HOUR,
+      items: withIds([user('課程頁太長了'), say('我打算分三步：先收合目錄，再拆頁，最後改連結。\n\n照這樣做嗎？')], 'p') }),
+    seedConv('c-push', { name: '新文章', slot: 6, chat: true, turns: 2, baggage: 9000, at: Date.now() - HOUR,
+      items: withIds([user('寫一篇新文章'), say('文章寫好了，圖也放了。\n\n要我現在推上線嗎？')], 'h') }),
+  ]);
   const typeOnly = Object.fromEntries([seedConv('c-type', { name: '首頁要不要加快取', slot: 0, chat: true, turns: 3, baggage: 21000,
     items: withIds([user('首頁每次都查資料庫，要不要加快取？加在哪一層'), say(TYPE_REPLY)], 't') })]);
   const outputOnly = Object.fromEntries([seedConv('c-output', { name: '工具印出來的東西', slot: 0, chat: false, cwd: project('webshop'), turns: 1, baggage: 21000, items: outputItems() })]);
@@ -348,7 +355,7 @@ if (!quiet) {
     : flavour === 'hand' ? { tiles: ['c-hand'], focus: 'c-hand', full: false, workDir: home, convs: handOnly }
     : flavour === 'times' ? { tiles: ['c-times'], focus: 'c-times', full: false, workDir: home, convs: timesOnly }
     : flavour === 'output' ? { tiles: ['c-output'], focus: 'c-output', full: false, workDir: home, convs: outputOnly }
-    : { tiles: ['c-web', 'c-sse', 'c-sql'], focus: 'c-web', full: false, workDir: home, convs }));
+    : { tiles: ['c-web', 'c-sse', 'c-sql'].concat(Object.keys(waits)), focus: 'c-web', full: false, workDir: home, convs: { ...convs, ...waits } }));
 }
 
 if (flavour === 'accounts') {

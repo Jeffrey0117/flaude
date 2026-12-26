@@ -35,7 +35,8 @@ or it has the keyboard's focus.
   When the one in use has spent its limit, the next that has not takes over: the sentence goes again, or a round cut
   off halfway goes on with 繼續, in the same conversation. When the limit is back, so is the account you chose. Each
   account keeps only its login to itself; conversations, skills and settings are shared (lib/accounts.js). When another
-  account is logged in over one, the one before keeps a line in the list, to be signed in again.
+  account is logged in over one, the one before keeps a line in the list, to be signed in again. 健檢 are the
+  exception: they run on the account you chose and wait for it, and never go on to the next.
 - **工作區 (workspace).** One screen of tiles. Alt+1 … 9 moves between them.
 - **動作 (actions).** A change Claude made once by hand, kept as a small program with blanks (a colour, a
   name, a size) after Flaude replayed it and got the same change. It can be run again on any project with other

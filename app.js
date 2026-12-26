@@ -23,6 +23,7 @@ const { createManager } = require('./lib/manager');
 const { projectNamed, writeChatPrompt } = require('./lib/chatprompt');
 const { checkHandCard, oneProject, WORK_PROMPT_FILE } = require('./lib/handcard');
 const { spawnClaude, checkClaude, learnFlags, isUuid } = require('./lib/claude');
+const { HANDS_FILE, HANDS_ENV } = require('./lib/hands');
 const { createScout } = require('./lib/chat');
 const { detectModels } = require('./lib/models');
 const { RELAY_AT } = require('./lib/baggage');
@@ -237,7 +238,7 @@ function create(opts) {
     const onRow = (row) => { if (row.type !== 'rate_limit_event' || account === accounts.current()) how.onRow(row); };
     const onExit = (...args) => { countOn(account, -1); tooled.how.onExit(...args); };
     try {
-      const proc = startClaude({ ...tooled.how, onRow, onExit, accountEnv: accounts.ready(account), settings: tries.settingsFor(how.cwd) || checks.selfSettings(how.cwd), effort: how.lean ? '' : checks.effortFor(how.cwd) });
+      const proc = startClaude({ ...tooled.how, onRow, onExit, accountEnv: { ...accounts.ready(account), ...(how.hands ? HANDS_ENV : {}) }, ...(how.hands ? { agents: HANDS_FILE } : {}), settings: tries.settingsFor(how.cwd) || checks.selfSettings(how.cwd), effort: how.lean ? '' : checks.effortFor(how.cwd) });
       countOn(account, 1);
       return proc;
     } catch (err) { tooled.done(); throw err; }
@@ -287,8 +288,10 @@ function create(opts) {
   owns = (sessionId) => workspace.ownsSession(sessionId);
   // The chat folder is Flaude's own, not somewhere to work.
   const projects = opts.projects || createProjects({ exclude: [chatDir, tries.dir], home: homeDir, nearby: true });
+  // Checks spend the chosen account and no other: its limits stop them, not those of the one the tiles went on to.
+  const checkLimits = () => ({ ...(limitsKeep.of(accounts.chosen()) || { windows: [] }), rest: accounts.restOf(accounts.chosen()) });
   // 健檢 (lib/checks.js): checks ordered on projects, run a few at a time out of sight.
-  const checks = createChecks({ workspace, projects, dataDir: opts.dataDir, limits: () => limitsKeep.current(), checkFolder: (cwd) => checkCwd({ cwd }) });
+  const checks = createChecks({ workspace, projects, dataDir: opts.dataDir, limits: checkLimits, checkFolder: (cwd) => checkCwd({ cwd }) });
   // 全收 (lib/harvest.js): every check report done is taken, and the projects are pushed one after another.
   // The 文章牆: the blog's articles, read off its history (lib/articles.js).
   const articles = createArticles({ blogDir: opts.blogDir || BLOG_DIR });

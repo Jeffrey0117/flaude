@@ -45,7 +45,7 @@ test('checks: ordered on projects, a few run at once, one per project, the rest 
   assert.deepEqual(workspace.started.map((one) => [one.cwd, one.meta.check.kind]), [['C:\\code\\duk', 'security'], ['C:\\code\\revid', 'security']], 'two at once, never two in one folder');
   assert.equal(workspace.started[0].input.job, true, 'each runs as a piece of work handed over');
   assert.equal(workspace.started[0].model, 'fable', 'on Fable first: its own share of the subscription');
-  assert.match(workspace.started[0].input.text, /開 agent 分頭平行查.*改程式只由你一個人動手/);
+  assert.match(workspace.started[0].input.text, /你負責想.*交給 scout.*交給 maker，一次只開一個/);
   assert.match(workspace.started[0].input.text, /^資安健檢/);
   assert.match(workspace.started[0].title, /^資安健檢：duk/);
   assert.deepEqual(await checks.order({ cwds: ['C:\\code\\duk'], kinds: ['security'] }), { ok: true, added: 0, queued: 2 }, 'not twice while it runs');

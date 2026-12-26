@@ -2326,3 +2326,14 @@ asked to push, deploy the way the project does it and look at the site. A projec
 
 **Not done.** No limit on how many run at once (six ticked are six conversations). Taking two that touch each other is
 tested with a stand-in Claude only. The phone shows the list without being able to tick it.
+
+**Who does what in a 健檢** (2026-12-26). One evening of about twenty checks spent a whole week of one account and went
+on to the next: every one ran on the best model, its agents too, and each account handed over to another.
+- The conversation (Fable, Opus once that is spent) thinks, decides, does the hard changes and reports. `scout`
+  (haiku) reads, searches and runs tests; `maker` (sonnet) makes a change already decided, one at a time
+  (`lib/hands.json`, given with `--agents`). What they read stays with them and is not reread on each turn.
+- An agent with no model of its own runs on sonnet there (`CLAUDE_CODE_SUBAGENT_MODEL`), not on the check's.
+  Seen with claude 2.1.358: a model in the agent's definition goes before it.
+- A check and its reviewer stay on the account the person chose. Spent, they wait for it, and one cut off goes on when
+  it is back. The person's own tiles still go on with the next account.
+- Not measured yet: how much less a check spends, and whether it finds as much.

@@ -36,6 +36,17 @@ function fixture() {
 const scratch = () => tempDir('flaude-headless-');
 /** On Windows a file still open cannot be removed: gone means no process of the browser holds the folder any more. */
 const removed = (dir) => { try { fs.rmSync(dir, { recursive: true, force: true }); return true; } catch { return false; } };
+/** Goes to a page and waits for its load, for so long: a load that never comes fails the test and does not hang the suite. */
+async function open(page, url, ms = 30000) {
+  await page.send('Page.enable');
+  const loaded = page.once('Page.loadEventFired').then(() => true);
+  await page.send('Page.navigate', { url });
+  let timer = null;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(false), ms); });
+  const came = await Promise.race([loaded, late]);
+  clearTimeout(timer);
+  assert.ok(came, `${url} did not load within ${ms / 1000} s`);
+}
 const evaluate = (page, expression) => page.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }).then((r) => r.result.value);
 
 test('cdp: commands and answers are NUL-ended JSON; events reach listeners; a closed pipe fails what waits', async () => {
@@ -94,10 +105,7 @@ test('headless: a page of the fixture server is read, in a fresh incognito conte
   const url = `http://127.0.0.1:${server.address().port}/`;
   try {
     const title = await headless.use(async (page) => {
-      await page.send('Page.enable');
-      const loaded = page.once('Page.loadEventFired');
-      await page.send('Page.navigate', { url });
-      await loaded;
+      await open(page, url);
       await evaluate(page, 'localStorage.setItem("k", "kept")');
       const shot = await page.send('Page.captureScreenshot', { format: 'png' });
       assert.ok(Buffer.from(shot.data, 'base64').subarray(1, 4).toString() === 'PNG');
@@ -105,10 +113,7 @@ test('headless: a page of the fixture server is read, in a fresh incognito conte
     });
     assert.strictEqual(title, 'fixture page');
     const kept = await headless.use(async (page) => {
-      await page.send('Page.enable');
-      const loaded = page.once('Page.loadEventFired');
-      await page.send('Page.navigate', { url });
-      await loaded;
+      await open(page, url);
       return evaluate(page, 'localStorage.getItem("k")');
     });
     assert.strictEqual(kept, null);
@@ -130,6 +135,22 @@ test('headless: it stops by itself once idle, and starts again when asked', real
   await headless.use(async () => true);
   assert.notStrictEqual(headless.pid(), pid);
   await headless.stop();
+});
+
+test('headless: asked for again while the last one is still closing, or has only just gone, it starts all the same', real, async () => {
+  const failed = [];
+  for (const when of ['closing', 'gone', 'closing', 'gone', 'closing', 'gone', 'closing', 'gone']) {
+    let gone = null;
+    const watched = (...args) => { const child = spawn(...args); gone = new Promise((resolve) => child.once('exit', resolve)); return child; };
+    const headless = createHeadless({ program, profileDir: scratch(), idleMs: 50, startMs: 20000, spawn: watched });
+    await headless.use(async () => true);
+    const first = gone;
+    await until(() => !headless.running(), 5000);
+    if (when === 'gone') await first;
+    await headless.use(async () => true).catch((err) => failed.push(`${when}: ${err.message}`));
+    await headless.stop();
+  }
+  assert.deepStrictEqual(failed, []);
 });
 
 test('headless: it does not outlive the process that started it, even one killed outright', real, async () => {

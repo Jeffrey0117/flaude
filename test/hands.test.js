@@ -25,7 +25,7 @@ function twoAccounts() {
 test('hands: a check is given a cheap finder and a middle maker, and any other agent of its own is not the best model either', () => {
   const hands = JSON.parse(fs.readFileSync(HANDS_FILE, 'utf8'));
   assert.deepEqual([hands.scout.model, hands.maker.model], ['haiku', 'sonnet']);
-  assert.equal(hands.scout.tools.some((tool) => /Edit|Write|Agent/.test(tool)), false, 'the finder changes nothing');
+  assert.equal(hands.scout.tools.some((tool) => /Edit|Write|Agent|Act|Keep/.test(tool)), false, 'the finder changes nothing');
   assert.deepEqual(HANDS_ENV, { CLAUDE_CODE_SUBAGENT_MODEL: 'sonnet' });
   assert.deepEqual(claudeArgs({ sessionId: ID, agents: 'C:\\x\\hands.json' }).slice(-4), ['--agents', 'C:\\x\\hands.json', '--session-id', ID]);
   assert.equal(claudeArgs({ sessionId: ID }).includes('--agents'), false);

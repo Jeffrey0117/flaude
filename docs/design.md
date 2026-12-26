@@ -2337,3 +2337,13 @@ on to the next: every one ran on the best model, its agents too, and each accoun
 - A check and its reviewer stay on the account the person chose. Spent, they wait for it, and one cut off goes on when
   it is back. The person's own tiles still go on with the next account.
 - Not measured yet: how much less a check spends, and whether it finds as much.
+
+**The model on this machine** (Sift, 2026-12-26; `lib/sift.js`, `lib/localmodel.js`). While Ollama runs with a model that was
+tried, a work conversation gets a tool that looks through a long log for the lines that answer a question.
+- It is given 40 lines at a time and names line numbers only; Flaude puts the lines in from the file. Whole, a file of
+  about 5,000 tokens with a failed test in it was answered "none"; in pieces, 6 of 6 planted lines of 480 were found
+  with one too many (qwen3.5 9b, an 8 GB card, about a second a piece, most of a minute to load).
+- What it did not get to, or gave no usable answer for, is said with the line numbers. It is told to Claude as something
+  that can miss lines: "nothing found" is checked with Grep or the exit code.
+- Not a sub-agent: many steps in a row were not tried with it. Flaude never starts Ollama or downloads a model.
+- Files of the project's folder and the temp folder only, and none that hold secrets. One question at a time.

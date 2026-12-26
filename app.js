@@ -23,6 +23,8 @@ const { createManager } = require('./lib/manager');
 const { projectNamed, writeChatPrompt } = require('./lib/chatprompt');
 const { checkHandCard, oneProject, WORK_PROMPT_FILE } = require('./lib/handcard');
 const { spawnClaude, checkClaude, learnFlags, isUuid } = require('./lib/claude');
+const { createLocalModel } = require('./lib/localmodel');
+const { createSift } = require('./lib/sift');
 const { HANDS_FILE, HANDS_ENV } = require('./lib/hands');
 const { createScout } = require('./lib/chat');
 const { detectModels } = require('./lib/models');
@@ -104,6 +106,8 @@ const WALL_BODY = 15 * 1024 * 1024;
 const TOOL_BODY = 600 * 1024;
 const REPORT_BODY = 1200 * 1024;
 const HTMLMCP = path.join(__dirname, 'lib', 'htmlmcp.js');
+// Ollama comes and goes: looked for again this often, for the conversations started after.
+const LOCAL_LOOK_MS = 60000;
 const BIG = { '/api/send': SEND_BODY, '/api/tries/idea': SEND_BODY, '/api/wallpaper': WALL_BODY, '/tool/html': TOOL_BODY, '/tool/act': TOOL_BODY, '/api/html/report': REPORT_BODY };
 const SETUP_HELP = {
   missing: '這台電腦還沒裝 Claude Code：在終端機執行 npm install -g @anthropic-ai/claude-code，再執行 claude auth login 登入',
@@ -198,6 +202,13 @@ function create(opts) {
   siteTool = createSiteTool({ monkey, ownSites,
     scriptsRoot: () => newParent(), look: (call) => lookTool.call(call), openSite: (conv, file, site) => workspace.openSite(conv, file, site),
     attach: (conv, tool, fields) => workspace.attachHtml(conv, tool, fields), convOf: htmlTool.convOf, emit, ownPort: opts.port });
+  // The Sift tool (lib/sift.js): the model on this machine picks lines out of long files. A test's stand-in asks for none.
+  const localModel = opts.localModel || createLocalModel();
+  const sift = createSift({ model: localModel, convOf: htmlTool.convOf, folderOf: (conv) => workspace.workFolder(conv) });
+  const lookLocal = opts.localModel || (!opts.spawnClaude && !opts.checkClaude) ? () => localModel.look() : () => undefined;
+  lookLocal();
+  const localTimer = setInterval(lookLocal, LOCAL_LOOK_MS);
+  localTimer.unref();
   // The page may frame one origin besides its own: a configured LocalMonkey's proxy (never its admin), for site tiles.
   const frameSrc = () => monkey.frameOrigin();
   const toolDir = path.join(opts.dataDir, 'mcp');
@@ -216,6 +227,7 @@ function create(opts) {
     const server = { type: 'stdio', command: process.execPath, args: [HTMLMCP],
       env: { FLAUDE_TOOL_URL: `http://127.0.0.1:${opts.port}/tool/html`, FLAUDE_LOOK_URL: `http://127.0.0.1:${opts.port}/tool/look`,
         FLAUDE_SITE_URL: `http://127.0.0.1:${opts.port}/tool/site`, FLAUDE_TOOL_KEY: key,
+        ...(how.lean || !localModel.name() ? {} : { FLAUDE_SIFT_URL: `http://127.0.0.1:${opts.port}/tool/sift` }),
         ...(how.lean ? {} : { FLAUDE_ACT_URL: `http://127.0.0.1:${opts.port}/tool/act` }) } };
     fs.mkdirSync(toolDir, { recursive: true });
     fs.writeFileSync(file, JSON.stringify({ mcpServers: { flaude: server } }), { mode: 0o600 });
@@ -699,6 +711,7 @@ function create(opts) {
     if (pathname === '/tool/html') return toolCall(res, body);
     if (pathname === '/tool/look') return lookCall(res, body);
     if (pathname === '/tool/site') return siteCall(res, body);
+    if (pathname === '/tool/sift') return siftCall(res, body);
     if (pathname === '/api/html/report') return htmlReport(res, body);
     asked.set(res, idIn(body));
     if (look.post(res, pathname, body)) return undefined;
@@ -792,6 +805,12 @@ function create(opts) {
     return done.status === 403 ? sendJson(res, 403, { error: 'unknown key' }) : sendJson(res, 200, done.result);
   }
 
+  /** A call of the Sift tool: answered when the local model has read the file, or as much as there was time for. */
+  async function siftCall(res, body) {
+    const done = await sift.call({ key: body.key, args: body.args });
+    return done.status === 403 ? sendJson(res, 403, { error: 'unknown key' }) : sendJson(res, 200, done.result);
+  }
+
   /** A screenshot Look took, shown under its tool line: PNG or JPEG by its first bytes, and nothing else. */
   function lookShot(res, id) {
     const bytes = shots.read(id, { binary: true });
@@ -882,6 +901,7 @@ function create(opts) {
     clearTimeout(firstNaming);
     clearInterval(accountTick);
     accounts.close();
+    clearInterval(localTimer);
     workspace.shutdown();
     checks.stop();
     harvest.stop();
